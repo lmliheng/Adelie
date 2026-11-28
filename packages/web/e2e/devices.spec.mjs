@@ -12,6 +12,8 @@
  *   `paired`.
  * - "添加设备" asks the bridge to start wireless pairing and draws the QR once the bridge answers.
  * - A member sees the same card but none of the admin actions (pair, permissions, forget).
+ * - A bridge that goes away leaves its phone offline with the reason in its trail; the phone of
+ *   a bridge that stayed keeps saying 在线, and the page-wide "no bridge" notice stays away.
  */
 import fs from "node:fs";
 import net from "node:net";
@@ -26,6 +28,15 @@ const ENDPOINT = `${HOME.replace(/[\\/]+$/, "")}/run/device-bridge.sock`;
 
 const DEVICE_ID = "android-E2E1";
 const DEVICE_NAME = "Pixel 8 (e2e)";
+
+/**
+ * The bridge and the phone the cases below read. `connect()` takes overrides so a throwaway
+ * bridge can own its own phone — the last case drops one, and the shared bridge must survive it.
+ */
+const IDENTITY = {
+  bridge: { id: "bridge-e2e", name: "This computer", kind: "desktop", version: "0.8.8" },
+  device: { id: DEVICE_ID, name: DEVICE_NAME, serial: "E2E1" },
+};
 
 /** One frame per line; an uninteresting line is not an error, the host may send `ping` anytime. */
 class FakeBridge {
@@ -69,7 +80,7 @@ class FakeBridge {
     this.socket.destroy();
   }
 
-  static async connect() {
+  static async connect(identity = IDENTITY) {
     // The server starts listening before the first page load; a missing socket here means the
     // platform differs from what this spec assumes, and the failure should say so.
     expect(fs.existsSync(ENDPOINT), `bridge socket at ${ENDPOINT}`).toBeTruthy();
@@ -82,10 +93,7 @@ class FakeBridge {
     bridge.send({
       t: "hello",
       bridge: {
-        id: "bridge-e2e",
-        name: "This computer",
-        kind: "desktop",
-        version: "0.8.8",
+        ...identity.bridge,
         protocol: 1,
         capabilities: ["info:read", "apps:read", "screen:view", "notifications:read"],
       },
@@ -96,10 +104,10 @@ class FakeBridge {
       t: "devices",
       devices: [
         {
-          id: DEVICE_ID,
+          id: identity.device.id,
           kind: "android",
-          name: DEVICE_NAME,
-          serial: "E2E1",
+          name: identity.device.name,
+          serial: identity.device.serial,
           transport: "usb",
           platform: "Android 15",
           state: "online",
@@ -109,9 +117,9 @@ class FakeBridge {
     });
     bridge.send({
       t: "snapshot",
-      deviceId: DEVICE_ID,
+      deviceId: identity.device.id,
       snapshot: {
-        static: { at, data: { serial: "E2E1", buildId: "AP4A.250105.002" } },
+        static: { at, data: { serial: identity.device.serial, buildId: "AP4A.250105.002" } },
         dynamic: {
           at,
           data: {
@@ -150,6 +158,8 @@ test.afterAll(() => {
 
 /** The card for the reported phone — the list's only item, matched on its name. */
 const card = (page) => page.getByRole("listitem").filter({ hasText: DEVICE_NAME });
+/** Any card by its name — the last case has two phones on screen. */
+const cardNamed = (page, name) => page.getByRole("listitem").filter({ hasText: name });
 
 test("an admin reads the card and unfolds it into the readings the bridge sent", async ({
   page,
@@ -239,4 +249,63 @@ test("a member reads the card but is offered no admin action", async ({ page }) 
   // Reads are on by default; writes need a capability this device has not been granted.
   await expect(phone.getByRole("button", { name: "截图" })).toBeDisabled();
   await expect(phone.getByRole("button", { name: "通知" })).toBeDisabled();
+});
+
+test("a bridge that goes away leaves its phone offline, with the reason in its trail", async ({
+  page,
+}) => {
+  // Its own bridge and its own phone: dropping this socket is the only thing that changes, and
+  // the bridge the cases above share keeps the other card online.
+  const leavingName = "Pixel 7 (e2e)";
+  const leavingId = "android-E2E2";
+  const leaving = await FakeBridge.connect({
+    bridge: {
+      id: "bridge-e2e-leaving",
+      name: "Leaving computer",
+      kind: "desktop",
+      version: "0.8.8",
+    },
+    device: { id: leavingId, name: leavingName, serial: "E2E2" },
+  });
+
+  await login(page.request, ADMIN_ID, ADMIN_PASSWORD);
+  await page.goto(`${BASE}/devices`);
+  const going = cardNamed(page, leavingName);
+  await expect(going).toBeVisible();
+  await expect(going.getByText("在线", { exact: true })).toBeVisible();
+  // A live bridge earns no badge — the badge is about the bridge, not about the phone.
+  await expect(going.getByText("桥接离线")).toHaveCount(0);
+
+  leaving.close();
+
+  // The server notices the closed socket by itself; wait for it through the list the page reads
+  // rather than sitting out the page's 15 s poll. Then reload — the list a reload fetches is the
+  // same request, with the state the server just wrote.
+  await expect
+    .poll(
+      async () => {
+        const res = await page.request.get(`${BASE}/api/projects/default_project/devices`);
+        const body = await res.json();
+        return body.devices.find((device) => device.id === leavingId)?.bridgeOnline;
+      },
+      { message: "the server marks the phone's bridge offline" },
+    )
+    .toBe(false);
+  await page.reload();
+
+  await expect(going.getByText("桥接离线")).toBeVisible();
+  await expect(going.getByText("离线", { exact: true })).toBeVisible();
+  // The other bridge is still here, so the page-wide "no bridge connected" notice must stay away.
+  await expect(page.getByText("设备桥没有连上")).toHaveCount(0);
+  // The phone that stayed says nothing changed about its bridge.
+  await expect(card(page).getByText("桥接离线")).toHaveCount(0);
+  await expect(card(page).getByText("在线", { exact: true })).toBeVisible();
+
+  await going.getByRole("button").first().click();
+  await expect(going.getByText("最近操作")).toBeVisible();
+  // The newest row is this drop. The trail is append-only, so a rerun on the same data root
+  // leaves an older 「设备桥断开」 underneath — the newest row is what this run wrote.
+  const rows = going.locator("li");
+  await expect(rows.first()).toContainText("设备桥断开");
+  await expect(rows.first()).toContainText("系统");
 });
