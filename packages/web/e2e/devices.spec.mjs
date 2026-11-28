@@ -14,6 +14,8 @@
  * - A member sees the same card but none of the admin actions (pair, permissions, forget).
  * - A bridge that goes away leaves its phone offline with the reason in its trail; the phone of
  *   a bridge that stayed keeps saying 在线, and the page-wide "no bridge" notice stays away.
+ * - The same bridge id coming back puts its phone online again without pairing it anew, and the
+ *   trail keeps the drop and appends the return.
  */
 import fs from "node:fs";
 import net from "node:net";
@@ -161,6 +163,17 @@ const card = (page) => page.getByRole("listitem").filter({ hasText: DEVICE_NAME 
 /** Any card by its name — the last case has two phones on screen. */
 const cardNamed = (page, name) => page.getByRole("listitem").filter({ hasText: name });
 
+/**
+ * The row `GET …/devices` returns for `id`: the server's state, read through the page's own
+ * request context. The page polls that list every 15 s, so a case waits on the server here and
+ * reloads once, rather than sitting out a poll.
+ */
+async function listedDevice(page, id) {
+  const res = await page.request.get(`${BASE}/api/projects/default_project/devices`);
+  const body = await res.json();
+  return body.devices.find((device) => device.id === id);
+}
+
 test("an admin reads the card and unfolds it into the readings the bridge sent", async ({
   page,
 }) => {
@@ -282,14 +295,9 @@ test("a bridge that goes away leaves its phone offline, with the reason in its t
   // rather than sitting out the page's 15 s poll. Then reload — the list a reload fetches is the
   // same request, with the state the server just wrote.
   await expect
-    .poll(
-      async () => {
-        const res = await page.request.get(`${BASE}/api/projects/default_project/devices`);
-        const body = await res.json();
-        return body.devices.find((device) => device.id === leavingId)?.bridgeOnline;
-      },
-      { message: "the server marks the phone's bridge offline" },
-    )
+    .poll(async () => (await listedDevice(page, leavingId))?.bridgeOnline, {
+      message: "the server marks the phone's bridge offline",
+    })
     .toBe(false);
   await page.reload();
 
@@ -308,4 +316,75 @@ test("a bridge that goes away leaves its phone offline, with the reason in its t
   const rows = going.locator("li");
   await expect(rows.first()).toContainText("设备桥断开");
   await expect(rows.first()).toContainText("系统");
+});
+
+test("a bridge that comes back puts its phone online again without pairing it anew", async ({
+  page,
+}) => {
+  // Its own bridge and phone again: closing and reopening this socket is the only thing that
+  // changes, so the phone that left in the case above is not involved.
+  const returningName = "Pixel 6 (e2e)";
+  const returningId = "android-E2E3";
+  const identity = {
+    bridge: {
+      id: "bridge-e2e-returning",
+      name: "Returning computer",
+      kind: "desktop",
+      version: "0.8.8",
+    },
+    device: { id: returningId, name: returningName, serial: "E2E3" },
+  };
+  let returning = await FakeBridge.connect(identity);
+
+  await login(page.request, ADMIN_ID, ADMIN_PASSWORD);
+  await page.goto(`${BASE}/devices`);
+  const phone = cardNamed(page, returningName);
+  await expect(phone.getByText("在线", { exact: true })).toBeVisible();
+
+  returning.close();
+  await expect
+    .poll(async () => (await listedDevice(page, returningId))?.bridgeOnline, {
+      message: "the server marks the returning phone's bridge offline",
+    })
+    .toBe(false);
+
+  // The same bridge id comes back. Its report is what moves the phone, so the server has to
+  // recognise the device rather than pair it a second time.
+  returning = await FakeBridge.connect(identity);
+  await expect
+    .poll(
+      async () => {
+        const device = await listedDevice(page, returningId);
+        return device === undefined ? undefined : [device.bridgeOnline, device.state];
+      },
+      { message: "the server marks the phone online again" },
+    )
+    .toEqual([true, "online"]);
+  await page.reload();
+
+  await expect(phone.getByText("在线", { exact: true })).toBeVisible();
+  // Its bridge is back, so the badge the drop earned is gone.
+  await expect(phone.getByText("桥接离线")).toHaveCount(0);
+  // The phone of the bridge this case never touched is still online.
+  await expect(card(page).getByText("在线", { exact: true })).toBeVisible();
+
+  await phone.getByRole("button").first().click();
+  await expect(phone.getByText("最近操作")).toBeVisible();
+  // The newest row is the report that brought it back — a state change, so it reads as the
+  // state's own word, attributed to the system. Under it the drop it came back from: the trail
+  // is append-only, a return is a new row, not a rewrite of the old ones.
+  const rows = phone.locator("li");
+  await expect(rows.first()).toContainText("在线");
+  await expect(rows.first()).toContainText("系统");
+  await expect(rows.nth(1)).toContainText("设备桥断开");
+
+  // No second pairing, anywhere in the trail — the first sight is the only 接入 row.
+  const events = await page.request.get(
+    `${BASE}/api/projects/default_project/devices/${returningId}/events`,
+  );
+  const paired = (await events.json()).events.filter((event) => event.action === "paired");
+  expect(paired).toHaveLength(1);
+
+  // The socket is this case's alone; the shared bridge is closed in `afterAll`.
+  returning.close();
 });
