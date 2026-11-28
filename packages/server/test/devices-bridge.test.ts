@@ -2,7 +2,8 @@
  * The local channel, end to end: a fake bridge connects to the address the hub reports — a
  * Unix socket under the data root, the Windows named pipe elsewhere — reports itself and a
  * device, and then takes a command the service issued and answers it. Also pins what a
- * protocol mismatch and a disconnect do.
+ * protocol mismatch and a disconnect do, and that a second connection under the same id
+ * takes over the first without reading as a drop.
  */
 import fs from "node:fs";
 import net from "node:net";
@@ -34,12 +35,17 @@ async function waitFor(check: () => boolean, what: string): Promise<void> {
 
 class FakeBridge {
   readonly frames: AnyFrame[] = [];
+  /** True once the socket is gone — the server destroys a replaced connection, this bird tells. */
+  closed = false;
   private readonly reader = new FrameReader();
   private readonly socket: net.Socket;
 
   constructor(endpoint: string) {
     this.socket = net.connect(endpoint);
     this.socket.on("data", (chunk) => this.frames.push(...this.reader.push(chunk)));
+    this.socket.on("close", () => {
+      this.closed = true;
+    });
   }
 
   send(frame: AnyFrame): void {
@@ -64,6 +70,7 @@ const descriptor: BridgeDescriptor = {
 describe("the local bridge channel", () => {
   let root: string;
   let db: DatabaseSync;
+  let repo: DevicesRepo;
   let service: DevicesService;
   let hub: BridgeHub;
   let endpoint: string;
@@ -71,7 +78,7 @@ describe("the local bridge channel", () => {
   beforeEach(() => {
     root = fs.mkdtempSync(path.join(os.tmpdir(), "adelie-bridge-"));
     db = openDatabase(path.join(root, "web.db"));
-    const repo = new DevicesRepo(db);
+    repo = new DevicesRepo(db);
     service = new DevicesService(repo, new SnapshotStore(root), new DeviceAudit(repo), () => {});
     // No endpoint override: the hub is asked where it listens, so the test travels the same
     // rule every real bridge does — a Unix socket under the root, a named pipe on Windows
@@ -139,6 +146,67 @@ describe("the local bridge channel", () => {
     });
     await expect(running).resolves.toMatchObject({ ok: true, data: "Pixel 8" });
     bridge.close();
+  });
+
+  it("lets a second connection under the same id take over, and its devices stay online", async () => {
+    const first = new FakeBridge(endpoint);
+    first.send({ t: "hello", bridge: descriptor });
+    await waitFor(() => first.frames.some((f) => f.t === "hello_ok"), "hello_ok");
+    first.send({
+      t: "devices",
+      devices: [
+        {
+          id: "android-TEST4",
+          kind: "android",
+          name: "Pixel",
+          serial: "TEST4",
+          transport: "usb",
+          platform: null,
+          state: "online",
+          capabilities: ["info:read", "shell:exec"],
+        },
+      ],
+    });
+    await waitFor(
+      () => service.list("p", { userId: "a", isAdmin: true }).devices.length === 1,
+      "device",
+    );
+
+    // A command the first connection has taken but not answered. It settles at the takeover:
+    // leaving this caller waiting out the 30 s ceiling would be worse than telling it why.
+    // The handlers go on now — the takeover rejects this promise in a later tick, and a bare
+    // rejection would surface as an unhandled one before the assertion below gets to it.
+    service.setPermission("android-TEST4", "shell:exec", true, "admin", "p");
+    const inFlight = service
+      .issue("android-TEST4", { op: "shell.exec", approve: true }, "admin", "p", {
+        userId: "admin",
+        isAdmin: true,
+      })
+      .then(
+        () => ({ ok: true }),
+        (err: { code?: string }) => ({ code: err.code }),
+      );
+    await waitFor(() => first.frames.some((f) => f.t === "command"), "command");
+
+    // The same bridge id arrives on a second socket while the first is still open — a bridge
+    // that restarted before the old socket was reaped, or two copies of one. The newer one wins.
+    const second = new FakeBridge(endpoint);
+    second.send({ t: "hello", bridge: descriptor });
+    await waitFor(() => second.frames.some((f) => f.t === "hello_ok"), "the second hello_ok");
+
+    expect(await inFlight).toEqual({ code: "bridge_replaced" });
+    await waitFor(() => first.closed, "the replaced socket to close");
+    expect(hub.isOnline(descriptor.id)).toBe(true);
+
+    // A takeover is not a drop. The close of the replaced socket lands after the map already
+    // points at the new connection, so nothing marks the phone offline and the trail gets no
+    // `bridge_lost`; the device the new connection reports stays as it was.
+    await new Promise((r) => setTimeout(r, 50));
+    expect(service.list("p", { userId: "a", isAdmin: true }).devices[0]?.state).toBe("online");
+    expect(repo.listEvents("android-TEST4", 20).map((row) => row.action)).not.toContain(
+      "bridge_lost",
+    );
+    second.close();
   });
 
   it("pushes a revoked capability to the bridge before the next command", async () => {
