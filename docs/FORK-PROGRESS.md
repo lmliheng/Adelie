@@ -4155,6 +4155,17 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       **服务端自己**把 `bridgeOnline` 落成 `false`（按页面读的那张表轮询，不等 15 s 的轮询）、重载后卡上是
       「桥接离线」＋「离线」；另一座桥的手机仍「在线」、页面顶部那条「设备桥没有连上」**不出现**（徽标是逐台设备的）；
       展开后审计最新一行是「设备桥断开」＋「系统」。**不碰产品代码、不碰接口、无新依赖**。见「第三百六十八轮」一节。
+- [x] **7.237 桥回来那条路也有了真浏览器用例：同一座桥重连，手机自己回在线、不重新配对**
+      （**2026-11-29 第三百六十九轮**落地，提交见「已完成的轮次」；第三百六十八轮「没做 / 留着」的第一条 ——
+      桥重连此前没有任何用例，连「同一 id 的新连接顶掉旧连接」那条路径也只有源码没有测试）：
+      `packages/web/e2e/devices.spec.mjs` 一个文件（＋ `e2e/README.md` 首段的一句）—— 新用例在文件末尾
+      **自己连一座一次性桥、带它自己的手机**（`bridge-e2e-returning` / `android-E2E3`，与上面几条互不牵连）：
+      先在线 → 关掉 socket、等 `bridgeOnline` 落成 false → **用同一个 identity 再连一次** → 等
+      `[bridgeOnline, state]` 回到 `[true, "online"]` → 重载后卡上「在线」、没有「桥接离线」徽标、
+      另一座桥的手机照旧在线 → 展开后审计最新一行是「在线」＋「系统」、紧接下面仍是那条「设备桥断开」，
+      再往下才是首次「接入」（审计只追加）→ 另按 `GET …/devices/:id/events` 断言整条审计里
+      **`paired` 只有一次**（没有重新配对）。顺带把那处「等服务端状态」的轮询抽成 `listedDevice()`，
+      桥掉线那条用例改用它。**不碰产品代码、不碰接口、无新依赖**。见「第三百六十九轮」一节。
 
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
@@ -7423,6 +7434,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-11-28 | 7.234 | **设备页有了真浏览器用例：假桥连数据根的 socket，一张卡、它的读数、配对码与成员视角**（**2026-11-28 第三百六十六轮**落地；`packages/web/e2e/devices.spec.mjs` 一个新文件 + e2e 目录 README 一段 —— 用例自己当设备桥（`run/device-bridge.sock` 上的 JSON lines：`hello` / `devices` / `snapshot`，并回服务端发来的 `command`），三条用例覆盖管理员读卡片与展开、`pair.wifi.start` 换来的二维码、成员视角没有管理员动作且截图与通知禁用；**不碰产品代码、不碰接口、无新依赖**）：`/devices` 是 0.8.8 随包发的页面，此前 `packages/web/test` 与 `e2e/` 都没有一处覆盖，它的数据又只来自设备桥 —— 一条真浏览器用例把「socket → 注册表 → 视图」整条链钉住 | 改后 e2e **3 passed**（`9108` 空数据根两次、`9107` 一次；`devices.spec.mjs` 4.6 s）；真浏览器截图四张（列表 / 展开 / 权限弹窗 / 配对二维码）逐张看过，管理员视角 console **0 error**、`pageerror` **0 条**；成员视角有一条既有的 `GET …/machines` 403（权限行为，第三百六十二轮记过，与本笔无关）；`pnpm typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）；逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · server **226 / 3264 + 6 跳过** · cli **40 / 575** · web **375 / 4150 + 2 跳过**（与第三百六十五轮基线逐个相同）；`oxlint` 改动文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净；端口只用 9107 / 9108，3003 / 3004 / 4000 / 7364 / 7369 一个没碰；CI 里 `installer-e2e` 的 e2e 步骤因 `DEEPSEEK_API_KEY` 为空被跳过（CI 从不跑整套 e2e），所以这一条的验收只来自本机那三次真浏览器运行；CI run `46120107110`（`dbd0afc6e`）**21 个作业全绿**（含 `test-windows (rest)` 收尾那一笔，无红点） | `644b65748` |
 | 2026-11-28 | 7.235 | **设备页的审计行与桥掉线徽标说人话：动作名、`system`、拒绝原因都按界面语言**（**2026-11-28 第三百六十七轮**落地；`packages/web` 六个文件：新纯逻辑 `features/devices/audit-label.ts`（动作表 → 上报状态 → 原样三级退回，`:denied` / `:needs-approval` 两种拒绝保留基名再加原因，actor `system` 按语言说）、新单测 6 条、两本字典各一份动作表与 `bridgeBadge`、页面三处调用、`devices.spec.mjs` 那条断言改成页面上的词；**无新依赖、不碰接口**）：中文界面里 `paired` / `shell:denied` / `bridge_lost` 与「最近操作」并排，折叠卡上还有一枚写死英文的 `bridge` 徽标 —— 第三百六十六轮记下的两处小瑕疵 | 改前 e2e 断言的是 `getByText("paired")`；改后同一 spec **3 passed**（`9120` 真服务端、数据根 `r367-5t1K0y`）；真浏览器探针三态（首次上报 / `shell:denied` / 桥断开）中英各跑一遍 —— `接入`·`系统`·`执行命令（被拒绝）`·`桥接离线`·`设备桥断开` 与英文 `Reported`·`Bridge offline`·`Bridge disconnected` 逐个为真、原始标识一个不剩，console **0 error**、`pageerror` **0 条**，四张截图逐张看过；`pnpm typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）；逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · server **226 / 3264 + 6 跳过** · cli **40 / 575** · web **376 / 4156 + 2 跳过**（比第三百六十六轮多 1 个文件 / 6 条，正是本笔单测）；`oxlint` 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净；端口只用 9120，3003 / 3004 / 4000 / 7364 / 7369 一个没碰 | `ed1cf7117` |
 | 2026-11-28 | 7.236 | **桥走了那条路有了真浏览器用例**（**2026-11-28 第三百六十八轮**落地；`packages/web/e2e/devices.spec.mjs` 一个文件 —— `FakeBridge.connect(identity)` 参数化，新用例在文件末尾自己连一座**一次性**桥带它自己的手机、随后断开，共用那座桥与它的三条用例不受牵连；**不碰产品代码、不碰接口、无新依赖**）：桥掉线此前只有第三百六十七轮的一次性探针（r367），`e2e/` 里没有一处钉住「socket 断开 → 服务端把设备落成离线并记一条 `bridge_lost` → 卡上有「桥接离线」与「离线」、另一座桥的手机照旧在线、页面顶部那条全局提示不出现」 | e2e **4 passed**（`9125` 真服务端、数据根 `r368-cdae9a4c`；同一数据根**连跑两遍**都 4 passed —— 审计是追加的，断言落在最新那一行）；反证：把 `leaving.close()` 去掉 → 新用例红在「服务端应把 `bridgeOnline` 落成 false」（15 s 超时），socket 真的走了才成立；真浏览器探针（两座桥）断前 / 断后逐项为真（`桥接离线`·`离线`·另一卡 `在线`·全局提示不出现·最新审计行 `设备桥断开`＋`系统`·原始 `bridge` / `bridge_lost` 不出现），console **0 error**、`pageerror` **0 条**，两张截图逐张看过；`pnpm typecheck` **`EXIT=0`**；逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · server **226 / 3264 + 6 跳过** · cli **40 / 575** · web **376 / 4156 + 2 跳过**（与第三百六十七轮逐个相同）；`oxlint` 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净；端口只用 9125，3003 / 3004 / 4000 / 7364 / 7369 一个没碰 CI run **`46158560053`**（`63cbb1d78`）**22 个作业全绿**（`installer-e2e` 里那一步记着 `DEEPSEEK_API_KEY not available; skipping e2e.`，整套 e2e 仍只在本机跑过） | `1d762291e` |
+| 2026-11-29 | 7.237 | **桥回来那条路也有了真浏览器用例**（**2026-11-29 第三百六十九轮**落地；`packages/web/e2e/devices.spec.mjs` 一个文件（＋ `e2e/README.md` 首段一句）—— 新用例自己连一座**一次性**桥带它自己的手机（`bridge-e2e-returning` / `android-E2E3`），先在线、关掉 socket 等服务端落成 `bridgeOnline: false`、**用同一个 identity 再连**、等 `[bridgeOnline, state]` 回到 `[true, "online"]`，重载后卡上「在线」、没有「桥接离线」徽标、另一座桥的手机照旧在线，展开后审计最新一行「在线」＋「系统」、下面仍是「设备桥断开」、再往下才是首次「接入」，另按 `GET …/devices/:id/events` 断言整条审计里 `paired` 只有一次（没有重新配对）；桥重连此前没有任何用例，`bridge_replaced`（同一 id 的新连接顶掉旧连接）那条路径也仍只有源码；**不碰产品代码、不碰接口、无新依赖**）：同一座桥回来时，服务端要认出那台手机而不是重新配对 | e2e **5 passed**（`9177` 真服务端、数据根 `r369-eaabf781`；同一数据根**连跑两遍**都 5 passed —— 审计是追加的，断言落在最新两行）；反证：把重连那一行去掉 → 新用例红在「服务端应把手机标回在线」（15 s 超时），其余 4 条照过，证明它真靠 socket 回来；真浏览器探针（两座桥）读到 `android-E2E3` `online` / `bridgeOnline: true`、卡上「在线」、`桥接离线` 0 处、审计逐行为「在线／设备桥断开／…／接入」、console **0 error**，两张截图逐张看过；六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`（215 接口 / 648 类型））；逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · server **226 / 3264 + 6 跳过** · cli **40 / 575** · web **376 / 4156 + 2 跳过**（与第三百六十八轮逐个相同）；`oxlint` 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净；端口只用 9177（+ 探针浏览器），3003 / 3004 / 4000 / 7364 / 7369 一个没碰 | `82e2a24f1` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -36920,3 +36932,72 @@ underscores only`），改成 `deviceviewer`。两次都是用例自己的问题
 
 - 本笔 **`1d762291e`**（`packages/web/e2e/devices.spec.mjs`、`packages/web/e2e/README.md`）；
   台账（条目 7.236、上表那一行、本节）随本文件另起一笔。
+
+## 第三百六十九轮：桥回来那条路也有了真浏览器用例 —— 同一座桥重连，手机自己回在线、不重新配对（2026-11-29，条目 7.237）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 HEAD `3647167c0`（第三百六十八轮的台账补记）；
+`git fetch origin && git merge --ff-only origin/main` 报 `Already up to date.`（没有切分支、没碰
+`legacy/main`、也没推 upstream）。`ps` 里没有别的 vitest / tsc / pnpm，只有一个十七小时前起的
+`pnpm dev:gallery`（前台会话留下的画廊开发服务器，不写 git，不理它）。
+
+**选活**：第 2–5 节剩下的仍是那几条卡点（2.2c 的写侧在桌面壳 / 部署单元 / 文档面；3.5 要用户拍板、
+3.6 要模型 key；4.1–4.3 明令不动；5.6 / 5.10 要拍板 / 新依赖），第 7 节到 7.236 全勾。于是收第三百六十八轮
+「没做 / 留着」的**第一条**——桥重连那条路当时一条用例都没有，那一轮自己也写了做法：与「桥走了」成对、
+做在同一个文件里最省事。
+
+**做了什么**（`packages/web/e2e/devices.spec.mjs` + `e2e/README.md`，无新依赖、不碰产品代码、不碰接口）：
+
+- 新用例在文件末尾**自己连一座一次性桥、带它自己的手机**（`bridge-e2e-returning` / `android-E2E3`），
+  与上面几条互不牵连：先是在线；关掉 socket、按页面读的那张表轮询到 `bridgeOnline` 落成 `false`；
+  **用同一个 identity 再连一次**（同一个桥 id、同一台手机），轮询到 `[bridgeOnline, state]` 回到
+  `[true, "online"]`；重载后卡上「在线」、没有「桥接离线」徽标，另一座桥的手机照旧在线。
+- 展开后审计最新一行是「在线」＋「系统」—— 回在线是一次上报的状态变化，写入方记的就是那个状态名，
+  页面按字典把它说成「在线」；紧接下面仍是那条「设备桥断开」，再往下才是首次「接入」（审计只追加，
+  回来是一条新记录而不是改写旧的）。另外按 `GET …/devices/:id/events` 断言整条审计里 **`paired`
+  只有一次**：服务端认出的是原来那台手机，没有重新配对。
+- 顺带把那处「等服务端状态」的轮询抽成 `listedDevice(page, id)`（同一份请求、同一句注释），
+  「桥走了」那条用例改用它。
+- `e2e/README.md` 首段的 Devices 那一句补上这一项。
+
+**改前 / 改后实测**：
+
+- 反证（同一份 spec 的副本，把「用同一个 identity 再连」那一行换成一句注释）：新用例**红**在
+  「服务端应把手机标回在线」那条轮询 —— `Timeout 15000ms exceeded while waiting on the predicate`，
+  其余 4 条照过。也就是说这一条真靠 socket 回来才成立。
+- 真浏览器探针（`r369/probe.mjs`，**两座桥**同时在线）：`GET …/devices` 读到 `android-E2E3`
+  `state: online` / `bridgeOnline: true`；卡上「在线」1 处、`桥接离线` 0 处；展开后的审计逐行为
+  「在线／系统」「设备桥断开／系统」…（同一数据根被重复跑过，所以有几对）…「接入／系统」；
+  console **0 error**、`pageerror` **0 条**；截图 `1-list` / `2-returning-card` 在会话 scratchpad
+  的 `r369/`，两张都看过，没进仓库。
+
+### 验证
+
+- 设备页 e2e 对**运行中的真服务端**（`9177`，数据根 `/root/adelie-fork-data/r369-eaabf781`）跑
+  `devices.spec.mjs`：**5 passed / 7.6 s**；同一数据根再跑一遍 **5 passed / 7.0 s**（可重跑）。
+- 六包 `typecheck`（`@adelie/core` / `server` / `web` / `ui` / `cli` / `hmr`）**`EXIT=0`**；
+  `gen:ifaces` 报 `src/ifaces.json unchanged`（215 接口 / 648 类型），本笔不动服务契约。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 / 6 跳过** · ui **133 / 1119** ·
+  server **226 / 3264 / 6 跳过** · cli **40 / 575** · web **376 / 4156 / 2 跳过** —— 与第三百六十八轮
+  逐个相同（本轮只改 e2e 夹具与 README，单测没动）；hmr 无测试文件（`EXIT=0`）。
+- `oxlint` 改动的 spec **0 警告 0 错误**；`prettier --check` 干净；`git diff --check` 干净。
+- 端口只用 **9177**（真服务端）+ 探针自己的浏览器；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；
+  数据只落 `/root/adelie-fork-data/r369-eaabf781` 一个临时根，探针 / 截图 / 日志都在会话
+  scratchpad 的 `r369/` 下。
+
+### 没做 / 留着
+
+- **同一 id 的新连接顶掉旧连接**（`bridges.ts` 的 `register()` 对旧连接 `failConnection(previous,
+  "bridge_replaced")`）仍没有测试：重连是在旧 socket 已经关掉之后做的，顶掉是另一条路径。
+  留给下一轮或用户点单。
+- 整页仍没有 vitest 覆盖（第三百六十六 / 三百六十七 / 三百六十八轮记过同一件事）；`web` 的单测是
+  node 环境、只收 `test/**/*.test.ts`，没有 DOM，整页只能在 e2e 里验。
+- 接回在线的那一行读作状态名「在线」，不是单独的「重新接入」：写入方记的是状态变化，页面按字典说状态。
+  要一个专属的词，得给写入方加一个新动作名 —— 那是产品改动，本轮没做。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰；
+  不切版本号、不发 npm、不发安装包、不发发布汇总邮件。
+
+### 提交
+
+- 本笔 **`82e2a24f1`**（`packages/web/e2e/devices.spec.mjs`、`packages/web/e2e/README.md`）；
+  台账（条目 7.237、上表那一行、本节）随本文件另起一笔。
