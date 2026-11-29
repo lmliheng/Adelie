@@ -345,6 +345,56 @@ describe("the local bridge channel", () => {
     await waitFor(() => !hub.isOnline(descriptor.id), "the broken bridge to go");
   });
 
+  it("keeps the answer that arrived in the same chunk as the bytes it cannot read", async () => {
+    const bridge = new FakeBridge(endpoint);
+    bridge.send({ t: "hello", bridge: descriptor });
+    await waitFor(() => bridge.frames.some((f) => f.t === "hello_ok"), "hello_ok");
+    bridge.send({
+      t: "devices",
+      devices: [
+        {
+          id: "android-TEST8",
+          kind: "android",
+          name: "Pixel",
+          serial: "TEST8",
+          transport: "usb",
+          platform: null,
+          state: "online",
+          capabilities: ["info:read", "shell:exec"],
+        },
+      ],
+    });
+    await waitFor(
+      () => service.list("p", { userId: "a", isAdmin: true }).devices.length === 1,
+      "device",
+    );
+
+    service.setPermission("android-TEST8", "shell:exec", true, "admin", "p");
+    const inFlight = service
+      .issue("android-TEST8", { op: "shell.exec", approve: true }, "admin", "p", {
+        userId: "admin",
+        isAdmin: true,
+      })
+      .then(
+        () => ({ ok: true }),
+        (err: { code?: string; status?: number }) => ({ code: err.code, status: err.status }),
+      );
+    await waitFor(() => bridge.frames.some((f) => f.t === "command"), "command");
+    const command = bridge.frames.find((f) => f.t === "command") as {
+      command: { id: string };
+    };
+
+    // One write, so the reply and the garbage usually land in one chunk: the phone answered,
+    // and the bridge then went wrong. Reading the chunk line by line must not throw away that
+    // answer — the command was settled, not failed.
+    bridge.raw(
+      encodeFrame({ t: "result", result: { id: command.command.id, ok: true, data: "hi" } }) +
+        "this is not a frame\n",
+    );
+    expect(await inFlight).toEqual({ ok: true });
+    await waitFor(() => !hub.isOnline(descriptor.id), "the broken bridge to go");
+  });
+
   it("refuses a bridge that speaks another protocol instead of half-working", async () => {
     const bridge = new FakeBridge(endpoint);
     bridge.send({ t: "hello", bridge: { ...descriptor, protocol: 999 } });

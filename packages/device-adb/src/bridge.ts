@@ -24,7 +24,6 @@ import {
   encodeFrame,
   normalizePermissions,
   sanitizeDeviceId,
-  type AnyFrame,
   type BridgeDescriptor,
   type BridgeEnvironment,
   type BridgeFrame,
@@ -268,14 +267,9 @@ export class AdbBridge {
   }
 
   private onData(chunk: Buffer): void {
-    let frames: AnyFrame[];
-    try {
-      frames = this.reader.push(chunk);
-    } catch (err) {
-      this.log("error", `protocol: ${message(err)}`);
-      this.socket?.destroy();
-      return;
-    }
+    // A command and a garbage line can arrive in the same chunk; the command is still a command,
+    // so it is run before the channel is dropped (whose close handler reconnects).
+    const { frames, error } = this.reader.pull(chunk);
     for (const frame of frames) {
       switch (frame.t) {
         case "hello_ok":
@@ -298,6 +292,9 @@ export class AdbBridge {
           break;
       }
     }
+    if (error === null) return;
+    this.log("error", `protocol: ${error.message}`);
+    this.socket?.destroy();
   }
 
   /* -------------------------------- polling ------------------------------- */

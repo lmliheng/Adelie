@@ -225,21 +225,51 @@ export class FrameReader {
   }
 
   push(chunk: string | Uint8Array): AnyFrame[] {
+    const { frames, error } = this.pull(chunk);
+    if (error !== null) throw error;
+    return frames;
+  }
+
+  /**
+   * Like `push`, but a frame the stream cannot read comes back beside the frames instead of
+   * being thrown on the spot. A chunk often carries several lines — a reply to one command and
+   * a garbage line behind it — and the frames decoded before the bad one are perfectly good
+   * answers; throwing at that point loses them, and the caller, which hangs up on a protocol
+   * error, then has to settle commands that were in fact already answered.
+   *
+   * Only the lines before the first bad one are returned. What follows it is dropped rather
+   * than kept for a later `push`: the caller tears the connection down, so nothing will read
+   * them, and re-delivering them from a buffer that outlived its channel would be worse.
+   */
+  pull(chunk: string | Uint8Array): { frames: AnyFrame[]; error: DeviceProtocolError | null } {
     this.buffer += typeof chunk === "string" ? chunk : this.decoder.decode(chunk, { stream: true });
     const frames: AnyFrame[] = [];
+    let error: DeviceProtocolError | null = null;
     for (;;) {
       const at = this.buffer.indexOf("\n");
       if (at < 0) break;
       const line = this.buffer.slice(0, at).replace(/\r$/, "");
       this.buffer = this.buffer.slice(at + 1);
       if (line.trim() === "") continue;
-      frames.push(decodeFrame(line));
+      try {
+        frames.push(decodeFrame(line));
+      } catch (err) {
+        error =
+          err instanceof DeviceProtocolError
+            ? err
+            : new DeviceProtocolError(
+                "bad_frame",
+                err instanceof Error ? err.message : String(err),
+              );
+        this.buffer = "";
+        break;
+      }
     }
-    if (this.buffer.length > this.limit) {
+    if (error === null && this.buffer.length > this.limit) {
       this.buffer = "";
-      throw new DeviceProtocolError("bad_frame", "a frame is larger than the protocol allows");
+      error = new DeviceProtocolError("bad_frame", "a frame is larger than the protocol allows");
     }
-    return frames;
+    return { frames, error };
   }
 
   /** Bytes held back because no newline has arrived yet. */

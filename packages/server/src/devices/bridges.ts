@@ -219,19 +219,11 @@ export class BridgeHub implements DeviceCommandDispatcher {
     helloTimer.unref?.();
 
     socket.on("data", (chunk) => {
-      let frames: BridgeFrame[];
-      try {
-        frames = reader.push(chunk) as BridgeFrame[];
-      } catch (err) {
-        this.options.log(`device bridge: ${err instanceof Error ? err.message : String(err)}`);
-        // A frame the reader cannot parse is the bridge's fault, not the phone's: unless it is
-        // settled here, the closing socket settles the commands in flight as `bridge_offline`,
-        // which tells the caller its phone dropped when the real problem is the bridge's bytes.
-        this.failConnection(conn, "bad_frame", "The bridge sent a frame this server cannot read.");
-        socket.destroy();
-        return;
-      }
-      for (const frame of frames) {
+      // The frames decoded before a bad line are still good answers — a single chunk often holds
+      // a reply and garbage behind it — so they are handled first and the connection is only
+      // failed once nothing else in this chunk can be read.
+      const { frames, error } = reader.pull(chunk);
+      for (const frame of frames as BridgeFrame[]) {
         if (frame.t === "hello") {
           if (bridge !== null) continue;
           if (!compatibleProtocol(frame.bridge.protocol)) {
@@ -251,6 +243,13 @@ export class BridgeHub implements DeviceCommandDispatcher {
         if (bridge === null) continue;
         this.onFrame(conn, frame);
       }
+      if (error === null) return;
+      this.options.log(`device bridge: ${error.message}`);
+      // A frame the reader cannot parse is the bridge's fault, not the phone's: unless it is
+      // settled here, the closing socket settles what is left in flight as `bridge_offline`,
+      // which tells the caller its phone dropped when the real problem is the bridge's bytes.
+      this.failConnection(conn, "bad_frame", "The bridge sent a frame this server cannot read.");
+      socket.destroy();
     });
 
     socket.on("error", () => {

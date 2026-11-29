@@ -161,4 +161,22 @@ describe("the stream reader", () => {
     expect(() => reader.push("x".repeat(200))).toThrow(/larger than the protocol allows/);
     expect(reader.pending()).toBe("");
   });
+
+  it("hands back the good frames in front of a bad line instead of losing them", () => {
+    const reader = new FrameReader();
+    const { frames, error } = reader.pull(encodeFrame({ t: "pong" }) + "this is not a frame\n");
+    // The reply in front of the garbage is a real answer to a command the caller is holding.
+    expect(frames).toEqual([{ t: "pong" }]);
+    expect(error).toMatchObject({ code: "bad_frame" });
+    expect(reader.pending()).toBe("");
+  });
+
+  it("reports a bad line through pull without throwing, and push still throws it", () => {
+    const reader = new FrameReader();
+    expect(reader.pull("nonsense\n")).toEqual({
+      frames: [],
+      error: expect.objectContaining({ code: "bad_frame" }),
+    });
+    expect(() => reader.push("nonsense\n")).toThrow(/one line of JSON/);
+  });
 });
