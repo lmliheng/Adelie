@@ -4184,6 +4184,15 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       （不 await）、等假桥收到 `command` 帧、再开第二座**同 id** 的假桥接上来，断言 HTTP 回答是 **409**、
       `error.code` 是 `bridge_replaced`（先写用例跑红见证 500，再改 `STATUS`）。**不碰接口、无新依赖**。
       见「第三百七十一轮」一节。
+- [x] **7.240 服务端自己收尾时结算的那条命令对客户端是 503，不是 500：`bridge_gone` 进 `STATUS` 表**
+      （**2026-11-29 第三百七十二轮**落地，提交见「已完成的轮次」；第三百七十一轮「没做 / 留着」的第一条 ——
+      `bridges.ts` 的 `dispose()` 关桥时把在途命令结算成 `bridge_gone`，而 `service.ts` 的 `STATUS` 表里
+      没有这一项，`STATUS[code] ?? 500` 又把它答成 **HTTP 500**）：`packages/server/src/devices/service.ts` 的
+      `STATUS` 表加一行 `bridge_gone: 503`（注释写明为什么 —— 桥与调用方都没事，是服务端自己关了这条通道，
+      下一次启动就回来，该让调用方稍后重试，而不是把 500 读成服务端的逻辑错误），
+      `packages/server/test/devices-bridge.test.ts` 加一条**真桥 socket**的用例 —— 发一条 `shell.exec`
+      （不 await）、等假桥收到 `command` 帧、`hub.dispose()`，断言那条命令落成 `bridge_gone` / **503**
+      （先写用例跑红见证 500，再改 `STATUS`）。**不碰接口、无新依赖**。见「第三百七十二轮」一节。
 
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
@@ -7455,6 +7464,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-11-29 | 7.237 | **桥回来那条路也有了真浏览器用例**（**2026-11-29 第三百六十九轮**落地；`packages/web/e2e/devices.spec.mjs` 一个文件（＋ `e2e/README.md` 首段一句）—— 新用例自己连一座**一次性**桥带它自己的手机（`bridge-e2e-returning` / `android-E2E3`），先在线、关掉 socket 等服务端落成 `bridgeOnline: false`、**用同一个 identity 再连**、等 `[bridgeOnline, state]` 回到 `[true, "online"]`，重载后卡上「在线」、没有「桥接离线」徽标、另一座桥的手机照旧在线，展开后审计最新一行「在线」＋「系统」、下面仍是「设备桥断开」、再往下才是首次「接入」，另按 `GET …/devices/:id/events` 断言整条审计里 `paired` 只有一次（没有重新配对）；桥重连此前没有任何用例，`bridge_replaced`（同一 id 的新连接顶掉旧连接）那条路径也仍只有源码；**不碰产品代码、不碰接口、无新依赖**）：同一座桥回来时，服务端要认出那台手机而不是重新配对 | e2e **5 passed**（`9177` 真服务端、数据根 `r369-eaabf781`；同一数据根**连跑两遍**都 5 passed —— 审计是追加的，断言落在最新两行）；反证：把重连那一行去掉 → 新用例红在「服务端应把手机标回在线」（15 s 超时），其余 4 条照过，证明它真靠 socket 回来；真浏览器探针（两座桥）读到 `android-E2E3` `online` / `bridgeOnline: true`、卡上「在线」、`桥接离线` 0 处、审计逐行为「在线／设备桥断开／…／接入」、console **0 error**，两张截图逐张看过；六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`（215 接口 / 648 类型））；逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · server **226 / 3264 + 6 跳过** · cli **40 / 575** · web **376 / 4156 + 2 跳过**（与第三百六十八轮逐个相同）；`oxlint` 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净；端口只用 9177（+ 探针浏览器），3003 / 3004 / 4000 / 7364 / 7369 一个没碰 | `82e2a24f1` |
 | 2026-11-29 | 7.238 | **「同一 id 的新连接顶掉旧连接」有了单测：在途命令落成 `bridge_replaced`，设备不被判离线**（**2026-11-29 第三百七十轮**落地；`packages/server/test/devices-bridge.test.ts` 一个文件 —— `FakeBridge` 记下 socket 的 `close`、`repo` 提到 `describe` 外层（末了读审计），新用例让第二座桥用**同一个 id** 在旧 socket 还开着时连上来，断言在途命令落成 `bridge_replaced`、旧 socket 被关、`isOnline` 仍 true、设备仍 `online` 且审计无 `bridge_lost`；`bridges.ts` 的 `register()` 那条 `failConnection(previous, "bridge_replaced")` 此前只有源码没有测试；**不碰产品代码、不碰接口、无新依赖**）：第三百六十九轮「没做 / 留着」的第一条 | **反证 A**：拿掉 `failConnection(previous, "bridge_replaced")` 那一行 → 新用例红（在途命令落成 `bridge_offline`，`expected { code: 'bridge_offline' } to deeply equal { code: 'bridge_replaced' }`）· **反证 B**：拿掉「只有当前连接才算掉线」的判据（close 一律 `delete` + `bridgeGone`）→ 新用例红（`isOnline` 变 false）· 还原后 `devices-bridge.test.ts` **5 passed**、无 unhandled rejection · 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · server **226 / 3265 + 6 跳过**（比第三百六十九轮多 1，正是本用例） · cli **40 / 575** · web **376 / 4156 + 2 跳过** · hmr 无测试文件（`EXIT=0`）· `oxlint` 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 没有界面改动，未起服务、未占端口 | `a216d4f35` |
 | 2026-11-29 | 7.239 | **被顶掉的那条命令对客户端是 409 而不是 500：`bridge_replaced` 进 `STATUS` 表**（**2026-11-29 第三百七十一轮**落地；`packages/server/src/devices/service.ts` 的 `STATUS` 表加一行 `bridge_replaced: 409`（注释写明为什么 —— 桥没掉，是同一 id 的新连接接管了，调用方应在新连接上重试；这个码是 hub 自己发的，不是手机），`packages/server/test/devices-api.test.ts` 加一条 HTTP 层用例：发 `shell.exec`（不 await）、等假桥收到 `command` 帧、再开第二座**同 id** 的假桥接上来，断言 HTTP 回答 **409** 与 `error.code = bridge_replaced`；**不碰接口、无新依赖**）：第三百七十轮「没做 / 留着」的第一条 —— 顶掉时在途命令确实落成 `bridge_replaced`，但那张表里没有这一项，`STATUS[code] ?? 500` 把它答成 500，与同族 `bridge_offline` / `bridge_mismatch` 的 409 不一致 | **改前**新用例红在 `expected 500 to be 409`（`devices-api.test.ts:320`）· **改后**三份设备用例 **28 passed**（`devices-api` 9 / `devices-service` 14 / `devices-bridge` 5）· 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · server **226 / 3266 + 6 跳过**（比第三百七十轮多 1，正是本用例；限 3 个 worker 跑，避开上一轮那次 OOM） · cli **40 / 575** · web **376 / 4159 + 2 跳过** · hmr 无测试文件（`EXIT=0`）· `oxlint` 改动文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 没有界面改动，未起服务、未占端口（3003 / 3004 / 4000 / 7364 / 7369 一个没碰） | `e79b58b80` |
+| 2026-11-29 | 7.240 | **服务端自己收尾时结算的那条命令对客户端是 503 而不是 500：`bridge_gone` 进 `STATUS` 表**（**2026-11-29 第三百七十二轮**落地；`packages/server/src/devices/service.ts` 的 `STATUS` 表加一行 `bridge_gone: 503`（注释写明为什么 —— 桥与调用方都没事，是服务端自己关掉了这条通道、下一次启动就回来，调用方该稍后重试，500 会把它读成服务端的逻辑错误），`packages/server/test/devices-bridge.test.ts` 加一条真桥 socket 用例：发 `shell.exec`（不 await）、等假桥收到 `command` 帧、`hub.dispose()`，断言那条命令落成 `bridge_gone` 且 **status 503**（先写用例跑红见证 500，再改 `STATUS`）；`bridge_gone` 是 hub 自己 `dispose()` 时发出的，不在协议的错误码联合里，与 `bridge_replaced` 同一口径（`as never`）；**不碰接口、无新依赖**）：第三百七十一轮「没做 / 留着」的第一条 —— 服务端收尾时在途命令落的是 `bridge_gone`，但那张表里没有这一项，`STATUS[code] ?? 500` 把它答成 500 | **改前**新用例红在 `expected { code: 'bridge_gone', status: 500 } to deeply equal { code: 'bridge_gone', status: 503 }` · **改后**三份设备用例 **29 passed**（`devices-api` 9 / `devices-service` 14 / `devices-bridge` 6，+1 即本用例）· 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · server **226 / 3267 + 6 跳过**（比第三百七十一轮多 1，正是本用例；限 3 个 worker 跑） · cli **40 / 575** · web **378 / 4171 + 2 跳过**（比第三百七十一轮多 2 个文件 / 12 条，来自两笔未入台账的 web 提交） · hmr 无测试文件（`EXIT=0`）· `oxlint` 改动两个文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 没有界面改动，未起服务、未占端口（3003 / 3004 / 4000 / 7364 / 7369 一个没碰） | `dc8cc62ce` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -37146,3 +37156,60 @@ core / ui / cli 三包测试全绿，只差 server / web 全量测试、台账�
 
 - 代码 **`e79b58b80`**（`packages/server/src/devices/service.ts`、`packages/server/test/devices-api.test.ts`）；
   台账（条目 7.239、上表那一行、本节）随本文件另起一笔。
+
+## 第三百七十二轮：服务端自己收尾时结算的那条命令对客户端是 503，不是 500（2026-11-29，条目 7.240）
+
+**开工**：`git status --short` **干净**，分支 `main`，HEAD **`f5c12a907`**；`git fetch origin && git merge --ff-only
+origin/main` 报 `Already up to date.`（没切分支、没碰 `legacy/main`、没推 upstream）。第三百七十一轮之后另有
+两笔**未入台账**的提交 —— `20b58896e`（手机上线时弹一条提示）与 `f5c12a907`（回复底下的请求数不再跟着下一个
+回合一起涨），那是另一条线的活，本轮不碰、也不替它们记账（本轮的 web 用例数因此比台账上一行多 12）。
+
+**选活**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了（写侧在桌面壳、部署单元
+等发布动作、桌面壳自己的开关同前，`packages/docs/**` 与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要
+用户拍板取哪个桌面壳、3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节到 7.239 全勾。
+于是取第三百七十一轮「没做 / 留着」的第一条 —— `bridge_gone`（`bridges.ts` 的 `dispose()` 关桥时结算在途
+命令用的那个码）仍不在 `STATUS` 表里，同样被 `STATUS[code] ?? 500` 答成 **HTTP 500**。
+
+**做了什么**（`packages/server/src/devices/service.ts`、`packages/server/test/devices-bridge.test.ts`，无新依赖）：
+
+- `STATUS` 表加一行 `bridge_gone: 503`，注释写明理由：桥与调用方都没事，是服务端自己关掉了这条通道，
+  下一次启动就回来 —— 该让调用方稍后重试，而不是把 500 读成服务端的逻辑错误。这个码与 `bridge_replaced`
+  一样由 hub 自己发出（`dispose()` 里的 `failConnection`），不在 `@adelie/device` 的错误码联合里。
+- 真桥 socket 用例：假桥握手、报一台手机、给 `shell:exec` 授权，发一条 `shell.exec`（不 await；以
+  `.then(…, err => ({code, status}))` 接住，避免 unhandled rejection 先于断言冒出来），等假桥收到
+  `command` 帧后 `hub.dispose()`（它把在途命令结算成 `bridge_gone`），断言那条命令落成
+  `{ code: "bridge_gone", status: 503 }` —— 前半段由第三百七十轮的单测钉过，这一条钉的是「客户端读到的
+  状态码」，走的是 `issue()` → `failure(result.error.code)` → `STATUS` 的整条路径。
+
+**改前 / 改后实测**：
+
+- **改前**（只加用例、不改 `STATUS`）：新用例**红** ——
+  `expected { code: 'bridge_gone', status: 500 } to deeply equal { code: 'bridge_gone', status: 503 }`
+  （`devices-bridge.test.ts:295`），1 failed / 5 passed。
+- **改后**：`devices-api` 9 / `devices-service` 14 / `devices-bridge` 6，三份合计 **29 passed**。
+
+### 验证
+
+- 六包 `typecheck`（`@adelie/core` / `server` / `web` / `ui` / `cli` / `hmr`）**`EXIT=0`**（六个 `typecheck: Done`）；
+  `gen:ifaces` 报 `src/ifaces.json unchanged`（215 接口 / 648 类型），本笔不动服务契约。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 / 6 跳过** · ui **133 / 1119** ·
+  server **226 / 3267 / 6 跳过**（比第三百七十一轮多 1，正是本用例） · cli **40 / 575** ·
+  web **378 / 4171 / 2 跳过**（台账上一行是 376 / 4159，多出的 2 文件 / 12 条来自开工时那两笔未入台账的
+  web 提交，与本笔无关）；hmr 无测试文件（`EXIT=0`）。**server 这一趟限了 3 个 worker**，避开第三百七十一轮
+  开工时那次 OOM。
+- `oxlint` 改动的两个文件 **0 警告 0 错误**；`prettier --check` 干净；`git diff --check` 干净。
+- **没有界面改动**（客户端没有按状态码分支的代码，命令失败的原因按服务端的原话显示），因此没起服务、
+  没占端口（3003 / 3004 / 4000 / 7364 / 7369 一个没碰）。
+
+### 没做 / 留着
+
+- 设备页仍没有 vitest 覆盖（`web` 单测是 node 环境、只收 `test/**/*.test.ts`），界面走的是 e2e（7.236 /
+  7.237）；这一条与本轮无关，只是同一个记着的口径。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰；
+  不切版本号、不发 npm、不发安装包、不发发布汇总邮件。
+
+### 提交
+
+- 代码 **`dc8cc62ce`**（`packages/server/src/devices/service.ts`、`packages/server/test/devices-bridge.test.ts`）；台账
+  （条目 7.240、上表那一行、本节）随本文件另起一笔。
