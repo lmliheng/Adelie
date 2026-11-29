@@ -57,6 +57,10 @@ const STATUS: Record<string, number> = {
   device_offline: 409,
   device_unauthorized: 409,
   bridge_offline: 409,
+  // A newer connection with the same bridge id took over while this command was in flight: the
+  // bridge is not down, so the caller should retry on the live connection rather than read a
+  // 500 as this server's fault. The hub mints this code (bridges.ts), not the phone.
+  bridge_replaced: 409,
   bridge_mismatch: 409,
   command_timeout: 504,
   command_failed: 502,

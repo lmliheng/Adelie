@@ -61,12 +61,13 @@ class FakeBridge {
 
 describe("the devices API", () => {
   let t: TestApp;
+  let endpoint: string;
   let bridge: FakeBridge;
 
   beforeEach(async () => {
     t = await createTestApp();
     const installId = fs.readFileSync(path.join(t.root, "install-id"), "utf8").trim();
-    const endpoint = bridgeEndpoint(t.root, installId, process.platform);
+    endpoint = bridgeEndpoint(t.root, installId, process.platform);
     bridge = new FakeBridge(endpoint);
     bridge.send({ t: "hello", bridge: descriptor });
     await waitFor(
@@ -288,5 +289,38 @@ describe("the devices API", () => {
     expect(((await res.json()) as DeviceCommandResponse).data).toMatchObject({
       pairing: { code: "123456", serviceName: "adb-abc" },
     });
+  });
+
+  it("answers a command taken over by a newer connection with 409, not 500", async () => {
+    const admin = await loginAdmin(t.app);
+    const api = apiClient(t.app, admin.cookie);
+    await api.put("/api/projects/default_project/devices/android-API1/permissions", {
+      capability: "shell:exec",
+      allowed: true,
+    });
+    const running = api.post("/api/projects/default_project/devices/android-API1/commands", {
+      op: "shell.exec",
+      args: { cmd: "id" },
+      approve: true,
+    });
+    await waitFor(async () => bridge.frames.some((f) => f.t === "command"), "the command");
+
+    // The same bridge id on a second socket while the first is still open: the server takes the
+    // newer connection as the live one, fails the command in flight and hangs up on the old one.
+    const replacement = new FakeBridge(endpoint);
+    try {
+      replacement.send({ t: "hello", bridge: descriptor });
+      await waitFor(
+        async () => replacement.frames.some((f) => f.t === "hello_ok"),
+        "the replacement handshake",
+      );
+      const res = await running;
+      // Neither "the bridge went away" nor a server fault: the caller should retry on the new
+      // connection, so this is a conflict like the other bridge refusals.
+      expect(res.status).toBe(409);
+      expect(((await res.json()) as ErrorBody).error.code).toBe("bridge_replaced");
+    } finally {
+      replacement.close();
+    }
   });
 });
