@@ -19,6 +19,7 @@ import type { PendingApproval } from "./use-session-stream";
 import type { BackgroundMoveAnswer } from "./background-move";
 import type { ApprovalAnswer } from "./approval-refusal";
 import { MessageItem } from "./message-item";
+import { isUserTurnItem, opensNetTurn } from "./net-turn";
 import { WorkspaceRefsProvider } from "./workspace-refs";
 import { SessionWorkGroup, isWorkItem } from "./work-group";
 import { createStreamFollow, followToBottom, stickToBottom } from "./stream-follow";
@@ -64,9 +65,9 @@ export interface StreamRenderContext {
   /**
    * This turn's ordinal within the loaded transcript (1-based), set on the context of a turn's
    * own container only. The assistant reply's inline request line (net-inline-row.tsx) uses it to
-   * find the turn's recorded requests — the recorder numbers a Session's turns the same way, from
-   * the page's own view of the transcript. Undefined outside the main conversation (a subagent's
-   * items never carry it), where there is nothing to open.
+   * find the turn's recorded requests — the recorder numbers a Session's turns by the same rule
+   * (net-turn.ts), from the page's own view of the transcript. Undefined outside the main
+   * conversation (a subagent's items never carry it), where there is nothing to open.
    */
   netTurn?: number;
   /**
@@ -175,10 +176,12 @@ export function MessageItems({ items, ctx }: { items: ChatItem[]; ctx: StreamRen
    */
   const nodes: ReactNode[] = [];
   let turn: { seg: Seg; i: number }[] = [];
-  // The ordinal of the turn being collected: bumped at each user prompt, so a turn container's
-  // items carry it (See StreamRenderContext.netTurn). 0 until the first prompt.
+  // The ordinal of the turn being collected: one per run of consecutive user items (a prompt's
+  // text, images and clips are one turn), so a turn container's items carry it (see
+  // StreamRenderContext.netTurn and net-turn.ts, which the send path numbers with too).
   let turnOrdinal = 0;
   let containerTurn = 0;
+  let lastWasUserItem = false;
   const flushTurn = () => {
     if (turn.length === 0) return;
     const first = turn[0]!.seg;
@@ -197,15 +200,12 @@ export function MessageItems({ items, ctx }: { items: ChatItem[]; ctx: StreamRen
 
   for (let i = 0; i < segs.length; i++) {
     const seg = segs[i]!;
-    const isUserMsg =
-      seg.type === "single" &&
-      (seg.item.kind === "user_text" ||
-        seg.item.kind === "user_image" ||
-        seg.item.kind === "user_video");
+    const isUserMsg = seg.type === "single" && isUserTurnItem(seg.item);
     if (isUserMsg) {
       flushTurn();
-      turnOrdinal += 1;
+      if (opensNetTurn(seg.item, lastWasUserItem)) turnOrdinal += 1;
       containerTurn = turnOrdinal;
+      lastWasUserItem = true;
       // Outline jump anchor, top level only (ctx.origin is empty just for the main
       // conversation): item ids restart per model, so stamping nested renders — subagent
       // conversations in the panel — would duplicate anchor values; the outline queries
@@ -223,6 +223,7 @@ export function MessageItems({ items, ctx }: { items: ChatItem[]; ctx: StreamRen
       );
       continue;
     }
+    lastWasUserItem = false;
     turn.push({ seg, i });
     // Stats row = end of this turn; seal the container here. Anything after belongs to the next turn.
     if (seg.type === "single" && seg.item.kind === "task_stats") flushTurn();

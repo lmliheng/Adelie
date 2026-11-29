@@ -97,6 +97,7 @@ import { useSessions } from "../../state/sessions";
 import { Truncated } from "../../components/ui/truncated";
 import { MessageStream } from "./message-stream";
 import type { StreamRenderContext } from "./message-stream";
+import { countNetTurns } from "./net-turn";
 import type { ForkTarget } from "./task-stats-line";
 import { latestTaskHasSubagent, modelTaskStartCount, taskStartCount } from "./agent-topology";
 import { ChatInput } from "./chat-input";
@@ -1029,14 +1030,17 @@ export function ChatPage() {
    */
   const [settledTurnSignal, setSettledTurnSignal] = useState(0);
   /**
-   * How many turns the loaded transcript holds — the outline's entry count, kept in a ref so a
-   * send reads the latest without taking a dependency on the memo. The network recorder numbers
-   * a Session's turns the same way (api/net-log.ts's beginTurn): a prompt that goes out now opens
-   * turn `outlineCount + 1`, which is the ordinal the message stream stamps on the reply's own
-   * turn container, so the reply's inline request line finds the requests it made.
+   * How many turns the loaded transcript holds, by the rule the message stream numbers its turn
+   * containers with (features/chat/net-turn.ts), kept in a ref so a send reads the latest without
+   * taking a dependency on the memo. The network recorder numbers a Session's turns the same way
+   * (api/net-log.ts's beginTurn): a prompt that goes out now opens turn `count + 1`, which is the
+   * ordinal the stream stamps on the reply's own container — so the reply's inline request line
+   * finds exactly the requests that turn made. The outline has its own entry count (it merges
+   * fragments and skips harness prompts); using it here is what let a new turn's requests land on
+   * the previous reply's line.
    */
-  const outlineCountRef = useRef(0);
-  outlineCountRef.current = outline.length;
+  const netTurnCountRef = useRef(0);
+  netTurnCountRef.current = countNetTurns(allItems);
   useEffect(() => {
     const prev = prevTaskRef.current;
     const sameSession = prev.id === selectedSessionId;
@@ -1396,7 +1400,7 @@ export function ChatPage() {
         // the Session through PATCH, see applyTurnThinkingLevel).
         // This prompt opens the next turn: the requests it makes are stamped with it, so the
         // reply's inline request line can hand the panel the group (api/net-log.ts).
-        beginTurn(sessionId, outlineCountRef.current + 1);
+        beginTurn(sessionId, netTurnCountRef.current + 1);
         const res = await postTaskWithUploadProgress(sessionId, {
           input: [...input, ...filePartsOf(resolved)],
           ...(goal ? { goal } : {}),
@@ -1629,7 +1633,7 @@ export function ChatPage() {
       setSendRefusal(null);
       try {
         const resolved = await resolveComposerFiles(sessionId, files);
-        beginTurn(sessionId, outlineCountRef.current + 1);
+        beginTurn(sessionId, netTurnCountRef.current + 1);
         const res = await postTaskWithUploadProgress(sessionId, {
           input: [...input, ...filePartsOf(resolved)],
           queueIfBusy: true,

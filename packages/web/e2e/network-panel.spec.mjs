@@ -20,6 +20,12 @@ const P = "password123";
 /** The mock's second-turn answer (the string it says once a tool call has run). */
 const REPLY = "Command finished; the result looks as expected.";
 
+/** A one-pixel PNG: staged through the composer's image input, it arrives as its own stream item. */
+const DOT_PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+  "base64",
+);
+
 /** Provision the user, aim the Project's model at the mock, open one Session and run one turn. */
 async function openSessionWithOneTurn(page) {
   await provisionAndLogin(page.request, U, P);
@@ -140,6 +146,45 @@ test("a body's copy and download hand over exactly what is on screen", async ({ 
   expect(file.suggestedFilename()).toMatch(/^adelie-network-model-t1-.+-request\.json$/);
   const saved = fs.readFileSync(await file.path(), "utf8");
   expect(saved).toBe(shown);
+});
+
+test("a turn's request line never absorbs the next turn's requests", async ({ page }) => {
+  await openSessionWithOneTurn(page);
+  const composer = page.getByPlaceholder(/输入消息/);
+
+  // Turn two is one message made of two stream items — the image, then its text. They must
+  // number as ONE turn: the reply's line finds its requests by that number (features/chat/net-turn.ts).
+  await page.locator('input[type="file"][accept="image/*"]').setInputFiles({
+    name: "dot.png",
+    mimeType: "image/png",
+    buffer: DOT_PNG,
+  });
+  await composer.fill("look at this dot");
+  await page.getByRole("button", { name: "发送" }).click();
+  await expect(page.getByText(REPLY, { exact: true })).toHaveCount(2, { timeout: 30_000 });
+
+  // Two turns, two lines: the second turn's requests get a line of their own. (Numbered by the
+  // outline's count instead, the prompt's image part and its text part drifted apart — the
+  // reply was drawn as turn 3 while its requests were stamped 2, so the line was missing and
+  // the next turn's requests later landed on it.)
+  const rows = page.locator("[data-net-turn]");
+  await expect(rows).toHaveCount(2);
+  const turn = await rows.last().getAttribute("data-net-turn");
+  const second = page.locator(`[data-net-turn="${turn}"]`);
+  const settled = (await second.textContent()) ?? "";
+  expect(settled).toMatch(/个请求/);
+  // The counts, not the whole sentence: the duration can still tick up while the last request
+  // of that same turn settles. A request or model call added by ANOTHER turn is the bug.
+  const counts = (text) => text.match(/\d+ 个请求 · \d+ 次模型调用/)?.[0] ?? text;
+  const settledCounts = counts(settled);
+
+  // Turn three's requests belong to its own line: the settled one must not grow, and the new
+  // turn gets the third line.
+  await composer.fill("one more");
+  await page.getByRole("button", { name: "发送" }).click();
+  await expect(page.getByText(REPLY, { exact: true })).toHaveCount(3, { timeout: 30_000 });
+  await expect.poll(async () => counts((await second.textContent()) ?? "")).toBe(settledCounts);
+  await expect(rows).toHaveCount(3);
 });
 
 test("the Network panel opens from the dock picker with its controls", async ({ page }) => {
