@@ -4201,6 +4201,19 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       与 `packages/device-adb/src/bridge.ts` 两个调用方改用它 —— 先处理这一块里能读的帧，再按 `bad_frame` 收尾；
       用例三条（device 包两条：`pull` 交回前面的好帧、`push` 仍抛；桥层一条：一次写里先一条 `result` 再一行垃圾，
       在途命令落 `ok` 且桥照样下线）。**不碰接口、无新依赖**。见「第三百七十四轮」一节。
+- [x] **7.243 设备页的拒绝理由说中文：设备的每个错误码都有自己的句子**
+      （**2026-11-30 第三百七十五轮**落地，提交见「已完成的轮次」；第三百六十七轮把审计行与桥掉线徽标
+      改成说人话之后，同一页剩下的那处英文 —— 服务端的句子只有英文，设备页把失败的命令与配对都交给
+      `apiErrorText` 显示，只有按 `code` 有词条时才说中文，而设备的错误码一条都不在表里，于是中文界面里
+      「生成配对二维码失败：No device bridge is connected.」中英混排）：
+      `packages/web/src/lib/strings.ts` / `strings-en.ts` 的 `errors.byCode` 补上设备的
+      `capability_denied` / `approval_required` / `device_offline` / `device_unauthorized` / `bridge_offline` /
+      `bridge_mismatch` / `bridge_replaced` / `bridge_gone` / `command_failed` / `command_timeout` /
+      `bad_frame` / `adb_missing` / `adapter_missing` / `unsupported`（`protocol.ts` 的 `DeviceErrorCode`
+      加上桥中枢自己发出的那两个），每句都写能做什么；`bad_request` 与 `not_found` **有意不加**
+      （前者是服务端对参数的具体解释，后者已有通用句）。用例两条（同一份 `api-error-text.test.ts`：
+      每个码两种语言都有自己的句子、中文界面里真的是中文；`not_found` 仍本地化、`bad_request` 仍回落到
+      服务端的话）。**不碰接口、无新依赖**。见「第三百七十五轮」一节。
 
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
@@ -7475,6 +7488,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-11-29 | 7.240 | **服务端自己收尾时结算的那条命令对客户端是 503 而不是 500：`bridge_gone` 进 `STATUS` 表**（**2026-11-29 第三百七十二轮**落地；`packages/server/src/devices/service.ts` 的 `STATUS` 表加一行 `bridge_gone: 503`（注释写明为什么 —— 桥与调用方都没事，是服务端自己关掉了这条通道、下一次启动就回来，调用方该稍后重试，500 会把它读成服务端的逻辑错误），`packages/server/test/devices-bridge.test.ts` 加一条真桥 socket 用例：发 `shell.exec`（不 await）、等假桥收到 `command` 帧、`hub.dispose()`，断言那条命令落成 `bridge_gone` 且 **status 503**（先写用例跑红见证 500，再改 `STATUS`）；`bridge_gone` 是 hub 自己 `dispose()` 时发出的，不在协议的错误码联合里，与 `bridge_replaced` 同一口径（`as never`）；**不碰接口、无新依赖**）：第三百七十一轮「没做 / 留着」的第一条 —— 服务端收尾时在途命令落的是 `bridge_gone`，但那张表里没有这一项，`STATUS[code] ?? 500` 把它答成 500 | **改前**新用例红在 `expected { code: 'bridge_gone', status: 500 } to deeply equal { code: 'bridge_gone', status: 503 }` · **改后**三份设备用例 **29 passed**（`devices-api` 9 / `devices-service` 14 / `devices-bridge` 6，+1 即本用例）· 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · server **226 / 3267 + 6 跳过**（比第三百七十一轮多 1，正是本用例；限 3 个 worker 跑） · cli **40 / 575** · web **378 / 4171 + 2 跳过**（比第三百七十一轮多 2 个文件 / 12 条，来自两笔未入台账的 web 提交） · hmr 无测试文件（`EXIT=0`）· `oxlint` 改动两个文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 没有界面改动，未起服务、未占端口（3003 / 3004 / 4000 / 7364 / 7369 一个没碰） | `dc8cc62ce` |
 | 2026-11-29 | 7.241 | **设备桥发来坏帧时，在途命令对客户端是 502 `bad_frame` 而不是 409「手机掉线」**（**2026-11-29 第三百七十三轮**落地；`packages/server/src/devices/bridges.ts` 的 data 处理器在解析失败时先 `failConnection(conn, "bad_frame", …)` 再摧毁 socket（`failConnection` 多一个 message 参数），`packages/server/src/devices/service.ts` 的 `STATUS` 表加一行 `bad_frame: 502`（注释写明为什么：桥是服务端的上游，坏答案是 bad gateway，不是 500 也不是叫调用方重试的 409），两份用例各一条：`devices-bridge.test.ts` 真桥 socket 发一条非 JSON（`FakeBridge.raw`），在途命令落 `{ code: "bad_frame", status: 502 }` 且桥随后不在线；`devices-api.test.ts` 同路径从 HTTP 看是 **502** + `error.code = bad_frame`；**不碰接口、无新依赖**）：第三百七十二轮之后同一条线剩下的错码坑 —— 坏帧以前直接 destroy，close 处理器把在途命令结算成 `bridge_offline`（409），等于把桥的协议错误算到手机头上 | **反证 A**：拿掉 catch 里的 `failConnection(…)` 那一行 → 新用例红在 `expected { code: 'bridge_offline', status: 409 } to deeply equal { code: 'bad_frame', status: 502 }` · **反证 B**：拿掉 `STATUS` 的 `bad_frame: 502` 一行 → HTTP 用例红在 `expected 500 to be 502` · 还原后三份设备用例 **31 passed**（`devices-api` 10 / `devices-service` 14 / `devices-bridge` 7）· 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · server **226 / 3269 + 6 跳过**（比第三百七十二轮多 2，正是本笔两条用例；限 3 个 worker 跑） · cli **40 / 575** · web **378 / 4171 + 2 跳过** · hmr 无测试文件（`EXIT=0`）· `oxlint` 改动四个文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 没有界面改动（客户端不按状态码分支），未起服务、未占端口（3003 / 3004 / 4000 / 7364 / 7369 一个没碰） | `040719c7a` |
 | 2026-11-30 | 7.242 | **坏帧不再吞掉同一 chunk 里排在它前面的好帧：那几帧照收，命令按已答复结算**（**2026-11-30 第三百七十四轮**落地；`packages/device/src/codec.ts` 的 `FrameReader` 多一个 `pull()`（坏帧与前几帧一起交回、不抛；`push()` 改成调它再抛，契约与既有调用 / 用例都不变），`packages/server/src/devices/bridges.ts` 与 `packages/device-adb/src/bridge.ts` 两个调用方改用 `pull`：先把这一块里能读的帧处理掉，再按 `bad_frame` 收尾；用例三条（`packages/device/test/codec.test.ts` 两条：`pull` 交回前面的好帧且 `pending` 清空、`push` 仍抛；`packages/server/test/devices-bridge.test.ts` 一条：一次写里先一条 `result` 再一行垃圾，在途命令落 `ok: true`、桥照样下线）；**不碰接口、无新依赖**）：第三百七十三轮「没做 / 留着」的第二条 —— 一抛就丢的不是坏帧，是它前面那几帧里已经答好的命令 | **反证 A**（桥的 data 处理器换回改前那版、走 `push`）：新桥用例红在 `expected { code: 'bad_frame', status: 502 } to deeply equal { ok: true }` —— 手机明明答了，命令还是被算成网关错误 · **反证 B**（把 `pull` 的 catch 改回 `throw err`）：device 那两条新用例红（2 failed / 11 passed）· 还原后 device 包 **36 passed**（6 文件）、device-adb **63 passed**、三份设备用例 **32 passed**（`devices-api` 10 / `devices-service` 14 / `devices-bridge` 8，+1 即本用例）· 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · server **226 / 3270 + 6 跳过**（比第三百七十三轮多 1，正是本用例；限 3 个 worker 跑） · cli **40 / 575** · web **378 / 4171 + 2 跳过** · hmr 无测试文件（`EXIT=0`）· `oxlint` 改动的五个文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 没有界面改动，未起服务、未占端口（3003 / 3004 / 4000 / 7364 / 7369 一个没碰） | `8ec060199` |
+| 2026-11-30 | 7.243 | **设备页的拒绝理由说中文：设备的每个错误码都有自己的句子**（**2026-11-30 第三百七十五轮**落地；`packages/web/src/lib/strings.ts` / `strings-en.ts` 的 `errors.byCode` 补上设备子系统自己的 14 个码 —— `capability_denied` / `approval_required` / `device_offline` / `device_unauthorized` / `bridge_offline` / `bridge_mismatch` / `bridge_replaced` / `bridge_gone` / `command_failed` / `command_timeout` / `bad_frame` / `adb_missing` / `adapter_missing` / `unsupported`（`protocol.ts` 的 `DeviceErrorCode` 加上桥中枢自己发出的那两个），每句都写能做什么；`bad_request` 与 `not_found` 有意不加（前者是服务端对参数的具体解释，后者已有通用句）；同一份 `api-error-text.test.ts` 加两条用例；**不碰接口、无新依赖**）：第三百六十七轮把审计行与桥掉线徽标改成说人话之后，同一页剩下的那处英文 —— 服务端的句子只有英文，设备页把失败的命令与配对都交给 `apiErrorText` 显示，而设备的错误码一条都不在表里，于是中文界面里「生成配对二维码失败：No device bridge is connected.」中英混排 | **反证（单测）**：把两份词表退回 `HEAD`、只跑 `api-error-text.test.ts` → **2 failed / 9 passed**；换回本笔 → **11 全过** · **真界面两态（同一数据根、无设备桥、管理员）**：`/root/adelie-fork-data/r375-before-*`、`localhost:8991` 起真服务，Playwright（`@playwright/test` + `/usr/bin/chromium`，1280×900）打开 `/devices`、点「添加设备」——**改前**红色提示条是「生成配对二维码失败：No device bridge is connected.」（中英混排，截图 `r375/before-pair-refusal.png`）；**改后**是「生成配对二维码失败：没有设备桥连着。桌面端要开着；服务端不在本机时，在有手机的那台机器上运行 penguin device-bridge。」（截图 `r375/after-pair-refusal.png`）；两态服务端的答复都是 `409 {"code":"bridge_offline","message":"No device bridge is connected."}`（产品行为未变，只是界面的说法），除这条探针自己触发的 409 外无 4xx、console 无别的 error · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **226 / 3270 + 6 跳过**（限 3 个 worker 跑）· web **378 / 4173 + 2 跳过**（比第三百七十四轮多 2，正是本笔两条用例）· hmr 无测试文件（`EXIT=0`）· `oxlint` 改动的三个文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 端口只用 8991，3003 / 3004 / 4000 / 7364 / 7369 一个没碰 | `afdd99f9f` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -37343,3 +37357,74 @@ origin/main` 报 `Already up to date.`（没切分支、没碰 `legacy/main`、�
 - 代码 **`8ec060199`**（`packages/device/src/codec.ts`、`packages/device/test/codec.test.ts`、
   `packages/device-adb/src/bridge.ts`、`packages/server/src/devices/bridges.ts`、
   `packages/server/test/devices-bridge.test.ts`）；台账（条目 7.242、上表那一行、本节）随本文件另起一笔。
+
+## 第三百七十五轮：设备页的拒绝理由说中文（2026-11-30，条目 7.243）
+
+**开工**：`git status --short` **干净**，分支 `main`，HEAD **`fe6619971`**；`git fetch origin && git merge --ff-only
+origin/main` 报 `Already up to date.`（没切分支、没碰 `legacy/main`、没推 upstream）。
+
+**选活**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了（写侧在桌面壳、部署
+单元等发布动作、桌面壳自己的开关同前，`packages/docs/**` 与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要
+用户拍板取哪个桌面壳、3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节全勾。于是接
+第三百六十七轮那条线的下一段：那轮**审计行与桥掉线徽标**改成了说人话，同一页剩下的英文是**服务端送来的
+拒绝理由** —— 设备页把失败的命令与配对都交给 `apiErrorText`，它按 `code` 查词表，查不到就用服务端的原话，
+而设备的错误码一条都不在词表里。中文界面里点「添加设备」得到的是「生成配对二维码失败：No device bridge is
+connected.」。
+
+**做了什么**（`packages/web/src/lib/strings.ts`、`strings-en.ts`、`packages/web/test/api-error-text.test.ts`，
+无新依赖）：
+
+- `errors.byCode` 补上设备子系统自己的 14 个码：`capability_denied` / `approval_required` / `device_offline` /
+  `device_unauthorized` / `bridge_offline` / `bridge_mismatch` / `bridge_replaced` / `bridge_gone` /
+  `command_failed` / `command_timeout` / `bad_frame` / `adb_missing` / `adapter_missing` / `unsupported`
+  —— 前 12 个是 `packages/device/src/protocol.ts` 的 `DeviceErrorCode`，后两个由桥中枢自己发出
+  （`packages/server/src/devices/bridges.ts`）。每句都写「下一步做什么」，不是只说「失败了」。
+- **有意不加的两条**：`bad_request` 是服务端对参数的具体解释（「defaultModel must be included in models.」），
+  换一句通用话只会把有用的那句抹掉（既有 `plugin-import.test.ts` / `chat-defaults-save-refusal.test.ts`
+  钉着这一角度，第一版加上时这两处就红了，据此撤掉）；`not_found` 早有通用句。
+- 同一份测试文件加两条用例：14 个码在两种语言里都有自己的句子（不是回落到英文原话）、中文界面里确实是
+  中文且彼此不重复；`not_found` 仍本地化、`bad_request` 仍回落到服务端的话。
+
+**改前 / 改后实测**：
+
+- **反证（单测）**：把两份词表退回 `HEAD`、只跑 `api-error-text.test.ts` → **2 failed / 9 passed**（正是新加的两条），
+  换回本笔 → **11 全过**。
+- **真界面两态（同一数据根、没有设备桥、管理员）**：一次性数据根 `/root/adelie-fork-data/r375-before-LHjJ`、
+  `127.0.0.1:8991` 起真服务（`ADELIE_SEED_ADMIN_PASSWORD` 播种管理员，`ADELIE_WEB_DIST` 指到
+  `packages/web/dist`；**`HOST=127.0.0.1` 不够** —— 回环地址会被当成预览主机、`/api` 一律答
+  `The API is not served on the preview host.`，要绑 `0.0.0.0`），Playwright（`@playwright/test` 1.61.1 +
+  `/usr/bin/chromium`，1280×900）以管理员登录、打开 `/devices`、点「添加设备」：
+  - **改前**：红色提示条 = 「生成配对二维码失败：No device bridge is connected.」—— 中英混排
+    （截图 `r375/before-pair-refusal.png`）。
+  - **改后**：同一句话 = 「生成配对二维码失败：没有设备桥连着。桌面端要开着；服务端不在本机时，在有手机的
+    那台机器上运行 penguin device-bridge。」（截图 `r375/after-pair-refusal.png`）。
+  - 两态服务端对 `POST …/devices/pair` 的答复都是 `409 {"code":"bridge_offline","message":"No device bridge is
+    connected."}` —— **产品行为没变，变的只是界面说法**；`GET …/devices` 的 `bridges` 两态都是 `[]`。
+    除这条探针自己触发的 409（及其引发的 `Failed to load resource` 一条）外，两态都**没有别的 4xx / console error**。
+  - 探针 / 起停脚本 / 截图在 scratchpad 的 `r375/`。
+
+### 验证
+
+- 六包 `typecheck`（`@adelie/core` / `server` / `web` / `ui` / `cli` / `hmr`）**`EXIT=0`**（六个 `Done`）；
+  `gen:ifaces` 报 `src/ifaces.json unchanged`（215 接口 / 648 类型），本笔不动服务契约。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 / 6 跳过** · ui **133 / 1119** ·
+  cli **40 / 575** · server **226 / 3270 / 6 跳过**（限 3 个 worker 跑） · web **378 / 4173 / 2 跳过**
+  （比第三百七十四轮多 2，正是本笔两条用例） · hmr 无测试文件（`EXIT=0`）。
+- `oxlint` 改动的三个文件 **0 警告 0 错误**；`prettier --check` 干净；`git diff --check` 干净。
+- 界面**真跑过、真看过**（上面两态）；端口只用 8991，3003 / 3004 / 4000 / 7364 / 7369 一个没碰；
+  数据只落 `/root/adelie-fork-data/r375-before-LHjJ`。
+
+### 没做 / 留着
+
+- `S.devices.adbMissing(message)` 里的 `message` 也是桥报上来的英文（例如「adb not found」），与这一笔同族；
+  它只在「设备桥找不到 adb」时出现，本机没有 adb 环境，没法两态取证，留到下一条同一页的英文。
+- CLI 侧 / Agent 侧读到的错误仍是服务端原话（CLI 打印 `code + message`，Agent 从工具结果里读），
+  那一侧不属于界面，未动。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰；
+  不切版本号、不发 npm、不发安装包、不发发布汇总邮件。
+
+### 提交
+
+- 代码 **`afdd99f9f`**（`packages/web/src/lib/strings.ts`、`packages/web/src/lib/strings-en.ts`、
+  `packages/web/test/api-error-text.test.ts`）；台账（条目 7.243、上表那一行、本节）随本文件另起一笔。
