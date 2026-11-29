@@ -128,14 +128,26 @@
                 android:layout_height="match_parent" />
         </FrameLayout>
 
+        <!-- 底栏：一块圆角面板浮在页面之上（`nav_panel` 的圆角 + 1dp 描边 + clipToOutline），
+             选中只在图标后面放一枚小胶囊；不要 Material 默认那圈大椭圆，也不要阴影把页面压暗 -->
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/nav"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:minHeight="68dp"
+            android:layout_marginHorizontal="10dp"
+            android:layout_marginBottom="8dp"
+            android:background="@drawable/nav_panel"
+            android:clipToOutline="true"
+            android:outlineProvider="background"
+            android:minHeight="58dp"
+            app:elevation="0dp"
+            app:itemActiveIndicatorStyle="@style/NavActiveIndicator"
+            app:itemIconSize="24dp"
             app:itemIconTint="@color/nav_item"
-            app:itemPaddingBottom="8dp"
-            app:itemPaddingTop="8dp"
+            app:itemPaddingBottom="6dp"
+            app:itemPaddingTop="6dp"
+            app:itemTextAppearanceActive="@style/NavTextActive"
+            app:itemTextAppearanceInactive="@style/NavTextInactive"
             app:itemTextColor="@color/nav_item"
             app:labelVisibilityMode="labeled"
             app:menu="@menu/bottom_nav" />

@@ -184,6 +184,8 @@ public class MainActivity extends AppCompatActivity {
     /** 已经为了塞分享内容往对话页跳过一次。 */
     private boolean shareNavigated;
     private boolean splashDone;
+    /** 无障碍对话框这次启动是不是已经弹过（只弹一次）。 */
+    private boolean accessPrompted;
     private boolean pageLoaded;
     private boolean firstLoadStarted;
     private long readyAt;
@@ -198,6 +200,7 @@ public class MainActivity extends AppCompatActivity {
         public void run() {
             syncBanner();
             syncHintBar();
+            maybePromptAccessibility();
             if (web != null && !firstLoadStarted) {
                 // 服务端先打印监听端口、紧接着打印首登链接：多等一拍，别错过自动登录
                 String target = null;
@@ -712,9 +715,13 @@ public class MainActivity extends AppCompatActivity {
         return SetupChecks.accessibilityOn(this);
     }
 
-    /** 下一件该提醒的事：无障碍 → 电池 → 通知；都好了就没有。 */
+    /**
+     * 下一件该提醒的事：电池 → 通知；都好了就没有。
+     * 无障碍是最要紧的一件，但一条小横条说不清「去系统设置里找哪个开关」，所以它单独用对话框
+     * （{@link #maybePromptAccessibility()}），不挤在这条队伍里。
+     */
     String nextHintKey() {
-        if (!controlReady()) return SetupChecks.ACCESSIBILITY;
+        if (!controlReady()) return null;
         if (!SetupChecks.batteryUnrestricted(this)) return SetupChecks.BATTERY;
         if (!SetupChecks.notificationsOn(this)) return SetupChecks.NOTIFICATIONS;
         return null;
@@ -762,6 +769,44 @@ public class MainActivity extends AppCompatActivity {
             hintText.setText(getString(hintTextRes(hintKey)));
         }
         hintBar.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    /**
+     * 无障碍没开时弹一次对话框：说清为什么要开、去哪开，给「去开启 / 稍后 / 本版本不再提醒」。
+     *
+     * <p>以前是一条顶部横条，两行小字，很多人根本没注意；而这恰好是全 App 最要紧的一个开关。
+     * 一次启动只弹一次，用户在设置页时不打扰，弹过之后不再弹。
+     */
+    void maybePromptAccessibility() {
+        if (accessPrompted) return;
+        if (!Core.ready || !splashDone) return;
+        if (settingsShown || journalShown) return;
+        if (isFinishing() || (Build.VERSION.SDK_INT >= 17 && isDestroyed())) return;
+        if (controlReady()) return;
+        if (hintDismissed(SetupChecks.ACCESSIBILITY)) return;
+        accessPrompted = true;
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.access_dialog_title)
+                .setMessage(R.string.access_dialog_body)
+                .setPositiveButton(R.string.access_dialog_open,
+                        new android.content.DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(android.content.DialogInterface d, int which) {
+                                startActivity(SetupChecks.intentFor(
+                                        MainActivity.this, SetupChecks.ACCESSIBILITY));
+                            }
+                        })
+                .setNegativeButton(R.string.access_dialog_later, null)
+                .setNeutralButton(R.string.access_dialog_never,
+                        new android.content.DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(android.content.DialogInterface d, int which) {
+                                prefs.edit().putString(
+                                        hintPrefKey(SetupChecks.ACCESSIBILITY), versionTag).apply();
+                                syncHintBar();
+                            }
+                        })
+                .show();
     }
 
     /** 版本号；拿不到就用 unknown（这样「关掉提醒」不会被误当成已关）。 */
@@ -1388,23 +1433,19 @@ public class MainActivity extends AppCompatActivity {
                 + "var bare=pure.test(t)&&(''+p.className).indexOf('text-gray-400')>=0;"
                 + "if(!line&&!bare)continue;"
                 + "p.textContent=want;n++;}"
-                // 侧栏底部那一行：「● 新版本 v0.8.7 可用」+ 右边「v0.6.11」。
-                // 它不是 <p>，而且要点在「有更新」这条语义上 —— 安卓包的更新只走 设置 → 关于。
-                + "var rows=document.querySelectorAll('span,div,p,button,a,li'),hit=[];"
+                // 侧栏底部那一行「● 新版本 v0.8.7 可用 / v0.6.11」是桌面版的更新检查，
+                // 手机上没意义：整行删掉，彻底和服务端、电脑客户端的版本脱钩。
+                + "var rows=document.querySelectorAll('span,div,p,button,a,li'),kill=[];"
                 + "for(var j=0;j<rows.length;j++){var el=rows[j],et=(el.textContent||'').trim();"
                 + "if(!/^新版本 v\\d+\\.\\d+\\.\\d+ 可用$/.test(et))continue;"
                 + "var inner=false;for(var c=0;c<el.children.length;c++){"
                 + "if((el.children[c].textContent||'').trim()===et){inner=true;break;}}"
-                + "if(!inner)hit.push(el);}"
-                + "var shortV=(want.match(/^v\\d+\\.\\d+\\.\\d+/)||[''])[0];"
-                + "for(var k=0;k<hit.length;k++){var one=hit[k];one.textContent=want;"
-                + "var row=one.parentElement;if(!row)continue;"
-                + "var dot=row.querySelector('span[class*=\"rounded-full\"]');"
-                + "if(dot)dot.style.display='none';"
-                + "var kids=row.querySelectorAll('span,div');"
-                + "for(var m=0;m<kids.length;m++){var kt=(kids[m].textContent||'').trim();"
-                + "if(pure.test(kt))kids[m].textContent=shortV;}"
-                + "n++;}"
+                + "if(!inner)kill.push(el);}"
+                + "for(var k=0;k<kill.length;k++){var one=kill[k],par=one.parentElement;if(!par)continue;"
+                + "var pt=(par.textContent||'').trim();"
+                + "if(pt.length<40&&/v\\d+\\.\\d+\\.\\d+/.test(pt)){"
+                + "if(par.parentElement)par.parentElement.removeChild(par);}"
+                + "else{par.removeChild(one);}}"
                 + "return n;}"
                 + "fix();"
                 + "if(!window.__adelieVerTag){window.__adelieVerTag=new MutationObserver(function(){fix();});"
@@ -1600,7 +1641,7 @@ public class MainActivity extends AppCompatActivity {
         if (failed || (Core.ready && pageReady)) hideSplash();
     }
 
-    private void hideSplash() {
+    void hideSplash() {
         if (splashDone) return;
         splashDone = true;
         splash.animate().alpha(0f).setDuration(260)

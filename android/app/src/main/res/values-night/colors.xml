@@ -16,6 +16,7 @@
     <color name="divider">#FF1F1F1F</color>
     <color name="outline">#FF303030</color>
     <color name="nav_surface">#FF0D0D0D</color>
+    <color name="nav_inactive">#FF9AA4B2</color>
     <color name="surface_high">#FF141414</color>
     <color name="surface_highest">#FF1F1F1F</color>
     <color name="white">#FFFFFFFF</color>

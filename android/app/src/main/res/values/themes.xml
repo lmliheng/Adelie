@@ -34,4 +34,27 @@
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:windowLightNavigationBar" tools:targetApi="27">true</item>
     </style>
+
+    <!-- 底部导航选中态：Material 默认那枚 64×32 的椭圆太大，缩到 40×26 的一枚小胶囊，
+         只当底色用，重点留给「图标变实心 + 文字变蓝」 -->
+    <style name="NavActiveIndicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:width">44dp</item>
+        <item name="android:height">28dp</item>
+        <item name="android:color">@color/accent_container</item>
+        <item name="shapeAppearance">@style/NavActiveIndicatorShape</item>
+    </style>
+
+    <style name="NavActiveIndicatorShape" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">50%</item>
+    </style>
+
+    <style name="NavTextActive" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:textSize">11sp</item>
+        <item name="fontFamily">sans-serif-medium</item>
+    </style>
+
+    <style name="NavTextInactive" parent="TextAppearance.Material3.LabelSmall">
+        <item name="android:textSize">11sp</item>
+    </style>
 </resources>

@@ -236,6 +236,11 @@
     <string name="hint_open">去开启</string>
     <string name="hint_close">✕</string>
     <string name="hint_close_desc">这次先不提示（本版本内不再显示）</string>
+    <string name="access_dialog_title">打开「手机操控」</string>
+    <string name="access_dialog_body">开了无障碍，Adelie 才能读屏、点按、输入、打开别的应用。\n\n系统会弹一次授权页：找到「Adelie 手机操控」，把开关打开，再回到这里。</string>
+    <string name="access_dialog_open">去开启</string>
+    <string name="access_dialog_later">稍后</string>
+    <string name="access_dialog_never">本版本不再提醒</string>
 
     <string name="retry">重试</string>
     <string name="splash_starting">正在启动…</string>

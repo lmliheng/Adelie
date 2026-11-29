@@ -90,11 +90,11 @@ public class VersionLabelTest {
     }
 
     /**
-     * 侧栏底部那一行「● 新版本 v0.8.7 可用 + v0.6.11」不是 &lt;p&gt;，上一版漏掉了。
-     * 它得一起改写，连那个表示「有更新」的小圆点也藏掉。
+     * 侧栏底部那一行「● 新版本 v0.8.7 可用 + v0.6.11」不是 &lt;p&gt;，上一版只改了首页。
+     * 现在整行删掉：安卓包的版本跟 Adelie 本体、电脑客户端的版本彻底脱钩。
      */
     @Test
-    public void sidebarUpdateRowIsRewrittenToo() {
+    public void sidebarUpdateRowIsRemoved() {
         ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
         MainActivity activity = controller.get();
         android.webkit.WebView web = activity.findViewById(R.id.web);
@@ -103,8 +103,8 @@ public class VersionLabelTest {
 
         String js = Shadows.shadowOf(web).getLastEvaluatedJavascript();
         assertTrue("没处理侧栏那行：" + js, js.contains("新版本 v"));
-        assertTrue(js.contains("rounded-full"));
-        assertTrue(js.contains("parentElement"));
+        assertTrue("整行得从树上摘掉：" + js, js.contains("removeChild"));
+        assertFalse("不该再留下桌面版的版本号提示", js.contains("v0.8.7"));
         controller.pause().stop().destroy();
     }
 }

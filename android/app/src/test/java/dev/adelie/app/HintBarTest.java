@@ -25,11 +25,11 @@ import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLooper;
 
 /**
- * 首屏那条提醒：先说最要紧的那件（无障碍），说完了换下一件（电池、通知），
+ * 首屏那条提醒：先说最要紧的那件（电池），说完了换下一件（通知），
  * 每一件都能单独关掉、且只关到本版本。
  *
- * <p>这条提醒存在的理由：装上就停在对话页的人根本不会翻设置，而这三件事没办成时
- * 「怎么点了没反应 / 后台怎么没了 / 进度在哪」都是必然会遇到的困惑。
+ * <p>无障碍本来也在这一队里，1.3.5 起改成单独的对话框（见 {@link AccessPromptTest}）——
+ * 两行小字说不清「去系统设置里找哪个开关」。
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -40,8 +40,8 @@ public class HintBarTest {
     @Before
     public void setUp() {
         ctx = ApplicationProvider.getApplicationContext();
-        accessibility(null);
-        // 默认把电池与通知这两件事设成「没问题」，需要它们的用例再单独改
+        // 无障碍默认是「开着的」：这条队伍现在只负责电池与通知
+        accessibility("dev.adelie.app/dev.adelie.app.control.AdelieAccessibilityService");
         batteryOptimized(false);
         notificationsOn(true);
         prefs().edit().clear().commit();
@@ -54,10 +54,6 @@ public class HintBarTest {
     private void accessibility(String value) {
         Settings.Secure.putString(ctx.getContentResolver(),
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, value);
-    }
-
-    private void enableAccessibility() {
-        accessibility("dev.adelie.app/dev.adelie.app.control.AdelieAccessibilityService");
     }
 
     /** true = 被电池优化管着（提醒条要说话）。 */
@@ -107,40 +103,25 @@ public class HintBarTest {
         assertEquals(View.VISIBLE, a.findViewById(R.id.banner).getVisibility());
         assertEquals(View.GONE, bar(a).getVisibility());
 
+        // 服务起来了，而且电池这件事确实没办：这时才轮到提醒条
+        batteryOptimized(true);
         Core.ready = true;
         a.onResume();
         assertEquals(View.VISIBLE, bar(a).getVisibility());
-        assertEquals(a.getString(R.string.hint_accessibility), barText(a));
+        assertEquals(a.getString(R.string.hint_battery), barText(a));
     }
 
     @Test
-    public void startsWithTheAccessibilityHint() {
-        ActivityController<MainActivity> c = launch();
-        MainActivity a = c.get();
-        assertEquals(View.VISIBLE, bar(a).getVisibility());
-        assertEquals(a.getString(R.string.hint_accessibility), barText(a));
-    }
-
-    /** 无障碍开了就该说下一件事（电池），而不是干脆不说话了。 */
-    @Test
-    public void movesOnToBatteryOnceAccessibilityIsOn() {
-        enableAccessibility();
+    public void batteryHintComesFirst() {
         batteryOptimized(true);
         ActivityController<MainActivity> c = launch();
         MainActivity a = c.get();
         assertEquals(View.VISIBLE, bar(a).getVisibility());
         assertEquals(a.getString(R.string.hint_battery), barText(a));
-
-        a.findViewById(R.id.hint_open).performClick();
-        Intent next = shadowOf(a).getNextStartedActivity();
-        assertNotNull(next);
-        assertEquals(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, next.getAction());
-        assertEquals("package:dev.adelie.app", String.valueOf(next.getData()));
     }
 
     @Test
     public void movesOnToNotificationsLast() {
-        enableAccessibility();
         batteryOptimized(false);
         notificationsOn(false);
         ActivityController<MainActivity> c = launch();
@@ -155,46 +136,41 @@ public class HintBarTest {
 
     @Test
     public void hidesWhenEverythingIsReady() {
-        enableAccessibility();
+        ActivityController<MainActivity> c = launch();
+        assertEquals(View.GONE, bar(c.get()).getVisibility());
+    }
+
+    /** 无障碍没开时这条队伍不再说话：那件事用对话框讲。 */
+    @Test
+    public void accessibilityNoLongerRidesTheTopBar() {
+        accessibility(null);
         ActivityController<MainActivity> c = launch();
         assertEquals(View.GONE, bar(c.get()).getVisibility());
     }
 
     @Test
-    public void openButtonGoesToAccessibilitySettings() {
+    public void openButtonGoesToBatterySettings() {
+        batteryOptimized(true);
         ActivityController<MainActivity> c = launch();
         c.get().findViewById(R.id.hint_open).performClick();
         Intent next = shadowOf(c.get()).getNextStartedActivity();
         assertNotNull(next);
-        assertEquals(Settings.ACTION_ACCESSIBILITY_SETTINGS, next.getAction());
-    }
-
-    /** 关掉只关「这一件」：无障碍那条关了，电池该说还得说。 */
-    @Test
-    public void dismissingOneItemDoesNotSilenceTheOthers() {
-        batteryOptimized(true);
-        ActivityController<MainActivity> c = launch();
-        MainActivity a = c.get();
-        assertEquals(a.getString(R.string.hint_accessibility), barText(a));
-
-        a.findViewById(R.id.hint_close).performClick();
-        assertEquals(View.GONE, bar(a).getVisibility());
-        assertEquals(MainActivity.versionTag(ctx), prefs().getString(
-                MainActivity.hintPrefKey(SetupChecks.ACCESSIBILITY), ""));
-
-        // 用户把无障碍开了：电池那条接着提醒
-        enableAccessibility();
-        c.pause().resume();
-        assertEquals(View.VISIBLE, bar(a).getVisibility());
-        assertEquals(a.getString(R.string.hint_battery), barText(a));
+        assertEquals(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, next.getAction());
+        assertEquals("package:dev.adelie.app", String.valueOf(next.getData()));
     }
 
     /** 关掉的记录带版本号：这个版本不再提，升级到新版本会再提醒一次。 */
     @Test
     public void dismissalOnlyLastsForThisVersion() {
+        batteryOptimized(true);
         ActivityController<MainActivity> c = launch();
-        c.get().findViewById(R.id.hint_close).performClick();
-        assertEquals(View.GONE, bar(c.get()).getVisibility());
+        MainActivity a = c.get();
+        assertEquals(a.getString(R.string.hint_battery), barText(a));
+
+        a.findViewById(R.id.hint_close).performClick();
+        assertEquals(View.GONE, bar(a).getVisibility());
+        assertEquals(MainActivity.versionTag(ctx),
+                prefs().getString(MainActivity.hintPrefKey(SetupChecks.BATTERY), ""));
         c.pause().stop().destroy();
 
         ActivityController<MainActivity> again = launch();
@@ -202,26 +178,16 @@ public class HintBarTest {
         again.pause().stop().destroy();
 
         // 上次是旧版本关的：新版本装上来还得再说一次
-        prefs().edit().putString(MainActivity.hintPrefKey(SetupChecks.ACCESSIBILITY),
-                "1.0.0-beta").commit();
+        prefs().edit().putString(MainActivity.hintPrefKey(SetupChecks.BATTERY), "1.0.0-beta").commit();
         ActivityController<MainActivity> third = launch();
         assertEquals(View.VISIBLE, bar(third.get()).getVisibility());
-    }
-
-    /** 1.1.2 及更早只有一个总开关，升级后不能立刻把已经关过的无障碍提醒又弹回来。 */
-    @Test
-    public void legacyDismissalStillCounts() {
-        prefs().edit().putString("hint_dismissed_version", MainActivity.versionTag(ctx)).commit();
-        ActivityController<MainActivity> c = launch();
-        MainActivity a = c.get();
-        assertEquals(View.GONE, bar(a).getVisibility());
-        assertEquals(MainActivity.versionTag(ctx),
-                prefs().getString(MainActivity.hintPrefKey(SetupChecks.ACCESSIBILITY), ""));
+        third.pause().stop().destroy();
     }
 
     /** 设置页上「准备检查」已经写了同一件事，那里不再挂这条。 */
     @Test
     public void staysOffTheSettingsPage() {
+        batteryOptimized(true);
         ActivityController<MainActivity> c = launch();
         MainActivity a = c.get();
         com.google.android.material.bottomnavigation.BottomNavigationView nav =
@@ -235,28 +201,25 @@ public class HintBarTest {
         assertEquals(View.VISIBLE, bar(a).getVisibility());
     }
 
-    /** 从系统设置里开了无障碍再回来：提醒条自己消失，不用杀进程重开。 */
+    /** 从系统设置里关掉电池优化再回来：提醒条自己消失，不用杀进程重开。 */
     @Test
     public void disappearsAfterComingBackFromSystemSettings() {
+        batteryOptimized(true);
         ActivityController<MainActivity> c = launch();
         MainActivity a = c.get();
         assertEquals(View.VISIBLE, bar(a).getVisibility());
-        enableAccessibility();
+        batteryOptimized(false);
         c.pause().resume();
         assertEquals(View.GONE, bar(a).getVisibility());
     }
 
-    /** 三件事的好坏组合里，永远只说最要紧的那一件。 */
+    /** 两件事的好坏组合里，永远只说最要紧的那一件。 */
     @Test
     public void alwaysSpeaksAboutTheMostImportantItem() {
         batteryOptimized(true);
         notificationsOn(false);
         ActivityController<MainActivity> c = launch();
         MainActivity a = c.get();
-        assertEquals(a.getString(R.string.hint_accessibility), barText(a));
-
-        enableAccessibility();
-        c.pause().resume();
         assertEquals(a.getString(R.string.hint_battery), barText(a));
 
         batteryOptimized(false);
