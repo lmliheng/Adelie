@@ -61,6 +61,10 @@ const STATUS: Record<string, number> = {
   // bridge is not down, so the caller should retry on the live connection rather than read a
   // 500 as this server's fault. The hub mints this code (bridges.ts), not the phone.
   bridge_replaced: 409,
+  // The hub was shut down under a command that was in flight (bridges.ts, dispose()). The bridge
+  // and the caller are both fine; the channel comes back with the next start, so this is
+  // "temporarily unavailable" — retry later — not a 500, which would blame this server's logic.
+  bridge_gone: 503,
   bridge_mismatch: 409,
   command_timeout: 504,
   command_failed: 502,

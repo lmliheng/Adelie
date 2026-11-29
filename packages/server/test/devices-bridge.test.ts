@@ -252,6 +252,50 @@ describe("the local bridge channel", () => {
     bridge.close();
   });
 
+  it("answers a command the hub settles on shutdown with 503, not a server fault", async () => {
+    const bridge = new FakeBridge(endpoint);
+    bridge.send({ t: "hello", bridge: descriptor });
+    await waitFor(() => bridge.frames.some((f) => f.t === "hello_ok"), "hello_ok");
+    bridge.send({
+      t: "devices",
+      devices: [
+        {
+          id: "android-TEST6",
+          kind: "android",
+          name: "Pixel",
+          serial: "TEST6",
+          transport: "usb",
+          platform: null,
+          state: "online",
+          capabilities: ["info:read", "shell:exec"],
+        },
+      ],
+    });
+    await waitFor(
+      () => service.list("p", { userId: "a", isAdmin: true }).devices.length === 1,
+      "device",
+    );
+
+    service.setPermission("android-TEST6", "shell:exec", true, "admin", "p");
+    const inFlight = service
+      .issue("android-TEST6", { op: "shell.exec", approve: true }, "admin", "p", {
+        userId: "admin",
+        isAdmin: true,
+      })
+      .then(
+        () => ({ ok: true }),
+        (err: { code?: string; status?: number }) => ({ code: err.code, status: err.status }),
+      );
+    await waitFor(() => bridge.frames.some((f) => f.t === "command"), "command");
+
+    // Shutting the hub down settles whatever it still holds. The bridge is not at fault and the
+    // channel returns with the next start, so this reads as "temporarily unavailable" — telling
+    // the caller to retry later — rather than as a 500, the server's own bug.
+    hub.dispose();
+    expect(await inFlight).toEqual({ code: "bridge_gone", status: 503 });
+    bridge.close();
+  });
+
   it("refuses a bridge that speaks another protocol instead of half-working", async () => {
     const bridge = new FakeBridge(endpoint);
     bridge.send({ t: "hello", bridge: { ...descriptor, protocol: 999 } });
