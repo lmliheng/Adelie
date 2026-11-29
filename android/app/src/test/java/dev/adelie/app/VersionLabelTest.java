@@ -88,4 +88,23 @@ public class VersionLabelTest {
         assertTrue(js.contains("最新版本"));
         controller.pause().stop().destroy();
     }
+
+    /**
+     * 侧栏底部那一行「● 新版本 v0.8.7 可用 + v0.6.11」不是 &lt;p&gt;，上一版漏掉了。
+     * 它得一起改写，连那个表示「有更新」的小圆点也藏掉。
+     */
+    @Test
+    public void sidebarUpdateRowIsRewrittenToo() {
+        ActivityController<MainActivity> controller = Robolectric.buildActivity(MainActivity.class).setup();
+        MainActivity activity = controller.get();
+        android.webkit.WebView web = activity.findViewById(R.id.web);
+
+        activity.injectVersionTag(web);
+
+        String js = Shadows.shadowOf(web).getLastEvaluatedJavascript();
+        assertTrue("没处理侧栏那行：" + js, js.contains("新版本 v"));
+        assertTrue(js.contains("rounded-full"));
+        assertTrue(js.contains("parentElement"));
+        controller.pause().stop().destroy();
+    }
 }

@@ -132,7 +132,17 @@ final class SetupChecks {
      * （一长串 `包/服务`，用 `:` 分开），比问 AccessibilityManager 更直接，也更好测。
      */
     static boolean accessibilityOn(Context ctx) {
+        return accessibilityOn(ctx, dev.adelie.app.control.PhoneControl.ready());
+    }
+
+    /**
+     * @param serviceConnected 无障碍服务已经连上（真的能读屏）。这是最硬的证据：有些 ROM 上
+     *                         普通应用读不到下面那行设置，只看它的话，用户明明开了无障碍，
+     *                         首屏还挂着「手机操控还没开」、准备检查也报未开启。
+     */
+    static boolean accessibilityOn(Context ctx, boolean serviceConnected) {
         if (ctx == null) return false;
+        if (serviceConnected) return true;
         try {
             String enabled = Settings.Secure.getString(ctx.getContentResolver(),
                     Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);

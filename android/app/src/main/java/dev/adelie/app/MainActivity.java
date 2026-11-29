@@ -702,9 +702,19 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    /**
+     * 无障碍到底开没开：系统设置里那一行（ENABLED_ACCESSIBILITY_SERVICES）说得对就算开了，
+     * 反过来服务已经连上（能读屏）也必须算开 —— 有些 ROM 上普通应用读不到那行字，
+     * 只看设置会一直在首屏挂「手机操控还没开」，用户明明已经开了。
+     */
+    boolean controlReady() {
+        // 判定在 SetupChecks 里（设置项和首屏提醒共用一套，服务已连上也算开）
+        return SetupChecks.accessibilityOn(this);
+    }
+
     /** 下一件该提醒的事：无障碍 → 电池 → 通知；都好了就没有。 */
     String nextHintKey() {
-        if (!SetupChecks.accessibilityOn(this)) return SetupChecks.ACCESSIBILITY;
+        if (!controlReady()) return SetupChecks.ACCESSIBILITY;
         if (!SetupChecks.batteryUnrestricted(this)) return SetupChecks.BATTERY;
         if (!SetupChecks.notificationsOn(this)) return SetupChecks.NOTIFICATIONS;
         return null;
@@ -1377,7 +1387,25 @@ public class MainActivity extends AppCompatActivity {
                 + "||t.indexOf('有新版本可用')>=0;"
                 + "var bare=pure.test(t)&&(''+p.className).indexOf('text-gray-400')>=0;"
                 + "if(!line&&!bare)continue;"
-                + "p.textContent=want;n++;}return n;}"
+                + "p.textContent=want;n++;}"
+                // 侧栏底部那一行：「● 新版本 v0.8.7 可用」+ 右边「v0.6.11」。
+                // 它不是 <p>，而且要点在「有更新」这条语义上 —— 安卓包的更新只走 设置 → 关于。
+                + "var rows=document.querySelectorAll('span,div,p,button,a,li'),hit=[];"
+                + "for(var j=0;j<rows.length;j++){var el=rows[j],et=(el.textContent||'').trim();"
+                + "if(!/^新版本 v\\d+\\.\\d+\\.\\d+ 可用$/.test(et))continue;"
+                + "var inner=false;for(var c=0;c<el.children.length;c++){"
+                + "if((el.children[c].textContent||'').trim()===et){inner=true;break;}}"
+                + "if(!inner)hit.push(el);}"
+                + "var shortV=(want.match(/^v\\d+\\.\\d+\\.\\d+/)||[''])[0];"
+                + "for(var k=0;k<hit.length;k++){var one=hit[k];one.textContent=want;"
+                + "var row=one.parentElement;if(!row)continue;"
+                + "var dot=row.querySelector('span[class*=\"rounded-full\"]');"
+                + "if(dot)dot.style.display='none';"
+                + "var kids=row.querySelectorAll('span,div');"
+                + "for(var m=0;m<kids.length;m++){var kt=(kids[m].textContent||'').trim();"
+                + "if(pure.test(kt))kids[m].textContent=shortV;}"
+                + "n++;}"
+                + "return n;}"
                 + "fix();"
                 + "if(!window.__adelieVerTag){window.__adelieVerTag=new MutationObserver(function(){fix();});"
                 + "window.__adelieVerTag.observe(document.body,{childList:true,subtree:true,characterData:true});}"

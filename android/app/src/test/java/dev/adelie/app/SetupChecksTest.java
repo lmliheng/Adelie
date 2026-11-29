@@ -67,6 +67,19 @@ public class SetupChecksTest {
         assertTrue(SetupChecks.accessibilityOn(ctx));
     }
 
+    /**
+     * 真机上出过这一幕：无障碍明明开了，首屏还挂着「手机操控还没开」。
+     * 有些 ROM 上普通应用读不到 ENABLED_ACCESSIBILITY_SERVICES，这时服务已经连上就必须算开。
+     */
+    @Test
+    public void connectedServiceWinsOverAnUnreadableSetting() {
+        enableAccessibility("");
+        assertFalse(SetupChecks.accessibilityOn(ctx));
+        assertTrue(SetupChecks.accessibilityOn(ctx, true));
+        // 读不到上下文时也不算开，别把 null 当成「已连上」
+        assertFalse(SetupChecks.accessibilityOn(null, true));
+    }
+
     /** 系统里那一串可能有好几个服务用 `:` 连起来，短名写法也要认。 */
     @Test
     public void accessibilityRecognisesLongListAndShortName() {
