@@ -6622,6 +6622,8 @@ export const en: Strings = {
     emptyHint:
       "USB: enable developer options → USB debugging, plug in, tap Allow on the phone. Wireless: QR pairing from Android 11 up.",
     adbMissing: (message: string) => `The device bridge found no adb: ${message}`,
+    /** A toast raised wherever the reader is when a phone (re)connects. */
+    onlineNotice: (name: string) => `${name} is online`,
     bridgeOffline:
       "No device bridge is connected. The desktop app must be open; when the server runs elsewhere, run penguin device-bridge on the machine the phone is plugged into.",
     noSnapshot: "No readings yet; the bridge samples within 15 seconds of connecting.",

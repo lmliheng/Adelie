@@ -179,7 +179,7 @@ export function DevicesPage() {
     async (quiet = true) => {
       if (projectId === "") return;
       try {
-        const next = await api.listDevices(projectId);
+        const next = await api.listDevices(projectId, { record: false });
         setList(next);
         if (quiet) setError(null);
         return next;

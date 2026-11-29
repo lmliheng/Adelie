@@ -68,6 +68,14 @@ export interface ApiFetchOptions {
    * a machine for ITS Agents, are the calls that need it.
    */
   server?: string | null;
+  /**
+   * Whether the call joins the conversation's network record (api/net-log.ts). Defaults to
+   * true. A background poll that belongs to no conversation — the device page's own refresh,
+   * the app-wide "a phone came online" watcher — passes false: the panel is the turn's trace,
+   * and a request every 15 seconds would push the entries a reader is looking for out of its
+   * 300-row ring.
+   */
+  record?: boolean;
 }
 
 /** Response metadata a caller may need alongside the parsed body. */
@@ -166,16 +174,19 @@ export async function apiFetchWithMeta<T>(
   }
 
   // Recorded as it goes out, completed below on every path (the "网络" panel's source).
-  const net = startNetRequest({
-    // A call carrying an upload-progress callback goes out as XHR (api/xhr-upload.ts) — the
-    // panel marks those apart, since a big inline body is its own thing to see.
-    kind: options.onUploadProgress === undefined ? "http" : "upload",
-    method: options.method ?? "GET",
-    path,
-    url,
-    headers: options.body !== undefined ? [["content-type", "application/json"]] : [],
-    body: options.body,
-  });
+  const net =
+    options.record === false
+      ? null
+      : startNetRequest({
+          // A call carrying an upload-progress callback goes out as XHR (api/xhr-upload.ts) — the
+          // panel marks those apart, since a big inline body is its own thing to see.
+          kind: options.onUploadProgress === undefined ? "http" : "upload",
+          method: options.method ?? "GET",
+          path,
+          url,
+          headers: options.body !== undefined ? [["content-type", "application/json"]] : [],
+          body: options.body,
+        });
 
   let response: Response;
   try {

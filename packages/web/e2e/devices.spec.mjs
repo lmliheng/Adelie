@@ -16,6 +16,8 @@
  *   a bridge that stayed keeps saying 在线, and the page-wide "no bridge" notice stays away.
  * - The same bridge id coming back puts its phone online again without pairing it anew, and the
  *   trail keeps the drop and appends the return.
+ * - A phone that comes online while the reader is elsewhere in the app says so in a toast — once,
+ *   and not for the phone that was already connected when the app opened.
  */
 import fs from "node:fs";
 import net from "node:net";
@@ -387,4 +389,34 @@ test("a bridge that comes back puts its phone online again without pairing it an
 
   // The socket is this case's alone; the shared bridge is closed in `afterAll`.
   returning.close();
+});
+
+test("a phone that comes online says so wherever the reader is", async ({ page }) => {
+  await login(page.request, ADMIN_ID, ADMIN_PASSWORD);
+  // The app opens on the Devices page; its first list read is the baseline, so the phone the
+  // shared bridge reported before this case stays quiet — a reload is not news.
+  await page.goto(`${BASE}/devices`);
+  await card(page).waitFor();
+  // Both the page and the app-level watcher read the list at mount; let that baseline land
+  // before another bridge turns up, or the newcomer would be part of it.
+  await page.waitForTimeout(500);
+
+  // Another computer plugs in its own phone while the reader is already here.
+  const arrival = await FakeBridge.connect({
+    bridge: {
+      id: "bridge-e2e-arriving",
+      name: "Other computer",
+      kind: "desktop",
+      version: "0.8.8",
+    },
+    device: { id: "android-E2E9", name: "Pixel 10 (e2e)", serial: "E2E9" },
+  });
+
+  // The toast follows the list's own 15-second beat, not a page reload.
+  const toast = page.getByText("Pixel 10 (e2e) 已上线", { exact: true });
+  await expect(toast).toBeVisible({ timeout: 30_000 });
+  // It is a change, said once: the toast leaves by itself and the next reading does not repeat it.
+  await expect(toast).toHaveCount(0, { timeout: 15_000 });
+
+  arrival.close();
 });

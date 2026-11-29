@@ -6708,6 +6708,8 @@ export const zh = {
     emptyHint:
       "有线：打开开发者选项 → USB 调试，插上线，在手机上点「允许」。无线：Android 11 起可以用二维码配对。",
     adbMissing: (message: string) => `设备桥没找到 adb：${message}`,
+    /** A toast raised wherever the reader is when a phone (re)connects. */
+    onlineNotice: (name: string) => `${name} 已上线`,
     bridgeOffline:
       "设备桥没有连上。桌面端要开着；服务端不在本机时，在有手机的那台机器上运行 penguin device-bridge。",
     noSnapshot: "还没有读数，桥连上后 15 秒内会第一次采样。",

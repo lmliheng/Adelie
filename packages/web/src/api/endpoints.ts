@@ -3160,7 +3160,8 @@ const oneDevice = (projectId: string, deviceId: string): string =>
   `${devicesPath(projectId)}/${encodeURIComponent(deviceId)}`;
 
 /** Everything this Project can see: its devices, every bridge row, and what adb the bridge found. */
-export const listDevices = (projectId: string) => apiFetch<DevicesResponse>(devicesPath(projectId));
+export const listDevices = (projectId: string, options?: { record?: boolean }) =>
+  apiFetch<DevicesResponse>(devicesPath(projectId), options ?? {});
 
 /** One device with its layered snapshot and audit trail. */
 export const getDevice = (projectId: string, deviceId: string) =>
