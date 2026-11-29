@@ -2376,7 +2376,7 @@ public class MainActivity extends AppCompatActivity {
      * 走一遍手机操控的全链路：读屏 → 等稳 → 找控件 → 截图。
      * 真机上出问题没有 adb，用户能做的就是点这一下、把结果复制发过来。
      */
-    private void runDrill() {
+    void runDrill() {
         toast(getString(R.string.row_control_drill_running));
         new Thread(new Runnable() {
             @Override
@@ -2395,6 +2395,8 @@ public class MainActivity extends AppCompatActivity {
                 }
                 final String report = Drill.report(steps);
                 final boolean ok = Drill.allOk(steps);
+                // 弹层关掉就没了，落一份给诊断包
+                dev.adelie.app.control.DrillLog.save(getApplicationContext(), report, ok);
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {

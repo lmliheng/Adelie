@@ -1,6 +1,7 @@
 package dev.adelie.app;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
@@ -51,6 +52,7 @@ public class DiagnosticsTest {
         Settings.Secure.putString(ctx.getContentResolver(),
                 Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES, null);
         PhoneControl.clearJournal(ctx);
+        dev.adelie.app.control.DrillLog.clear(ctx);
         // FileProvider 把 authority → 路径的映射缓在静态字段里，每个用例的临时目录不同
         java.lang.reflect.Field cache =
                 androidx.core.content.FileProvider.class.getDeclaredField("sCache");
@@ -110,6 +112,7 @@ public class DiagnosticsTest {
         assertTrue(text, text.contains("无障碍服务"));
         assertTrue(text, text.contains("== 手机操控 =="));
         assertTrue(text, text.contains("无障碍：未开启"));
+        assertTrue(text, text.contains("== 最近一次演练 =="));
         assertTrue(text, text.contains("最近运行日志"));
         assertTrue(text, text.contains("最近任务日志"));
     }
@@ -143,12 +146,53 @@ public class DiagnosticsTest {
         assertTrue(text, text.contains("not_found"));
     }
 
+    /** 没跑过演练也要写清楚去哪跑 —— 空着一段，开发者还是得回头问一遍。 */
+    @Test
+    public void reportSaysWhereToRunTheDrillWhenNobodyDid() {
+        String text = Diagnostics.text(ctx);
+        assertTrue(text, text.contains("== 最近一次演练 =="));
+        assertTrue(text, text.contains("还没跑过"));
+        assertTrue(text, text.contains("走一遍看看"));
+    }
+
+    /** 跑过就整份带出来：结论一行 + 每一步。 */
+    @Test
+    public void reportCarriesTheLastDrill() {
+        dev.adelie.app.control.DrillLog.save(ctx,
+                "✓ 无障碍：已连上 · 前台 com.tencent.mm\n✗ 截图：这台系统不给截图", false);
+
+        String text = Diagnostics.text(ctx);
+        assertTrue(text, text.contains("== 最近一次演练 =="));
+        assertTrue(text, text.contains("有一项没过"));
+        assertTrue(text, text.contains("✓ 无障碍：已连上"));
+        assertTrue(text, text.contains("✗ 截图：这台系统不给截图"));
+        assertFalse(text, text.contains("还没跑过"));
+    }
+
     @Test
     public void ansiColoursAreStripped() {
         assertEquals("监听：http://127.0.0.1:48231",
                 Diagnostics.stripAnsi("\u001B[32m监听：http://127.0.0.1:48231\u001B[0m"));
         assertEquals("", Diagnostics.stripAnsi(null));
         assertEquals("没有颜色", Diagnostics.stripAnsi("没有颜色"));
+    }
+
+    /** 用户在设置里点一下「走一遍看看」，跑完的那一刻就要留档 —— 不然关掉弹层又得重跑。 */
+    @Test
+    public void runningTheDrillIsRemembered() throws Exception {
+        ActivityController<MainActivity> c = launch();
+        MainActivity a = c.get();
+
+        a.runDrill();
+        long until = System.currentTimeMillis() + 5000;
+        while (!dev.adelie.app.control.DrillLog.has(ctx) && System.currentTimeMillis() < until) {
+            Thread.sleep(20);
+        }
+
+        String text = dev.adelie.app.control.DrillLog.read(ctx);
+        assertTrue(text, text.contains("无障碍"));
+        assertTrue(text, text.contains("有一项没过"));
+        assertTrue(Diagnostics.text(ctx).contains(text.trim()));
     }
 
     @Test

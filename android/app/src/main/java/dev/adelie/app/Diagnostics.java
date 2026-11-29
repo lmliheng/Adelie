@@ -14,6 +14,7 @@ import java.util.Date;
 import java.util.List;
 import java.util.Locale;
 
+import dev.adelie.app.control.DrillLog;
 import dev.adelie.app.control.PhoneControl;
 import dev.adelie.app.control.Projection;
 
@@ -52,6 +53,7 @@ final class Diagnostics {
         crash(ctx, sb);
         setup(ctx, sb);
         control(ctx, sb);
+        drill(ctx, sb);
         runtimeLog(sb);
         journal(ctx, sb);
         return sb.toString();
@@ -130,6 +132,22 @@ final class Diagnostics {
         } catch (Exception e) {
             sb.append("读不到：").append(e.getClass().getSimpleName())
                     .append(e.getMessage() == null ? "" : " " + e.getMessage()).append('\n');
+        }
+    }
+
+    /** 上一次「走一遍看看」：人跑过就有全文，没跑过也写清楚去哪跑 —— 这一段缺了，开发者还是得再问一遍。 */
+    private static void drill(Context ctx, StringBuilder sb) {
+        sb.append("\n== 最近一次演练 ==\n");
+        try {
+            String text = DrillLog.read(ctx);
+            if (text.isEmpty()) {
+                sb.append("（还没跑过：设置 → 手机操控 → 走一遍看看）\n");
+            } else {
+                sb.append(text);
+                if (!text.endsWith("\n")) sb.append('\n');
+            }
+        } catch (Exception e) {
+            sb.append("读不到：").append(e.getClass().getSimpleName()).append('\n');
         }
     }
 
