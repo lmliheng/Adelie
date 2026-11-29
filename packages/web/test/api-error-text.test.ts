@@ -107,6 +107,65 @@ describe("apiErrorText", () => {
   });
 });
 
+/**
+ * The device subsystem's refusals reach a dialog through `apiErrorText` too (the Devices page's
+ * pairing strip and every failed command), so each of its codes needs a sentence in the reader's
+ * language — otherwise a Chinese dialog ends in the server's English line.
+ */
+describe("device refusals", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  // Mirrors `DeviceErrorCode` in packages/device/src/protocol.ts minus the two generic codes, plus
+  // the two the bridge hub mints itself (packages/server/src/devices/bridges.ts:
+  // bridge_replaced / bridge_gone). `not_found` already has a generic sentence and `bad_request`
+  // deliberately keeps the server's own account of the bad argument — asserted below.
+  const deviceCodes = [
+    "capability_denied",
+    "approval_required",
+    "device_offline",
+    "device_unauthorized",
+    "bridge_offline",
+    "bridge_mismatch",
+    "bridge_replaced",
+    "bridge_gone",
+    "command_failed",
+    "command_timeout",
+    "bad_frame",
+    "adb_missing",
+    "adapter_missing",
+    "unsupported",
+  ];
+
+  it("names every device code in both locales, each with its own explanation", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const texts = deviceCodes.map((code) => apiErrorText(serverError(code)));
+      deviceCodes.forEach((code, index) => {
+        expect(texts[index], `${code} is not localized`).not.toBe("RAW ENGLISH SERVER MESSAGE");
+      });
+      // One explanation per condition: "not granted" and "phone offline" are different fixes.
+      expect(new Set(texts).size).toBe(deviceCodes.length);
+      if (dict === ZH) {
+        for (const text of texts) expect(text).toMatch(/[一-鿿]/);
+      }
+    }
+  });
+
+  it("keeps not_found localized and bad_request on the server's own words", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      expect(apiErrorText(serverError("not_found")), "not_found is not localized").not.toBe(
+        "RAW ENGLISH SERVER MESSAGE",
+      );
+      // A 400's sentence names what the server wanted ("defaultModel must be included in
+      // models."); a generic line here would throw that account away.
+      expect(apiErrorText(serverError("bad_request"))).toBe("RAW ENGLISH SERVER MESSAGE");
+    }
+  });
+});
+
 describe("refusalText (what a dialog puts in its refusal slot)", () => {
   afterEach(() => {
     setActiveStrings(ZH);

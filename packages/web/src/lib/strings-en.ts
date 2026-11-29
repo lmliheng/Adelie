@@ -6609,6 +6609,34 @@ export const en: Strings = {
       source_not_found: "That browser profile was not found.",
       shell_unreachable: "The desktop app could not be reached.",
       timeout: "That took too long. Try again.",
+      // The device subsystem's own codes (DeviceErrorCode in packages/device/src/protocol.ts, plus
+      // the two the bridge hub mints). Server sentences are English-only; the device page shows a
+      // failed command or pairing through apiErrorText, so each code needs its own sentence.
+      // bad_request / not_found stay out on purpose: the former carries the server's own account of
+      // the bad argument, the latter already has a generic sentence.
+      capability_denied:
+        "This phone has not been granted that capability. Turn it on under Permissions… on the device card, then retry.",
+      approval_required: "This action changes the phone and needs its own approval.",
+      device_offline:
+        "The phone is offline right now. Plug it in or allow debugging on the phone, and retry once it is online.",
+      device_unauthorized:
+        "The phone has not authorized this computer yet. Tap Allow USB debugging on the phone.",
+      bridge_offline:
+        "No device bridge is connected. The desktop app must be open; when the server runs elsewhere, run penguin device-bridge on the machine the phone is plugged into.",
+      bridge_mismatch:
+        "The pairing the bridge reports does not match this server's record. Pair the phone again.",
+      bridge_replaced:
+        "A newer connection with the same bridge id took over. Retry; if it keeps happening, restart the device bridge.",
+      bridge_gone: "The server restarted and closed this connection. Try again shortly.",
+      command_failed: "The phone failed to run this action.",
+      command_timeout: "The phone did not answer in time. Try again.",
+      bad_frame:
+        "The device bridge sent data this server version cannot read. Update the bridge to a matching version and reconnect.",
+      adb_missing:
+        "The machine running the device bridge has no adb. Install the Android platform tools.",
+      adapter_missing:
+        "This device needs a third-party adapter that this server does not have installed.",
+      unsupported: "This device or its bridge does not support that action.",
     },
   },
   devices: {

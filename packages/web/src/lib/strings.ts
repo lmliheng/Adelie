@@ -6696,6 +6696,26 @@ export const zh = {
       source_not_found: "找不到这个浏览器配置文件。",
       shell_unreachable: "无法联系桌面应用。",
       timeout: "操作超时，请重试。",
+      // 设备子系统自己的错误码（`packages/device/src/protocol.ts` 的 `DeviceErrorCode`，加上桥中枢
+      // 自己发出的 `bridge_replaced` / `bridge_gone`）。服务端的句子只有英文，而设备页把失败的
+      // 命令与配对都交给 `apiErrorText` 显示 —— 缺一条，中文对话框里就会冒出一句英文。
+      // `bad_request` / `not_found` 有意不在这里：前者是服务端对参数的具体解释（「缺 defaultModel」
+      // 之类），后者已有通用句，改写只会把有用的那句话换成一句空话。
+      capability_denied: "这台手机没有授予该能力：在设备卡片的「权限…」里打开它，再试一次。",
+      approval_required: "这个操作会改动手机，需要单独确认后才执行。",
+      device_offline: "手机现在不在线：插上线或在手机上允许调试，等它回到「在线」再试。",
+      device_unauthorized: "手机还没有授权这台电脑：在手机上点「允许 USB 调试」。",
+      bridge_offline:
+        "没有设备桥连着。桌面端要开着；服务端不在本机时，在有手机的那台机器上运行 penguin device-bridge。",
+      bridge_mismatch: "设备桥报告的配对信息与服务端的记录对不上，请重新配对。",
+      bridge_replaced: "同一座设备桥被新连接接管了，请重试；反复出现就重启设备桥。",
+      bridge_gone: "服务端刚重启、这条连接已关闭，请稍后重试。",
+      command_failed: "手机执行这个操作失败了。",
+      command_timeout: "手机没有在限定时间内答复，请再试一次。",
+      bad_frame: "设备桥发来的数据这个版本的服务端读不懂：把设备桥更新到相配的版本再连。",
+      adb_missing: "设备桥那台机器上找不到 adb，请先装 Android 平台工具。",
+      adapter_missing: "这台设备需要第三方适配器，而服务端还没有装它。",
+      unsupported: "这台设备或它的桥不支持这个操作。",
     },
   },
   devices: {
