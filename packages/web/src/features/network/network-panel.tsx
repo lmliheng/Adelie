@@ -72,7 +72,7 @@ import {
   summarizeNet,
 } from "./net-rows";
 import type { NetScope, NetTypeFilter } from "./net-rows";
-import { exportNetLogJson, netLogJson } from "./net-export";
+import { bodyFileBase, downloadBody, exportNetLogJson, netLogJson } from "./net-export";
 import { markNetworkFocusApplied, networkFocus, subscribeNetworkFocus } from "./net-focus";
 import { recallNetworkPlace, rememberNetworkPlace } from "./network-place";
 import type { NetDetailTab } from "./network-place";
@@ -147,13 +147,19 @@ function WrittenFrames({ view }: { view: StreamWriteView }) {
   );
 }
 
-/** A JSON body, masked unless revealed, with the truncation note when it was cut. */
+/** A JSON body, masked unless revealed, with the truncation note when it was cut. Copy and
+ * download act on exactly what is on screen: the masked text until the reader reveals it. */
 function BodyBlock({
+  entry,
+  side,
   text,
   truncated,
   revealed,
   empty = S.network.noBody,
 }: {
+  entry: NetRequest;
+  /** Which half this body is — only for the downloaded file's name. */
+  side: "request" | "response";
   text: string | null;
   truncated: boolean;
   revealed: boolean;
@@ -163,10 +169,23 @@ function BodyBlock({
   if (text === null || text === "") {
     return <p className="text-xs text-fg-subtle">{empty}</p>;
   }
+  const shown = revealed ? text : (maskBody(text) ?? "");
   return (
     <div className="space-y-1">
+      <div className="flex items-center gap-1.5">
+        <button type="button" className={PILL} onClick={() => void writeClipboard(shown)}>
+          {S.network.copyBody}
+        </button>
+        <button
+          type="button"
+          className={PILL}
+          onClick={() => downloadBody(shown, bodyFileBase(entry, side))}
+        >
+          {S.network.downloadBody}
+        </button>
+      </div>
       <pre className="max-h-72 overflow-auto rounded-md border border-line-muted bg-surface-muted p-2 font-mono text-xs whitespace-pre-wrap text-fg">
-        {revealed ? text : (maskBody(text) ?? "")}
+        {shown}
       </pre>
       {truncated && <p className="text-xs text-fg-subtle">{S.network.truncated}</p>}
     </div>
@@ -772,6 +791,8 @@ function NetDetail({
             <HeaderTable rows={entry.headers} revealed={revealed} empty={headerEmpty} />
             <p className="pt-1 text-xs font-medium text-fg-muted">{S.network.requestBody}</p>
             <BodyBlock
+              entry={entry}
+              side="request"
               text={entry.requestBody}
               truncated={entry.requestTruncated}
               revealed={revealed}
@@ -786,6 +807,8 @@ function NetDetail({
             <HeaderTable rows={entry.responseHeaders} revealed={revealed} empty={headerEmpty} />
             <p className="pt-1 text-xs font-medium text-fg-muted">{S.network.responseBody}</p>
             <BodyBlock
+              entry={entry}
+              side="response"
               text={entry.responseBody}
               truncated={entry.responseTruncated}
               revealed={revealed}

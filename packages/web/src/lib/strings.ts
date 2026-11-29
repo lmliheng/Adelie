@@ -533,6 +533,9 @@ export const zh = {
     responseHeaders: "响应头",
     requestBody: "请求体",
     responseBody: "响应体",
+    /** Per-body actions: the text is copied / saved exactly as shown (masked until revealed). */
+    copyBody: "复制",
+    downloadBody: "下载",
     noBody: "（空）",
     truncated: "已截断",
     /** A model row's bodies are fetched when the row opens: these are the three answers. */

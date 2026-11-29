@@ -29,7 +29,7 @@ import {
   startNetRequest,
 } from "../src/api/net-log";
 import type { NetRequest } from "../src/api/net-log";
-import { netLogJson } from "../src/features/network/net-export";
+import { bodyFileBase, bodyLooksLikeJson, netLogJson } from "../src/features/network/net-export";
 import {
   filterNetEntries,
   groupByTurn,
@@ -314,5 +314,34 @@ describe("netLogJson", () => {
     expect(json).not.toContain("abcdefgh");
     expect(json).toContain("••••9999");
     expect(json).toContain("••••efgh");
+  });
+});
+
+// One body's own copy / download: the name it saves under and the extension it earns.
+describe("body file names", () => {
+  it("names a body by kind, turn, the row's handle and the side", () => {
+    expect(bodyFileBase({ kind: "http", requestId: "12-3", turn: 4 }, "request")).toBe(
+      "adelie-network-http-t4-12-3-request",
+    );
+    expect(bodyFileBase({ kind: "model", requestId: "7-1", turn: 0 }, "response")).toBe(
+      "adelie-network-model-t0-7-1-response",
+    );
+  });
+
+  it("folds anything outside a filesystem-safe set, and never returns an empty segment", () => {
+    expect(bodyFileBase({ kind: "http", requestId: "a b/c?d", turn: 2 }, "request")).toBe(
+      "adelie-network-http-t2-a-b-c-d-request",
+    );
+    expect(bodyFileBase({ kind: "http", requestId: "//", turn: 2 }, "response")).toBe(
+      "adelie-network-http-t2-x-response",
+    );
+  });
+
+  it("only calls a body JSON when it actually parses as one", () => {
+    expect(bodyLooksLikeJson('{"a":1}')).toBe(true);
+    expect(bodyLooksLikeJson("  [1, 2]  ")).toBe(true);
+    expect(bodyLooksLikeJson("{not json}")).toBe(false);
+    expect(bodyLooksLikeJson("event: message\ndata: {}\n\n")).toBe(false);
+    expect(bodyLooksLikeJson("")).toBe(false);
   });
 });

@@ -9,6 +9,7 @@
  * - The panel opens from the dock picker as well, with its scope and type controls.
  * - Pausing stops recording — the toolbar says so and the button offers to resume.
  */
+import fs from "node:fs";
 import { test, expect } from "@playwright/test";
 import { provisionAndLogin } from "./auth.mjs";
 
@@ -110,6 +111,35 @@ test("a model row shows what Adelie sent the provider and what came back", async
   await expect(dock.locator("pre").filter({ hasText: '"text"' })).toBeVisible({
     timeout: 15_000,
   });
+});
+
+test("a body's copy and download hand over exactly what is on screen", async ({ page }) => {
+  await openSessionWithOneTurn(page);
+
+  await page.locator('[data-net-turn="1"]').click();
+  const dock = onScreenDock(page);
+  await expect(dock.getByText("记录中")).toBeVisible();
+
+  // The first model row's request body: fetched from the server when the row opened.
+  await dock.getByRole("button").filter({ hasText: "◆" }).first().click();
+  await dock.getByRole("button", { name: "请求", exact: true }).click();
+  const body = dock.locator("pre").filter({ hasText: '"messages"' });
+  await expect(body).toBeVisible({ timeout: 15_000 });
+  const shown = await body.textContent();
+
+  // Copy hands over the characters the body shows — masked until the reader reveals it. The
+  // detail header's 复制 cURL / 复制 JSON are other buttons, hence the exact name.
+  await dock.getByRole("button", { name: "复制", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(shown);
+
+  // Download writes the same text to a file named for the row and the half it came from; the
+  // body parses as JSON, so it arrives as .json.
+  const download = page.waitForEvent("download");
+  await dock.getByRole("button", { name: "下载", exact: true }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^adelie-network-model-t1-.+-request\.json$/);
+  const saved = fs.readFileSync(await file.path(), "utf8");
+  expect(saved).toBe(shown);
 });
 
 test("the Network panel opens from the dock picker with its controls", async ({ page }) => {

@@ -456,6 +456,9 @@ export const en: Strings = {
     responseHeaders: "Response headers",
     requestBody: "Request body",
     responseBody: "Response body",
+    /** Per-body actions: the text is copied / saved exactly as shown (masked until revealed). */
+    copyBody: "Copy",
+    downloadBody: "Download",
     noBody: "(empty)",
     truncated: "truncated",
     /** A model row's bodies are fetched when the row opens: these are the three answers. */
