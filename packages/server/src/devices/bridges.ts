@@ -191,12 +191,12 @@ export class BridgeHub implements DeviceCommandDispatcher {
     conn.socket.write(encodeFrame(frame));
   }
 
-  private failConnection(conn: Connection, code: string): void {
+  private failConnection(conn: Connection, code: string, message = "The bridge went away."): void {
     for (const { resolve } of conn.pending.values()) {
       resolve({
         id: "",
         ok: false,
-        error: { code: code as never, message: "The bridge went away." },
+        error: { code: code as never, message },
       });
     }
     conn.pending.clear();
@@ -224,6 +224,10 @@ export class BridgeHub implements DeviceCommandDispatcher {
         frames = reader.push(chunk) as BridgeFrame[];
       } catch (err) {
         this.options.log(`device bridge: ${err instanceof Error ? err.message : String(err)}`);
+        // A frame the reader cannot parse is the bridge's fault, not the phone's: unless it is
+        // settled here, the closing socket settles the commands in flight as `bridge_offline`,
+        // which tells the caller its phone dropped when the real problem is the bridge's bytes.
+        this.failConnection(conn, "bad_frame", "The bridge sent a frame this server cannot read.");
         socket.destroy();
         return;
       }

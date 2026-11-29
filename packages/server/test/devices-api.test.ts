@@ -54,6 +54,12 @@ class FakeBridge {
   send(frame: AnyFrame): void {
     this.socket.write(encodeFrame(frame));
   }
+
+  /** Bytes the protocol cannot read — what a broken third-party adapter would send. */
+  raw(text: string): void {
+    this.socket.write(text);
+  }
+
   close(): void {
     this.socket.destroy();
   }
@@ -322,5 +328,28 @@ describe("the devices API", () => {
     } finally {
       replacement.close();
     }
+  });
+
+  it("answers a command the bridge breaks the protocol on with 502, not a lost phone", async () => {
+    const admin = await loginAdmin(t.app);
+    const api = apiClient(t.app, admin.cookie);
+    await api.put("/api/projects/default_project/devices/android-API1/permissions", {
+      capability: "shell:exec",
+      allowed: true,
+    });
+    const running = api.post("/api/projects/default_project/devices/android-API1/commands", {
+      op: "shell.exec",
+      args: { cmd: "id" },
+      approve: true,
+    });
+    await waitFor(async () => bridge.frames.some((f) => f.t === "command"), "the command");
+
+    // The bridge answers with bytes that are not a frame at all. The caller must not be told its
+    // phone dropped (409, "retry"): the bridge is this server's upstream and it is the broken
+    // side, which is what "bad gateway" says.
+    bridge.raw("this is not a frame\n");
+    const res = await running;
+    expect(res.status).toBe(502);
+    expect(((await res.json()) as ErrorBody).error.code).toBe("bad_frame");
   });
 });

@@ -68,6 +68,11 @@ const STATUS: Record<string, number> = {
   bridge_mismatch: 409,
   command_timeout: 504,
   command_failed: 502,
+  // The bridge sent bytes this server cannot read (the hub settles in-flight commands with it
+  // before hanging up, bridges.ts). The bridge is this server's upstream, so a bad answer is
+  // "bad gateway" — not a 500, which would blame this server's own logic, and not a 409, which
+  // would tell the caller the phone dropped and invite a retry that cannot help.
+  bad_frame: 502,
   adb_missing: 409,
   unsupported: 409,
 };

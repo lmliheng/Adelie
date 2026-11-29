@@ -52,6 +52,11 @@ class FakeBridge {
     this.socket.write(encodeFrame(frame));
   }
 
+  /** Bytes the protocol cannot read — what a broken third-party adapter would send. */
+  raw(text: string): void {
+    this.socket.write(text);
+  }
+
   close(): void {
     this.socket.destroy();
   }
@@ -294,6 +299,50 @@ describe("the local bridge channel", () => {
     hub.dispose();
     expect(await inFlight).toEqual({ code: "bridge_gone", status: 503 });
     bridge.close();
+  });
+
+  it("settles a command in flight as bad_frame when the bridge sends bytes it cannot read", async () => {
+    const bridge = new FakeBridge(endpoint);
+    bridge.send({ t: "hello", bridge: descriptor });
+    await waitFor(() => bridge.frames.some((f) => f.t === "hello_ok"), "hello_ok");
+    bridge.send({
+      t: "devices",
+      devices: [
+        {
+          id: "android-TEST7",
+          kind: "android",
+          name: "Pixel",
+          serial: "TEST7",
+          transport: "usb",
+          platform: null,
+          state: "online",
+          capabilities: ["info:read", "shell:exec"],
+        },
+      ],
+    });
+    await waitFor(
+      () => service.list("p", { userId: "a", isAdmin: true }).devices.length === 1,
+      "device",
+    );
+
+    service.setPermission("android-TEST7", "shell:exec", true, "admin", "p");
+    const inFlight = service
+      .issue("android-TEST7", { op: "shell.exec", approve: true }, "admin", "p", {
+        userId: "admin",
+        isAdmin: true,
+      })
+      .then(
+        () => ({ ok: true }),
+        (err: { code?: string; status?: number }) => ({ code: err.code, status: err.status }),
+      );
+    await waitFor(() => bridge.frames.some((f) => f.t === "command"), "command");
+
+    // Not JSON at all: the reader refuses the line and the hub hangs up. Without settling the
+    // command first, the close would blame `bridge_offline` on the phone — a 409 that tells the
+    // caller to retry a bridge which is simply broken. A bad gateway names the real culprit.
+    bridge.raw("this is not a frame\n");
+    expect(await inFlight).toEqual({ code: "bad_frame", status: 502 });
+    await waitFor(() => !hub.isOnline(descriptor.id), "the broken bridge to go");
   });
 
   it("refuses a bridge that speaks another protocol instead of half-working", async () => {
