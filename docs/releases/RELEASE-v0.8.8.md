@@ -20,8 +20,8 @@ curl -fsSL https://github.com/lmliheng/Adelie/releases/latest/download/install.s
 irm https://github.com/lmliheng/Adelie/releases/latest/download/install.ps1 | iex
 ```
 
-> 说明：这一版先为**本机现网与测试**构建（Linux x64 载荷与安装脚本），npm 包、GitHub Release 与桌面
-> 安装包都没有发；对外分发的 0.8.8 要补时再按发布链补上。
+三件载荷（Linux x64 / 通用 / Windows x64）、两平台桌面安装包、npm 上的 29 个包与 GitHub Release
+同步到这一版；升级路径与上一版相同。
 
 ## 亮点
 
