@@ -4193,6 +4193,14 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       `packages/server/test/devices-bridge.test.ts` 加一条**真桥 socket**的用例 —— 发一条 `shell.exec`
       （不 await）、等假桥收到 `command` 帧、`hub.dispose()`，断言那条命令落成 `bridge_gone` / **503**
       （先写用例跑红见证 500，再改 `STATUS`）。**不碰接口、无新依赖**。见「第三百七十二轮」一节。
+- [x] **7.242 坏帧不再吞掉同一 chunk 里排在它前面的好帧：那几帧照收，命令按已答复结算**
+      （**2026-11-30 第三百七十四轮**落地，提交见「已完成的轮次」；第三百七十三轮「没做 / 留着」的第二条 ——
+      `FrameReader.push` 读到坏行就抛，把这一块里**前面已经解出来的帧整批丢掉**，而调用方一抛就挂断连接，
+      于是一条已经答复的命令被当成 `bad_frame` 结算）：`packages/device/src/codec.ts` 的 `FrameReader` 多一个
+      `pull()`（坏帧与前几帧一起交回，不抛；`push()` 改为调它再抛，契约不变），`packages/server/src/devices/bridges.ts`
+      与 `packages/device-adb/src/bridge.ts` 两个调用方改用它 —— 先处理这一块里能读的帧，再按 `bad_frame` 收尾；
+      用例三条（device 包两条：`pull` 交回前面的好帧、`push` 仍抛；桥层一条：一次写里先一条 `result` 再一行垃圾，
+      在途命令落 `ok` 且桥照样下线）。**不碰接口、无新依赖**。见「第三百七十四轮」一节。
 
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
@@ -7466,6 +7474,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-11-29 | 7.239 | **被顶掉的那条命令对客户端是 409 而不是 500：`bridge_replaced` 进 `STATUS` 表**（**2026-11-29 第三百七十一轮**落地；`packages/server/src/devices/service.ts` 的 `STATUS` 表加一行 `bridge_replaced: 409`（注释写明为什么 —— 桥没掉，是同一 id 的新连接接管了，调用方应在新连接上重试；这个码是 hub 自己发的，不是手机），`packages/server/test/devices-api.test.ts` 加一条 HTTP 层用例：发 `shell.exec`（不 await）、等假桥收到 `command` 帧、再开第二座**同 id** 的假桥接上来，断言 HTTP 回答 **409** 与 `error.code = bridge_replaced`；**不碰接口、无新依赖**）：第三百七十轮「没做 / 留着」的第一条 —— 顶掉时在途命令确实落成 `bridge_replaced`，但那张表里没有这一项，`STATUS[code] ?? 500` 把它答成 500，与同族 `bridge_offline` / `bridge_mismatch` 的 409 不一致 | **改前**新用例红在 `expected 500 to be 409`（`devices-api.test.ts:320`）· **改后**三份设备用例 **28 passed**（`devices-api` 9 / `devices-service` 14 / `devices-bridge` 5）· 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · server **226 / 3266 + 6 跳过**（比第三百七十轮多 1，正是本用例；限 3 个 worker 跑，避开上一轮那次 OOM） · cli **40 / 575** · web **376 / 4159 + 2 跳过** · hmr 无测试文件（`EXIT=0`）· `oxlint` 改动文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 没有界面改动，未起服务、未占端口（3003 / 3004 / 4000 / 7364 / 7369 一个没碰） | `e79b58b80` |
 | 2026-11-29 | 7.240 | **服务端自己收尾时结算的那条命令对客户端是 503 而不是 500：`bridge_gone` 进 `STATUS` 表**（**2026-11-29 第三百七十二轮**落地；`packages/server/src/devices/service.ts` 的 `STATUS` 表加一行 `bridge_gone: 503`（注释写明为什么 —— 桥与调用方都没事，是服务端自己关掉了这条通道、下一次启动就回来，调用方该稍后重试，500 会把它读成服务端的逻辑错误），`packages/server/test/devices-bridge.test.ts` 加一条真桥 socket 用例：发 `shell.exec`（不 await）、等假桥收到 `command` 帧、`hub.dispose()`，断言那条命令落成 `bridge_gone` 且 **status 503**（先写用例跑红见证 500，再改 `STATUS`）；`bridge_gone` 是 hub 自己 `dispose()` 时发出的，不在协议的错误码联合里，与 `bridge_replaced` 同一口径（`as never`）；**不碰接口、无新依赖**）：第三百七十一轮「没做 / 留着」的第一条 —— 服务端收尾时在途命令落的是 `bridge_gone`，但那张表里没有这一项，`STATUS[code] ?? 500` 把它答成 500 | **改前**新用例红在 `expected { code: 'bridge_gone', status: 500 } to deeply equal { code: 'bridge_gone', status: 503 }` · **改后**三份设备用例 **29 passed**（`devices-api` 9 / `devices-service` 14 / `devices-bridge` 6，+1 即本用例）· 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · server **226 / 3267 + 6 跳过**（比第三百七十一轮多 1，正是本用例；限 3 个 worker 跑） · cli **40 / 575** · web **378 / 4171 + 2 跳过**（比第三百七十一轮多 2 个文件 / 12 条，来自两笔未入台账的 web 提交） · hmr 无测试文件（`EXIT=0`）· `oxlint` 改动两个文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 没有界面改动，未起服务、未占端口（3003 / 3004 / 4000 / 7364 / 7369 一个没碰） | `dc8cc62ce` |
 | 2026-11-29 | 7.241 | **设备桥发来坏帧时，在途命令对客户端是 502 `bad_frame` 而不是 409「手机掉线」**（**2026-11-29 第三百七十三轮**落地；`packages/server/src/devices/bridges.ts` 的 data 处理器在解析失败时先 `failConnection(conn, "bad_frame", …)` 再摧毁 socket（`failConnection` 多一个 message 参数），`packages/server/src/devices/service.ts` 的 `STATUS` 表加一行 `bad_frame: 502`（注释写明为什么：桥是服务端的上游，坏答案是 bad gateway，不是 500 也不是叫调用方重试的 409），两份用例各一条：`devices-bridge.test.ts` 真桥 socket 发一条非 JSON（`FakeBridge.raw`），在途命令落 `{ code: "bad_frame", status: 502 }` 且桥随后不在线；`devices-api.test.ts` 同路径从 HTTP 看是 **502** + `error.code = bad_frame`；**不碰接口、无新依赖**）：第三百七十二轮之后同一条线剩下的错码坑 —— 坏帧以前直接 destroy，close 处理器把在途命令结算成 `bridge_offline`（409），等于把桥的协议错误算到手机头上 | **反证 A**：拿掉 catch 里的 `failConnection(…)` 那一行 → 新用例红在 `expected { code: 'bridge_offline', status: 409 } to deeply equal { code: 'bad_frame', status: 502 }` · **反证 B**：拿掉 `STATUS` 的 `bad_frame: 502` 一行 → HTTP 用例红在 `expected 500 to be 502` · 还原后三份设备用例 **31 passed**（`devices-api` 10 / `devices-service` 14 / `devices-bridge` 7）· 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · server **226 / 3269 + 6 跳过**（比第三百七十二轮多 2，正是本笔两条用例；限 3 个 worker 跑） · cli **40 / 575** · web **378 / 4171 + 2 跳过** · hmr 无测试文件（`EXIT=0`）· `oxlint` 改动四个文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 没有界面改动（客户端不按状态码分支），未起服务、未占端口（3003 / 3004 / 4000 / 7364 / 7369 一个没碰） | `040719c7a` |
+| 2026-11-30 | 7.242 | **坏帧不再吞掉同一 chunk 里排在它前面的好帧：那几帧照收，命令按已答复结算**（**2026-11-30 第三百七十四轮**落地；`packages/device/src/codec.ts` 的 `FrameReader` 多一个 `pull()`（坏帧与前几帧一起交回、不抛；`push()` 改成调它再抛，契约与既有调用 / 用例都不变），`packages/server/src/devices/bridges.ts` 与 `packages/device-adb/src/bridge.ts` 两个调用方改用 `pull`：先把这一块里能读的帧处理掉，再按 `bad_frame` 收尾；用例三条（`packages/device/test/codec.test.ts` 两条：`pull` 交回前面的好帧且 `pending` 清空、`push` 仍抛；`packages/server/test/devices-bridge.test.ts` 一条：一次写里先一条 `result` 再一行垃圾，在途命令落 `ok: true`、桥照样下线）；**不碰接口、无新依赖**）：第三百七十三轮「没做 / 留着」的第二条 —— 一抛就丢的不是坏帧，是它前面那几帧里已经答好的命令 | **反证 A**（桥的 data 处理器换回改前那版、走 `push`）：新桥用例红在 `expected { code: 'bad_frame', status: 502 } to deeply equal { ok: true }` —— 手机明明答了，命令还是被算成网关错误 · **反证 B**（把 `pull` 的 catch 改回 `throw err`）：device 那两条新用例红（2 failed / 11 passed）· 还原后 device 包 **36 passed**（6 文件）、device-adb **63 passed**、三份设备用例 **32 passed**（`devices-api` 10 / `devices-service` 14 / `devices-bridge` 8，+1 即本用例）· 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · server **226 / 3270 + 6 跳过**（比第三百七十三轮多 1，正是本用例；限 3 个 worker 跑） · cli **40 / 575** · web **378 / 4171 + 2 跳过** · hmr 无测试文件（`EXIT=0`）· `oxlint` 改动的五个文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 没有界面改动，未起服务、未占端口（3003 / 3004 / 4000 / 7364 / 7369 一个没碰） | `8ec060199` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -37274,3 +37283,63 @@ origin/main` 报 `Already up to date.`（没切分支、没碰 `legacy/main`、�
 - 代码 **`040719c7a`**（`packages/server/src/devices/bridges.ts`、`packages/server/src/devices/service.ts`、
   `packages/server/test/devices-api.test.ts`、`packages/server/test/devices-bridge.test.ts`）；台账
   （条目 7.241、上表那一行、本节）随本文件另起一笔。
+
+## 第三百七十四轮：坏帧不再吞掉同一 chunk 里排在它前面的好帧（2026-11-30，条目 7.242）
+
+**开工**：`git status --short` **干净**，分支 `main`，HEAD **`da76cb79d`**；`git fetch origin && git merge --ff-only
+origin/main` 报 `Already up to date.`（没切分支、没碰 `legacy/main`、没推 upstream）。
+
+**选活**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了（写侧在桌面壳、部署单元
+等发布动作、桌面壳自己的开关同前，`packages/docs/**` 与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要
+用户拍板取哪个桌面壳、3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节全勾。于是收
+第三百七十三轮「没做 / 留着」的第二条：`FrameReader.push` 读到读不懂的一行就抛，**这一块里前面已经解出来的
+好帧整批丢掉**；而服务端桥一抛就 `failConnection(conn, "bad_frame")` 然后摧毁 socket —— 于是一块里「先一条
+答好了的 `result`、后一行垃圾」时，那条已经答复的命令被算成网关错误，调用方会当它失败去重试。
+
+**做了什么**（`packages/device/src/codec.ts`、`packages/server/src/devices/bridges.ts`、
+`packages/device-adb/src/bridge.ts`，无新依赖）：
+
+- `FrameReader` 多一个 `pull(chunk)`：返回 `{ frames, error }`，坏行（以及超长的那一帧）**与前面已经解好的
+  帧一起交回**，不抛；坏行之后剩下的字节直接丢掉 —— 调用方收到错误就挂断连接，没人会再来读它，把字节留在
+  缓冲里交给「以后某次 push」更糟。`push()` 改成调 `pull()` 再抛，契约与既有四个调用点 / 既有用例一字不变。
+- 服务端桥的 data 处理器：改用 `pull`，**先**走完这一块里能读的帧（`result` 因此按正常答复结算），**再**
+  `failConnection(conn, "bad_frame", …)` 并摧毁 socket；留在途的那几条按坏帧收尾，与第三百七十三轮同一口径。
+- ADB 桥（`packages/device-adb`）的 `onData`：同样改用 `pull` —— 一块里的 `command` 照跑，坏行之后才记一条
+  `protocol:` 日志并断开（它的 close 处理器本来就会重连）。
+
+**改前 / 改后实测**：
+
+- **反证 A**（把桥的 data 处理器换回改前那版、走 `push`）：新桥用例**红** ——
+  `expected { code: 'bad_frame', status: 502 } to deeply equal { ok: true }`；手机已经答了，命令还是被算成坏网关。
+- **反证 B**（把 `pull` 的 catch 改回 `throw err`，即「读到坏行就抛」的老语义）：device 包那两条新用例**红**
+  （`2 failed | 11 passed`）。
+- 还原后 device 包 **36 passed**（6 文件，比改前多 2 条正是本笔新用例）、device-adb **63 passed**、三份设备
+  用例 **32 passed**（`devices-api` 10 / `devices-service` 14 / `devices-bridge` 8）。
+
+### 验证
+
+- 六包 `typecheck`（`@adelie/core` / `server` / `web` / `ui` / `cli` / `hmr`）**`EXIT=0`**（六个 `Done`）；
+  `gen:ifaces` 报 `src/ifaces.json unchanged`（215 接口 / 648 类型），本笔不动服务契约。另单跑 `@adelie/device`
+  与 `@adelie/device-adb` 的 `typecheck`，两个 `Done`（本轮改的是这两个包，它们不在上面那六个里）。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 / 6 跳过** · ui **133 / 1119** ·
+  server **226 / 3270 / 6 跳过**（比第三百七十三轮多 1，正是本笔桥层用例；**限 3 个 worker**） ·
+  cli **40 / 575** · web **378 / 4171 / 2 跳过** · hmr 无测试文件（`EXIT=0`）。
+- `oxlint` 改动的五个文件 **0 警告 0 错误**；`prettier --check` 干净（`codec.ts` 先按它的规则 `--write`
+  过一次，纯空白）；`git diff --check` 干净。
+- **没有界面改动**（客户端仍按服务端给出的错误码显示原因，不读帧边界），因此没起服务、没占端口
+  （3003 / 3004 / 4000 / 7364 / 7369 一个没碰）。
+
+### 没做 / 留着
+
+- `adapter_missing`（协议里留给第三方适配器的那个码）仍不在 `STATUS` 表里，今天也没有产者，等真有适配器再用。
+- 坏行之后那一块里的字节**不保留**（见 `pull` 的注释）：今天所有调用方都在错误后挂断/重连，所以没人会读；
+  哪天有人想「跳过坏行继续用这条连接」，要改的是 `pull` 的收尾策略与调用方的处置，不是一个开关能解决的。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰；
+  不切版本号、不发 npm、不发安装包、不发发布汇总邮件。
+
+### 提交
+
+- 代码 **`8ec060199`**（`packages/device/src/codec.ts`、`packages/device/test/codec.test.ts`、
+  `packages/device-adb/src/bridge.ts`、`packages/server/src/devices/bridges.ts`、
+  `packages/server/test/devices-bridge.test.ts`）；台账（条目 7.242、上表那一行、本节）随本文件另起一笔。
