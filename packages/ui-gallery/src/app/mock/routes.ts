@@ -1657,7 +1657,7 @@ router
 router.get("/api/sessions/:sessionId/messaging", (): MessagingBindingsResponse => ({
   bindings: [],
 }));
-for (const channel of ["feishu", "telegram", "qq", "wechat"]) {
+for (const channel of ["feishu", "telegram", "qq", "wechat", "email"]) {
   router
     .put(`/api/sessions/:sessionId/messaging/${channel}`, () =>
       readOnly("save a messaging binding"),
@@ -2307,131 +2307,160 @@ router
     }
     return { days: out };
   })
-  .get("/api/projects/:projectId/usage", ({ store, query }): UsageResponse => {
-    const groupBy = (query.get("groupBy") ?? "date") as UsageGroupBy;
-    const granularity = (query.get("granularity") ?? "day") as UsageGranularity;
-    const days = filterUsage(store, query, true);
-    const today = dayKey(store.f.now);
-    const weekAgo = dayKey(store.f.now - 7 * 86_400_000);
-    const keyOf = (d: UsageDay) =>
-      groupBy === "date"
-        ? d.date
-        : groupBy === "agent"
-          ? d.agentId
-          : groupBy === "model"
-            ? d.modelId
-            : d.sessionId;
-    const groups = new Map<string, UsageResponse["groups"][number]>();
-    for (const d of days) {
-      const key = keyOf(d);
-      const row = groups.get(key) ?? {
-        key,
-        ...(groupBy === "model" ? { provider: d.provider } : {}),
+  .get("/api/projects/:projectId/usage", usageDashboard)
+  // The all-Projects read: the same figures, answered by Project (the demo has one).
+  .get("/api/usage", usageAllDashboard);
+
+/**
+ * The dashboard for the demo Project — the single-Project read both routes start from.
+ */
+function usageDashboard({ store, query }: Ctx): UsageResponse {
+  const groupBy = (query.get("groupBy") ?? "date") as UsageGroupBy;
+  const granularity = (query.get("granularity") ?? "day") as UsageGranularity;
+  const days = filterUsage(store, query, true);
+  const today = dayKey(store.f.now);
+  const weekAgo = dayKey(store.f.now - 7 * 86_400_000);
+  const keyOf = (d: UsageDay) =>
+    groupBy === "date"
+      ? d.date
+      : groupBy === "agent"
+        ? d.agentId
+        : groupBy === "model"
+          ? d.modelId
+          : d.sessionId;
+  const groups = new Map<string, UsageResponse["groups"][number]>();
+  for (const d of days) {
+    const key = keyOf(d);
+    const row = groups.get(key) ?? {
+      key,
+      ...(groupBy === "model" ? { provider: d.provider } : {}),
+      cacheRead: 0,
+      cacheWrite: 0,
+      output: 0,
+      total: 0,
+      requests: 0,
+      cost: 0,
+      hasUncosted: false,
+    };
+    row.cacheRead += d.cacheRead;
+    row.cacheWrite += d.cacheWrite;
+    row.output += d.output;
+    row.total += d.cacheRead + d.cacheWrite + d.output;
+    row.requests += d.requests;
+    row.cost = (row.cost ?? 0) + costOf(d);
+    groups.set(key, row);
+  }
+  const buckets = new Map<string, UsageResponse["series"][number]>();
+  const dates = [...new Set(days.map((d) => d.date))].sort();
+  for (const date of dates) {
+    const key = bucketKey(date, granularity);
+    if (!buckets.has(key)) {
+      buckets.set(key, {
+        bucket: key,
         cacheRead: 0,
         cacheWrite: 0,
         output: 0,
         total: 0,
-        requests: 0,
         cost: 0,
-        hasUncosted: false,
-      };
-      row.cacheRead += d.cacheRead;
-      row.cacheWrite += d.cacheWrite;
-      row.output += d.output;
-      row.total += d.cacheRead + d.cacheWrite + d.output;
-      row.requests += d.requests;
-      row.cost = (row.cost ?? 0) + costOf(d);
-      groups.set(key, row);
+        requests: 0,
+        completed: 0,
+        denominator: 0,
+      });
     }
-    const buckets = new Map<string, UsageResponse["series"][number]>();
-    const dates = [...new Set(days.map((d) => d.date))].sort();
-    for (const date of dates) {
-      const key = bucketKey(date, granularity);
-      if (!buckets.has(key)) {
-        buckets.set(key, {
-          bucket: key,
-          cacheRead: 0,
-          cacheWrite: 0,
-          output: 0,
-          total: 0,
-          cost: 0,
-          requests: 0,
-          completed: 0,
-          denominator: 0,
-        });
-      }
-    }
-    const perAgent = new Map<string, UsageResponse["byAgentSeries"][number]>();
-    const perModel = new Map<string, UsageResponse["byModelSeries"][number]>();
-    const keys = [...buckets.keys()];
-    const zeros = () => keys.map(() => 0);
-    for (const d of days) {
-      const key = bucketKey(d.date, granularity);
-      const point = buckets.get(key)!;
-      point.cacheRead += d.cacheRead;
-      point.cacheWrite += d.cacheWrite;
-      point.output += d.output;
-      point.total += d.cacheRead + d.cacheWrite + d.output;
-      point.cost = (point.cost ?? 0) + costOf(d);
-      point.requests += d.requests;
-      point.completed += d.completed;
-      point.denominator += d.requests - d.aborted;
-      const index = keys.indexOf(key);
-      const agent = perAgent.get(d.agentId) ?? {
-        agentId: d.agentId,
-        requests: zeros(),
-        completed: zeros(),
-        denominator: zeros(),
-      };
-      agent.requests[index]! += d.requests;
-      agent.completed[index]! += d.completed;
-      agent.denominator[index]! += d.requests - d.aborted;
-      perAgent.set(d.agentId, agent);
-      const modelKey = `${d.provider}/${d.modelId}`;
-      const model = perModel.get(modelKey) ?? {
-        provider: d.provider,
-        modelId: d.modelId,
-        requests: zeros(),
-        completed: zeros(),
-        denominator: zeros(),
-      };
-      model.requests[index]! += d.requests;
-      model.completed[index]! += d.completed;
-      model.denominator[index]! += d.requests - d.aborted;
-      perModel.set(modelKey, model);
-    }
-    const unexpected = store.f.usageErrors.filter((e) => e.kind === "unexpected").length;
-    return {
-      summary: {
-        today: bucket(store.f.usage.filter((d) => d.date === today)),
-        last7d: bucket(store.f.usage.filter((d) => d.date >= weekAgo)),
-        total: bucket(store.f.usage),
-      },
-      groupBy,
-      groups: [...groups.values()],
-      granularity,
-      series: keys.map((key) => buckets.get(key)!),
-      byAgentSeries: [...perAgent.values()],
-      byModelSeries: [...perModel.values()],
-      errors: {
-        total: store.f.usageErrors.reduce((n, e) => n + e.count, 0),
-        rows: store.f.usageErrors.length,
-        unexpected,
-        ignored: 0,
-        topCode: store.f.usageErrors[0]
-          ? {
-              source: store.f.usageErrors[0].source,
-              code: store.f.usageErrors[0].code,
-              kind: store.f.usageErrors[0].kind,
-              count: 1,
-            }
-          : null,
-        recent: store.f.usageErrors,
-      },
-      agentIds: [...new Set(store.f.usage.map((d) => d.agentId))],
-      models: [...perModel.values()].map(({ provider, modelId }) => ({ provider, modelId })),
+  }
+  const perAgent = new Map<string, UsageResponse["byAgentSeries"][number]>();
+  const perModel = new Map<string, UsageResponse["byModelSeries"][number]>();
+  const keys = [...buckets.keys()];
+  const zeros = () => keys.map(() => 0);
+  for (const d of days) {
+    const key = bucketKey(d.date, granularity);
+    const point = buckets.get(key)!;
+    point.cacheRead += d.cacheRead;
+    point.cacheWrite += d.cacheWrite;
+    point.output += d.output;
+    point.total += d.cacheRead + d.cacheWrite + d.output;
+    point.cost = (point.cost ?? 0) + costOf(d);
+    point.requests += d.requests;
+    point.completed += d.completed;
+    point.denominator += d.requests - d.aborted;
+    const index = keys.indexOf(key);
+    const agent = perAgent.get(d.agentId) ?? {
+      agentId: d.agentId,
+      requests: zeros(),
+      completed: zeros(),
+      denominator: zeros(),
     };
-  });
+    agent.requests[index]! += d.requests;
+    agent.completed[index]! += d.completed;
+    agent.denominator[index]! += d.requests - d.aborted;
+    perAgent.set(d.agentId, agent);
+    const modelKey = `${d.provider}/${d.modelId}`;
+    const model = perModel.get(modelKey) ?? {
+      provider: d.provider,
+      modelId: d.modelId,
+      requests: zeros(),
+      completed: zeros(),
+      denominator: zeros(),
+    };
+    model.requests[index]! += d.requests;
+    model.completed[index]! += d.completed;
+    model.denominator[index]! += d.requests - d.aborted;
+    perModel.set(modelKey, model);
+  }
+  const unexpected = store.f.usageErrors.filter((e) => e.kind === "unexpected").length;
+  return {
+    summary: {
+      today: bucket(store.f.usage.filter((d) => d.date === today)),
+      last7d: bucket(store.f.usage.filter((d) => d.date >= weekAgo)),
+      total: bucket(store.f.usage),
+    },
+    groupBy,
+    groups: [...groups.values()],
+    granularity,
+    series: keys.map((key) => buckets.get(key)!),
+    byAgentSeries: [...perAgent.values()],
+    byModelSeries: [...perModel.values()],
+    errors: {
+      total: store.f.usageErrors.reduce((n, e) => n + e.count, 0),
+      rows: store.f.usageErrors.length,
+      unexpected,
+      ignored: 0,
+      topCode: store.f.usageErrors[0]
+        ? {
+            source: store.f.usageErrors[0].source,
+            code: store.f.usageErrors[0].code,
+            kind: store.f.usageErrors[0].kind,
+            count: 1,
+          }
+        : null,
+      recent: store.f.usageErrors,
+    },
+    agentIds: [...new Set(store.f.usage.map((d) => d.agentId))],
+    models: [...perModel.values()].map(({ provider, modelId }) => ({ provider, modelId })),
+  };
+}
+
+/**
+ * The all-Projects read (`GET /api/usage`): one Project in the demo, so every bucket's counts
+ * land on it, and the by-Agent dimension is empty — agent ids repeat across Projects, so that
+ * chart is answered by Project instead (the same contract the server keeps).
+ */
+function usageAllDashboard(ctx: Ctx): UsageResponse {
+  const res = usageDashboard(ctx);
+  return {
+    ...res,
+    byAgentSeries: [],
+    byProjectSeries: [
+      {
+        projectId: IDS.project,
+        requests: res.series.map((p) => p.requests),
+        completed: res.series.map((p) => p.completed),
+        denominator: res.series.map((p) => p.denominator),
+      },
+    ],
+    agentIds: [],
+  };
+}
 
 // ---------------------------------------------------------------------------------------------
 // Workspace files
