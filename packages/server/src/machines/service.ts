@@ -959,7 +959,13 @@ export class MachinesService {
         refused.push({ machineId: address, why: "self" });
         continue;
       }
-      if (plan === null) {
+      // The image is what an INSTALL pushes, and use only installs where the machine does not
+      // have the program yet. One that carries it is queued anyway: connecting it and handing
+      // it the Model config sends no files, so a source checkout — which has nothing to send —
+      // can still bring its own installed machines and adopt another Project's
+      // (`list()`'s `elsewhere`) into use. The forced install is the exception: it is an
+      // install by name, and so needs an image even over an existing installation.
+      if (plan === null && (replaceProgram || machine.installed === null)) {
         refused.push({ machineId: address, why: "no-image" });
         continue;
       }
@@ -974,7 +980,8 @@ export class MachinesService {
   async #useWork(
     projectId: string,
     address: string,
-    plan: NonNullable<ReturnType<MachinesEffects["resolvePlan"]>>,
+    /** Null when this server has nothing to push (a source checkout): `startUse` lets that through only for a machine that needs no push. */
+    plan: ReturnType<MachinesEffects["resolvePlan"]>,
     replaceProgram: boolean,
     say: Say,
   ): Promise<MachineJob["result"]> {
@@ -983,20 +990,34 @@ export class MachinesService {
     if (machine === undefined) {
       return { ok: false, step: "use", message: "that host is no longer in the ssh config." };
     }
+    const installedOn = machine.installed;
     const needsInstall =
-      replaceProgram || machine.installed === null || machine.installed.version !== plan.version;
+      replaceProgram ||
+      installedOn === null ||
+      (plan !== null && installedOn.version !== plan.version);
     if (needsInstall) {
+      if (plan === null) {
+        // `startUse` refuses this up front; a job queued under a plan this server had and then
+        // lost (a data root emptied under it) still ends as a sentence rather than a throw.
+        return { ok: false, step: "install", message: "this server has no install image to push." };
+      }
       const installed = await this.#installWork(projectId, machine, plan, replaceProgram, say);
       if (installed !== null && !installed.ok) return installed;
     } else {
-      say(`Already on ${plan.version}.`, "check");
+      // With no image there is no version of ours to name: the machine's own record is the
+      // only build there is, and saying its number beats claiming one this server cannot send.
+      say(`Already on ${plan?.version ?? installedOn.version}.`, "check");
       // The Project that asked is the Project that uses it, install or no install.
       this.#setMember(projectId, address, true);
     }
     // A Windows machine has no shell to hold a session on (see startConnect): installed is
     // as far as "use" goes there, and the page says so from the platform on record.
     if (this.repo.get(address)?.platform === "win32") {
-      return { ok: true, installed: "already-installed", version: plan.version };
+      return {
+        ok: true,
+        installed: "already-installed",
+        version: plan?.version ?? machine.installed?.version ?? null,
+      };
     }
     const fresh = this.#allMachines().find((entry) => entry.id === address) ?? machine;
     return this.#connect(fresh, say);

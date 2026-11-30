@@ -9,8 +9,10 @@ rendering, path hidden by default), Devices (a fake bridge on the data root's
 is not offered, a bridge that goes away leaving its phone offline, the same bridge
 coming back online again without a second pairing, and the no-adb notice that keeps the
 bridge's own line as a note under the page's sentence), Machines (a list the proxy could not
-reach, and a probe that timed out — each answered in the page's language; the answers are
-stubbed, so a test box needs no remote host). The LLM is driven by `mock-llm.mjs` (a mock
+reach, and a probe that timed out — each answered in the page's language; and a server with no
+install image, whose picker still opens and whose selection bar still uses a machine that
+carries the program, while a host that would need installing is refused with the sentence — the
+answers are stubbed, so a test box needs no remote host). The LLM is driven by `mock-llm.mjs` (a mock
 Anthropic Messages SSE endpoint) — no network access.
 
 ```sh

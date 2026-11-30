@@ -1520,6 +1520,37 @@ describe("machines API", () => {
       expect(recordsInStore()["ssh:nas"]?.version).toBe("9.9.9");
     });
 
+    it("a machine that already carries the program is used without an image: use pushes files to nobody", async () => {
+      // A source checkout has nothing to push, and use only needs something to push when the
+      // machine has nothing there yet. The connection and the Model hand-over need no image.
+      await boot({ resolvePlan: () => null });
+      machinesRepo.patch("ssh:nas", { version: "9.9.8", installedAt: "2026-08-01T00:00:00.000Z" });
+      machinesRepo.setMembers("default_project", ["ssh:nas"]);
+      const body = (await (await useBody(["ssh:nas"])).json()) as MachinesUseResponse;
+      expect(body.refused).toEqual([]);
+      await waitFor(settled);
+      expect(jobsOf()[0]?.log[0]).toBe("Already on 9.9.8.");
+      expect(jobsOf()[0]?.result).toEqual({ ok: true, connected: true });
+      expect(connected.has("ssh:nas")).toBe(true);
+    });
+
+    it("a machine with nothing on it is still refused while there is no image, and no job is queued", async () => {
+      // Installing is the one thing an image is for: a host without the program cannot be
+      // brought into use by a server that has nothing to send, and the refusal is by id so
+      // the page can say it on the host that was picked.
+      await boot({ resolvePlan: () => null });
+      machinesRepo.patch("ssh:nas", { version: "9.9.8", installedAt: "2026-08-01T00:00:00.000Z" });
+      const body = (await (
+        await useBody(["ssh:build-box", "ssh:nas"], true)
+      ).json()) as MachinesUseResponse;
+      expect(body.refused).toEqual([
+        { machineId: "ssh:build-box", why: "no-image" },
+        // The installed one still needs a push when the forced install was asked for.
+        { machineId: "ssh:nas", why: "no-image" },
+      ]);
+      expect(body.jobs).toEqual([]);
+    });
+
     it("an install that fails stops that machine's job there, with the forced install on offer, and the next machine still runs", async () => {
       await boot({
         install: async (opts) =>

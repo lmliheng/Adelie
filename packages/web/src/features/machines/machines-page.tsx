@@ -299,28 +299,31 @@ export function MachinesPage() {
     }
   };
 
-  const use = (ids: string[], replaceProgram = false) =>
-    post(async (project) => {
+  /**
+   * A batch answered 202 with refusals in it: the jobs are the queue, and the refusals are the
+   * newest word about what will not run. They are set AFTER `post` returns, because `post`'s
+   * own success path clears the error — a microtask queued from inside the run was cleared by
+   * that very `setError(null)`, so the sentence never reached the page.
+   */
+  const use = async (ids: string[], replaceProgram = false) => {
+    let refusal: string | null = null;
+    await post(async (project) => {
       const answer = await api.useMachines(project, ids, replaceProgram);
       if (answer.refused.length > 0) {
         const byId = new Map(machines.map((machine) => [machine.id, machine.alias]));
-        // Set after `post` clears the error, by way of the microtask order: post awaits
-        // this, so its setError(null) runs first and this one stands.
-        queueMicrotask(() =>
-          setError(
-            answer.refused
-              .map(({ machineId, why }) => {
-                const alias = byId.get(machineId) ?? machineId;
-                if (why === "self") return S.machines.refusedSelf(alias);
-                if (why === "no-image") return S.machines.noImage;
-                return S.machines.refusedUnknown(alias);
-              })
-              .join(" "),
-          ),
-        );
+        refusal = answer.refused
+          .map(({ machineId, why }) => {
+            const alias = byId.get(machineId) ?? machineId;
+            if (why === "self") return S.machines.refusedSelf(alias);
+            if (why === "no-image") return S.machines.noImage;
+            return S.machines.refusedUnknown(alias);
+          })
+          .join(" ");
       }
       return answer;
     });
+    if (refusal !== null) setError(refusal);
+  };
   const stopUsing = (ids: string[]) => post((project) => api.stopUsingMachines(project, ids));
   const configure = async (alias: string) => {
     if (projectId === null) return;
@@ -340,6 +343,12 @@ export function MachinesPage() {
   const toggleExpanded = (id: string) => setExpanded((prev) => toggled(prev, id));
   const toggleAdding = (id: string) => setAdding((prev) => toggled(prev, id));
 
+  /**
+   * No image to push: the notice says so, and it is a fact about INSTALLING. Choosing hosts and
+   * writing their ssh blocks send no files, and "use" of a machine already carrying the program
+   * only connects it (the server refuses the ones that would need an install, by id, in
+   * `refused`) — so the page keeps both reachable and lets the server answer what it cannot do.
+   */
   const noImage = state !== null && imageVersion === null;
 
   return (
@@ -367,7 +376,7 @@ export function MachinesPage() {
                 <Button
                   size="sm"
                   variant="secondary"
-                  disabled={state === null || addable.length === 0 || noImage}
+                  disabled={state === null || addable.length === 0}
                   onClick={() => setPickerOpen(!pickerOpen)}
                   aria-haspopup="listbox"
                   aria-expanded={pickerOpen}
@@ -540,7 +549,7 @@ export function MachinesPage() {
             wordless
             label={S.machines.use}
             d={PLUG_PATH}
-            disabled={selectedIds.length === 0 || posting || noImage}
+            disabled={selectedIds.length === 0 || posting}
             onClick={() => void use(selectedIds)}
           />
           <Verb
