@@ -6649,7 +6649,11 @@ export const en: Strings = {
     empty: "No phone is connected yet",
     emptyHint:
       "USB: enable developer options → USB debugging, plug in, tap Allow on the phone. Wireless: QR pairing from Android 11 up.",
-    adbMissing: (message: string) => `The device bridge found no adb: ${message}`,
+    // The bridge's own sentence is English and may name the path it tried — it rides as a
+    // separate note (`adbMissingDetail`), so the lead says what to do on its own.
+    adbMissing:
+      "The machine running the device bridge has no adb: install Android platform-tools (or Android Studio), put adb on PATH, or point ADELIE_ADB_PATH at it, then restart the bridge.",
+    adbMissingDetail: (message: string) => `The bridge said: ${message}`,
     /** A toast raised wherever the reader is when a phone (re)connects. */
     onlineNotice: (name: string) => `${name} is online`,
     bridgeOffline:

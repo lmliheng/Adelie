@@ -6727,7 +6727,11 @@ export const zh = {
     empty: "还没有手机接进来",
     emptyHint:
       "有线：打开开发者选项 → USB 调试，插上线，在手机上点「允许」。无线：Android 11 起可以用二维码配对。",
-    adbMissing: (message: string) => `设备桥没找到 adb：${message}`,
+    // 桥那台机器自己的话是英文，且可能带着它试过的路径 —— 它作为附注另起一行
+    // （`adbMissingDetail`），主句只说该做什么，不把两种语言粘成一句。
+    adbMissing:
+      "设备桥那台机器上找不到 adb：装好 Android 平台工具（或 Android Studio），让 adb 出现在 PATH 里，或在 ADELIE_ADB_PATH 里写明它的位置，然后重启一次设备桥。",
+    adbMissingDetail: (message: string) => `桥的原话：${message}`,
     /** A toast raised wherever the reader is when a phone (re)connects. */
     onlineNotice: (name: string) => `${name} 已上线`,
     bridgeOffline:

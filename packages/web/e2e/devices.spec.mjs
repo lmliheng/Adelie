@@ -18,6 +18,8 @@
  *   trail keeps the drop and appends the return.
  * - A phone that comes online while the reader is elsewhere in the app says so in a toast — once,
  *   and not for the phone that was already connected when the app opened.
+ * - A bridge whose machine has no adb raises one notice: the page's own sentence, with the
+ *   bridge's line under it as a note rather than glued into it.
  */
 import fs from "node:fs";
 import net from "node:net";
@@ -419,4 +421,32 @@ test("a phone that comes online says so wherever the reader is", async ({ page }
   await expect(toast).toHaveCount(0, { timeout: 15_000 });
 
   arrival.close();
+});
+
+test("a bridge with no adb says so, with its own line as a note under the sentence", async ({
+  page,
+}) => {
+  // The hub keeps the last `env` a bridge reported, instance-wide; the shared bridge is already
+  // connected, so it can say what its machine has. This case runs last, so no other case sees
+  // the notice it leaves behind.
+  const said =
+    "No adb found. Install Android platform-tools (or Android Studio), put adb on PATH, or set ADELIE_ADB_PATH.";
+  bridge.send({
+    t: "env",
+    data: { adb: { found: false, path: null, version: null, source: "missing", message: said } },
+  });
+
+  await login(page.request, ADMIN_ID, ADMIN_PASSWORD);
+  await page.goto(`${BASE}/devices`);
+
+  // The lead is the page's own sentence — what to install and where to point it …
+  const notice = page.locator(".ui-notice").filter({ hasText: "设备桥那台机器上找不到 adb" });
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText("ADELIE_ADB_PATH");
+  // … and the bridge's own English line sits under it, whole. Glued together, as it used to be,
+  // the lead would read 「设备桥没找到 adb：No adb found…」 — so that form must be gone.
+  await expect(notice.getByText(said)).toBeVisible();
+  await expect(page.getByText("设备桥没找到 adb")).toHaveCount(0);
+  // One notice about adb, not one per line: a page-wide strip above the list.
+  await expect(page.locator(".ui-notice").filter({ hasText: "No adb found" })).toHaveCount(1);
 });

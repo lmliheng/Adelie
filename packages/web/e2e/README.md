@@ -6,8 +6,9 @@ right of copy, confirm-gated, and no stray request after deleting the fork), Tra
 timeline + legend + hover-linked highlighting), Workspace file preview (sandboxed HTML
 rendering, path hidden by default), Devices (a fake bridge on the data root's
 `run/device-bridge.sock`: the card, the readings behind it, the pairing QR, what a member
-is not offered, a bridge that goes away leaving its phone offline, and the same bridge
-coming back online again without a second pairing). The LLM is driven by
+is not offered, a bridge that goes away leaving its phone offline, the same bridge
+coming back online again without a second pairing, and the no-adb notice that keeps the
+bridge's own line as a note under the page's sentence). The LLM is driven by
 `mock-llm.mjs` (a mock Anthropic
 Messages SSE endpoint) — no network access.
 

@@ -39,6 +39,7 @@ import { toneDot } from "../../lib/tone";
 import type { Tone } from "../../lib/tone";
 import { useDocumentTitle } from "../../lib/use-document-title";
 import { auditActionLabel, auditActorLabel } from "./audit-label";
+import { adbNotice } from "./adb-notice";
 
 /** The bridge samples readings every 15 s; the page follows that cadence rather than guessing. */
 const POLL_MS = 15_000;
@@ -217,7 +218,7 @@ export function DevicesPage() {
     () => (list?.bridges ?? []).filter((bridge) => bridge.online),
     [list],
   );
-  const adb = list?.adb ?? null;
+  const adbNote = adbNotice(list?.adb ?? null);
 
   /** Runs one read command for a device and folds the answer into the card. */
   const act = async (device: DeviceView, key: string, work: () => Promise<void>): Promise<void> => {
@@ -342,9 +343,12 @@ export function DevicesPage() {
           {error}
         </NoticeStrip>
       )}
-      {adb !== null && !adb.found && adb.message !== undefined && (
+      {adbNote !== null && (
         <NoticeStrip tone="attention" className="mb-3 rounded-md px-3 py-2 text-xs">
-          {S.devices.adbMissing(adb.message)}
+          <p>{adbNote.lead}</p>
+          {adbNote.note !== null && (
+            <p className="mt-0.5 font-mono break-words opacity-75">{adbNote.note}</p>
+          )}
         </NoticeStrip>
       )}
       {list !== null && bridgesOnline.length === 0 && (
