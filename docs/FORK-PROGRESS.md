@@ -37527,3 +37527,7 @@ connected.」。
   `packages/web/src/lib/strings-en.ts`、`packages/web/test/adb-notice.test.ts`、
   `packages/web/e2e/devices.spec.mjs`、`packages/web/e2e/README.md`）；台账（条目 7.244、上表那一行、
   本节）随本文件另起一笔。
+- 汇报邮件**这次没发出去**（与第三百五十五轮之后那几次同一现象）：`csu-mail` 的 `mail.py check` 与
+  `send` 都停在连接上、60 / 120 秒无任何输出（`mail.py check` 被 `timeout` 杀掉，退出码 124），飞书兜底
+  `feishu_send.py` 报「web.db 里没有可用的飞书绑定」。汇报正文留在会话答复与本会话 scratchpad 的
+  `report.txt` 里，下一轮若链路恢复可照抄补发。
