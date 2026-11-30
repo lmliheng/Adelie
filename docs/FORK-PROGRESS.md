@@ -4224,6 +4224,24 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       参数的整句、新增 `adbMissingDetail(message)`（桥的原话照留 —— 它可能写着 `ADELIE_ADB_PATH` 指的
       那个不存在的路径）。用例：单测四条 + 设备页 spec 一条（假桥发 `env` 帧报 `missing`，页面两行都在、
       旧的粘连写法不在）。**不碰接口、无新依赖**。见「第三百七十六轮」一节。
+- [x] **7.245 机器页的拒绝理由说中文：机器这一族（ssh 主机表单与机器的启用 / 连接 / 重启 / 探测）的每个错误码都有自己的句子**
+      （**2026-11-30 第三百七十七轮**落地，提交见「已完成的轮次」；第三百七十六轮「没做 / 留着」之后同一条线上剩下的那处 ——
+      `packages/server/src/http/routes/machines.ts` 与 `machines/proxy.ts` 的 17 个码一条都不在
+      `errors.byCode` 里，而机器页的启用 / 连接 / 重启、ssh 主机表单与经机器转发的请求都经
+      `apiErrorText` 显示，于是中文界面里冒出服务端的英文句子（列表读不到时
+      「No live forward to …; connect to it first.」、探测超时时「…: no answer to POST /api/machines/probe
+      in 15000 ms.」）：两本词典的 `errors.byCode` 补上 `ssh_host_exists` / `ssh_host_not_found` /
+      `ssh_host_foreign` / `install_running` / `self_install` / `no_install_image` / `connect_running` /
+      `self_connect` / `not_installed` / `connect_unsupported` / `connect_refused` / `job_running` /
+      `self_restart` / `unknown_machine` / `machine_not_answering` / `server_unreachable` / `not_connected`，
+      每句都写能做什么（「install 在跑」与「connect 在跑」与「job 在跑」是三种等待，各写各的）；
+      `ssh_host_invalid` 与 `bad_request` **有意不加**（前者逐字说明是哪个字段、为什么，后者是服务端对
+      参数的具体解释，一句概括只会把那句具体的话换掉）；`ssh-host-dialog.tsx` 里「别名已存在」的判定
+      从**句子字面**（`includes("already") || includes("已")`）改成**按错误码**（`ApiError` 的
+      `ssh_host_exists`）—— 句子现在是本地化的、措辞随时会改，按字面嗅探就靠运气了。用例两条单测
+      （每个码两本词典各有句子、17 句互不相同、中文那句含汉字；`ssh_host_invalid` / `bad_request` 仍回落到
+      服务端原话）+ 真浏览器 spec 两条（列表 `not_connected` 与探测 `machine_not_answering` 各一屏中文）。
+      **不碰接口、无新依赖**。见「第三百七十七轮」一节。
 
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
@@ -7500,6 +7518,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-11-30 | 7.242 | **坏帧不再吞掉同一 chunk 里排在它前面的好帧：那几帧照收，命令按已答复结算**（**2026-11-30 第三百七十四轮**落地；`packages/device/src/codec.ts` 的 `FrameReader` 多一个 `pull()`（坏帧与前几帧一起交回、不抛；`push()` 改成调它再抛，契约与既有调用 / 用例都不变），`packages/server/src/devices/bridges.ts` 与 `packages/device-adb/src/bridge.ts` 两个调用方改用 `pull`：先把这一块里能读的帧处理掉，再按 `bad_frame` 收尾；用例三条（`packages/device/test/codec.test.ts` 两条：`pull` 交回前面的好帧且 `pending` 清空、`push` 仍抛；`packages/server/test/devices-bridge.test.ts` 一条：一次写里先一条 `result` 再一行垃圾，在途命令落 `ok: true`、桥照样下线）；**不碰接口、无新依赖**）：第三百七十三轮「没做 / 留着」的第二条 —— 一抛就丢的不是坏帧，是它前面那几帧里已经答好的命令 | **反证 A**（桥的 data 处理器换回改前那版、走 `push`）：新桥用例红在 `expected { code: 'bad_frame', status: 502 } to deeply equal { ok: true }` —— 手机明明答了，命令还是被算成网关错误 · **反证 B**（把 `pull` 的 catch 改回 `throw err`）：device 那两条新用例红（2 failed / 11 passed）· 还原后 device 包 **36 passed**（6 文件）、device-adb **63 passed**、三份设备用例 **32 passed**（`devices-api` 10 / `devices-service` 14 / `devices-bridge` 8，+1 即本用例）· 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · server **226 / 3270 + 6 跳过**（比第三百七十三轮多 1，正是本用例；限 3 个 worker 跑） · cli **40 / 575** · web **378 / 4171 + 2 跳过** · hmr 无测试文件（`EXIT=0`）· `oxlint` 改动的五个文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 没有界面改动，未起服务、未占端口（3003 / 3004 / 4000 / 7364 / 7369 一个没碰） | `8ec060199` |
 | 2026-11-30 | 7.243 | **设备页的拒绝理由说中文：设备的每个错误码都有自己的句子**（**2026-11-30 第三百七十五轮**落地；`packages/web/src/lib/strings.ts` / `strings-en.ts` 的 `errors.byCode` 补上设备子系统自己的 14 个码 —— `capability_denied` / `approval_required` / `device_offline` / `device_unauthorized` / `bridge_offline` / `bridge_mismatch` / `bridge_replaced` / `bridge_gone` / `command_failed` / `command_timeout` / `bad_frame` / `adb_missing` / `adapter_missing` / `unsupported`（`protocol.ts` 的 `DeviceErrorCode` 加上桥中枢自己发出的那两个），每句都写能做什么；`bad_request` 与 `not_found` 有意不加（前者是服务端对参数的具体解释，后者已有通用句）；同一份 `api-error-text.test.ts` 加两条用例；**不碰接口、无新依赖**）：第三百六十七轮把审计行与桥掉线徽标改成说人话之后，同一页剩下的那处英文 —— 服务端的句子只有英文，设备页把失败的命令与配对都交给 `apiErrorText` 显示，而设备的错误码一条都不在表里，于是中文界面里「生成配对二维码失败：No device bridge is connected.」中英混排 | **反证（单测）**：把两份词表退回 `HEAD`、只跑 `api-error-text.test.ts` → **2 failed / 9 passed**；换回本笔 → **11 全过** · **真界面两态（同一数据根、无设备桥、管理员）**：`/root/adelie-fork-data/r375-before-*`、`localhost:8991` 起真服务，Playwright（`@playwright/test` + `/usr/bin/chromium`，1280×900）打开 `/devices`、点「添加设备」——**改前**红色提示条是「生成配对二维码失败：No device bridge is connected.」（中英混排，截图 `r375/before-pair-refusal.png`）；**改后**是「生成配对二维码失败：没有设备桥连着。桌面端要开着；服务端不在本机时，在有手机的那台机器上运行 penguin device-bridge。」（截图 `r375/after-pair-refusal.png`）；两态服务端的答复都是 `409 {"code":"bridge_offline","message":"No device bridge is connected."}`（产品行为未变，只是界面的说法），除这条探针自己触发的 409 外无 4xx、console 无别的 error · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **226 / 3270 + 6 跳过**（限 3 个 worker 跑）· web **378 / 4173 + 2 跳过**（比第三百七十四轮多 2，正是本笔两条用例）· hmr 无测试文件（`EXIT=0`）· `oxlint` 改动的三个文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 端口只用 8991，3003 / 3004 / 4000 / 7364 / 7369 一个没碰 | `afdd99f9f` |
 | 2026-11-30 | 7.244 | **「没有 adb」那条提示主句说人话，桥的英文原话只作一行附注**（**2026-11-30 第三百七十六轮**落地；`packages/web` 新纯逻辑 `features/devices/adb-notice.ts`（`adbNotice(adb)` → `{ lead, note }` / `null`：没有桥报过、或找到了 adb → `null`；桥没给理由 → `note: null`）、`devices-page.tsx` 用两行画出它（主句是界面语言的整句，桥的原话是等宽小字附注）、两本词典把 `adbMissing` 改成不收参数的整句并新增 `adbMissingDetail(message)`（原话照留 —— 它可能写着 `ADELIE_ADB_PATH` 指的那个不存在的路径）；新增单测 4 条（`test/adb-notice.test.ts`）+ 设备页 spec 一条（假桥发 `env` 帧报 `missing`）；**不碰接口、无新依赖**）：第三百七十五轮「没做 / 留着」点名的下一条 —— 设备页唯一还中英混排的地方，桥那台机器报「没找到 adb」时它自己的英文句子（`No adb found. Install Android platform-tools…`）被直接粘在中文句子后面 | **单测**：`npx vitest run test/adb-notice.test.ts` **4 passed**（没桥报过 / 找到了 → `null`；缺 adb 带理由 → 主句是词典那句、附注是桥的原话逐字；桥没给理由或只给空白 → 附注 `null`；两本词典各写各的主句，中文那句有汉字、英文那句不含汉字且带 `ADELIE_ADB_PATH`）· **真界面两态（同一份假桥探针、两个一次性数据根、管理员）**：改后产物挂 `localhost:8992`（`/root/adelie-fork-data/r376-after`）—— 提示条是两行：主句「设备桥那台机器上找不到 adb：装好 Android 平台工具（或 Android Studio），让 adb 出现在 PATH 里，或在 ADELIE_ADB_PATH 里写明它的位置，然后重启一次设备桥。」+ 等宽小字「桥的原话：No adb found. Install Android platform-tools (or Android Studio), put adb on PATH, or set ADELIE_ADB_PATH.」（截图 `r376/after-devices.png`）；改前产物挂 `localhost:8993`（`r376-before`）—— 一行「设备桥没找到 adb：No adb found. …」（截图 `r376/before-devices.png`）；两态 console **0 error**、`pageerror` **0 条**、HTTP **无 ≥400**（`r376/{after,before}-measure.json`）· **设备页 spec（真服务端 + 真浏览器，空数据根）**：改后产物、`localhost:8994`、`r376-e2e` 上 **7 passed（29.0s）**，含新那条（主句在、`ADELIE_ADB_PATH` 在、桥原话整句在、旧的粘连写法 0 处、带 adb 的提示条只有 1 条）· **反证（同一份 spec 跑改前产物）**：`localhost:8995`、`r376-before2`、`-g "no adb"` → **1 failed**（`设备桥那台机器上找不到 adb` 那个节点 `element(s) not found`）· 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **226 / 3270 + 6 跳过**（限 3 个 worker）· web **379 / 4177 + 2 跳过**（比第三百七十五轮多 1 文件 / 4 条，正是本笔）· hmr 无测试文件（`EXIT=0`）· `oxlint` 5 个改动文件 0 警告 0 错误、`prettier --check` 干净（新单测首跑 `--write` 一次，复检通过）、`git diff --check` 干净 · 端口只用 8992 / 8993 / 8994 / 8995（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r376-{after,before,before2,e2e}`，探针 / 两态产物（`r376/{after,before}-dist`）/ 截图 / 量出来的 JSON 都在 scratchpad 的 `r376/` 下（`packages/web/dist`、`test-results/` 是产物，未 `git add`） | `eb9a74702` |
+| 2026-11-30 | 7.245 | **机器页的拒绝理由说中文：机器这一族（ssh 主机表单与机器的启用 / 连接 / 重启 / 探测）的每个错误码都有自己的句子**（**2026-11-30 第三百七十七轮**落地；`packages/web/src/lib/strings.ts` / `strings-en.ts` 的 `errors.byCode` 补上机器族的 17 个码 —— `ssh_host_exists` / `ssh_host_not_found` / `ssh_host_foreign` / `install_running` / `self_install` / `no_install_image` / `connect_running` / `self_connect` / `not_installed` / `connect_unsupported` / `connect_refused` / `job_running` / `self_restart` / `unknown_machine` / `machine_not_answering` / `server_unreachable` / `not_connected`，每句都写能做什么；`ssh_host_invalid` 与 `bad_request` 有意不加（前者逐字说字段与规则、后者逐字说参数）；`ssh-host-dialog.tsx` 的「别名已存在」判定从句子字面（`includes("already") || includes("已")`）改成按 `ApiError.code`；同一份 `api-error-text.test.ts` 加两条用例、新 spec `packages/web/e2e/machines-refusal-text.spec.mjs` 两条（列表读不到的 `not_connected`、探测超时的 `machine_not_answering`）；**不碰接口、无新依赖**）：第三百七十六轮之后同一条线上剩下的那处 —— `machines.ts` / `machines/proxy.ts` 的码一条都不在表里，中文界面上机器的拒绝仍是服务端的英文句子（「No live forward to …; connect to it first.」、「…: no answer to POST /api/machines/probe in 15000 ms.」） | **单测** `api-error-text.test.ts` **11 passed**（17 个码两本词典各有句子、互不相同、中文那句含汉字；`ssh_host_invalid` / `bad_request` 仍回落到服务端原话）· **真界面（改后产物，`localhost:8996`、`r377-machines`）**：探针两条都读成中文（「那台机器还没有连上（或连接已断开）：先到「机器管理」页连接它。」/「那台机器在时限内没有答复：它可能卡住了或网络不通，稍后重试，或到「机器管理」页刷新它的状态。」），截图 `r377/after-list-not-connected.png`、`after-probe-not-answering.png`，console 无 error、pageerror 0 条（只有浏览器对探针自设的 503 / 504 报的 `Failed to load resource`）· **ssh 表单**（`localhost:8997`、`HOME=/tmp/r377-home`、`r377-machines-ssh`）：409 `ssh_host_exists` 让字段下出现「ssh 配置里已有这个别名。」，`~/.ssh/config` 逐字未变（截图 `r377/after-ssh-exists.png`）· **新 spec（真服务端 + 真浏览器）**：改后产物、`localhost:8996` → **2 passed（5.0s）** · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **226 / 3270 + 6 跳过** · web **379 / 4179 + 2 跳过**（比第三百七十六轮多 2，正是本笔两条）· hmr 无测试文件（`EXIT=0`）· `oxlint` 5 个改动文件 0 警告 0 错误、`prettier --check` 干净（`--write` 三份一次、复检通过）、`git diff --check` 干净 · 端口只用 8996 / 8997（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰 | `f7265df95` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -37439,6 +37458,82 @@ connected.」。
 
 - 代码 **`afdd99f9f`**（`packages/web/src/lib/strings.ts`、`packages/web/src/lib/strings-en.ts`、
   `packages/web/test/api-error-text.test.ts`）；台账（条目 7.243、上表那一行、本节）随本文件另起一笔。
+
+## 第三百七十七轮：机器页的拒绝理由说中文（2026-11-30，条目 7.245）
+
+**开工**：`git status --short` **不干净** —— 15:00 的那次会话（同一件事）已做完改动、跑完单测与两态探针，
+在跑 server 测试时被 `user_abort` 中止（trace 末尾 `abort / error_code: user_abort`），五个文件留在工作区没提交。
+判据都对上了「可接手做完的在途改动」：脏文件的 mtime 是 15:03–15:04，`git index` 停在 11:19、之后仓库再没被写过，
+也没有 Adelie 会话进程在跑（`/proc/*/environ` 里只有本轮自己），`git log` 里没有第三百七十七轮的痕迹。于是接手。
+`git fetch origin && git merge --ff-only origin/main` 报 `Already up to date.`（HEAD `cea083630`）；没切分支、
+没碰 `legacy/main`、没推 upstream。
+
+**为什么是这一条**：待办里最靠前的未勾选项仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10（卡点与上一轮相同），
+第 7 节到 7.244 全勾；这份在途改动正是 7.244 之后同一条线（「界面上的拒绝理由说人话」）的下一块，且已验到只剩收尾。
+
+**做了什么**（5 个改动 / 新增文件 + `e2e/README.md` 一句，无新依赖、不碰接口）：
+
+- `packages/web/src/lib/strings.ts` / `strings-en.ts` 的 `errors.byCode` 补上机器族的 17 个码 ——
+  `ssh_host_exists` / `ssh_host_not_found` / `ssh_host_foreign` / `install_running` / `self_install` /
+  `no_install_image` / `connect_running` / `self_connect` / `not_installed` / `connect_unsupported` /
+  `connect_refused` / `job_running` / `self_restart` / `unknown_machine`（`machines.ts`）与
+  `machine_not_answering` / `server_unreachable` / `not_connected`（`machines/proxy.ts`）。每句都写能做什么：
+  「install 在跑」「connect 在跑」「job 在跑」是三种不同的等待，各写各的；`self_install` 与 `self_restart` 也各说各的。
+  `ssh_host_invalid` 与 `bad_request` **有意不加**：前者逐字说明是哪个字段、为什么不合格（`alias: required`），
+  后者是服务端对参数的具体解释，一句概括只会把那句具体的话换掉。
+- `packages/web/src/features/machines/ssh-host-dialog.tsx`：把「别名已存在」的判定从句子字面
+  （`text.includes("already") || text.includes("已")`）改成按错误码（`err instanceof ApiError && err.code ===
+  "ssh_host_exists"`）—— 句子现在是本地化的，措辞随时会改，按字面嗅探就靠运气了（中文那句里的「已」只是巧合）。
+- `packages/web/test/api-error-text.test.ts`：两条用例 —— 17 个码在两本词典里各有句子、17 句互不相同、
+  中文界面里那句含汉字；`ssh_host_invalid` 与 `bad_request` 仍回落到服务端原话。
+- `packages/web/e2e/machines-refusal-text.spec.mjs`（新，2 条）：真服务端 + 真浏览器打开 `/machines`，
+  把 `GET …/machines` 的 `not_connected`（503）与 `POST …/machines/probe` 的 `machine_not_answering`（504）
+  各 stub 一次，断言提示条是中文、且不含服务端的英文原话。答案被 stub 是因为开发数据根没有远端主机、
+  测试机也不该真去 ssh。
+- `packages/web/e2e/README.md`：覆盖清单加一句 Machines。
+
+### 验证（本轮自己重跑，不抄上一轮的读数）
+
+- **单测**：`api-error-text.test.ts` **11 passed**。
+- **真界面（改后产物，`localhost:8996`、数据根 `r377-machines`）**：同一份探针 `r377/probe.mjs` 两条都读成中文 ——
+  「那台机器还没有连上（或连接已断开）：先到「机器管理」页连接它。」与「那台机器在时限内没有答复：它可能卡住了或
+  网络不通，稍后重试，或到「机器管理」页刷新它的状态。」（截图 `r377/after-list-not-connected.png`、
+  `r377/after-probe-not-answering.png`）；console **无 error**、`pageerror` **0 条**（只有浏览器对探针自设的
+  503 / 504 报的 `Failed to load resource`，HTTP 失败列表也都指向探针自己 stub 的那几个请求）。
+- **ssh 表单（`localhost:8997`、`HOME=/tmp/r377-home` 的一次性 ssh 配置、数据根 `r377-machines-ssh`）**：
+  提交已有别名 `lab` → 真服务端 409 `ssh_host_exists` → 别名栏下出现「ssh 配置里已有这个别名。」
+  （截图 `r377/after-ssh-exists.png`），`~/.ssh/config` 逐字未变（`configUnchanged: true`）。
+- **新 spec（真服务端 + 真浏览器）**：`localhost:8996` 上 **2 passed（5.0s）**。
+- 六包 `typecheck`（`@adelie/core` / `server` / `web` / `ui` / `cli` / `hmr`）**`EXIT=0`**（六个 `Done`；
+  `gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 / 6 跳过** · ui **133 / 1119** · cli **40 / 575** ·
+  server **226 / 3270 / 6 跳过** · web **379 文件 / 4179 通过 / 2 跳过**（比第三百七十六轮多 2 条，正是本笔）·
+  hmr 无测试文件（`EXIT=0`）。
+- `oxlint` 5 个改动文件 **0 警告 0 错误**；`prettier --check` 干净（`--write` 三份一次 —— 上一轮被中断时还没格式化 ——
+  复检通过）；`git diff --check` 干净。
+- 端口只用 8996 / 8997（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r377-{machines,machines-ssh}`，探针 / 截图 / 测量 JSON 在 scratchpad 的 `r377/` 下
+  （`packages/web/dist` 是产物，未 `git add`）。
+
+### 没做 / 留着
+
+- `ssh_host_invalid` 与 `bad_request` 仍回落服务端的英文原话（有意，见上）；要本地化它们得把字段名与规则也
+  编进词表，那是另一件事。
+- 经机器转发的请求在别的页面（工作区选择器、内置浏览器等）同样受益 —— `apiErrorText` 是共同入口，单测按码断言；
+  没有逐个页面去截图。
+- 源码检出没有安装镜像时，机器页会把整台选择器禁用（上一轮 `probe-ssh.mjs` 注释里记下的「单独的缺陷」）——
+  留着，下一轮的候选。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- changelog 一对没写：7.230 起的设备线（7.230–7.244）都没写，按同一口径。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰；
+  不切版本号、不发 npm、不发安装包、不发发布汇总邮件。
+
+### 提交
+
+- 代码 **`f7265df95`**（`packages/web/src/features/machines/ssh-host-dialog.tsx`、
+  `packages/web/src/lib/strings.ts`、`packages/web/src/lib/strings-en.ts`、
+  `packages/web/test/api-error-text.test.ts`、`packages/web/e2e/machines-refusal-text.spec.mjs`、
+  `packages/web/e2e/README.md`）；台账（条目 7.245、上表那一行、本节）随本文件另起一笔。
 
 ## 第三百七十六轮：「没有 adb」那条提示主句说人话，桥的英文原话只作一行附注（2026-11-30，条目 7.244）
 
