@@ -4242,6 +4242,21 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       （每个码两本词典各有句子、17 句互不相同、中文那句含汉字；`ssh_host_invalid` / `bad_request` 仍回落到
       服务端原话）+ 真浏览器 spec 两条（列表 `not_connected` 与探测 `machine_not_answering` 各一屏中文）。
       **不碰接口、无新依赖**。见「第三百七十七轮」一节。
+- [x] **7.246 没有安装镜像时，机器页只挡住「会上机」的那件事：选择器照常打开，已装好程序的机器照常启用**
+      （**2026-11-30 第三百七十八轮**落地，提交见「已完成的轮次」；第三百七十七轮「没做 / 留着」点名的候选 ——
+      源码检出（`imageVersion: null`）里「添加机器…」整片变灰，连写 ssh 配置的入口都进不去，上一轮的 ssh 表单
+      探针因此得把 `imageVersion` 假造一个才打得到那个面板）。规则收成一句：**安装镜像只在「要装」时才需要**。
+      服务端 `startUse` 只在真的要装（记录里没装过，或点名 `replaceProgram`）且没有 plan 时才拒 `no-image`；
+      已经装好程序的那台照常排队 —— `#useWork` 收 `plan | null`，没有 plan 时写 `Already on <记录里的版本>.`、
+      win32 早退的 `version` 同源，一条排队之后才失去 plan 的 job 落成一句失败而不是抛；于是源码检出既能连自己的
+      机器，也能把别的 Project 装过的（`list()` 的 `elsewhere`）收进来，两条路推的都是零字节。页面：「添加机器…」与
+      选择条上的「启用」不再因 `noImage` 变灰（加主机、启用已装好的机器都不推文件），顶部那句提示补一句
+      「已经装好程序的机器仍可连接，只是不能再装或更新」。**顺带修掉同一族的一处**：`use` 的 `refused` 句子原先由
+      `queueMicrotask` 设置，会被 `post` 成功路径的 `setError(null)` 清掉（顺序反了），于是以「添加选中的」勾上一台
+      要安装的主机时，拒绝理由其实从来上不了页面 —— 改成 `post` 返回之后再设。用例：服务端两条（已装的照常连上、
+      日志写记录里的版本；没装过的与点名强装的仍按 id 被拒且不排队）+ 真浏览器 spec 两条（无镜像时选择器打开、
+      搜索框与「新建 ssh 主机」都在；选择条「启用」可点且请求发得出去，勾上没装过的主机则提示那句镜像的话）。
+      **接口形状未变、无新依赖**。见「第三百七十八轮」一节。
 
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
@@ -7519,6 +7534,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-11-30 | 7.243 | **设备页的拒绝理由说中文：设备的每个错误码都有自己的句子**（**2026-11-30 第三百七十五轮**落地；`packages/web/src/lib/strings.ts` / `strings-en.ts` 的 `errors.byCode` 补上设备子系统自己的 14 个码 —— `capability_denied` / `approval_required` / `device_offline` / `device_unauthorized` / `bridge_offline` / `bridge_mismatch` / `bridge_replaced` / `bridge_gone` / `command_failed` / `command_timeout` / `bad_frame` / `adb_missing` / `adapter_missing` / `unsupported`（`protocol.ts` 的 `DeviceErrorCode` 加上桥中枢自己发出的那两个），每句都写能做什么；`bad_request` 与 `not_found` 有意不加（前者是服务端对参数的具体解释，后者已有通用句）；同一份 `api-error-text.test.ts` 加两条用例；**不碰接口、无新依赖**）：第三百六十七轮把审计行与桥掉线徽标改成说人话之后，同一页剩下的那处英文 —— 服务端的句子只有英文，设备页把失败的命令与配对都交给 `apiErrorText` 显示，而设备的错误码一条都不在表里，于是中文界面里「生成配对二维码失败：No device bridge is connected.」中英混排 | **反证（单测）**：把两份词表退回 `HEAD`、只跑 `api-error-text.test.ts` → **2 failed / 9 passed**；换回本笔 → **11 全过** · **真界面两态（同一数据根、无设备桥、管理员）**：`/root/adelie-fork-data/r375-before-*`、`localhost:8991` 起真服务，Playwright（`@playwright/test` + `/usr/bin/chromium`，1280×900）打开 `/devices`、点「添加设备」——**改前**红色提示条是「生成配对二维码失败：No device bridge is connected.」（中英混排，截图 `r375/before-pair-refusal.png`）；**改后**是「生成配对二维码失败：没有设备桥连着。桌面端要开着；服务端不在本机时，在有手机的那台机器上运行 penguin device-bridge。」（截图 `r375/after-pair-refusal.png`）；两态服务端的答复都是 `409 {"code":"bridge_offline","message":"No device bridge is connected."}`（产品行为未变，只是界面的说法），除这条探针自己触发的 409 外无 4xx、console 无别的 error · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **226 / 3270 + 6 跳过**（限 3 个 worker 跑）· web **378 / 4173 + 2 跳过**（比第三百七十四轮多 2，正是本笔两条用例）· hmr 无测试文件（`EXIT=0`）· `oxlint` 改动的三个文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 端口只用 8991，3003 / 3004 / 4000 / 7364 / 7369 一个没碰 | `afdd99f9f` |
 | 2026-11-30 | 7.244 | **「没有 adb」那条提示主句说人话，桥的英文原话只作一行附注**（**2026-11-30 第三百七十六轮**落地；`packages/web` 新纯逻辑 `features/devices/adb-notice.ts`（`adbNotice(adb)` → `{ lead, note }` / `null`：没有桥报过、或找到了 adb → `null`；桥没给理由 → `note: null`）、`devices-page.tsx` 用两行画出它（主句是界面语言的整句，桥的原话是等宽小字附注）、两本词典把 `adbMissing` 改成不收参数的整句并新增 `adbMissingDetail(message)`（原话照留 —— 它可能写着 `ADELIE_ADB_PATH` 指的那个不存在的路径）；新增单测 4 条（`test/adb-notice.test.ts`）+ 设备页 spec 一条（假桥发 `env` 帧报 `missing`）；**不碰接口、无新依赖**）：第三百七十五轮「没做 / 留着」点名的下一条 —— 设备页唯一还中英混排的地方，桥那台机器报「没找到 adb」时它自己的英文句子（`No adb found. Install Android platform-tools…`）被直接粘在中文句子后面 | **单测**：`npx vitest run test/adb-notice.test.ts` **4 passed**（没桥报过 / 找到了 → `null`；缺 adb 带理由 → 主句是词典那句、附注是桥的原话逐字；桥没给理由或只给空白 → 附注 `null`；两本词典各写各的主句，中文那句有汉字、英文那句不含汉字且带 `ADELIE_ADB_PATH`）· **真界面两态（同一份假桥探针、两个一次性数据根、管理员）**：改后产物挂 `localhost:8992`（`/root/adelie-fork-data/r376-after`）—— 提示条是两行：主句「设备桥那台机器上找不到 adb：装好 Android 平台工具（或 Android Studio），让 adb 出现在 PATH 里，或在 ADELIE_ADB_PATH 里写明它的位置，然后重启一次设备桥。」+ 等宽小字「桥的原话：No adb found. Install Android platform-tools (or Android Studio), put adb on PATH, or set ADELIE_ADB_PATH.」（截图 `r376/after-devices.png`）；改前产物挂 `localhost:8993`（`r376-before`）—— 一行「设备桥没找到 adb：No adb found. …」（截图 `r376/before-devices.png`）；两态 console **0 error**、`pageerror` **0 条**、HTTP **无 ≥400**（`r376/{after,before}-measure.json`）· **设备页 spec（真服务端 + 真浏览器，空数据根）**：改后产物、`localhost:8994`、`r376-e2e` 上 **7 passed（29.0s）**，含新那条（主句在、`ADELIE_ADB_PATH` 在、桥原话整句在、旧的粘连写法 0 处、带 adb 的提示条只有 1 条）· **反证（同一份 spec 跑改前产物）**：`localhost:8995`、`r376-before2`、`-g "no adb"` → **1 failed**（`设备桥那台机器上找不到 adb` 那个节点 `element(s) not found`）· 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **226 / 3270 + 6 跳过**（限 3 个 worker）· web **379 / 4177 + 2 跳过**（比第三百七十五轮多 1 文件 / 4 条，正是本笔）· hmr 无测试文件（`EXIT=0`）· `oxlint` 5 个改动文件 0 警告 0 错误、`prettier --check` 干净（新单测首跑 `--write` 一次，复检通过）、`git diff --check` 干净 · 端口只用 8992 / 8993 / 8994 / 8995（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r376-{after,before,before2,e2e}`，探针 / 两态产物（`r376/{after,before}-dist`）/ 截图 / 量出来的 JSON 都在 scratchpad 的 `r376/` 下（`packages/web/dist`、`test-results/` 是产物，未 `git add`） | `eb9a74702` |
 | 2026-11-30 | 7.245 | **机器页的拒绝理由说中文：机器这一族（ssh 主机表单与机器的启用 / 连接 / 重启 / 探测）的每个错误码都有自己的句子**（**2026-11-30 第三百七十七轮**落地；`packages/web/src/lib/strings.ts` / `strings-en.ts` 的 `errors.byCode` 补上机器族的 17 个码 —— `ssh_host_exists` / `ssh_host_not_found` / `ssh_host_foreign` / `install_running` / `self_install` / `no_install_image` / `connect_running` / `self_connect` / `not_installed` / `connect_unsupported` / `connect_refused` / `job_running` / `self_restart` / `unknown_machine` / `machine_not_answering` / `server_unreachable` / `not_connected`，每句都写能做什么；`ssh_host_invalid` 与 `bad_request` 有意不加（前者逐字说字段与规则、后者逐字说参数）；`ssh-host-dialog.tsx` 的「别名已存在」判定从句子字面（`includes("already") || includes("已")`）改成按 `ApiError.code`；同一份 `api-error-text.test.ts` 加两条用例、新 spec `packages/web/e2e/machines-refusal-text.spec.mjs` 两条（列表读不到的 `not_connected`、探测超时的 `machine_not_answering`）；**不碰接口、无新依赖**）：第三百七十六轮之后同一条线上剩下的那处 —— `machines.ts` / `machines/proxy.ts` 的码一条都不在表里，中文界面上机器的拒绝仍是服务端的英文句子（「No live forward to …; connect to it first.」、「…: no answer to POST /api/machines/probe in 15000 ms.」） | **单测** `api-error-text.test.ts` **11 passed**（17 个码两本词典各有句子、互不相同、中文那句含汉字；`ssh_host_invalid` / `bad_request` 仍回落到服务端原话）· **真界面（改后产物，`localhost:8996`、`r377-machines`）**：探针两条都读成中文（「那台机器还没有连上（或连接已断开）：先到「机器管理」页连接它。」/「那台机器在时限内没有答复：它可能卡住了或网络不通，稍后重试，或到「机器管理」页刷新它的状态。」），截图 `r377/after-list-not-connected.png`、`after-probe-not-answering.png`，console 无 error、pageerror 0 条（只有浏览器对探针自设的 503 / 504 报的 `Failed to load resource`）· **ssh 表单**（`localhost:8997`、`HOME=/tmp/r377-home`、`r377-machines-ssh`）：409 `ssh_host_exists` 让字段下出现「ssh 配置里已有这个别名。」，`~/.ssh/config` 逐字未变（截图 `r377/after-ssh-exists.png`）· **新 spec（真服务端 + 真浏览器）**：改后产物、`localhost:8996` → **2 passed（5.0s）** · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **226 / 3270 + 6 跳过** · web **379 / 4179 + 2 跳过**（比第三百七十六轮多 2，正是本笔两条）· hmr 无测试文件（`EXIT=0`）· `oxlint` 5 个改动文件 0 警告 0 错误、`prettier --check` 干净（`--write` 三份一次、复检通过）、`git diff --check` 干净 · 端口只用 8996 / 8997（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰 | `f7265df95` |
+| 2026-11-30 | 7.246 | **没有安装镜像时，机器页只挡住「会上机」的那件事：选择器照常打开，已装好程序的机器照常启用**（**2026-11-30 第三百七十八轮**落地；`packages/server/src/machines/service.ts` 的 `startUse` 只在真的要装（记录里没装过，或点名 `replaceProgram`）且没有 plan 时才拒 `no-image`，已经装好程序的那台照常排队 —— `#useWork` 收 `plan | null`（没有 plan 时 `Already on <记录里的版本>.`、win32 早退的 `version` 同源、排队后才失去 plan 的 job 落成一句失败），于是源码检出既能连自己的机器、也能把别的 Project 装过的（`list()` 的 `elsewhere`）收进来；`packages/web/src/features/machines/machines-page.tsx` 的「添加机器…」与选择条「启用」不再因 `noImage` 变灰，两本词典的 `machines.noImage` 补一句「已经装好程序的机器仍可连接，只是不能再装或更新」；**顺带修掉同一族的一处**：`use` 的 `refused` 句子原先用 `queueMicrotask` 设置、被 `post` 成功路径的 `setError(null)` 清掉，拒绝理由从来上不了页面，改成 `post` 返回之后再设；用例：服务端两条 + 真浏览器 spec 两条（`machines-without-image.spec.mjs`）；**接口形状未变、无新依赖**）：第三百七十七轮「没做 / 留着」点名的候选 —— 源码检出（`imageVersion: null`）里「添加机器…」整片变灰，ssh 配置的入口因此进不去（上一轮的探针得把 `imageVersion` 假造一个才打得到那个面板），而「没有镜像」只说明不能安装：选主机、写 ssh 块、连接一台已经装好程序的机器，都不推文件 | **反证（单测）**：先写用例跑红 —— `a machine that already carries the program is used without an image` 红在 `refused` 为 `[{ machineId: 'ssh:nas', why: 'no-image' }]`（期望 `[]`）；改后该文件 **82 passed**，机器三份用例 **144 passed**（`machines-api` 82 / `machines` 56 / `machines-lifecycle` 6）· 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 / 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **226 / 3272 / 6 跳过**（比第三百七十七轮多 2，正是本笔两条）· web **379 / 4179 / 2 跳过** · hmr 无测试文件 · `oxlint` 6 个改动文件 **0 警告 0 错误**；`prettier --check` 干净；`git diff --check` 干净 · **真界面两态（同一份探针、同一份一次性 ssh 配置、两个数据根）**：改后产物挂 `localhost:8998`（`/root/adelie-fork-data/r378-after`，`imageVersion: null`）—— 警示条是那句新尾巴、「添加机器…」`disabled=false`、点开后列表有 `nas`、搜索框在、「新建」点开 `新建 ssh 主机` 对话框（截图 `r378/after-1-picker.png`、`after-1b-new-host.png`），选中 `lab` 后选择条「启用」`disabled=false`（`after-2-selected.png`）；**反证（改前产物）**挂 `localhost:8999`（`r378-before`）—— 同一份探针读到 `addDisabled: true`、`picker.opened: false`、`barUse.disabled: true`、提示条只有旧的那半句（`before-2-selected.png`），两态 console **0 error**、`pageerror` **0 条**、HTTP **无 ≥400**（`r378/{after,before}-measure.json`）· **新 spec（真服务端 + 真浏览器，fleet 被 stub，因为开发数据根既没有在用的远端主机也没有第二台可加的主机）**：最终产物、`localhost:9002`、`r378-e2e` → **2 passed**；**反证（同一份 spec 跑改前 web 产物）**：`localhost:9001` → **2 failed**（第一条红在警示条仍是旧句子，第二条红在选择条「启用」`toBeEnabled`）· 相邻三条机器页 spec 复跑 **3 passed** · 端口只用 8998 / 8999 / 9000 / 9001 / 9002（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r378-{after,before,e2e}`，探针 / 种子脚本 / 截图 / 测量 JSON 在 scratchpad 的 `r378/` 下（`packages/web/dist` 是产物，未 `git add`） | `5d00b43b5` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -37626,3 +37642,73 @@ connected.」。
   `send` 都停在连接上、60 / 120 秒无任何输出（`mail.py check` 被 `timeout` 杀掉，退出码 124），飞书兜底
   `feishu_send.py` 报「web.db 里没有可用的飞书绑定」。汇报正文留在会话答复与本会话 scratchpad 的
   `report.txt` 里，下一轮若链路恢复可照抄补发。
+
+## 第三百七十八轮：没有安装镜像时，机器页只挡住「会上机」的那件事（2026-11-30，条目 7.246）
+
+**开工**：`git status --short` 干净，分支 `main`，HEAD **`83d72244e`**；`git fetch origin && git merge --ff-only
+origin/main` 报 `Already up to date.`。没切分支、没碰 `legacy/main`、没推 upstream。
+
+**为什么是这一条**：待办里最靠前的未勾选项仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10（卡点与前几轮相同），
+第 7 节到 7.245 全勾；第三百七十七轮「没做 / 留着」点名的下一轮候选正是它 —— 源码检出没有安装镜像时，
+机器页把整片选择器禁掉了。上一轮的 ssh 表单探针在注释里记过这件事，并且为了打得到那个面板把
+`imageVersion` 假造了一个。
+
+**做了什么**（5 个源码 / 文档文件 + 1 个新 spec，无新依赖、接口形状未变）：
+
+- `packages/server/src/machines/service.ts`：`startUse` 收成「真的要装时才需要镜像」——
+  `if (plan === null && (replaceProgram || machine.installed === null))` 才拒 `no-image`，其余照常排队。
+  `#useWork` 的 `plan` 改成可空：`needsInstall` 只在有 plan 时比较版本；没有 plan 时写
+  `Already on ${plan?.version ?? installedOn.version}.`，win32 早退的 `version` 同源；一条排队之后才失去 plan
+  的 job 落成 `{ ok: false, step: "install", message: "this server has no install image to push." }`，不抛。
+- `packages/web/src/features/machines/machines-page.tsx`：「添加机器…」与选择条上的「启用」不再因 `noImage`
+  变灰（`noImage` 现在只喂那句提示）；`use()` 改成 `post` 返回之后再设 `refused` 的句子 —— 原先是
+  `queueMicrotask`，会被 `post` 成功路径的 `setError(null)` 清掉，拒绝理由从来上不了页面。
+- `packages/web/src/lib/strings.ts` / `strings-en.ts`：`machines.noImage` 补一句「已经装好程序的机器仍可连接，
+  只是不能再装或更新。」（英文对应一句）。
+- `packages/server/test/machines-api.test.ts`：两条新用例（`resolvePlan: () => null` 时，装了程序的那台照常
+  连上、日志是记录里的版本；没装过的与点名 `replaceProgram` 的仍按 id 被拒且 `jobs` 为空）。
+- `packages/web/e2e/machines-without-image.spec.mjs`（新，2 条）+ `packages/web/e2e/README.md` 覆盖清单一句。
+
+### 验证（本轮自己重跑，不抄上一轮的读数）
+
+- **先红后绿（服务端）**：两条用例写完先跑 → 第一条红在 `refused` 为 `[{ machineId: 'ssh:nas', why: 'no-image' }]`；
+  改完 → `machines-api.test.ts` **82 passed**；机器三份用例 **144 passed**（`machines-api` 82 / `machines` 56 /
+  `machines-lifecycle` 6）。
+- 六包 `typecheck`（`@adelie/core` / `server` / `web` / `ui` / `cli` / `hmr`）**`EXIT=0`**（六个 `Done`；
+  `gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 / 6 跳过** · ui **133 / 1119** · cli **40 / 575** ·
+  server **226 / 3272 / 6 跳过**（比第三百七十七轮多 2，正是本笔两条）· web **379 / 4179 / 2 跳过** ·
+  hmr 无测试文件（`EXIT=0`）。
+- `oxlint` 6 个改动文件 **0 警告 0 错误**；`prettier --check` 干净；`git diff --check` 干净。
+- **真界面两态（本轮主证据）**：重建 core / ui / web / server 产物后，一次性 `HOME=/tmp/r378-home`（两份 ssh 主机）
+  + 两个一次性数据根（往 `web.db` 的 `machines` / `machine_project` 写一行「已装在 lab 上 0.7.0」），同一份探针
+  `r378/probe.mjs`：**改后**（`localhost:8998`、`r378-after`，`imageVersion: null`）警示条是那句新尾巴、
+  「添加机器…」可点、点开后列表里有 `nas`、搜索框在、「新建」打开「新建 ssh 主机」对话框，选中 `lab` 后
+  选择条「启用」可点（截图 `r378/after-1-picker.png`、`after-1b-new-host.png`、`after-2-selected.png`）；
+  **改前**（`localhost:8999`、`r378-before`，同一份探针）读到 `addDisabled: true`、`picker.opened: false`、
+  `barUse.disabled: true`、提示条只有旧的那半句（`before-2-selected.png`）。两态 console **0 error**、
+  `pageerror` **0 条**、HTTP **无 ≥400**（`r378/{after,before}-measure.json`）。
+- **新 spec**：最终产物、`localhost:9002`、`r378-e2e` → **2 passed**；**反证**用改前 web 产物（`localhost:9001`）
+  跑同一份 spec → **2 failed**（警示条仍是旧句子；选择条「启用」`toBeEnabled` 失败）。相邻三条机器页 spec 复跑
+  **3 passed**。
+- 端口只用 8998 / 8999 / 9000 / 9001 / 9002（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r378-{after,before,e2e}`，探针 / 种子脚本 / 截图 / 测量 JSON 在 scratchpad 的 `r378/` 下。
+
+### 没做 / 留着
+
+- 选择器里勾上一台**没装过程序**的主机再按「启用这 N 台」时，答案仍是那句镜像的话（由服务端按 id 拒、页面写在
+  顶部提示条里）—— 没有在面板里预先变灰，因为「这台要不要装」只有服务端的记录说了算，面板里再算一遍就是第二份口径。
+- 没有镜像时的「全部更新」本来就不会出现（`behindMachines` 在没有镜像时为空），未动。
+- 一条 use job 在排队之后才失去 plan（数据根被换掉）会以那句英文失败结束 —— 走不到，但补了分支而不是抛。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- changelog 一对没写：7.230 起的设备 / 机器线（7.230–7.245）都没写，按同一口径。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰；
+  不切版本号、不发 npm、不发安装包、不发发布汇总邮件。
+
+### 提交
+
+- 代码 **`5d00b43b5`**（`packages/server/src/machines/service.ts`、
+  `packages/server/test/machines-api.test.ts`、`packages/web/src/features/machines/machines-page.tsx`、
+  `packages/web/src/lib/strings.ts`、`packages/web/src/lib/strings-en.ts`、
+  `packages/web/e2e/machines-without-image.spec.mjs`、`packages/web/e2e/README.md`）；
+  台账（条目 7.246、上表那一行、本节）随本文件另起一笔。
