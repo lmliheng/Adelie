@@ -147,6 +147,9 @@ export const zh = {
     /** Refusals answered by machine id when a batch is queued. */
     refusedSelf: (alias: string) => `${alias} 就是本服务端所在的机器，无需添加。`,
     refusedUnknown: (alias: string) => `${alias} 不在本服务端的 ssh 配置里。`,
+    /** A batch "use" of a host nobody installed on, while this server has no image: the name is what the reader needs. */
+    refusedNoImage: (alias: string) =>
+      `${alias} 还没有装过程序，需要先安装，而本服务端没有可推送的安装镜像。`,
     /** The detail pane. */
     details: "详情",
     detailInstalled: "已安装",

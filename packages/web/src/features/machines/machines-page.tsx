@@ -63,6 +63,7 @@ import { MAX_VISIBLE_MACHINES, highlightSegments, matchMachines } from "./machin
 import { probeDelayMs, probeFingerprint } from "./probe-schedule";
 import { SshHostDialog } from "./ssh-host-dialog";
 import type { HostFormMode } from "./ssh-host-dialog";
+import { useRefusalText } from "./use-refusal";
 
 /** How often the page re-reads the list while a job is queued or running. */
 const POLL_MS = 1500;
@@ -309,17 +310,8 @@ export function MachinesPage() {
     let refusal: string | null = null;
     await post(async (project) => {
       const answer = await api.useMachines(project, ids, replaceProgram);
-      if (answer.refused.length > 0) {
-        const byId = new Map(machines.map((machine) => [machine.id, machine.alias]));
-        refusal = answer.refused
-          .map(({ machineId, why }) => {
-            const alias = byId.get(machineId) ?? machineId;
-            if (why === "self") return S.machines.refusedSelf(alias);
-            if (why === "no-image") return S.machines.noImage;
-            return S.machines.refusedUnknown(alias);
-          })
-          .join(" ");
-      }
+      const byId = new Map(machines.map((machine) => [machine.id, machine.alias]));
+      refusal = useRefusalText(answer.refused, (machineId) => byId.get(machineId) ?? machineId);
       return answer;
     });
     if (refusal !== null) setError(refusal);

@@ -127,6 +127,8 @@ export const en: Strings = {
       "Whatever is on that machine now, put this build's program there and restart its server — anyone using it will be interrupted.",
     refusedSelf: (alias: string) => `${alias} is the machine this server runs on; nothing to add.`,
     refusedUnknown: (alias: string) => `${alias} is not in this server's ssh config.`,
+    refusedNoImage: (alias: string) =>
+      `${alias} does not carry the program yet and would need an install, but this server has no install image to push.`,
     details: "Details",
     detailInstalled: "Installed",
     detailSince: "Since",

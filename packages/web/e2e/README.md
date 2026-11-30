@@ -11,9 +11,9 @@ coming back online again without a second pairing, and the no-adb notice that ke
 bridge's own line as a note under the page's sentence), Machines (a list the proxy could not
 reach, and a probe that timed out — each answered in the page's language; and a server with no
 install image, whose picker still opens and whose selection bar still uses a machine that
-carries the program, while a host that would need installing is refused with the sentence — the
-answers are stubbed, so a test box needs no remote host). The LLM is driven by `mock-llm.mjs` (a mock
-Anthropic Messages SSE endpoint) — no network access.
+carries the program, while a host that would need installing is refused by name, with the
+reason — the answers are stubbed, so a test box needs no remote host). The LLM is driven by
+`mock-llm.mjs` (a mock Anthropic Messages SSE endpoint) — no network access.
 
 ```sh
 pnpm --filter @adelie/web test:e2e          # build + start the server + run the tests

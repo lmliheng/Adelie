@@ -128,12 +128,13 @@ test("the selection bar's use is live without an image, and a host that needs in
   expect(state.uses[0]).toEqual({ machines: [MACHINE.id] });
 
   // A host that is not installed on is still refused, and the refusal is the sentence about the
-  // image — the picker stays a thing a person can open, not a dead end they cannot leave.
+  // image — the picker stays a thing a person can open, not a dead end they cannot leave. It
+  // names the host it is about: in a batch, the notice alone left "which one" unanswered.
   await page.getByRole("button", { name: "添加机器…" }).click();
   await page.getByRole("listbox").getByRole("option").filter({ hasText: ADDABLE }).click();
   await page.getByRole("button", { name: "启用这 1 台" }).click();
   await expect.poll(() => state.uses.length).toBe(2);
-  await expect(page.locator('.ui-notice[data-tone="danger"]')).toContainText(
-    "本服务端没有可推送的安装镜像",
-  );
+  const strip = page.locator('.ui-notice[data-tone="danger"]');
+  await expect(strip).toContainText(ADDABLE);
+  await expect(strip).toContainText("安装镜像");
 });
