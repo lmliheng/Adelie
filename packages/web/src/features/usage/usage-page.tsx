@@ -28,7 +28,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import type { ModelRefDto, UsageBucket, UsageResponse } from "@adelie/server/api";
-import { Input, PageFrame, PageHeader, Select, Skeleton, TodoNotice } from "@adelie/ui";
+import { Input, PageFrame, PageHeader, Segmented, Select, Skeleton, TodoNotice } from "@adelie/ui";
 import * as api from "../../api/endpoints";
 import { S } from "../../lib/strings";
 import { apiErrorText } from "../../lib/api-error";
@@ -40,7 +40,7 @@ import { formatMoney, humanizeTokens } from "../../lib/format";
 import { catalogEntryFor } from "@adelie/core/model-catalog";
 import { scoped, scopedValue, type Scoped } from "../../lib/project-scope";
 import { useOpenedInProject } from "../../lib/use-opened-in-project";
-import { useProject } from "../../state/project";
+import { projectDisplayName, useProject } from "../../state/project";
 import { useTheme } from "../../state/theme";
 import { TrendChart } from "./trend-chart";
 import { RequestsChart, TokenBarChart, TokenLegend, type TokenLegendKey } from "./usage-charts";
@@ -153,13 +153,26 @@ function linkedAgentFilter(
     : scoped(projectId, agentId);
 }
 
+/**
+ * The page's two scopes: the current Project alone (everything works — charts, errors, clearing)
+ * and every Project the account can see added together (the cost center's cross-project total;
+ * the error panel is absent there because it is per Project, with its own clear and ignore
+ * rules). The key is what the answer is tagged with, so switching scope invalidates it the same
+ * way switching Project does.
+ */
+type UsageScope = "project" | "all";
+const ALL_PROJECTS_KEY = "*";
+
 export function UsagePage() {
   useDocumentTitle(S.usage.title);
   const { currency } = useTheme();
-  const { currentProject } = useProject();
+  const { currentProject, projects } = useProject();
   /** The Cost Center trail's raised badge, or undefined — the errors panel's notice clears it. */
   const todo = useUpdateBadges().todos.errors;
   const projectId = currentProject?.projectId ?? null;
+  const [scope, setScope] = useState<UsageScope>("project");
+  /** What the dashboard's answer is about: one Project, or all of them in one key. */
+  const scopeKey = scope === "all" ? ALL_PROJECTS_KEY : projectId;
 
   // ?agentId= deep link (from the Agents page's "cost" entry point): the URL
   // parameter is the single source of truth for this filter — including
@@ -203,9 +216,9 @@ export function UsagePage() {
     setFrom(nextFrom);
     setTo(nextTo);
   };
-  /** The dashboard's answer, tagged with the Project it was read for. */
+  /** The dashboard's answer, tagged with the scope it was read for (a Project, or all of them). */
   const [dataRead, setData] = useState<Scoped<UsageResponse> | null>(null);
-  const data = scopedValue(dataRead, projectId);
+  const data = scopedValue(dataRead, scopeKey);
   /**
    * The range the dashboard actually READ, which is not always the one the picker holds. A
    * trailing preset computes its window at load time and deliberately leaves `from`/`to` on
@@ -228,31 +241,51 @@ export function UsagePage() {
     const ask = ++asked.current;
     // The notice must acknowledge the errors fetched for this visit, not the timestamp
     // cached when the app started; otherwise those errors return as unread after a reload.
-    refreshProjectTodos(projectId);
+    // All-Projects mode has no notice of its own: the trails are raised per Project, and the
+    // errors panel is not on screen there.
+    if (scope === "project") refreshProjectTodos(projectId);
     setError(null);
     try {
       // The trailing presets recompute their window at load time, so a reload
       // keeps trailing "now"; the calendar presets use the stored date pair.
       const range =
         preset === "1h" || preset === "1d" ? presetTsWindow(preset, new Date()) : { from, to };
-      const res = await api.getUsage(projectId, {
+      const params = {
         ...range,
         // The detail table has been removed, superseded by the charts above; groupBy is still a required query parameter, fixed to group by date.
-        groupBy: "date",
+        groupBy: "date" as const,
         // The range picks the precision — there is no separate control, and this
         // is the only place the choice is made (see presetDefaultGranularity).
         granularity: presetDefaultGranularity(preset, rangeDays(from, to)),
-        ...(agentFilter ? { agentId: agentFilter } : {}),
         ...(modelFilter ? { provider: modelFilter.provider, modelId: modelFilter.modelId } : {}),
-      });
-      // A late answer — for the Project just left, or for filters changed since — is dropped.
+      };
+      // The Agent filter belongs to the Project scope alone: an agent id names a different
+      // Agent in every Project, so the all-Projects read answers by Project instead.
+      const res =
+        scope === "all"
+          ? await api.getUsageAll(params)
+          : await api.getUsage(projectId, {
+              ...params,
+              ...(agentFilter ? { agentId: agentFilter } : {}),
+            });
+      // A late answer — for the Project or scope just left, or for filters changed since — is
+      // dropped.
       if (ask !== asked.current) return;
-      setData(scoped(projectId, res));
+      setData(scoped(scope === "all" ? ALL_PROJECTS_KEY : projectId, res));
       setLoaded({ preset, ...range });
     } catch (e) {
       if (ask === asked.current) setError(apiErrorText(e));
     }
-  }, [projectId, preset, from, to, agentFilter, modelFilter?.provider, modelFilter?.modelId]);
+  }, [
+    projectId,
+    scope,
+    preset,
+    from,
+    to,
+    agentFilter,
+    modelFilter?.provider,
+    modelFilter?.modelId,
+  ]);
 
   useEffect(() => {
     setData(null);
@@ -302,10 +335,21 @@ export function UsagePage() {
   // sorted by total requests descending and arriving index-aligned with the
   // full `series` (the server's contract) — compactCounts moves it onto the
   // drawn buckets; the charts fold their own tails.
-  const agentEntities: EntityCounts[] = (data?.byAgentSeries ?? []).map((s) => ({
-    label: s.agentId,
-    ...compactCounts(s, plotted.kept),
-  }));
+  // The first chart's dimension follows the scope: Agents inside one Project, Projects across
+  // all of them. The server answers in exactly one of the two shapes (byAgentSeries /
+  // byProjectSeries), both index-aligned with the same `series`, so everything downstream — the
+  // axis, the tail fold — is the same code.
+  const projectNames = new Map(projects.map((p) => [p.projectId, projectDisplayName(p)]));
+  const firstDimensionEntities: EntityCounts[] =
+    scope === "all"
+      ? (data?.byProjectSeries ?? []).map((s) => ({
+          label: projectNames.get(s.projectId) ?? s.projectId,
+          ...compactCounts(s, plotted.kept),
+        }))
+      : (data?.byAgentSeries ?? []).map((s) => ({
+          label: s.agentId,
+          ...compactCounts(s, plotted.kept),
+        }));
   const modelEntities: EntityCounts[] = (data?.byModelSeries ?? []).map((s) => ({
     label: catalogEntryFor(s.provider, s.modelId)?.displayName ?? s.modelId,
     ...compactCounts(s, plotted.kept),
@@ -318,24 +362,43 @@ export function UsagePage() {
         title={S.usage.title}
         actions={
           <>
-            <div className="w-32">
-              <Select
-                size="sm"
-                value={agentFilter}
-                onChange={(e) => setAgentFilter(e.target.value)}
-              >
-                <option value="">{S.usage.filterAllAgents}</option>
-                {/* The deep-linked agent must still show as the selected option even if it has no usage records yet (not in agentIds) */}
-                {agentFilter && !(data?.agentIds ?? []).includes(agentFilter) && (
-                  <option value={agentFilter}>{agentFilter}</option>
-                )}
-                {(data?.agentIds ?? []).map((a) => (
-                  <option key={a} value={a}>
-                    {a}
-                  </option>
-                ))}
-              </Select>
+            {/* Which Projects the numbers are about. Choosing "all" drops the Agent filter with
+                it (an agent id is only meaningful inside one Project) — the select is hidden in
+                that scope, and the deep-linked filter is not reapplied on the way back. */}
+            <div className="w-40" role="group" aria-label={S.usage.scopeLabel}>
+              <Segmented
+                cols={2}
+                value={scope}
+                onChange={(next) => {
+                  setScope(next);
+                  if (next === "all") setAgentFilterRead(null);
+                }}
+                options={[
+                  { value: "project", label: S.usage.scopeProject },
+                  { value: "all", label: S.usage.scopeAll },
+                ]}
+              />
             </div>
+            {scope === "project" && (
+              <div className="w-32">
+                <Select
+                  size="sm"
+                  value={agentFilter}
+                  onChange={(e) => setAgentFilter(e.target.value)}
+                >
+                  <option value="">{S.usage.filterAllAgents}</option>
+                  {/* The deep-linked agent must still show as the selected option even if it has no usage records yet (not in agentIds) */}
+                  {agentFilter && !(data?.agentIds ?? []).includes(agentFilter) && (
+                    <option value={agentFilter}>{agentFilter}</option>
+                  )}
+                  {(data?.agentIds ?? []).map((a) => (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            )}
             <div className="w-32">
               <Select
                 size="sm"
@@ -411,7 +474,7 @@ export function UsagePage() {
           "Read", not "done" — nothing is being updated here, the user has simply looked, and
           this is the one of the four that offers no bulk action: a past error cannot be
           updated, so the block renders the dismiss control alone. */}
-      {todo && (
+      {scope === "project" && todo && (
         <TodoNotice
           text={S.todo.unexpectedErrors(todo.count)}
           dismissLabel={S.todo.markRead}
@@ -439,10 +502,12 @@ export function UsagePage() {
           cache hit rate and cost on the second. Charts always fit their card — nothing scrolls. */}
       {data ? (
         <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-          <ChartCard title={S.usage.chartRequestsByAgent}>
+          <ChartCard
+            title={scope === "all" ? S.usage.chartRequestsByProject : S.usage.chartRequestsByAgent}
+          >
             <RequestsChart
               series={plotted.points}
-              entities={agentEntities}
+              entities={firstDimensionEntities}
               granularity={data.granularity}
               breaks={plotted.breaks}
             />
@@ -480,8 +545,11 @@ export function UsagePage() {
         <Skeleton className="h-64" />
       )}
 
-      {/* Errors (a single full-width panel: stats + a recent-errors table) */}
-      {data && (
+      {/* Errors (a single full-width panel: stats + a recent-errors table). Project scope only:
+          the table pages and clears per Project (its own ignore rules too), so across Projects
+          there is no one table to show — the line below says where it went. */}
+      {scope === "all" && <p className="text-xs text-gray-400">{S.usage.errorsAllScope}</p>}
+      {scope === "project" && data && (
         <ChartCard title={S.usage.errors}>
           <ErrorsPanel
             errors={data.errors}

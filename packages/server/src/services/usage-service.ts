@@ -32,6 +32,7 @@ import type {
   UsageResponse,
   UsageSessionDay,
   UsageSeriesPoint,
+  UsageProjectSeries,
 } from "../api/types.js";
 import type { ErrorFilter, ErrorIgnoreRule } from "../db/repos/errors.js";
 import type {
@@ -39,6 +40,8 @@ import type {
   UsageGroupModelSums,
   UsageSeriesModelSums,
   UsageAgentBucketCount,
+  UsageProjectBucketCount,
+  UsageProjectScope,
   UsageFilter,
 } from "../db/repos/usage.js";
 import {
@@ -289,6 +292,22 @@ export class UsageService implements UsageQueries {
   }
 
   async query(projectId: string, q: UsageQuery): Promise<UsageResponse> {
+    return this.queryScoped(projectId, q);
+  }
+
+  /**
+   * The cost center's all-projects read: every Project the caller may reach, summed into one
+   * dashboard. The Agent dimension is replaced by the Project one — agent ids repeat across
+   * Projects (every Project names its default agent the same), so summing them would draw
+   * unrelated agents as a single line, while "which Project spent this" is exactly the
+   * question this view exists to answer.
+   */
+  async queryAll(projectIds: readonly string[], q: UsageQuery): Promise<UsageResponse> {
+    return this.queryScoped(projectIds, q);
+  }
+
+  private async queryScoped(projectId: UsageProjectScope, q: UsageQuery): Promise<UsageResponse> {
+    const acrossProjects = typeof projectId !== "string";
     const today = formatLocalDate(this.clock.now());
     // Top-level filter: agent + model (the cost center switches views by agent/model; the model filter is always sent as a pair).
     const base: UsageFilter = {};
@@ -360,11 +379,21 @@ export class UsageService implements UsageQueries {
       ...(q.to !== undefined ? { to: q.to } : {}),
       ...ts,
     };
-    const agentBucketRows = this.usage.agentSeries(projectId, granularity, {
-      ...agentFree,
-      from: seriesFrom,
-      to: seriesTo,
-    });
+    const agentBucketRows = acrossProjects
+      ? []
+      : this.usage.agentSeries(projectId, granularity, {
+          ...agentFree,
+          from: seriesFrom,
+          to: seriesTo,
+        });
+    // The same filter the agent chart takes, over the Project dimension instead (see queryAll).
+    const projectBucketRows = acrossProjects
+      ? this.usage.projectSeries(projectId, granularity, {
+          ...agentFree,
+          from: seriesFrom,
+          to: seriesTo,
+        })
+      : [];
     // With no model filter set, dropping the model filter leaves exactly the
     // query `seriesRows` already ran: reuse its rows instead of running the
     // heaviest query on this route (bucket x model) a second time.
@@ -400,8 +429,13 @@ export class UsageService implements UsageQueries {
       series: this.foldSeries(bucketKeys, seriesRows),
       byAgentSeries: foldAgentSeries(bucketKeys, agentBucketRows),
       byModelSeries: foldModelSeries(bucketKeys, modelBucketRows),
+      ...(acrossProjects
+        ? { byProjectSeries: foldProjectSeries(bucketKeys, projectBucketRows) }
+        : {}),
       errors: this.foldErrors(projectId, errorFilter, q.utcOffsetMinutes),
-      agentIds: this.usage.distinctAgentIds(projectId),
+      // The Agent filter is a single-Project control: across Projects the same id means
+      // different agents, so the dropdown is empty and the page hides it.
+      agentIds: acrossProjects ? [] : this.usage.distinctAgentIds(projectId),
       models: this.usage.distinctModels(projectId),
     };
   }
@@ -508,7 +542,11 @@ export class UsageService implements UsageQueries {
   }
 
   /** Error statistics: summary info (total / unexpected / most common error code) + the table's first N rows and its row count, all filtered by the selected range. */
-  private foldErrors(projectId: string, f: ErrorFilter, utcOffsetMinutes?: number): UsageErrors {
+  private foldErrors(
+    projectId: UsageProjectScope,
+    f: ErrorFilter,
+    utcOffsetMinutes?: number,
+  ): UsageErrors {
     const { total, unexpected } = this.errors.summary(projectId, f);
     return {
       total,
@@ -751,6 +789,30 @@ function foldAgentSeries(keys: string[], rows: UsageAgentBucketCount[]): UsageAg
     s.denominator[i]! += r.denominator;
   }
   return [...byAgent.values()].sort((a, b) => sumOf(b.requests) - sumOf(a.requests));
+}
+
+/** Per-Project counts aligned with the bucket skeleton, sorted by total requests descending. */
+function foldProjectSeries(keys: string[], rows: UsageProjectBucketCount[]): UsageProjectSeries[] {
+  const idx = new Map(keys.map((k, i) => [k, i]));
+  const byProject = new Map<string, UsageProjectSeries>();
+  for (const r of rows) {
+    const i = idx.get(r.key);
+    if (i === undefined) continue;
+    let s = byProject.get(r.projectId);
+    if (!s) {
+      s = {
+        projectId: r.projectId,
+        requests: zeros(keys.length),
+        completed: zeros(keys.length),
+        denominator: zeros(keys.length),
+      };
+      byProject.set(r.projectId, s);
+    }
+    s.requests[i]! += r.requests;
+    s.completed[i]! += r.completed;
+    s.denominator[i]! += r.denominator;
+  }
+  return [...byProject.values()].sort((a, b) => sumOf(b.requests) - sumOf(a.requests));
 }
 
 /** Per-Model counts aligned with the bucket skeleton (entity identity is the (provider, modelId) pair), sorted by total requests descending. */

@@ -167,7 +167,7 @@ import { platformAuthRoutes } from "./platform-auth.js";
 import { modelScopeAuthRoutes } from "./modelscope-auth.js";
 import { chatDefaultsRoutes } from "./chat-defaults.js";
 import { commandPolicyRoutes } from "./command-policy.js";
-import { usageRoutes } from "./usage.js";
+import { allUsageRoutes, usageRoutes } from "./usage.js";
 import { registerWorkspaceFileRoutes, workspaceFilesRoutes } from "./workspace-files.js";
 import { PreviewTokens } from "./preview.js";
 import type {
@@ -2170,6 +2170,12 @@ export function sessionsRoutes(deps: SessionsRouteDeps): Hono<AppEnv> {
         order: 6,
       },
       {
+        id: "session-api.usage-all",
+        prefix: "/api/usage",
+        auth: "user",
+        order: 258,
+      },
+      {
         id: "session-api.models",
         prefix: "/api/projects/:projectId/models",
         auth: "user",
@@ -2314,6 +2320,7 @@ export class SessionApiRoutes {
   @Bind("session-api.sessions-batch") sessionsBatchRoutes!: Hono<AppEnv>;
   @Bind("session-api.sessions-running") runningSessionsRoutes!: Hono<AppEnv>;
   @Bind("session-api.usage") usageRoutes!: Hono<AppEnv>;
+  @Bind("session-api.usage-all") usageAllRoutes!: Hono<AppEnv>;
   @Bind("session-api.workspace-files") workspaceFilesRoutes!: Hono<AppEnv>;
   @Bind("session-api.sessions") sessionsRoutes!: Hono<AppEnv>;
   setup() {
@@ -2406,6 +2413,7 @@ export class SessionApiRoutes {
     this.sessionsBatchRoutes = sessionsBatchRoutes(sessionsDeps);
     this.runningSessionsRoutes = runningSessionsRoutes(sessionsDeps);
     this.usageRoutes = usageRoutes({ access, usageService: this.usage, sessionsRepo });
+    this.usageAllRoutes = allUsageRoutes({ access, usageService: this.usage, sessionsRepo });
     this.workspaceFilesRoutes = workspaceFilesRoutes({
       access,
       workspaceFiles: this.workspaceFiles,

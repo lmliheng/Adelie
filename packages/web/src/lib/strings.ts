@@ -5298,6 +5298,10 @@ export const zh = {
     colCacheWrite: "缓存未命中",
     colOutput: "输出",
     uncostedNote: "* 只计入配置了价格的模型成本",
+    /** The scope switch: one Project's cost, or every Project the account can see added up. */
+    scopeLabel: "统计范围",
+    scopeProject: "本项目",
+    scopeAll: "全部项目",
     filterAllAgents: "全部 Agent",
     filterAllModels: "全部模型",
     rangeLabel: "日期范围",
@@ -5308,6 +5312,7 @@ export const zh = {
     range90d: "近 90 天",
     rangeCustom: "自定义",
     chartRequestsByAgent: "各 Agent 请求与成功率",
+    chartRequestsByProject: "各项目请求与成功率",
     chartRequestsByModel: "各模型请求与成功率",
     legendSuccessRate: "成功率",
     chartTokenTrend: "Token 变化",
@@ -5316,6 +5321,8 @@ export const zh = {
     bucketTotal: "合计",
     legendHitRate: "缓存命中率",
     empty: "暂无用量记录",
+    /** All-Projects mode: why the errors panel is absent there (it is per Project, with its own clear and ignore rules). */
+    errorsAllScope: "异常按项目统计，切回本项目查看",
     errors: "异常",
     errorsTotal: "总数",
     errorsUnexpected: "未预期",

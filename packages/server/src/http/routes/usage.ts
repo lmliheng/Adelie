@@ -49,6 +49,7 @@ import { HttpError } from "../errors.js";
 import type { UsageQueries } from "../../mechanisms/observability.js";
 import type { SessionIndex } from "../../mechanisms/sessions.js";
 import type { Access } from "../../mechanisms/projects.js";
+import type { UsageQuery } from "../../services/usage-service.js";
 
 /** What this route group reaches — bound by its module (src/modules). */
 export interface UsageRouteDeps {
@@ -148,6 +149,73 @@ function ignoredQuery(c: Context<AppEnv>): boolean | undefined {
   throw badRequest("ignored must be 0 or 1.");
 }
 
+/**
+ * The dashboard's query parameters, parsed once for both reads: the one Project and the ones
+ * that add every Project up. Nothing here depends on which Project is being asked about, so a
+ * parameter means the same thing to both — the only difference is who the answer is about.
+ */
+function usageQueryFrom(c: Context<AppEnv>): UsageQuery {
+  const groupByRaw = c.req.query("groupBy") ?? "date";
+  if (!(GROUP_BYS as readonly string[]).includes(groupByRaw)) {
+    throw badRequest(`groupBy must be one of ${GROUP_BYS.join(" / ")}.`);
+  }
+  const granularityRaw = c.req.query("granularity") ?? "day";
+  if (!(GRANULARITIES as readonly string[]).includes(granularityRaw)) {
+    throw badRequest(`granularity must be one of ${GRANULARITIES.join(" / ")}.`);
+  }
+  const granularity = granularityRaw as UsageGranularity;
+  const from = optionalDateParam(c.req.query("from"), "from");
+  const to = optionalDateParam(c.req.query("to"), "to");
+  const window = tsWindowQuery(c);
+  const utcOffsetMinutes = utcOffsetQuery(c);
+  const agentId = c.req.query("agentId");
+  const provider = c.req.query("provider");
+  const modelId = c.req.query("modelId");
+  return {
+    groupBy: groupByRaw as UsageGroupBy,
+    granularity,
+    ...window,
+    ...(utcOffsetMinutes !== undefined ? { utcOffsetMinutes } : {}),
+    // Unattributed errors (login failures, process crashes, etc. with no Project
+    // context) are visible only to admins: requireProjectAccess only guarantees
+    // "is a member of this Project" — a regular member seeing another tenant's errors
+    // would be a cross-tenant information leak.
+    includeGlobalErrors: c.var.user.isAdmin,
+    ...(from !== undefined ? { from } : {}),
+    ...(to !== undefined ? { to } : {}),
+    ...(agentId !== undefined && agentId !== "" ? { agentId } : {}),
+    ...(provider !== undefined && provider !== "" ? { provider } : {}),
+    ...(modelId !== undefined && modelId !== "" ? { modelId } : {}),
+  };
+}
+
+/**
+ * GET /api/usage — the cost center with every Project the caller may reach added together.
+ *
+ * The set of Projects is the caller's own list (owned plus shared with them — exactly the
+ * Projects the project switcher offers), never a query parameter: "all Projects" has to mean
+ * "all the ones this account can see", and letting a request name ids would be a way to read
+ * another tenant's spend by guessing one. The same rule the single-Project read follows through
+ * requireProjectAccess, one call in for one call out.
+ *
+ * The agent filter is not honoured across Projects: agent ids repeat inside every Project (each
+ * one has a `default_agent`), so `agentId=default_agent` would mean "every Project's default
+ * agent at once" — a dimension the page does not offer for this reason, and the service answers
+ * the by-Agent chart with the by-Project one.
+ */
+export function allUsageRoutes(deps: UsageRouteDeps): Hono<AppEnv> {
+  const app = new Hono<AppEnv>();
+  app.get("/", async (c) => {
+    // `agentId` is dropped rather than passed on: one Agent's id names a different Agent in
+    // every Project, so there is no single Agent for the answer to be about.
+    const { agentId: _ignoredAgentId, ...query } = usageQueryFrom(c);
+    return c.json(
+      await deps.usageService.queryAll(deps.access.accessibleProjectIds(c.var.user.userId), query),
+    );
+  });
+  return app;
+}
+
 export function usageRoutes(deps: UsageRouteDeps): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
 
@@ -155,40 +223,7 @@ export function usageRoutes(deps: UsageRouteDeps): Hono<AppEnv> {
     // Defensive id validation.
     const projectId = requireValidId(c, "projectId");
     deps.access.requireProjectAccess(c.var.user.userId, projectId);
-    const groupByRaw = c.req.query("groupBy") ?? "date";
-    if (!(GROUP_BYS as readonly string[]).includes(groupByRaw)) {
-      throw badRequest(`groupBy must be one of ${GROUP_BYS.join(" / ")}.`);
-    }
-    const granularityRaw = c.req.query("granularity") ?? "day";
-    if (!(GRANULARITIES as readonly string[]).includes(granularityRaw)) {
-      throw badRequest(`granularity must be one of ${GRANULARITIES.join(" / ")}.`);
-    }
-    const granularity = granularityRaw as UsageGranularity;
-    const from = optionalDateParam(c.req.query("from"), "from");
-    const to = optionalDateParam(c.req.query("to"), "to");
-    const window = tsWindowQuery(c);
-    const utcOffsetMinutes = utcOffsetQuery(c);
-    const agentId = c.req.query("agentId");
-    const provider = c.req.query("provider");
-    const modelId = c.req.query("modelId");
-    return c.json(
-      await deps.usageService.query(projectId, {
-        groupBy: groupByRaw as UsageGroupBy,
-        granularity,
-        ...window,
-        ...(utcOffsetMinutes !== undefined ? { utcOffsetMinutes } : {}),
-        // Unattributed errors (login failures, process crashes, etc. with no Project
-        // context) are visible only to admins: requireProjectAccess only guarantees
-        // "is a member of this Project" — a regular member seeing another tenant's errors
-        // would be a cross-tenant information leak.
-        includeGlobalErrors: c.var.user.isAdmin,
-        ...(from !== undefined ? { from } : {}),
-        ...(to !== undefined ? { to } : {}),
-        ...(agentId !== undefined && agentId !== "" ? { agentId } : {}),
-        ...(provider !== undefined && provider !== "" ? { provider } : {}),
-        ...(modelId !== undefined && modelId !== "" ? { modelId } : {}),
-      }),
-    );
+    return c.json(await deps.usageService.query(projectId, usageQueryFrom(c)));
   });
 
   // Lifetime Token total per Model, for the models page's per-card figure. Takes no filters at

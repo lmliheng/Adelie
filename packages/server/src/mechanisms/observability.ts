@@ -10,6 +10,7 @@ import type {
   ErrorIgnoreRuleInsert,
   ErrorIgnoreRuleMatch,
   ErrorItem,
+  ErrorProjectScope,
   ErrorRecordInsert,
   ErrorSummary,
 } from "../db/repos/errors.js";
@@ -19,6 +20,8 @@ import type {
   UsageFilter,
   UsageGroupModelSums,
   UsageModelSums,
+  UsageProjectBucketCount,
+  UsageProjectScope,
   UsageRecordInsert,
   UsageSeriesGranularity,
   UsageSeriesModelSums,
@@ -74,16 +77,20 @@ import type {
 @Interface()
 export abstract class ErrorLog {
   abstract insert(r: ErrorRecordInsert): void;
-  abstract summary(projectId: string, f?: ErrorFilter): ErrorSummary;
-  abstract topCode(projectId: string, f?: ErrorFilter): ErrorCodeCount | null;
+  abstract summary(projectId: ErrorProjectScope, f?: ErrorFilter): ErrorSummary;
+  abstract topCode(projectId: ErrorProjectScope, f?: ErrorFilter): ErrorCodeCount | null;
   abstract recent(
-    projectId: string,
+    projectId: ErrorProjectScope,
     f?: ErrorFilter,
     limit?: number,
     offset?: number,
     utcOffsetMinutes?: number,
   ): ErrorItem[];
-  abstract rowCount(projectId: string, f?: ErrorFilter, utcOffsetMinutes?: number): number;
+  abstract rowCount(
+    projectId: ErrorProjectScope,
+    f?: ErrorFilter,
+    utcOffsetMinutes?: number,
+  ): number;
   abstract deleteFiltered(projectId: string, f?: Omit<ErrorFilter, "includeGlobal">): number;
   abstract deleteByAgent(projectId: string, agentId: string): void;
   abstract deleteByProject(projectId: string): void;
@@ -110,25 +117,31 @@ export abstract class UsageStore {
   abstract unsettledRefs(): Array<{ projectId: string; provider: string; modelId: string }>;
   abstract unsettledRows(projectId: string, provider: string, modelId: string): UnsettledUsageRow[];
   abstract settle(rows: ReadonlyArray<{ id: number; cost: number | null }>): void;
-  abstract bucketByModel(projectId: string, f?: UsageFilter): UsageModelSums[];
+  abstract bucketByModel(scope: UsageProjectScope, f?: UsageFilter): UsageModelSums[];
   abstract groupsByModel(
-    projectId: string,
+    scope: UsageProjectScope,
     groupBy: UsageGroupBy,
     f?: UsageFilter,
   ): UsageGroupModelSums[];
   abstract seriesByModel(
-    projectId: string,
+    scope: UsageProjectScope,
     granularity: UsageSeriesGranularity,
     f?: UsageFilter,
   ): UsageSeriesModelSums[];
-  abstract sessionDayByModel(projectId: string, f?: UsageFilter): UsageSessionDaySums[];
+  abstract sessionDayByModel(scope: UsageProjectScope, f?: UsageFilter): UsageSessionDaySums[];
   abstract agentSeries(
-    projectId: string,
+    scope: UsageProjectScope,
     granularity: UsageSeriesGranularity,
     f?: UsageFilter,
   ): UsageAgentBucketCount[];
-  abstract distinctAgentIds(projectId: string): string[];
-  abstract distinctModels(projectId: string): { provider: string; modelId: string }[];
+  /** The by-Agent series answered by Project instead — the all-Projects view's first chart. */
+  abstract projectSeries(
+    scope: UsageProjectScope,
+    granularity: UsageSeriesGranularity,
+    f?: UsageFilter,
+  ): UsageProjectBucketCount[];
+  abstract distinctAgentIds(scope: UsageProjectScope): string[];
+  abstract distinctModels(scope: UsageProjectScope): { provider: string; modelId: string }[];
   abstract deleteByProject(projectId: string): void;
 }
 
@@ -142,6 +155,12 @@ export abstract class UsageRecording {
 @Interface()
 export abstract class UsageQueries {
   abstract query(projectId: string, q: UsageQuery): Promise<UsageResponse>;
+  /**
+   * The same dashboard over several Projects at once — the cost center's all-projects view.
+   * The by-Agent dimension is answered by Project instead (see UsageResponse.byProjectSeries):
+   * agent ids repeat across Projects, so summing them would merge unrelated agents.
+   */
+  abstract queryAll(projectIds: readonly string[], q: UsageQuery): Promise<UsageResponse>;
   /**
    * Usage by calendar day, each day split by Session (newest day first, `days` back from
    * today inclusive). Days with no usage are absent; today is always present, at zero when

@@ -60,6 +60,9 @@ export interface ErrorRecordInsert {
   message: string;
 }
 
+/** Whose rows to read: one Project, or several for the cost center's all-projects read. */
+export type ErrorProjectScope = string | readonly string[];
+
 /** Generic filter: date range + agent (errors have no Model dimension, so no model filter). */
 export interface ErrorFilter {
   from?: string;
@@ -253,7 +256,7 @@ export class ErrorsRepo implements ErrorLog {
    * then the one axis that is not a column on the table, `ignored`, resolved against the rules.
    */
   private conds(
-    projectId: string,
+    projectId: ErrorProjectScope,
     f: ErrorFilter,
   ): { where: string; params: Record<string, string> } {
     const { conds, params } = this.scopeConds(projectId, f);
@@ -269,14 +272,27 @@ export class ErrorsRepo implements ErrorLog {
    * one rule covers, and matching a rule against the rows it will cover from now on.
    */
   private scopeConds(
-    projectId: string,
+    projectId: ErrorProjectScope,
     f: ErrorFilter,
   ): { conds: string[]; params: Record<string, string> } {
     // Unattributed errors (login failures, process crashes, ...) are visible only to admins; otherwise it's a cross-tenant leak — see file header.
-    const conds = [
-      f.includeGlobal === true ? "(project_id = :pid OR project_id IS NULL)" : "project_id = :pid",
-    ];
-    const params: Record<string, string> = { pid: projectId };
+    const conds: string[] = [];
+    const params: Record<string, string> = {};
+    // One Project, or several for the cost center's all-projects read (see usage.ts).
+    let own: string;
+    if (typeof projectId === "string") {
+      own = "project_id = :pid";
+      params.pid = projectId;
+    } else if (projectId.length === 0) {
+      own = "0";
+    } else {
+      const keys = projectId.map((id, i) => {
+        params[`p${i}`] = id;
+        return `:p${i}`;
+      });
+      own = `project_id IN (${keys.join(", ")})`;
+    }
+    conds.push(f.includeGlobal === true ? `(${own} OR project_id IS NULL)` : own);
     if (f.from !== undefined) {
       conds.push("date >= :from");
       params.from = f.from;
@@ -310,7 +326,7 @@ export class ErrorsRepo implements ErrorLog {
   }
 
   /** Total count + how many are unexpected. */
-  summary(projectId: string, f: ErrorFilter = {}): ErrorSummary {
+  summary(projectId: ErrorProjectScope, f: ErrorFilter = {}): ErrorSummary {
     const { where, params } = this.conds(projectId, f);
     const row = this.db
       .prepare(
@@ -323,7 +339,7 @@ export class ErrorsRepo implements ErrorLog {
   }
 
   /** The most frequent source · code (ties broken by code's lexicographic order); null if there are no errors. */
-  topCode(projectId: string, f: ErrorFilter = {}): ErrorCodeCount | null {
+  topCode(projectId: ErrorProjectScope, f: ErrorFilter = {}): ErrorCodeCount | null {
     const { where, params } = this.conds(projectId, f);
     const row = this.db
       .prepare(
@@ -356,7 +372,7 @@ export class ErrorsRepo implements ErrorLog {
    * rows, not records.
    */
   recent(
-    projectId: string,
+    projectId: ErrorProjectScope,
     f: ErrorFilter = {},
     limit = 20,
     offset = 0,
@@ -384,7 +400,7 @@ export class ErrorsRepo implements ErrorLog {
   }
 
   /** How many rows `recent` pages through for the same filter and day — what a pager counts. */
-  rowCount(projectId: string, f: ErrorFilter = {}, utcOffsetMinutes?: number): number {
+  rowCount(projectId: ErrorProjectScope, f: ErrorFilter = {}, utcOffsetMinutes?: number): number {
     const { where, params } = this.conds(projectId, f);
     const day = dayOf(utcOffsetMinutes);
     const row = this.db

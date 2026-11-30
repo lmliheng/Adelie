@@ -70,6 +70,23 @@ export interface UnsettledUsageRow {
   output: number;
 }
 
+/**
+ * Whose rows to read: one Project, or several — the cost center's all-projects view asks for
+ * every Project the caller may reach at once, and an empty list matches nothing.
+ */
+export type UsageProjectScope = string | readonly string[];
+
+/** Per-Project counts per time bucket (the all-projects view's requests chart). */
+export interface UsageProjectBucketCount {
+  key: string;
+  projectId: string;
+  requests: number;
+  /** Successful requests in the bucket. */
+  completed: number;
+  /** Success-rate denominator: all requests minus aborted, same rule as UsageSeriesModelSums. */
+  denominator: number;
+}
+
 /** Raw Token sums by group key x Model. */
 export interface UsageGroupModelSums extends UsageModelSums {
   key: string;
@@ -241,11 +258,25 @@ export class UsageRepo implements UsageStore {
 
   /** WHERE fragment (project + optional date/agent/model) plus named params. */
   private conds(
-    projectId: string,
+    scope: UsageProjectScope,
     f: UsageFilter,
   ): { where: string; params: Record<string, string> } {
-    const conds = ["project_id = :pid"];
-    const params: Record<string, string> = { pid: projectId };
+    const conds: string[] = [];
+    const params: Record<string, string> = {};
+    // One Project, or several for the cost center's all-projects read. An empty list matches
+    // nothing — a caller with no Projects must not fall through to "every row".
+    if (typeof scope === "string") {
+      conds.push("project_id = :pid");
+      params.pid = scope;
+    } else if (scope.length === 0) {
+      conds.push("0");
+    } else {
+      const keys = scope.map((id, i) => {
+        params[`p${i}`] = id;
+        return `:p${i}`;
+      });
+      conds.push(`project_id IN (${keys.join(", ")})`);
+    }
     if (f.from !== undefined) {
       conds.push("date >= :from");
       params.from = f.from;
@@ -289,7 +320,7 @@ export class UsageRepo implements UsageStore {
   }
 
   /** Sums (broken down by paired reference): date range + optional agent/model filter. */
-  bucketByModel(projectId: string, f: UsageFilter = {}): UsageModelSums[] {
+  bucketByModel(projectId: UsageProjectScope, f: UsageFilter = {}): UsageModelSums[] {
     const { where, params } = this.conds(projectId, f);
     const rows = this.db
       .prepare(
@@ -303,7 +334,7 @@ export class UsageRepo implements UsageStore {
 
   /** Grouped aggregation (group key x paired reference breakdown): date range + optional agent/model filter. */
   groupsByModel(
-    projectId: string,
+    projectId: UsageProjectScope,
     groupBy: UsageGroupBy,
     f: UsageFilter = {},
   ): UsageGroupModelSums[] {
@@ -324,7 +355,7 @@ export class UsageRepo implements UsageStore {
    * "which conversations spent the Tokens" view. Same filter and same `date`
    * column as `groupsByModel`, so a total here adds up to the cost center's.
    */
-  sessionDayByModel(projectId: string, f: UsageFilter = {}): UsageSessionDaySums[] {
+  sessionDayByModel(projectId: UsageProjectScope, f: UsageFilter = {}): UsageSessionDaySums[] {
     const { where, params } = this.conds(projectId, f);
     const rows = this.db
       .prepare(
@@ -348,7 +379,7 @@ export class UsageRepo implements UsageStore {
    * denominator excludes aborted.
    */
   seriesByModel(
-    projectId: string,
+    projectId: UsageProjectScope,
     granularity: UsageSeriesGranularity,
     f: UsageFilter = {},
   ): UsageSeriesModelSums[] {
@@ -373,7 +404,7 @@ export class UsageRepo implements UsageStore {
 
   /** Per-Agent counts per time bucket (the by-Agent requests chart's series; the denominator excludes aborted). */
   agentSeries(
-    projectId: string,
+    projectId: UsageProjectScope,
     granularity: UsageSeriesGranularity,
     f: UsageFilter = {},
   ): UsageAgentBucketCount[] {
@@ -397,24 +428,54 @@ export class UsageRepo implements UsageStore {
     }));
   }
 
-  /** Distinct agent_id values seen for this Project (for filter dropdowns). */
-  distinctAgentIds(projectId: string): string[] {
+  /**
+   * Per-Project counts per time bucket: the all-projects view's requests chart, where the
+   * dimension that used to be "Agent" is "which Project's money". Same counting rules as
+   * `agentSeries`, including the aborted-excluded denominator.
+   */
+  projectSeries(
+    projectId: UsageProjectScope,
+    granularity: UsageSeriesGranularity,
+    f: UsageFilter = {},
+  ): UsageProjectBucketCount[] {
+    const expr = BUCKET_EXPRS[granularity];
+    const { where, params } = this.conds(projectId, f);
     const rows = this.db
       .prepare(
-        "SELECT DISTINCT agent_id AS v FROM usage_records WHERE project_id = ? ORDER BY agent_id",
+        `SELECT ${expr} AS key, project_id, COUNT(*) AS requests,
+                COALESCE(SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END), 0) AS completed,
+                COALESCE(SUM(CASE WHEN status <> 'aborted' THEN 1 ELSE 0 END), 0) AS denominator
+         FROM usage_records WHERE ${where}
+         GROUP BY key, project_id`,
       )
-      .all(projectId);
+      .all(params);
+    return rows.map((r) => ({
+      key: r.key as string,
+      projectId: r.project_id as string,
+      requests: r.requests as number,
+      completed: r.completed as number,
+      denominator: r.denominator as number,
+    }));
+  }
+
+  /** Distinct agent_id values seen for this Project (for filter dropdowns). */
+  distinctAgentIds(projectId: UsageProjectScope): string[] {
+    const { where, params } = this.conds(projectId, {});
+    const rows = this.db
+      .prepare(`SELECT DISTINCT agent_id AS v FROM usage_records WHERE ${where} ORDER BY agent_id`)
+      .all(params);
     return rows.map((r) => r.v as string);
   }
 
   /** Distinct Model paired references seen for this Project (for filter dropdowns). */
-  distinctModels(projectId: string): Array<{ provider: string; modelId: string }> {
+  distinctModels(projectId: UsageProjectScope): Array<{ provider: string; modelId: string }> {
+    const { where, params } = this.conds(projectId, {});
     const rows = this.db
       .prepare(
         `SELECT DISTINCT provider, model_id FROM usage_records
-         WHERE project_id = ? ORDER BY provider, model_id`,
+         WHERE ${where} ORDER BY provider, model_id`,
       )
-      .all(projectId);
+      .all(params);
     return rows.map((r) => ({ provider: r.provider as string, modelId: r.model_id as string }));
   }
 

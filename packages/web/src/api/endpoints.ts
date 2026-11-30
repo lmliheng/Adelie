@@ -1846,37 +1846,49 @@ export const getRunningSessions = (projectId: string) =>
     `/api/projects/${encodeURIComponent(projectId)}/sessions/running`,
   );
 
-export const getUsage = (
-  projectId: string,
-  params: {
-    from?: string;
-    to?: string;
-    /** Trailing-window bounds (ISO timestamps, together or not at all): refine the range down to instants; required for minute granularity. */
-    fromTs?: string;
-    toTs?: string;
-    groupBy: UsageGroupBy;
-    /** Time-series precision for the response's `series`; the server defaults to day. */
-    granularity?: UsageGranularity;
-    agentId?: string;
-    /** Model filter is always a whole pair — both fields or neither; a model is never referenced by id alone. */
-    provider?: string;
-    modelId?: string;
-  },
-) =>
+/** The cost center's filter parameters, shared by the one-Project read and the all-Projects one. */
+export interface UsageParams {
+  from?: string;
+  to?: string;
+  /** Trailing-window bounds (ISO timestamps, together or not at all): refine the range down to instants; required for minute granularity. */
+  fromTs?: string;
+  toTs?: string;
+  groupBy: UsageGroupBy;
+  /** Time-series precision for the response's `series`; the server defaults to day. */
+  granularity?: UsageGranularity;
+  agentId?: string;
+  /** Model filter is always a whole pair — both fields or neither; a model is never referenced by id alone. */
+  provider?: string;
+  modelId?: string;
+}
+
+/** Those parameters as the query string both reads send — same names, same offset. */
+const usageQuery = (params: UsageParams) => ({
+  from: params.from,
+  to: params.to,
+  fromTs: params.fromTs,
+  toTs: params.toTs,
+  groupBy: params.groupBy,
+  granularity: params.granularity,
+  agentId: params.agentId,
+  provider: params.provider,
+  modelId: params.modelId,
+  utcOffsetMinutes: viewerUtcOffsetMinutes(),
+});
+
+export const getUsage = (projectId: string, params: UsageParams) =>
   apiFetch<UsageResponse>(`/api/projects/${encodeURIComponent(projectId)}/usage`, {
-    query: {
-      from: params.from,
-      to: params.to,
-      fromTs: params.fromTs,
-      toTs: params.toTs,
-      groupBy: params.groupBy,
-      granularity: params.granularity,
-      agentId: params.agentId,
-      provider: params.provider,
-      modelId: params.modelId,
-      utcOffsetMinutes: viewerUtcOffsetMinutes(),
-    },
+    query: usageQuery(params),
   });
+
+/**
+ * The same dashboard with every Project the account can see added together — the cost center's
+ * all-Projects view. The Projects are the caller's own list, resolved server-side; `agentId` is
+ * ignored there (agent ids repeat across Projects), and the by-Agent series comes back as
+ * `byProjectSeries` instead.
+ */
+export const getUsageAll = (params: UsageParams) =>
+  apiFetch<UsageResponse>("/api/usage", { query: usageQuery(params) });
 
 // Agent deletion & Workspace files --------------------------------------------------
 

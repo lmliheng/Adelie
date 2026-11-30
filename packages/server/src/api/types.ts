@@ -4691,6 +4691,16 @@ export interface UsageModelSeries extends UsageEntitySeriesCounts {
 }
 
 /**
+ * Per-Project counts per bucket, for the cost center's all-projects view: there the first
+ * requests chart answers "which Project" instead of "which Agent". Agent ids are only unique
+ * inside a Project (every Project has a `default_agent`), so summing them across Projects would
+ * merge unrelated agents into one line — the Project is the dimension that stays meaningful.
+ */
+export interface UsageProjectSeries extends UsageEntitySeriesCounts {
+  projectId: string;
+}
+
+/**
  * Lifetime Token total for one Model, keyed by the (provider, modelId) pair. Deliberately
  * unfiltered — no date range, no Agent: it answers "how much has this model been used", a
  * question with no window attached, and the models page that shows it carries no filters of its
@@ -4936,6 +4946,12 @@ export interface UsageResponse {
    * chart draws the whole breakdown — but affected by date/agent filters.
    */
   byModelSeries: UsageModelSeries[];
+  /**
+   * Per-Project counts per bucket, aligned index-for-index with `series`. Present only on the
+   * all-projects read (`GET /api/usage`), where it is the first chart's dimension; a
+   * single-Project read leaves it out and answers with `byAgentSeries` instead.
+   */
+  byProjectSeries?: UsageProjectSeries[];
   /** Server-side error capture stats (affected by date/agent filters; unaffected by model filter). */
   errors: UsageErrors;
   /** List of Agent ids that have appeared in this Project (for the filter dropdown; unaffected by current filters). */

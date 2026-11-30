@@ -5177,6 +5177,10 @@ export const en: Strings = {
     colCacheWrite: "cache_write",
     colOutput: "output",
     uncostedNote: "* Only models with configured pricing count toward cost",
+    /** The scope switch: one Project's cost, or every Project the account can see added up. */
+    scopeLabel: "Scope",
+    scopeProject: "This project",
+    scopeAll: "All projects",
     filterAllAgents: "All agents",
     filterAllModels: "All models",
     rangeLabel: "Date range",
@@ -5187,6 +5191,7 @@ export const en: Strings = {
     range90d: "Last 90 days",
     rangeCustom: "Custom",
     chartRequestsByAgent: "Requests & success rate by agent",
+    chartRequestsByProject: "Requests & success rate by project",
     chartRequestsByModel: "Requests & success rate by model",
     legendSuccessRate: "Success rate",
     chartTokenTrend: "Token trend",
@@ -5195,6 +5200,8 @@ export const en: Strings = {
     bucketTotal: "Total",
     legendHitRate: "Cache hit rate",
     empty: "No usage records",
+    /** All-Projects mode: why the errors panel is absent there (it is per Project, with its own clear and ignore rules). */
+    errorsAllScope: "Errors are counted per project — switch back to this project to see them",
     errors: "Errors",
     errorsTotal: "Total",
     errorsUnexpected: "Unexpected",
