@@ -37796,3 +37796,8 @@ origin/main` 报 `Already up to date.`。没切分支、没碰 `legacy/main`、�
   `packages/web/src/lib/strings-en.ts`、`packages/web/test/use-refusal.test.ts`（新）、
   `packages/web/e2e/machines-without-image.spec.mjs`、`packages/web/e2e/README.md`）；
   台账（条目 7.247、上表那一行、本节）随本文件另起一笔。
+- 汇报邮件**这次没发出去**（与第三百五十五轮之后那几次同一现象）：`csu-mail` 的 `mail.py send` 90 秒超时
+  （退出码 124）；`/dev/tcp` 直连 `smtp.csu.edu.cn:465` 与 `imap.csu.edu.cn:993` 都 8 秒超时（域名解析到
+  202.197.64.20 / .21 正常，TCP 不通，不是凭据问题 —— `CSU_MAIL_ADDR` / `CSU_MAIL_AUTHCODE` 都注入了）；
+  飞书兜底 `feishu_send.py` 报「web.db 里没有可用的飞书绑定」。汇报正文留在会话答复与本会话 scratchpad 的
+  `r379/report.txt` 里，下一轮若链路恢复可照抄补发。
