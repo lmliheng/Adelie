@@ -63,7 +63,7 @@ import { MAX_VISIBLE_MACHINES, highlightSegments, matchMachines } from "./machin
 import { probeDelayMs, probeFingerprint } from "./probe-schedule";
 import { SshHostDialog } from "./ssh-host-dialog";
 import type { HostFormMode } from "./ssh-host-dialog";
-import { useRefusalText } from "./use-refusal";
+import { useRefusalLines } from "./use-refusal";
 
 /** How often the page re-reads the list while a job is queued or running. */
 const POLL_MS = 1500;
@@ -144,6 +144,12 @@ export function MachinesPage() {
   const projectId = currentProject?.projectId ?? null;
   const [state, setState] = useState<MachinesResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /**
+   * The batch "use" refusals, one sentence per machine the server would not take. Kept apart from
+   * `error`: they answer a request that READ the list successfully (202), and each sentence is
+   * about one machine of a batch, so the strip draws them one per line once there are several.
+   */
+  const [refusedLines, setRefusedLines] = useState<readonly string[] | null>(null);
   /** True while a POST has not come back yet. */
   const [posting, setPosting] = useState(false);
   /** The batch selection: nothing until someone clicks a card. */
@@ -290,6 +296,8 @@ export function MachinesPage() {
   const post = async (run: (projectId: string) => Promise<MachinesResponse>) => {
     if (projectId === null) return;
     setPosting(true);
+    // A new request is a new question: the previous batch's refusals do not answer it.
+    setRefusedLines(null);
     try {
       setState(await run(projectId));
       setError(null);
@@ -302,19 +310,19 @@ export function MachinesPage() {
 
   /**
    * A batch answered 202 with refusals in it: the jobs are the queue, and the refusals are the
-   * newest word about what will not run. They are set AFTER `post` returns, because `post`'s
-   * own success path clears the error — a microtask queued from inside the run was cleared by
-   * that very `setError(null)`, so the sentence never reached the page.
+   * newest word about what will not run — one line per machine. They are set AFTER `post` returns,
+   * because `post`'s own success path clears the previous answer — a microtask queued from inside
+   * the run was cleared by that very reset, so the sentence never reached the page.
    */
   const use = async (ids: string[], replaceProgram = false) => {
-    let refusal: string | null = null;
+    let refusals: string[] | null = null;
     await post(async (project) => {
       const answer = await api.useMachines(project, ids, replaceProgram);
       const byId = new Map(machines.map((machine) => [machine.id, machine.alias]));
-      refusal = useRefusalText(answer.refused, (machineId) => byId.get(machineId) ?? machineId);
+      refusals = useRefusalLines(answer.refused, (machineId) => byId.get(machineId) ?? machineId);
       return answer;
     });
-    if (refusal !== null) setError(refusal);
+    if (refusals !== null) setRefusedLines(refusals);
   };
   const stopUsing = (ids: string[]) => post((project) => api.stopUsingMachines(project, ids));
   const configure = async (alias: string) => {
@@ -496,7 +504,22 @@ export function MachinesPage() {
             {error}
           </NoticeStrip>
         )}
-        {noImage && error === null && (
+        {/* One refusal is one sentence; several are one answer per machine, so each gets its own
+            line rather than being run together into a paragraph about the batch. */}
+        {error === null && refusedLines !== null && (
+          <NoticeStrip tone="danger" className="mt-4 rounded-md border px-3 py-2 text-sm">
+            {refusedLines.length === 1 ? (
+              refusedLines[0]
+            ) : (
+              <ul className="list-disc space-y-1 pl-5">
+                {refusedLines.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            )}
+          </NoticeStrip>
+        )}
+        {noImage && error === null && refusedLines === null && (
           <NoticeStrip tone="attention" className="mt-4 rounded-md border px-3 py-2 text-sm">
             {S.machines.noImage}
           </NoticeStrip>

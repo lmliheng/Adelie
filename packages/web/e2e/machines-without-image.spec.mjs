@@ -17,6 +17,8 @@ import { ADMIN_ID, ADMIN_PASSWORD, login } from "./auth.mjs";
 
 const IN_USE = "probe-gpu";
 const ADDABLE = "probe-nas";
+/** A second host nobody installed on: a batch of two refusals is two lines, not one paragraph. */
+const ADDABLE_2 = "probe-edge";
 
 /** One machine in use for this Project: it carries the program, so using it pushes nothing. */
 const MACHINE = {
@@ -44,8 +46,11 @@ const HOST = {
   root: "$HOME/.adelie/data",
 };
 
+/** The same, for the second picker row. */
+const HOST_2 = { ...HOST, id: `ssh:${ADDABLE_2}`, alias: ADDABLE_2 };
+
 const fleet = () => ({
-  machines: [MACHINE, HOST],
+  machines: [MACHINE, HOST, HOST_2],
   imageVersion: null,
   job: null,
   jobs: [],
@@ -54,8 +59,14 @@ const fleet = () => ({
 const answer = (route, body, status = 200) =>
   route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
-/** The list, and the probe the page sends on its own while a machine is in use. */
-async function stubFleet(page, state) {
+/**
+ * The list, and the probe the page sends on its own while a machine is in use.
+ *
+ * `whyOf` decides what the server refuses each id in a "use" batch with; the default is the
+ * server's own rule for this fleet — a host nobody installed on needs an image, one that carries
+ * the program is answered by the job. A test that needs two refusals at once passes its own.
+ */
+async function stubFleet(page, state, whyOf = (id) => (id === HOST.id ? "no-image" : null)) {
   const list = async (route) => {
     if (route.request().method() !== "GET") return route.fallback();
     await answer(route, fleet());
@@ -69,11 +80,9 @@ async function stubFleet(page, state) {
     if (route.request().method() !== "POST") return route.fallback();
     const body = await route.request().postDataJSON();
     state.uses.push(body);
-    // A host nobody installed on cannot be brought in without an image; one that carries the
-    // program is answered by the job (the list it comes back in says nothing new).
     const refused = (body.machines ?? [])
-      .filter((id) => id === HOST.id)
-      .map((machineId) => ({ machineId, why: "no-image" }));
+      .map((machineId) => ({ machineId, why: whyOf(machineId) }))
+      .filter((entry) => entry.why !== null);
     await answer(route, { ...fleet(), refused }, 202);
   });
 }
@@ -137,4 +146,32 @@ test("the selection bar's use is live without an image, and a host that needs in
   const strip = page.locator('.ui-notice[data-tone="danger"]');
   await expect(strip).toContainText(ADDABLE);
   await expect(strip).toContainText("安装镜像");
+});
+
+test("a batch refused for two machines gives each machine its own line", async ({ page }) => {
+  await login(page.request, ADMIN_ID, ADMIN_PASSWORD);
+  const state = { uses: [] };
+  // Both hosts would need an install, so the server answers both by id and the page has two
+  // sentences to show. Run together (7.247's first leftover) they read as one long paragraph
+  // about the batch; one per line, the reader can see which sentence is about which host.
+  await stubFleet(page, state, () => "no-image");
+
+  await page.goto("/machines");
+  await page.getByRole("button", { name: "添加机器…" }).click();
+  const listbox = page.getByRole("listbox");
+  await listbox.getByRole("option").filter({ hasText: ADDABLE }).click();
+  await listbox.getByRole("option").filter({ hasText: ADDABLE_2 }).click();
+  await page.getByRole("button", { name: "启用这 2 台" }).click();
+  await expect.poll(() => state.uses.length).toBe(1);
+  expect([...state.uses[0].machines].sort()).toEqual([HOST.id, HOST_2.id].sort());
+
+  const strip = page.locator('.ui-notice[data-tone="danger"]');
+  const lines = strip.getByRole("listitem");
+  await expect(lines).toHaveCount(2);
+  // Each line carries its own host's name, and each says what is missing.
+  const first = lines.filter({ hasText: ADDABLE });
+  const second = lines.filter({ hasText: ADDABLE_2 });
+  await expect(first).toHaveCount(1);
+  await expect(second).toHaveCount(1);
+  for (const line of [first, second]) await expect(line).toContainText("安装镜像");
 });

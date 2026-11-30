@@ -1,5 +1,5 @@
 /**
- * What a batch "use" was refused with, as sentences a person can act on.
+ * What a batch "use" was refused with, one sentence per refused machine.
  *
  * The server answers per machine id, with the reasons it can decide without ssh
  * (`packages/server/src/machines/service.ts`): the machine is this server's own, the id is not in
@@ -7,6 +7,12 @@
  * Every one of them is about ONE machine of the batch, so every sentence names it — a batch of
  * several otherwise leaves "which of the ones I picked will not run" unanswered. That is 7.19's
  * rule at this spot: the reason belongs to the thing the reader chose.
+ *
+ * The reasons are kept apart rather than joined with spaces: two refusals are two answers to two
+ * machines, and a batch can refuse for different causes at once (this server's own machine next
+ * to a host that would need installing). Run together they read as one long sentence about the
+ * batch; set one per line the reader can see which sentence belongs to which machine. The page
+ * draws one line for a single refusal (plain text) and a list for several.
  *
  * The image sentence used to be the page-wide notice, word for word: it explains where images
  * come from (a packaged install, or the first hot push), which is the right account of the
@@ -26,21 +32,19 @@ export interface RefusedMachine {
 }
 
 /**
- * The whole batch's refusals as one sentence (the strip has one line), or null when nothing was
- * refused. `aliasOf` turns an id into the name the reader saw; an id that is not in the list
+ * One sentence per refused machine, in the order the server answered them, or null when nothing
+ * was refused. `aliasOf` turns an id into the name the reader saw; an id that is not in the list
  * (the "not in the ssh config" case) keeps standing for itself.
  */
-export function useRefusalText(
+export function useRefusalLines(
   refused: readonly RefusedMachine[],
   aliasOf: (machineId: string) => string,
-): string | null {
+): string[] | null {
   if (refused.length === 0) return null;
-  return refused
-    .map(({ machineId, why }) => {
-      const alias = aliasOf(machineId);
-      if (why === "self") return S.machines.refusedSelf(alias);
-      if (why === "no-image") return S.machines.refusedNoImage(alias);
-      return S.machines.refusedUnknown(alias);
-    })
-    .join(" ");
+  return refused.map(({ machineId, why }) => {
+    const alias = aliasOf(machineId);
+    if (why === "self") return S.machines.refusedSelf(alias);
+    if (why === "no-image") return S.machines.refusedNoImage(alias);
+    return S.machines.refusedUnknown(alias);
+  });
 }

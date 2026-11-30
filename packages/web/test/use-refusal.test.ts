@@ -6,14 +6,16 @@
  * while the third quoted the page-wide notice, which never named the host. In a batch that is
  * exactly the question left open: which of the ones I picked will not run.
  *
- * - Nothing refused: no sentence at all (the page keeps the header clear).
+ * - Nothing refused: no line at all (the page keeps the header clear).
  * - Every reason names the machine it is about, in both locales, and each reason reads
  *   differently — they call for different things.
  * - An id with no row to name keeps standing for itself.
- * - Several refusals are one sentence: the strip has a single line.
+ * - Several refusals stay several: one sentence per machine, in the order the server answered.
+ *   The page draws a single refusal as plain text and several as a list, so two machines refused
+ *   for two different causes are two lines rather than one paragraph about the batch.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { useRefusalText } from "../src/features/machines/use-refusal";
+import { useRefusalLines } from "../src/features/machines/use-refusal";
 import { en as EN } from "../src/lib/strings-en";
 import { S, setActiveStrings, zh as ZH } from "../src/lib/strings";
 
@@ -21,16 +23,18 @@ afterEach(() => {
   setActiveStrings(ZH);
 });
 
-describe("useRefusalText", () => {
+describe("useRefusalLines", () => {
   it("says nothing when the batch was accepted", () => {
-    expect(useRefusalText([], (id) => id)).toBeNull();
+    expect(useRefusalLines([], (id) => id)).toBeNull();
   });
 
   it("names the machine in each reason, in both locales", () => {
     const reasons = ["self", "unknown-machine", "no-image"] as const;
     for (const dict of [ZH, EN]) {
       setActiveStrings(dict);
-      const texts = reasons.map((why) => useRefusalText([{ machineId: "lab", why }], (id) => id));
+      const texts = reasons.map(
+        (why) => useRefusalLines([{ machineId: "lab", why }], (id) => id)?.[0] ?? "",
+      );
       for (const text of texts) expect(text).toContain("lab");
       // Three conditions, three explanations: "this is my own machine" and "no image to install
       // with" send the reader to different places.
@@ -41,7 +45,9 @@ describe("useRefusalText", () => {
 
   it("says why the host without the program cannot be brought in", () => {
     setActiveStrings(ZH);
-    const text = useRefusalText([{ machineId: "ssh:nas", why: "no-image" }], () => "nas");
+    const lines = useRefusalLines([{ machineId: "ssh:nas", why: "no-image" }], () => "nas");
+    expect(lines).toHaveLength(1);
+    const text = lines?.[0] ?? "";
     expect(text).toBe(S.machines.refusedNoImage("nas"));
     // The two facts the reader needs: which host, and that installing is what is missing.
     expect(text).toContain("nas");
@@ -53,21 +59,21 @@ describe("useRefusalText", () => {
   it("keeps an id with no row to name as itself", () => {
     setActiveStrings(ZH);
     // A host that is not in the ssh config has no alias: the page passes the id through.
-    const text = useRefusalText([{ machineId: "ssh:ghost", why: "unknown-machine" }], (id) => id);
-    expect(text).toContain("ssh:ghost");
+    const lines = useRefusalLines([{ machineId: "ssh:ghost", why: "unknown-machine" }], (id) => id);
+    expect(lines?.[0]).toContain("ssh:ghost");
   });
 
-  it("joins a batch into one sentence, one clause per refused machine", () => {
+  it("keeps a batch apart: one sentence per refused machine, in the server's order", () => {
     setActiveStrings(ZH);
-    const text = useRefusalText(
+    const lines = useRefusalLines(
       [
         { machineId: "a", why: "self" },
         { machineId: "b", why: "no-image" },
       ],
       (id) => id.toUpperCase(),
     );
-    expect(text?.startsWith(S.machines.refusedSelf("A"))).toBe(true);
-    expect(text?.endsWith(S.machines.refusedNoImage("B"))).toBe(true);
-    expect(text?.match(/[。]/g)?.length).toBe(2);
+    // Not joined with a space: two machines are two answers, and each line stands on its own.
+    expect(lines).toEqual([S.machines.refusedSelf("A"), S.machines.refusedNoImage("B")]);
+    for (const line of lines ?? []) expect(line).toMatch(/[。]$/);
   });
 });
