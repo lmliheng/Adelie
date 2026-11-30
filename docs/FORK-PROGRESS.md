@@ -4214,6 +4214,16 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       （前者是服务端对参数的具体解释，后者已有通用句）。用例两条（同一份 `api-error-text.test.ts`：
       每个码两种语言都有自己的句子、中文界面里真的是中文；`not_found` 仍本地化、`bad_request` 仍回落到
       服务端的话）。**不碰接口、无新依赖**。见「第三百七十五轮」一节。
+- [x] **7.244 「没有 adb」那条提示主句说人话，桥的英文原话只作一行附注**
+      （**2026-11-30 第三百七十六轮**落地，提交见「已完成的轮次」；第三百七十五轮「没做 / 留着」点名的
+      下一条 —— 设备页唯一还中英混排的地方是 `S.devices.adbMissing`：桥那台机器报「没找到 adb」时，它把
+      桥自己的英文句子（`No adb found. Install Android platform-tools…`）直接粘在中文句子后面）：
+      新纯逻辑 `packages/web/src/features/devices/adb-notice.ts` 的 `adbNotice(adb)` 交回
+      `{ lead, note }` / `null`（没有桥报过、或找到了 adb → `null`；桥没给理由 → `note: null`），
+      `devices-page.tsx` 用两行画出它（主句中文、附注是等宽小字），两本词典把 `adbMissing` 改成不收
+      参数的整句、新增 `adbMissingDetail(message)`（桥的原话照留 —— 它可能写着 `ADELIE_ADB_PATH` 指的
+      那个不存在的路径）。用例：单测四条 + 设备页 spec 一条（假桥发 `env` 帧报 `missing`，页面两行都在、
+      旧的粘连写法不在）。**不碰接口、无新依赖**。见「第三百七十六轮」一节。
 
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
@@ -7489,6 +7499,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-11-29 | 7.241 | **设备桥发来坏帧时，在途命令对客户端是 502 `bad_frame` 而不是 409「手机掉线」**（**2026-11-29 第三百七十三轮**落地；`packages/server/src/devices/bridges.ts` 的 data 处理器在解析失败时先 `failConnection(conn, "bad_frame", …)` 再摧毁 socket（`failConnection` 多一个 message 参数），`packages/server/src/devices/service.ts` 的 `STATUS` 表加一行 `bad_frame: 502`（注释写明为什么：桥是服务端的上游，坏答案是 bad gateway，不是 500 也不是叫调用方重试的 409），两份用例各一条：`devices-bridge.test.ts` 真桥 socket 发一条非 JSON（`FakeBridge.raw`），在途命令落 `{ code: "bad_frame", status: 502 }` 且桥随后不在线；`devices-api.test.ts` 同路径从 HTTP 看是 **502** + `error.code = bad_frame`；**不碰接口、无新依赖**）：第三百七十二轮之后同一条线剩下的错码坑 —— 坏帧以前直接 destroy，close 处理器把在途命令结算成 `bridge_offline`（409），等于把桥的协议错误算到手机头上 | **反证 A**：拿掉 catch 里的 `failConnection(…)` 那一行 → 新用例红在 `expected { code: 'bridge_offline', status: 409 } to deeply equal { code: 'bad_frame', status: 502 }` · **反证 B**：拿掉 `STATUS` 的 `bad_frame: 502` 一行 → HTTP 用例红在 `expected 500 to be 502` · 还原后三份设备用例 **31 passed**（`devices-api` 10 / `devices-service` 14 / `devices-bridge` 7）· 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · server **226 / 3269 + 6 跳过**（比第三百七十二轮多 2，正是本笔两条用例；限 3 个 worker 跑） · cli **40 / 575** · web **378 / 4171 + 2 跳过** · hmr 无测试文件（`EXIT=0`）· `oxlint` 改动四个文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 没有界面改动（客户端不按状态码分支），未起服务、未占端口（3003 / 3004 / 4000 / 7364 / 7369 一个没碰） | `040719c7a` |
 | 2026-11-30 | 7.242 | **坏帧不再吞掉同一 chunk 里排在它前面的好帧：那几帧照收，命令按已答复结算**（**2026-11-30 第三百七十四轮**落地；`packages/device/src/codec.ts` 的 `FrameReader` 多一个 `pull()`（坏帧与前几帧一起交回、不抛；`push()` 改成调它再抛，契约与既有调用 / 用例都不变），`packages/server/src/devices/bridges.ts` 与 `packages/device-adb/src/bridge.ts` 两个调用方改用 `pull`：先把这一块里能读的帧处理掉，再按 `bad_frame` 收尾；用例三条（`packages/device/test/codec.test.ts` 两条：`pull` 交回前面的好帧且 `pending` 清空、`push` 仍抛；`packages/server/test/devices-bridge.test.ts` 一条：一次写里先一条 `result` 再一行垃圾，在途命令落 `ok: true`、桥照样下线）；**不碰接口、无新依赖**）：第三百七十三轮「没做 / 留着」的第二条 —— 一抛就丢的不是坏帧，是它前面那几帧里已经答好的命令 | **反证 A**（桥的 data 处理器换回改前那版、走 `push`）：新桥用例红在 `expected { code: 'bad_frame', status: 502 } to deeply equal { ok: true }` —— 手机明明答了，命令还是被算成网关错误 · **反证 B**（把 `pull` 的 catch 改回 `throw err`）：device 那两条新用例红（2 failed / 11 passed）· 还原后 device 包 **36 passed**（6 文件）、device-adb **63 passed**、三份设备用例 **32 passed**（`devices-api` 10 / `devices-service` 14 / `devices-bridge` 8，+1 即本用例）· 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · server **226 / 3270 + 6 跳过**（比第三百七十三轮多 1，正是本用例；限 3 个 worker 跑） · cli **40 / 575** · web **378 / 4171 + 2 跳过** · hmr 无测试文件（`EXIT=0`）· `oxlint` 改动的五个文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 没有界面改动，未起服务、未占端口（3003 / 3004 / 4000 / 7364 / 7369 一个没碰） | `8ec060199` |
 | 2026-11-30 | 7.243 | **设备页的拒绝理由说中文：设备的每个错误码都有自己的句子**（**2026-11-30 第三百七十五轮**落地；`packages/web/src/lib/strings.ts` / `strings-en.ts` 的 `errors.byCode` 补上设备子系统自己的 14 个码 —— `capability_denied` / `approval_required` / `device_offline` / `device_unauthorized` / `bridge_offline` / `bridge_mismatch` / `bridge_replaced` / `bridge_gone` / `command_failed` / `command_timeout` / `bad_frame` / `adb_missing` / `adapter_missing` / `unsupported`（`protocol.ts` 的 `DeviceErrorCode` 加上桥中枢自己发出的那两个），每句都写能做什么；`bad_request` 与 `not_found` 有意不加（前者是服务端对参数的具体解释，后者已有通用句）；同一份 `api-error-text.test.ts` 加两条用例；**不碰接口、无新依赖**）：第三百六十七轮把审计行与桥掉线徽标改成说人话之后，同一页剩下的那处英文 —— 服务端的句子只有英文，设备页把失败的命令与配对都交给 `apiErrorText` 显示，而设备的错误码一条都不在表里，于是中文界面里「生成配对二维码失败：No device bridge is connected.」中英混排 | **反证（单测）**：把两份词表退回 `HEAD`、只跑 `api-error-text.test.ts` → **2 failed / 9 passed**；换回本笔 → **11 全过** · **真界面两态（同一数据根、无设备桥、管理员）**：`/root/adelie-fork-data/r375-before-*`、`localhost:8991` 起真服务，Playwright（`@playwright/test` + `/usr/bin/chromium`，1280×900）打开 `/devices`、点「添加设备」——**改前**红色提示条是「生成配对二维码失败：No device bridge is connected.」（中英混排，截图 `r375/before-pair-refusal.png`）；**改后**是「生成配对二维码失败：没有设备桥连着。桌面端要开着；服务端不在本机时，在有手机的那台机器上运行 penguin device-bridge。」（截图 `r375/after-pair-refusal.png`）；两态服务端的答复都是 `409 {"code":"bridge_offline","message":"No device bridge is connected."}`（产品行为未变，只是界面的说法），除这条探针自己触发的 409 外无 4xx、console 无别的 error · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **226 / 3270 + 6 跳过**（限 3 个 worker 跑）· web **378 / 4173 + 2 跳过**（比第三百七十四轮多 2，正是本笔两条用例）· hmr 无测试文件（`EXIT=0`）· `oxlint` 改动的三个文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 端口只用 8991，3003 / 3004 / 4000 / 7364 / 7369 一个没碰 | `afdd99f9f` |
+| 2026-11-30 | 7.244 | **「没有 adb」那条提示主句说人话，桥的英文原话只作一行附注**（**2026-11-30 第三百七十六轮**落地；`packages/web` 新纯逻辑 `features/devices/adb-notice.ts`（`adbNotice(adb)` → `{ lead, note }` / `null`：没有桥报过、或找到了 adb → `null`；桥没给理由 → `note: null`）、`devices-page.tsx` 用两行画出它（主句是界面语言的整句，桥的原话是等宽小字附注）、两本词典把 `adbMissing` 改成不收参数的整句并新增 `adbMissingDetail(message)`（原话照留 —— 它可能写着 `ADELIE_ADB_PATH` 指的那个不存在的路径）；新增单测 4 条（`test/adb-notice.test.ts`）+ 设备页 spec 一条（假桥发 `env` 帧报 `missing`）；**不碰接口、无新依赖**）：第三百七十五轮「没做 / 留着」点名的下一条 —— 设备页唯一还中英混排的地方，桥那台机器报「没找到 adb」时它自己的英文句子（`No adb found. Install Android platform-tools…`）被直接粘在中文句子后面 | **单测**：`npx vitest run test/adb-notice.test.ts` **4 passed**（没桥报过 / 找到了 → `null`；缺 adb 带理由 → 主句是词典那句、附注是桥的原话逐字；桥没给理由或只给空白 → 附注 `null`；两本词典各写各的主句，中文那句有汉字、英文那句不含汉字且带 `ADELIE_ADB_PATH`）· **真界面两态（同一份假桥探针、两个一次性数据根、管理员）**：改后产物挂 `localhost:8992`（`/root/adelie-fork-data/r376-after`）—— 提示条是两行：主句「设备桥那台机器上找不到 adb：装好 Android 平台工具（或 Android Studio），让 adb 出现在 PATH 里，或在 ADELIE_ADB_PATH 里写明它的位置，然后重启一次设备桥。」+ 等宽小字「桥的原话：No adb found. Install Android platform-tools (or Android Studio), put adb on PATH, or set ADELIE_ADB_PATH.」（截图 `r376/after-devices.png`）；改前产物挂 `localhost:8993`（`r376-before`）—— 一行「设备桥没找到 adb：No adb found. …」（截图 `r376/before-devices.png`）；两态 console **0 error**、`pageerror` **0 条**、HTTP **无 ≥400**（`r376/{after,before}-measure.json`）· **设备页 spec（真服务端 + 真浏览器，空数据根）**：改后产物、`localhost:8994`、`r376-e2e` 上 **7 passed（29.0s）**，含新那条（主句在、`ADELIE_ADB_PATH` 在、桥原话整句在、旧的粘连写法 0 处、带 adb 的提示条只有 1 条）· **反证（同一份 spec 跑改前产物）**：`localhost:8995`、`r376-before2`、`-g "no adb"` → **1 failed**（`设备桥那台机器上找不到 adb` 那个节点 `element(s) not found`）· 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **226 / 3270 + 6 跳过**（限 3 个 worker）· web **379 / 4177 + 2 跳过**（比第三百七十五轮多 1 文件 / 4 条，正是本笔）· hmr 无测试文件（`EXIT=0`）· `oxlint` 5 个改动文件 0 警告 0 错误、`prettier --check` 干净（新单测首跑 `--write` 一次，复检通过）、`git diff --check` 干净 · 端口只用 8992 / 8993 / 8994 / 8995（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r376-{after,before,before2,e2e}`，探针 / 两态产物（`r376/{after,before}-dist`）/ 截图 / 量出来的 JSON 都在 scratchpad 的 `r376/` 下（`packages/web/dist`、`test-results/` 是产物，未 `git add`） | `eb9a74702` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -37428,3 +37439,91 @@ connected.」。
 
 - 代码 **`afdd99f9f`**（`packages/web/src/lib/strings.ts`、`packages/web/src/lib/strings-en.ts`、
   `packages/web/test/api-error-text.test.ts`）；台账（条目 7.243、上表那一行、本节）随本文件另起一笔。
+
+## 第三百七十六轮：「没有 adb」那条提示主句说人话，桥的英文原话只作一行附注（2026-11-30，条目 7.244）
+
+**开工**：`git status --short` **干净**，分支 `main`，HEAD **`ff1b0e17e`**；`git fetch origin && git merge
+--ff-only origin/main` 报 `Already up to date.`（没切分支、没碰 `legacy/main`、没推 upstream）。
+
+**选活**：待办里最靠前的未勾选条目仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10（卡点与上一轮相同：
+桌面壳与既有部署单元、拍板、模型 key、明令不动、拍板 / 新依赖），第 7 节到 7.243 全勾。于是接第三百七十五轮
+「没做 / 留着」点名的下一条，也正是第三百六十六 / 三百六十七轮那条线的最后一块：设备页自己写的文案里还剩
+一处中英混排。先把「还剩哪些」核了一遍 —— 失败的命令与配对在服务端就翻成带 `code` 的 HTTP 错误
+（`devices/service.ts` 的 `issue` / `pairWifi` 对 `!result.ok` 抛 `failure(code, message)`），第三百七十五轮
+已让这些码说中文；桥自己的话仍会出现在页面上的只剩 `adb` 这一条：`S.devices.adbMissing(message)` 把桥报的
+英文整句（`No adb found. Install Android platform-tools…`）直接粘在「设备桥没找到 adb：」后面。
+
+**做了什么**（4 个改动文件 + 1 个新纯逻辑 + 1 个新单测 + spec 一条，无新依赖、不碰接口）：
+
+- `packages/web/src/features/devices/adb-notice.ts`（新）：`adbNotice(adb)` 交回 `{ lead, note }` 或
+  `null` —— 没有桥报过（`null`）或找到了 adb 时什么都不说；桥没给理由（或只给空白）时 `note: null`。
+  注释写明为什么拆成两半：桥跑在另一台机器上、它的话是英文，而它又是**具体原因唯一出现的地方**
+  （`ADELIE_ADB_PATH` 指的那个不存在的路径就写在里面），所以留着但不粘进主句。
+- `packages/web/src/features/devices/devices-page.tsx`：那方提示条改成两段 `<p>` —— 主句一行，附注是
+  `mt-0.5 font-mono break-words opacity-75` 的小字（长路径在条里折行，不撑破）。
+- `packages/web/src/lib/strings.ts` / `strings-en.ts`：`devices.adbMissing` 由「半句 + message」改成
+  不收参数的整句（装什么、往哪指、然后重启一次设备桥），新增 `devices.adbMissingDetail(message)`
+  （「桥的原话：」/「The bridge said:」+ 桥那句，逐字保留）。
+- `packages/web/test/adb-notice.test.ts`（新，4 条）：`null` / 找到了 → 不说话；带理由 → 主句是词典那句、
+  附注是桥原话逐字；没理由与空白 → 附注 `null`；两本词典各写各的（中文那句含汉字、英文那句不含汉字且带
+  `ADELIE_ADB_PATH`，主句里绝不会出现 `No adb found`）。
+- `packages/web/e2e/devices.spec.mjs`：新用例（文件最后）让共用的假桥发一帧 `env` 报 `adb: {found:false,
+  source:"missing", message: …}`，打开 `/devices` 断言主句与 `ADELIE_ADB_PATH` 在、桥原话整句在、旧的
+  粘连写法（`设备桥没找到 adb`）0 处、带 `No adb found` 的提示条只有 1 条；`e2e/README.md` 的设备那条补一句。
+
+**改前 / 改后实测（都不是推测）**：
+
+- **单测**：`npx vitest run test/adb-notice.test.ts` → **4 passed**。
+- **真界面两态**（同一份假桥探针 `r376/probe.mjs`：连数据根的 `run/device-bridge.sock`、`hello` → 等
+  `hello_ok` → 发 `env`，然后 Playwright 登录管理员打开 `/devices`、读所有 `.ui-notice` 并截图）：
+  - **改后**（产物 `r376/after-dist`、`localhost:8992`、`/root/adelie-fork-data/r376-after`）：提示条两行 ——
+    主句「设备桥那台机器上找不到 adb：装好 Android 平台工具（或 Android Studio），让 adb 出现在 PATH 里，
+    或在 ADELIE_ADB_PATH 里写明它的位置，然后重启一次设备桥。」，附注「桥的原话：No adb found. Install
+    Android platform-tools (or Android Studio), put adb on PATH, or set ADELIE_ADB_PATH.」（截
+    `r376/after-devices.png`）。
+  - **改前**（`r376/before-dist`、`localhost:8993`、`r376-before`）：一行
+    「设备桥没找到 adb：No adb found. Install Android platform-tools…」（截 `r376/before-devices.png`），
+    `gluedOldForm: true`；改后 `gluedOldForm: false`、`rawLineCount: 1`。
+  - 两态 console **0 error**、`pageerror` **0 条**、HTTP **无 ≥400**（`r376/{after,before}-measure.json`）。
+- **设备页 spec（真服务端 + 真浏览器，空数据根）**：改后产物挂在 `localhost:8994`
+  （`/root/adelie-fork-data/r376-e2e`）跑整个 `devices.spec.mjs` → **7 passed（29.0s）**，含新那条。
+- **反证（同一份 spec 跑改前产物）**：改前产物挂 `localhost:8995`（`r376-before2`）、`-g "no adb"` →
+  **1 failed**（`设备桥那台机器上找不到 adb` 那个 `.ui-notice` `element(s) not found`）。
+
+### 验证
+
+- 六包 `typecheck`（`@adelie/core` / `server` / `web` / `ui` / `cli` / `hmr`）**`EXIT=0`**（六个 `Done`）；
+  `gen:ifaces` 报 `src/ifaces.json unchanged`（215 接口 / 648 类型），本笔不动服务契约。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 / 6 跳过** · ui **133 / 1119** ·
+  cli **40 / 575** · server **226 / 3270 / 6 跳过**（限 3 个 worker 跑） · web **379 文件 / 4177 通过 /
+  2 跳过**（比第三百七十五轮的 378 / 4173 多 1 文件 / 4 条，正是本笔） · hmr 无测试文件（`EXIT=0`）。
+- `oxlint` 5 个改动文件 **0 警告 0 错误**；`prettier --check` 干净（新单测首跑 `--write` 一次，复检通过）；
+  `git diff --check` 干净。
+- 界面**真跑过、真看过**（上面两态与 spec）；端口只用 8992 / 8993 / 8994 / 8995（跑完都已停），
+  3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r376-{after,before,before2,e2e}`，
+  探针 / 两态产物 / 截图 / 测量 JSON 都在 scratchpad 的 `r376/` 下（`packages/web/dist`、`test-results/`
+  是产物，未 `git add`）。
+- **环境上的一个坑（记细）**：本机 Playwright 1.61.1 要 `chromium_headless_shell-1228`，而
+  `~/.cache/ms-playwright` 里只有 1248 / 1255，整套 spec 首跑全红在 `Executable doesn't exist`。补了两个
+  指向 1248 的符号链接（`chromium-1228` 与 `chromium_headless_shell-1228`，在 `~/.cache` 里、不在仓库里）
+  之后 7 passed。
+
+### 没做 / 留着
+
+- 桥**找到了 adb、但版本过旧**时页面什么都不说（提示条只在 `found: false` 时出现）；要不要报版本下限是另一条。
+- `errors.byCode.adb_missing`（第三百七十五轮加的短句，用于命令被拒时）与这条主句措辞有意不同：一处讲
+  「为什么这条命令没成」，一处讲「装什么、往哪指」，两者没有合并。
+- 失败命令那条兜底（`result.error?.message` 直接当句子）仍是英文，但服务端在 `!result.ok` 时就抛成 HTTP
+  错误，这条分支今天走不到；没有为它编一句中文。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- changelog 一对没写：7.230 起的设备线（7.230–7.243）都没写，按同一口径。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰；
+  不切版本号、不发 npm、不发安装包、不发发布汇总邮件。
+
+### 提交
+
+- 代码 **`eb9a74702`**（`packages/web/src/features/devices/adb-notice.ts`、
+  `packages/web/src/features/devices/devices-page.tsx`、`packages/web/src/lib/strings.ts`、
+  `packages/web/src/lib/strings-en.ts`、`packages/web/test/adb-notice.test.ts`、
+  `packages/web/e2e/devices.spec.mjs`、`packages/web/e2e/README.md`）；台账（条目 7.244、上表那一行、
+  本节）随本文件另起一笔。
