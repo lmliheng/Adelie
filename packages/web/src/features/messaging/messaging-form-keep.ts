@@ -50,6 +50,7 @@ const copyOf = (form: MessagingFormState): MessagingFormState => ({
   telegram: { ...form.telegram },
   qq: { ...form.qq },
   wechat: { ...form.wechat },
+  email: { ...form.email },
 });
 
 /**

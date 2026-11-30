@@ -44,6 +44,7 @@ import {
 } from "./runtime/messaging/bridge.js";
 import { FeishuSdkProvider } from "./runtime/messaging/feishu-connector.js";
 import { TelegramTransportProvider } from "./runtime/messaging/telegram-connector.js";
+import { EmailTransportProvider } from "./runtime/messaging/email-connector.js";
 import { QQTransportProvider } from "./runtime/messaging/qq-connector.js";
 import { QQScanTransportProvider } from "./runtime/messaging/qq-scan.js";
 import { WeChatTransportProvider } from "./runtime/messaging/wechat-connector.js";
@@ -479,6 +480,7 @@ export class WorkspaceModule {}
   children: [
     FeishuSdkProvider,
     TelegramTransportProvider,
+    EmailTransportProvider,
     QQTransportProvider,
     QQScanTransportProvider,
     WeChatTransportProvider,

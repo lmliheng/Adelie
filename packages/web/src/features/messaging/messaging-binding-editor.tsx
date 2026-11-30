@@ -82,6 +82,7 @@ import {
 import type { DockSurface } from "../dock/panel-context";
 import {
   bindingsToForm,
+  EMAIL_PROVIDER_DEFAULTS,
   emptyMessagingForm,
   formDirty,
   formTestable,
@@ -143,6 +144,9 @@ const CHANNEL_LINKS = {
     credentialSource: "https://q.qq.com/qqbot/dashboard/",
   },
   wechat: null,
+  // A mailbox's authorization code is issued in the provider's own web settings, behind a
+  // sign-in this panel cannot take the user into — the setup fold says where instead.
+  email: null,
 } as const satisfies Record<
   MessagingChannel,
   { tutorial: string; credentialSource: string } | null
@@ -194,7 +198,9 @@ function factsOf(
   const masked =
     binding.channel === "telegram" || binding.channel === "wechat"
       ? binding.botTokenMasked
-      : binding.appSecretMasked;
+      : binding.channel === "email"
+        ? binding.authCodeMasked
+        : binding.appSecretMasked;
   return {
     secretConfigured: masked !== undefined,
     secretMasked: masked ?? null,
@@ -210,6 +216,7 @@ function factsFromList(res: MessagingBindingsResponse): ChannelFactsMap {
     telegram: EMPTY_FACTS,
     qq: EMPTY_FACTS,
     wechat: EMPTY_FACTS,
+    email: EMPTY_FACTS,
   };
   for (const entry of res.bindings) {
     map[entry.binding.channel] = factsOf(entry.binding, entry.status);
@@ -411,6 +418,7 @@ export function useMessagingBinding(
     telegram: EMPTY_FACTS,
     qq: EMPTY_FACTS,
     wechat: EMPTY_FACTS,
+    email: EMPTY_FACTS,
   });
   const [fieldErrors, setFieldErrors] = useState<MessagingFormErrors>({});
   const [busy, setBusy] = useState(false);
@@ -577,7 +585,9 @@ export function useMessagingBinding(
         ? "qq"
         : channels.wechat.enabled
           ? "wechat"
-          : null;
+          : channels.email.enabled
+            ? "email"
+            : null;
   const dirty = form !== null && baseline !== null && formDirty(form, baseline);
 
   /** One channel's PUT/state response lands only in that channel's facts + form baseline. */
@@ -596,7 +606,9 @@ export function useMessagingBinding(
             ? { qq: fresh.qq }
             : channel === "wechat"
               ? { wechat: fresh.wechat }
-              : { telegram: fresh.telegram };
+              : channel === "email"
+                ? { email: fresh.email }
+                : { telegram: fresh.telegram };
       setForm((prev) => (prev ? { ...prev, ...sub } : prev));
       setBaseline((prev) => (prev ? { ...prev, ...sub } : prev));
     }
@@ -625,7 +637,9 @@ export function useMessagingBinding(
             : // No body on WeChat: this channel's probe reads the stored binding, there being no draft.
               draft.channel === "wechat"
               ? await api.testWeChatBinding(sessionId)
-              : await api.testFeishuBinding(sessionId, draft.body);
+              : draft.channel === "email"
+                ? await api.testEmailBinding(sessionId, draft.body)
+                : await api.testFeishuBinding(sessionId, draft.body);
       const refusal = messagingTestRefusal({ result: res });
       if (refusal !== null) {
         setTestRefusal(refusal);
@@ -696,7 +710,9 @@ export function useMessagingBinding(
             ? await api.putQQBinding(sessionId, built.body)
             : built.channel === "wechat"
               ? await api.putWeChatBinding(sessionId, built.body)
-              : await api.putFeishuBinding(sessionId, built.body);
+              : built.channel === "email"
+                ? await api.putEmailBinding(sessionId, built.body)
+                : await api.putFeishuBinding(sessionId, built.body);
       applyChannel(built.channel, res.binding, res.status);
       toastSuccess(S.common.saved);
     } catch (e) {
@@ -912,6 +928,8 @@ export function MessagingBindingBody({ b }: { b: MessagingBindingEditorState }) 
     appId: `${idBase}-app-id`,
     appSecret: `${idBase}-app-secret`,
     botToken: `${idBase}-bot-token`,
+    emailAddress: `${idBase}-email-address`,
+    emailAuthCode: `${idBase}-email-auth-code`,
   };
   /**
    * A click on the switch while a prerequisite is unmet sends nothing. It repeats the hint as
@@ -973,12 +991,13 @@ export function MessagingBindingBody({ b }: { b: MessagingBindingEditorState }) 
           switches forms rather than locking (the mcp transport idiom). */}
       <div role="group" aria-label={S.messaging.channelLabel}>
         <Segmented
-          cols={4}
+          cols={5}
           options={[
             { value: "feishu" as MessagingChannel, label: S.messaging.channelName.feishu },
             { value: "telegram" as MessagingChannel, label: S.messaging.channelName.telegram },
             { value: "qq" as MessagingChannel, label: S.messaging.channelName.qq },
             { value: "wechat" as MessagingChannel, label: S.messaging.channelName.wechat },
+            { value: "email" as MessagingChannel, label: S.messaging.channelName.email },
           ]}
           value={channel}
           onChange={(v) => b.selectChannel(v)}
@@ -1313,6 +1332,127 @@ export function MessagingBindingBody({ b }: { b: MessagingBindingEditorState }) 
               arrive and concludes the binding is broken. */}
           <p className="text-xs text-gray-500 dark:text-gray-400">{S.wechat.directOnly}</p>
         </>
+      ) : channel === "email" ? (
+        <>
+          {/* The provider picker first: it decides the SMTP host and port, which is the
+              only thing that differs between the three mailboxes this channel supports.
+              "自定义" is for a server that is not on the list and brings its own two fields
+              below. */}
+          <div>
+            <FieldLabel>{S.email.provider}</FieldLabel>
+            <Segmented
+              cols={4}
+              options={[
+                { value: "126", label: S.email.providers.p126 },
+                { value: "qq", label: S.email.providers.qq },
+                { value: "csu", label: S.email.providers.csu },
+                { value: "custom", label: S.email.providers.custom },
+              ]}
+              value={form.email.provider}
+              onChange={(v) =>
+                b.patchForm({
+                  email: {
+                    ...form.email,
+                    provider: v,
+                    ...(EMAIL_PROVIDER_DEFAULTS[v]
+                      ? {
+                          smtpHost: EMAIL_PROVIDER_DEFAULTS[v].host,
+                          smtpPort: EMAIL_PROVIDER_DEFAULTS[v].port,
+                        }
+                      : {}),
+                  },
+                })
+              }
+            />
+          </div>
+          <Input
+            size="sm"
+            id={ids.emailAddress}
+            label={S.email.address}
+            error={errorText(b.fieldErrors.address)}
+            value={form.email.address}
+            onChange={(e) => b.patchForm({ email: { ...form.email, address: e.target.value } })}
+            placeholder="name@126.com"
+            autoComplete="off"
+            className="font-mono"
+          />
+          <PasswordInput
+            size="sm"
+            id={ids.emailAuthCode}
+            label={S.email.authCode}
+            {...(facts.secretConfigured
+              ? { placeholder: S.email.authCodeKeepHint }
+              : { required: true })}
+            error={errorText(b.fieldErrors.authCode)}
+            value={form.email.authCode}
+            onChange={(e) =>
+              b.patchForm({
+                email: { ...form.email, authCode: e.target.value, clearAuthCode: false },
+              })
+            }
+            autoComplete="off"
+          />
+          {facts.secretMasked !== null && form.email.authCode === "" && (
+            <StoredSecretRow
+              masked={facts.secretMasked}
+              clearLabel={S.email.clearAuthCode}
+              checked={form.email.clearAuthCode}
+              enabled={facts.enabled}
+              onChange={(checked) =>
+                b.patchForm({ email: { ...form.email, clearAuthCode: checked } })
+              }
+            />
+          )}
+          <Input
+            size="sm"
+            label={S.email.to}
+            error={errorText(b.fieldErrors.to)}
+            value={form.email.to}
+            onChange={(e) => b.patchForm({ email: { ...form.email, to: e.target.value } })}
+            placeholder={form.email.address || "name@126.com"}
+            autoComplete="off"
+            className="font-mono"
+          />
+          <Input
+            size="sm"
+            label={S.email.fromName}
+            value={form.email.fromName}
+            onChange={(e) => b.patchForm({ email: { ...form.email, fromName: e.target.value } })}
+            placeholder={S.email.fromNamePlaceholder}
+            autoComplete="off"
+          />
+          {form.email.provider === "custom" && (
+            <div className="grid grid-cols-[1fr_90px] gap-2">
+              <Input
+                size="sm"
+                label={S.email.smtpHost}
+                error={errorText(b.fieldErrors.smtpHost)}
+                value={form.email.smtpHost}
+                onChange={(e) =>
+                  b.patchForm({ email: { ...form.email, smtpHost: e.target.value } })
+                }
+                placeholder="smtp.example.com"
+                autoComplete="off"
+                className="font-mono"
+              />
+              <Input
+                size="sm"
+                label={S.email.smtpPort}
+                error={errorText(b.fieldErrors.smtpPort)}
+                value={form.email.smtpPort}
+                onChange={(e) =>
+                  b.patchForm({ email: { ...form.email, smtpPort: e.target.value } })
+                }
+                placeholder="465"
+                autoComplete="off"
+              />
+            </div>
+          )}
+          {/* The one thing about this channel that surprises by silence: it only sends.
+              A user who enables it and then writes in their mailbox is waiting for an
+              answer that never comes, so the line sits under the fields. */}
+          <p className="text-xs text-gray-500 dark:text-gray-400">{S.email.sendOnly}</p>
+        </>
       ) : (
         <>
           <CornerLinkedField
@@ -1425,7 +1565,9 @@ export function MessagingBindingBody({ b }: { b: MessagingBindingEditorState }) 
               ? S.messaging.renderMarkdownHelpQQ
               : channel === "wechat"
                 ? S.messaging.renderMarkdownHelpWeChat
-                : S.messaging.renderMarkdownHelpFeishu
+                : channel === "email"
+                  ? S.messaging.renderMarkdownHelpEmail
+                  : S.messaging.renderMarkdownHelpFeishu
         }
         checked={delivery.renderMarkdown}
         onChange={(v) => patchDelivery({ renderMarkdown: v })}

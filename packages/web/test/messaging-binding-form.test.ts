@@ -11,6 +11,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type {
+  EmailBindingInfo,
   FeishuBindingInfo,
   QQBindingInfo,
   TelegramBindingInfo,
@@ -123,6 +124,20 @@ describe("emptyMessagingForm / bindingsToForm", () => {
         finalReplyOnly: false,
         renderMarkdown: true,
       },
+      // Email's sub-state: the mailbox, its recipient, and the 126 preset's SMTP settings.
+      email: {
+        address: "",
+        authCode: "",
+        to: "",
+        fromName: "",
+        provider: "126",
+        smtpHost: "smtp.126.com",
+        smtpPort: "465",
+        clearAuthCode: false,
+        linePerMessage: false,
+        finalReplyOnly: false,
+        renderMarkdown: true,
+      },
     });
   });
 
@@ -165,6 +180,20 @@ describe("emptyMessagingForm / bindingsToForm", () => {
         finalReplyOnly: false,
         renderMarkdown: true,
       },
+      // Email's sub-state: the mailbox, its recipient, and the 126 preset's SMTP settings.
+      email: {
+        address: "",
+        authCode: "",
+        to: "",
+        fromName: "",
+        provider: "126",
+        smtpHost: "smtp.126.com",
+        smtpPort: "465",
+        clearAuthCode: false,
+        linePerMessage: false,
+        finalReplyOnly: false,
+        renderMarkdown: true,
+      },
     });
     // All of them coexist: every saved channel loads its own non-secret fields.
     const all = bindingsToForm([STORED_FEISHU, STORED_TELEGRAM, STORED_QQ]);
@@ -179,6 +208,113 @@ describe("emptyMessagingForm / bindingsToForm", () => {
     expect(bindingsToForm([STORED_FEISHU]).channel).toBe("feishu");
     expect(bindingsToForm([STORED_QQ]).channel).toBe("qq");
     expect(bindingsToForm([]).channel).toBe("feishu");
+  });
+});
+
+const STORED_EMAIL: EmailBindingInfo = {
+  channel: "email",
+  sessionId: "session-1",
+  address: "liheng@126.com",
+  to: "boss@example.com",
+  fromName: "",
+  provider: "126",
+  smtpHost: "smtp.126.com",
+  smtpPort: 465,
+  authCodeMasked: "MAE5…2tu6",
+  enabled: false,
+  linePerMessage: false,
+  finalReplyOnly: false,
+  renderMarkdown: true,
+  lastChatKnown: true,
+  createdAt: "2026-11-30T00:00:00.000Z",
+  updatedAt: "2026-11-30T00:00:00.000Z",
+};
+
+describe("formToPut (email)", () => {
+  it("loads the saved mailbox and its recipient, leaving the code empty", () => {
+    const form = bindingsToForm([STORED_EMAIL]);
+    expect(form.channel).toBe("email");
+    expect(form.email).toMatchObject({
+      address: "liheng@126.com",
+      to: "boss@example.com",
+      provider: "126",
+      smtpHost: "smtp.126.com",
+      smtpPort: "465",
+      authCode: "",
+    });
+  });
+
+  it("requires the address and the code on a first bind, and sends no host for a preset", () => {
+    expect(formToPut(emptyMessagingForm("email"), false)).toEqual({
+      ok: false,
+      errors: { address: "required", authCode: "required" },
+    });
+    const form = emptyMessagingForm("email");
+    form.email.address = "liheng@126.com";
+    form.email.authCode = "  CODE  ";
+    const res = formToPut(form, false);
+    expect(res).toEqual({
+      ok: true,
+      channel: "email",
+      body: {
+        // The recipient defaults to the mailbox itself — the same default the server applies.
+        address: "liheng@126.com",
+        to: "liheng@126.com",
+        fromName: "",
+        provider: "126",
+        authCode: "CODE",
+        linePerMessage: false,
+        finalReplyOnly: false,
+        renderMarkdown: true,
+      },
+    });
+  });
+
+  it("keeps the stored code when the field is blank", () => {
+    const res = formToPut(bindingsToForm([STORED_EMAIL]), true);
+    expect(res.ok && res.channel === "email" && res.body.authCode).toBeUndefined();
+  });
+
+  it("asks a custom provider for its host and port, and refuses a nonsense address", () => {
+    const form = emptyMessagingForm("email");
+    form.email.provider = "custom";
+    form.email.address = "not-a-mailbox";
+    form.email.authCode = "CODE";
+    // The preset host is prefilled; a custom provider is asked to supply its own.
+    form.email.smtpHost = "";
+    form.email.smtpPort = "99999";
+    const res = formToPut(form, false);
+    expect(res).toEqual({
+      ok: false,
+      errors: { address: "email_invalid", smtpHost: "required", smtpPort: "port_invalid" },
+    });
+  });
+
+  it("sends the draft to the probe, preset host left to the server", () => {
+    const form = emptyMessagingForm("email");
+    form.email.address = "liheng@126.com";
+    form.email.authCode = "CODE";
+    expect(formToTest(form)).toEqual({
+      channel: "email",
+      body: { address: "liheng@126.com", authCode: "CODE" },
+    });
+  });
+
+  it("is testable with a complete draft or a stored code, and not with a cleared one", () => {
+    const form = emptyMessagingForm("email");
+    expect(formTestable(form, false)).toBe(false);
+    form.email.address = "liheng@126.com";
+    expect(formTestable(form, false)).toBe(false);
+    form.email.authCode = "CODE";
+    expect(formTestable(form, false)).toBe(true);
+    expect(formTestable(emptyMessagingForm("email"), true)).toBe(true);
+  });
+
+  it("counts a typed code, the recipient and the prefs as unsaved edits", () => {
+    const form = bindingsToForm([STORED_EMAIL]);
+    expect(formDirty(form, form)).toBe(false);
+    const edited = { ...form, email: { ...form.email, to: "other@example.com" } };
+    expect(formDirty(edited, form)).toBe(true);
   });
 });
 

@@ -4916,6 +4916,32 @@ export const zh = {
   },
 
   /**
+   * Email channel strings: the ONE channel that only sends. Its credential is the
+   * authorization code a provider issues once SMTP is switched on in the mailbox's own
+   * settings — never the account password, which no provider accepts here.
+   */
+  email: {
+    provider: "服务商",
+    providers: {
+      p126: "126",
+      qq: "QQ",
+      csu: "中南",
+      custom: "自定义",
+    },
+    address: "发件邮箱",
+    authCode: "授权码",
+    authCodeKeepHint: "已保存授权码；留空表示不修改",
+    clearAuthCode: "清除已保存的授权码",
+    to: "收件邮箱",
+    fromName: "发件人名称",
+    fromNamePlaceholder: "留空时收件人看到的就是邮箱地址",
+    smtpHost: "SMTP 服务器",
+    smtpPort: "端口",
+    sendOnly:
+      "邮箱渠道只发送，不收信：启用以它会把本对话的回复发到上面的收件邮箱，往里写信不会启动对话。",
+  },
+
+  /**
    * Session ↔ messaging-bot binding: the dock panel, the row action + dialog, and the
    * channel-neutral editor strings (per-channel fields live under `feishu` / `telegram` /
    * `qq`).
@@ -4932,6 +4958,7 @@ export const zh = {
       telegram: "Telegram",
       qq: "QQ",
       wechat: "微信",
+      email: "邮箱",
     },
     /**
      * Shared link labels: the tutorial (in the setup FAQ fold) and, at the credential field's
@@ -5001,6 +5028,7 @@ export const zh = {
       telegram: "先填写 Bot Token 并保存，再启用连接",
       qq: "先扫码，或填写 App ID 与 App Secret 并保存，再启用连接",
       wechat: "先扫码绑定微信，再启用连接",
+      email: "先填写邮箱与授权码并保存，再启用连接",
     },
     /** Why the clear checkbox is gated while the channel's connection is enabled. */
     disableBeforeClearHint: "先停用连接，才能清除凭证",
@@ -5017,6 +5045,8 @@ export const zh = {
       "开启后，回复中的 Markdown 以排版形式到达，而不是显示为 `**字符**`。Telegram 支持粗体、斜体、删除线、链接、行内代码与代码块；它没有标题、列表和表格，因此标题渲染为一行粗体，列表符号作为文本的一部分保留，表格改以代码块发送。若 Telegram 拒绝该排版，回复会改以纯文本发出，不会丢失。",
     renderMarkdownHelpQQ:
       "开启后，回复中的 Markdown 以排版形式到达，而不是显示为 `**字符**`。QQ 支持标题、粗体、斜体、删除线、列表、引用、分割线和链接；它没有代码格式，也没有表格，因此代码块按普通文本行到达，表格按其行到达。若 QQ 拒绝该排版，回复会改以纯文本发出——这会多占用 QQ 对每条消息只允许的少数几条回复中的一条。",
+    renderMarkdownHelpEmail:
+      "开启后，回复中的 Markdown 以排版形式到达，而不是显示为 `**字符**`。邮件以纯文本发出：标题、列表、引用和链接保留文字，粗体与代码块去掉标记。附件按文件名随信发出。",
     renderMarkdownHelpWeChat:
       "开启后，回复中的 Markdown 以排版形式到达，而不是显示为 `**字符**`。微信自己就读 Markdown，四个渠道里它支持得最全：标题、粗体、删除线、列表、引用、分割线、链接、行内代码、代码块和表格都能渲染。它不支持的部分会被去掉标记只留文字——五级以下的标题、中文两侧的斜体星号，以及行内图片（改为链接）。",
     /** The saved delivery option: one message per non-blank line of a reply. */
@@ -5042,6 +5072,7 @@ export const zh = {
       telegram: "Telegram 连接已启用",
       qq: "QQ 连接已启用",
       wechat: "微信连接已启用",
+      email: "邮箱连接已启用",
     },
     /**
      * Delivery observability under the toggle: has anything arrived, and did the last one get

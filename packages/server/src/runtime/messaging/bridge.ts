@@ -114,6 +114,7 @@ import { FeishuMessaging } from "./feishu-connector.js";
 import { TelegramMessaging } from "./telegram-connector.js";
 import { QqMessaging } from "./qq-connector.js";
 import { WechatMessaging } from "./wechat-connector.js";
+import { EmailMessaging } from "./email-connector.js";
 import { WeChatScanService } from "./wechat-scan.js";
 import type { WeChatScanTransportHandle } from "./wechat-scan.js";
 import { sessionMessagingRoutes } from "../../http/routes/messaging.js";
@@ -2116,7 +2117,10 @@ export abstract class QQScan extends Interface<
 
 export interface MessagingSlots {
   /** A channel connector: which channel it speaks (static), and the connector (code). */
-  connectors: Slot<{ channel: "feishu" | "telegram" | "qq" | "wechat" }, MessagingChannelConnector>;
+  connectors: Slot<
+    { channel: "feishu" | "telegram" | "qq" | "wechat" | "email" },
+    MessagingChannelConnector
+  >;
 }
 
 @Module({
@@ -2130,7 +2134,7 @@ export interface MessagingSlots {
       },
     ],
   },
-  children: [FeishuMessaging, TelegramMessaging, QqMessaging, WechatMessaging],
+  children: [FeishuMessaging, TelegramMessaging, QqMessaging, WechatMessaging, EmailMessaging],
 })
 export class MessagingModule {
   @Use() private readonly paths!: Paths;

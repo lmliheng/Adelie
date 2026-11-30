@@ -3285,7 +3285,7 @@ export interface SessionProcessesResponse {
 // ---------------------------------------------------------------------------
 
 /** Messaging channels a Session can bind to. */
-export type MessagingChannel = "feishu" | "telegram" | "qq" | "wechat";
+export type MessagingChannel = "feishu" | "telegram" | "qq" | "wechat" | "email";
 
 /** Event-connection runtime state of one binding (kept in memory, not persisted). */
 export type MessagingRuntimeState = "disconnected" | "connecting" | "connected" | "error";
@@ -3492,9 +3492,35 @@ export interface WeChatBindingInfo extends MessagingBindingCommon {
   botTokenMasked?: string;
 }
 
+/**
+ * The stored email config, authorization code masked (the plaintext never leaves the server).
+ *
+ * The one channel whose delivery target is a SAVED field rather than a chat learned from an
+ * inbound message: a mailbox has no inbound side here (see email-connector.ts), so `to` is
+ * what every outbound path in the bridge resolves against.
+ */
+export interface EmailBindingInfo extends MessagingBindingCommon {
+  channel: "email";
+  /** The sending mailbox — the channel-scoped account identity, never secret. */
+  address: string;
+  /** Where reports are delivered. */
+  to: string;
+  /** From-header display name; "" when the user left it blank. */
+  fromName: string;
+  /** The provider preset the SMTP settings came from: "126" | "qq" | "csu" | "custom". */
+  provider: string;
+  smtpHost: string;
+  smtpPort: number;
+  /**
+   * Masked authorization code (site-wide mask rule: `***`, or `first4…last4` for long
+   * values); absent when none is stored — the binding cannot be enabled until one is saved.
+   */
+  authCodeMasked?: string;
+}
+
 /** A Session's saved config for one messaging channel (`channel` is the discriminant). */
 export type MessagingBindingInfo =
-  FeishuBindingInfo | TelegramBindingInfo | QQBindingInfo | WeChatBindingInfo;
+  FeishuBindingInfo | TelegramBindingInfo | QQBindingInfo | WeChatBindingInfo | EmailBindingInfo;
 
 /** One saved channel config with its event-connection runtime status. */
 export interface MessagingChannelState {
@@ -3533,6 +3559,12 @@ export interface QQBindingResponse {
 /** GET / PUT …/messaging/wechat response (the WeChat narrowing of the same envelope). */
 export interface WeChatBindingResponse {
   binding: WeChatBindingInfo | null;
+  status: MessagingRuntimeStatus;
+}
+
+/** GET / PUT …/messaging/email response (the email narrowing of the same envelope). */
+export interface EmailBindingResponse {
+  binding: EmailBindingInfo | null;
   status: MessagingRuntimeStatus;
 }
 
@@ -3620,6 +3652,61 @@ export interface WeChatBindingPutRequest extends MessagingDeliveryPatch {
    * identity stay; only a fresh scan can make it connectable again.
    */
   clearBotToken?: boolean;
+}
+
+/**
+ * PUT …/messaging/email — saves the mailbox and its delivery target, same contract as the
+ * Feishu PUT (an enabled binding's connector restarts with the new credentials; the
+ * connection toggle is POST …/state).
+ *
+ * The recipient is part of the payload, unlike every other channel: there is no inbound
+ * message to learn a chat from, so `to` is the delivery target from the moment the row is
+ * saved. It defaults to `address` — sending a report to the mailbox that wrote it is the
+ * common case.
+ */
+export interface EmailBindingPutRequest extends MessagingDeliveryPatch {
+  /** The sending mailbox, also the account identity. */
+  address: string;
+  /** Delivery target; omitted or blank means the sending address itself. */
+  to?: string;
+  /** From-header display name; omit or blank for none. */
+  fromName?: string;
+  /** "126" | "qq" | "csu" | "custom" — picks the SMTP defaults below. */
+  provider?: string;
+  /** SMTP submission host; omitted falls back to the preset's host. */
+  smtpHost?: string;
+  /** 465 (implicit TLS) or 587 (STARTTLS); omitted falls back to the preset's port. */
+  smtpPort?: number;
+  /** Omitted or blank keeps the stored authorization code (the masked value never round-trips). */
+  authCode?: string;
+  /**
+   * Drops the STORED authorization code (the models-page clear idiom; a typed `authCode`
+   * wins over it). Refused with 409 `messaging_disable_before_clear` while the binding is
+   * enabled, the same rule every credentialed channel follows.
+   */
+  clearAuthCode?: boolean;
+}
+
+/**
+ * POST …/messaging/email/test — draft values; each omitted field falls back to the stored
+ * binding. The test signs in to SMTP and disconnects: it proves the mailbox and the code
+ * without sending anything.
+ */
+export interface EmailTestRequest {
+  address?: string;
+  authCode?: string;
+  smtpHost?: string;
+  smtpPort?: number;
+  provider?: string;
+}
+
+/** Email credential-test outcome: success names the mailbox that signed in. */
+export interface EmailTestResponse {
+  ok: boolean;
+  latencyMs?: number;
+  /** The address the code signed in as (the stored/typed `address`). */
+  accountLabel?: string;
+  error?: string;
 }
 
 /**

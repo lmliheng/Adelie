@@ -4795,6 +4795,32 @@ export const en: Strings = {
   },
 
   /**
+   * Email channel strings: the ONE channel that only sends. Its credential is the
+   * authorization code a provider issues once SMTP is switched on in the mailbox's own
+   * settings — never the account password, which no provider accepts here.
+   */
+  email: {
+    provider: "Provider",
+    providers: {
+      p126: "126",
+      qq: "QQ",
+      csu: "CSU",
+      custom: "Custom",
+    },
+    address: "From address",
+    authCode: "Authorization code",
+    authCodeKeepHint: "A code is saved; leave blank to keep it",
+    clearAuthCode: "Clear the saved authorization code",
+    to: "Send reports to",
+    fromName: "Sender name",
+    fromNamePlaceholder: "The address is what the recipient sees when blank",
+    smtpHost: "SMTP server",
+    smtpPort: "Port",
+    sendOnly:
+      "The email channel only sends: enabling it mails this conversation's replies to the address above. Writing to it does not start a turn.",
+  },
+
+  /**
    * Session ↔ messaging-bot binding: the dock panel, the row action + dialog, and the
    * channel-neutral editor strings (per-channel fields live under `feishu` / `telegram` /
    * `qq`).
@@ -4811,6 +4837,7 @@ export const en: Strings = {
       telegram: "Telegram",
       qq: "QQ",
       wechat: "WeChat",
+      email: "Email",
     },
     /**
      * Shared link labels: the tutorial (in the setup FAQ fold) and, at the credential field's
@@ -4883,6 +4910,8 @@ export const en: Strings = {
       telegram: "Enter and save the Bot Token first, then enable the connection",
       qq: "Scan the QR code, or enter and save the App ID and App Secret, then enable the connection",
       wechat: "Scan the QR code to link WeChat first, then enable the connection",
+      email:
+        "Enter and save the mailbox and its authorization code first, then enable the connection",
     },
     /** Why the clear checkbox is gated while the channel's connection is enabled. */
     disableBeforeClearHint: "Disable the connection before clearing the credential",
@@ -4899,6 +4928,8 @@ export const en: Strings = {
       "A reply's Markdown arrives as formatting instead of as `**characters**`. Telegram shows bold, italic, strikethrough, links, inline code and code blocks; it has no headings, lists or tables, so a heading becomes a bold line, list markers become part of the text, and a table arrives as a code block. If Telegram refuses the formatting, the reply is sent as plain text rather than lost.",
     renderMarkdownHelpQQ:
       "A reply's Markdown arrives as formatting instead of as `**characters**`. QQ shows headings, bold, italic, strikethrough, lists, quotes, rules and links; it has no code formatting and no tables, so a code block arrives as plain lines and a table as its rows. If QQ refuses the formatting, the reply is sent as plain text — which costs one more of the few replies QQ allows per message.",
+    renderMarkdownHelpEmail:
+      "With this on, a reply's Markdown arrives laid out rather than as `**characters**`. Email goes out as plain text: headings, lists, quotes and links keep their words, bold and code fences lose their markers, and attachments travel with the message under their file names.",
     renderMarkdownHelpWeChat:
       "A reply's Markdown arrives as formatting instead of as `**characters**`. WeChat reads Markdown itself and shows the most of the four channels: headings, bold, strikethrough, lists, quotes, rules, links, inline code, code blocks and tables all render. What it cannot show keeps its words and loses its markers — headings past the fourth level, italics around Chinese text, and inline images, which become links.",
     /** The saved delivery option: one message per non-blank line of a reply. */
@@ -4924,6 +4955,7 @@ export const en: Strings = {
       telegram: "Telegram connection enabled",
       qq: "QQ connection enabled",
       wechat: "WeChat connection enabled",
+      email: "Email connection enabled",
     },
     /**
      * Delivery observability under the toggle: has anything arrived, and did the last one get

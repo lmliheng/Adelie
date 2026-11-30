@@ -76,6 +76,8 @@ import { WeChatTransportProvider } from "../src/runtime/messaging/wechat-connect
 import type { WeChatTransport } from "../src/runtime/messaging/wechat-api.js";
 import { WeChatScanTransportProvider } from "../src/runtime/messaging/wechat-scan.js";
 import type { WeChatScanTransport } from "../src/runtime/messaging/wechat-scan.js";
+import { EmailTransportProvider } from "../src/runtime/messaging/email-connector.js";
+import type { EmailTransport } from "../src/runtime/messaging/email-api.js";
 import { MachinesModule, machinesServerProxyRoutes } from "../src/machines/service.js";
 import { OrganizationModule } from "../src/runtime/organization/service.js";
 import { machinesRoutes } from "../src/http/routes/machines.js";
@@ -299,6 +301,8 @@ export interface TestAppOptions {
   wechatScanTransport?: WeChatScanTransport;
   /** Test hook: the WeChat poll loop's backoff (tests collapse it to zero). */
   wechatRetryDelayMs?: (failures: number) => number;
+  /** Test double: the email connector's SMTP transport. */
+  emailTransport?: EmailTransport;
   /** Test double: machines service whose ssh effects are faked. */
   machines?: MachinesService;
   /** Test double: company mode's organization service, for the route suite (its semantics have their own suites). */
@@ -366,6 +370,8 @@ export function replacementsFor(o: TestAppOptions): Replacements {
       WeChatScanTransportProvider,
       { wechatScanTransport: { transport: o.wechatScanTransport } },
     ]);
+  if (o.emailTransport)
+    out.push([EmailTransportProvider, { emailTransport: { transport: o.emailTransport } }]);
   const tuning: Record<string, unknown> = {};
   if (o.messagingLineDelayMs !== undefined) tuning.lineDelayMs = o.messagingLineDelayMs;
   if (o.messagingInboundImageBudgetBytes !== undefined)

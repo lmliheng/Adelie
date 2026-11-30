@@ -24,6 +24,8 @@
 import type {
   FeishuBindingPutRequest,
   FeishuTestRequest,
+  EmailBindingPutRequest,
+  EmailTestRequest,
   MessagingBindingInfo,
   MessagingChannel,
   QQBindingPutRequest,
@@ -81,6 +83,34 @@ export interface WeChatFormFields extends MessagingDeliveryFields {
   clearToken: boolean;
 }
 
+/**
+ * Email's editable state. The one channel with a delivery address on the form rather than
+ * learned from a message: `to` is where reports go, and it defaults to the mailbox itself.
+ *
+ * `smtpHost` / `smtpPort` are only read for the "custom" provider — the presets carry their
+ * own host and port, and the server fills them in when the body names a preset.
+ */
+export interface EmailFormFields extends MessagingDeliveryFields {
+  address: string;
+  /** Always starts empty; a non-empty value replaces the stored authorization code on save. */
+  authCode: string;
+  to: string;
+  fromName: string;
+  /** "126" | "qq" | "csu" | "custom". */
+  provider: string;
+  smtpHost: string;
+  smtpPort: string;
+  /** The stored-code clear checkbox (models idiom): applied on save, a typed code wins over it. */
+  clearAuthCode: boolean;
+}
+
+/** The SMTP defaults a preset pre-fills; "custom" has none and the fields are its own. */
+export const EMAIL_PROVIDER_DEFAULTS: Record<string, { host: string; port: string }> = {
+  "126": { host: "smtp.126.com", port: "465" },
+  qq: { host: "smtp.qq.com", port: "465" },
+  csu: { host: "smtp.csu.edu.cn", port: "465" },
+};
+
 export interface TelegramFormFields extends MessagingDeliveryFields {
   /** Always starts empty; a non-empty value replaces the stored token on save. */
   botToken: string;
@@ -95,11 +125,22 @@ export interface MessagingFormState {
   telegram: TelegramFormFields;
   qq: QQFormFields;
   wechat: WeChatFormFields;
+  email: EmailFormFields;
 }
 
-export type MessagingFormField = "appId" | "appSecret" | "baseDomain" | "botToken";
+export type MessagingFormField =
+  | "appId"
+  | "appSecret"
+  | "baseDomain"
+  | "botToken"
+  | "address"
+  | "authCode"
+  | "to"
+  | "smtpHost"
+  | "smtpPort";
 
-export type MessagingFormErrorCode = "required" | "url_invalid" | "token_invalid";
+export type MessagingFormErrorCode =
+  "required" | "url_invalid" | "token_invalid" | "email_invalid" | "port_invalid";
 
 export type MessagingFormErrors = Partial<Record<MessagingFormField, MessagingFormErrorCode>>;
 
@@ -109,6 +150,7 @@ export type MessagingFormResult =
   | { ok: true; channel: "telegram"; body: TelegramBindingPutRequest }
   | { ok: true; channel: "qq"; body: QQBindingPutRequest }
   | { ok: true; channel: "wechat"; body: WeChatBindingPutRequest }
+  | { ok: true; channel: "email"; body: EmailBindingPutRequest }
   | { ok: false; errors: MessagingFormErrors };
 
 export type MessagingTestRequestByChannel =
@@ -116,7 +158,8 @@ export type MessagingTestRequestByChannel =
   | { channel: "telegram"; body: TelegramTestRequest }
   | { channel: "qq"; body: QQTestRequest }
   /** WeChat's probe carries no body: nothing on its form is a credential to send. */
-  | { channel: "wechat" };
+  | { channel: "wechat" }
+  | { channel: "email"; body: EmailTestRequest };
 
 export function emptyMessagingForm(channel: MessagingChannel = "feishu"): MessagingFormState {
   return {
@@ -153,6 +196,21 @@ export function emptyMessagingForm(channel: MessagingChannel = "feishu"): Messag
       finalReplyOnly: false,
       renderMarkdown: true,
     },
+    // 126 is the default preset: it is the mailbox the channel was built against, and the
+    // two other presets are one click away.
+    email: {
+      address: "",
+      authCode: "",
+      to: "",
+      fromName: "",
+      provider: "126",
+      smtpHost: EMAIL_PROVIDER_DEFAULTS["126"]!.host,
+      smtpPort: EMAIL_PROVIDER_DEFAULTS["126"]!.port,
+      clearAuthCode: false,
+      linePerMessage: false,
+      finalReplyOnly: false,
+      renderMarkdown: true,
+    },
   };
 }
 
@@ -185,6 +243,20 @@ export function bindingsToForm(bindings: MessagingBindingInfo[]): MessagingFormS
         finalReplyOnly: info.finalReplyOnly,
         renderMarkdown: info.renderMarkdown,
       };
+    } else if (info.channel === "email") {
+      form.email = {
+        address: info.address,
+        authCode: "",
+        to: info.to,
+        fromName: info.fromName,
+        provider: info.provider,
+        smtpHost: info.smtpHost,
+        smtpPort: String(info.smtpPort),
+        clearAuthCode: false,
+        linePerMessage: info.linePerMessage,
+        finalReplyOnly: info.finalReplyOnly,
+        renderMarkdown: info.renderMarkdown,
+      };
     } else if (info.channel === "qq") {
       form.qq = {
         appId: info.appId,
@@ -209,6 +281,15 @@ export function bindingsToForm(bindings: MessagingBindingInfo[]): MessagingFormS
   return form;
 }
 
+/**
+ * A plausibly complete mailbox address, mirroring the server's check so a typo is caught
+ * before a round trip. Deliberately structural (one @, a dotted domain, no spaces): full
+ * RFC 5322 validation rejects addresses providers do issue.
+ */
+function isEmailAddress(raw: string): boolean {
+  return /^[^\s@"'<>,;:]+@[^\s@"'<>,;:]+\.[^\s@"'<>,;:]+$/.test(raw);
+}
+
 /** A syntactically valid http(s) URL (the server normalizes to the origin). */
 function isHttpUrl(raw: string): boolean {
   try {
@@ -228,6 +309,48 @@ function isHttpUrl(raw: string): boolean {
  */
 export function formToPut(form: MessagingFormState, hasStoredSecret: boolean): MessagingFormResult {
   const errors: MessagingFormErrors = {};
+  if (form.channel === "email") {
+    const address = form.email.address.trim();
+    // The recipient defaults to the mailbox itself, the same default the server applies.
+    const to = form.email.to.trim() || address;
+    const authCode = form.email.authCode.trim();
+    // A typed code wins over a stale clear checkbox (the models idiom).
+    const clearing = authCode === "" && form.email.clearAuthCode && hasStoredSecret;
+    if (address === "") errors.address = "required";
+    else if (!isEmailAddress(address)) errors.address = "email_invalid";
+    // A blank recipient is not an error: it means "the mailbox itself", the same default the
+    // server applies. Only a typed one has to be a real address.
+    if (form.email.to.trim() !== "" && !isEmailAddress(to)) errors.to = "email_invalid";
+    if (authCode === "" && !hasStoredSecret) errors.authCode = "required";
+    // A preset carries its own host and port; only a custom provider needs them here.
+    const custom = form.email.provider === "custom";
+    let smtpPort = 0;
+    if (custom) {
+      if (form.email.smtpHost.trim() === "") errors.smtpHost = "required";
+      smtpPort = Number(form.email.smtpPort.trim());
+      if (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535) {
+        errors.smtpPort = "port_invalid";
+      }
+    }
+    if (Object.keys(errors).length > 0) return { ok: false, errors };
+    return {
+      ok: true,
+      channel: "email",
+      body: {
+        address,
+        to,
+        fromName: form.email.fromName.trim(),
+        provider: form.email.provider,
+        ...(custom ? { smtpHost: form.email.smtpHost.trim(), smtpPort } : {}),
+        ...(authCode !== "" ? { authCode } : {}),
+        ...(clearing ? { clearAuthCode: true } : {}),
+        // Always sent, like every other channel's: an omitted flag means "keep".
+        linePerMessage: form.email.linePerMessage,
+        finalReplyOnly: form.email.finalReplyOnly,
+        renderMarkdown: form.email.renderMarkdown,
+      },
+    };
+  }
   if (form.channel === "telegram") {
     const botToken = form.telegram.botToken.trim();
     // A typed token wins over a stale clear checkbox (the models idiom).
@@ -316,6 +439,23 @@ export function formToPut(form: MessagingFormState, hasStoredSecret: boolean): M
  * re-typed secret.
  */
 export function formToTest(form: MessagingFormState): MessagingTestRequestByChannel {
+  if (form.channel === "email") {
+    const address = form.email.address.trim();
+    const authCode = form.email.authCode.trim();
+    const custom = form.email.provider === "custom";
+    const smtpPort = Number(form.email.smtpPort.trim());
+    return {
+      channel: "email",
+      body: {
+        ...(address !== "" ? { address } : {}),
+        ...(authCode !== "" ? { authCode } : {}),
+        ...(custom && form.email.smtpHost.trim() !== ""
+          ? { smtpHost: form.email.smtpHost.trim() }
+          : {}),
+        ...(custom && Number.isInteger(smtpPort) && smtpPort > 0 ? { smtpPort } : {}),
+      },
+    };
+  }
   if (form.channel === "telegram") {
     const botToken = form.telegram.botToken.trim();
     return { channel: "telegram", body: { ...(botToken !== "" ? { botToken } : {}) } };
@@ -353,6 +493,21 @@ export function formToTest(form: MessagingFormState): MessagingTestRequestByChan
  * have nothing to show for).
  */
 export function formDirty(form: MessagingFormState, baseline: MessagingFormState): boolean {
+  if (form.channel === "email") {
+    return (
+      form.email.address !== baseline.email.address ||
+      form.email.to !== baseline.email.to ||
+      form.email.fromName !== baseline.email.fromName ||
+      form.email.provider !== baseline.email.provider ||
+      form.email.smtpHost !== baseline.email.smtpHost ||
+      form.email.smtpPort !== baseline.email.smtpPort ||
+      form.email.authCode.trim() !== "" ||
+      form.email.clearAuthCode ||
+      form.email.linePerMessage !== baseline.email.linePerMessage ||
+      form.email.finalReplyOnly !== baseline.email.finalReplyOnly ||
+      form.email.renderMarkdown !== baseline.email.renderMarkdown
+    );
+  }
   if (form.channel === "telegram") {
     return (
       form.telegram.botToken.trim() !== "" ||
@@ -397,6 +552,11 @@ export function formDirty(form: MessagingFormState, baseline: MessagingFormState
  * nothing to probe).
  */
 export function formTestable(form: MessagingFormState, secretConfigured: boolean): boolean {
+  if (form.channel === "email") {
+    return (
+      (form.email.address.trim() !== "" && form.email.authCode.trim() !== "") || secretConfigured
+    );
+  }
   if (form.channel === "telegram") {
     return form.telegram.botToken.trim() !== "" || secretConfigured;
   }

@@ -61,6 +61,7 @@ function credentialAnchor(channel: MessagingChannel): string {
   if (channel === "telegram") return S.telegram.botToken;
   if (channel === "qq") return S.qq.appId;
   if (channel === "wechat") return S.wechat.scanStart;
+  if (channel === "email") return S.email.address;
   return S.feishu.appId;
 }
 
@@ -76,7 +77,7 @@ function stateOf(
     form: emptyMessagingForm(channel),
     patchForm: () => {},
     selectChannel: () => {},
-    channels: { feishu: DARK, telegram: DARK, qq: DARK, wechat: DARK, ...facts },
+    channels: { feishu: DARK, telegram: DARK, qq: DARK, wechat: DARK, email: DARK, ...facts },
     fieldErrors: {},
     dirty: false,
     busy: false,
@@ -353,8 +354,9 @@ describe("MessagingBindingBody", () => {
       telegram: S.messaging.renderMarkdownHelpTelegram,
       qq: S.messaging.renderMarkdownHelpQQ,
       wechat: S.messaging.renderMarkdownHelpWeChat,
+      email: S.messaging.renderMarkdownHelpEmail,
     } as const;
-    for (const channel of ["feishu", "telegram", "qq", "wechat"] as MessagingChannel[]) {
+    for (const channel of ["feishu", "telegram", "qq", "wechat", "email"] as MessagingChannel[]) {
       const html = render(stateOf(channel));
       expect(html).toContain(S.messaging.renderMarkdown);
       // Semantics disclose — the sentence is in the popover panel, which renders collapsed.
@@ -362,7 +364,7 @@ describe("MessagingBindingBody", () => {
       expect(html).not.toContain(help[channel]);
       // One sentence per channel: what a channel can show is the whole of what the reader
       // needs here, and a shared line would have to say "depending on the channel".
-      for (const other of ["feishu", "telegram", "qq", "wechat"] as MessagingChannel[]) {
+      for (const other of ["feishu", "telegram", "qq", "wechat", "email"] as MessagingChannel[]) {
         if (other !== channel) expect(html).not.toContain(help[other]);
       }
       // After the credential fields, like the other delivery preference.
@@ -391,12 +393,13 @@ describe("MessagingBindingBody", () => {
       S.messaging.channelName.telegram,
       S.messaging.channelName.qq,
       S.messaging.channelName.wechat,
+      S.messaging.channelName.email,
     ]) {
       expect(html).toContain(`>${name}</button>`);
     }
     // The grid's column count is spelled out in the component rather than interpolated, so
-    // a fourth channel that did not widen it would silently wrap onto a second row.
-    expect(html).toContain("grid-cols-4");
+    // a channel added without widening it would silently wrap onto a second row.
+    expect(html).toContain("grid-cols-5");
   });
 
   it("says whether anything has arrived, and which end failed when something did", () => {
@@ -588,8 +591,9 @@ describe("enablePrerequisite", () => {
       telegram: "credential",
       qq: "scan",
       wechat: "scan",
+      email: "credential",
     } as const;
-    for (const channel of ["feishu", "telegram", "qq", "wechat"] as MessagingChannel[]) {
+    for (const channel of ["feishu", "telegram", "qq", "wechat", "email"] as MessagingChannel[]) {
       // No stored credential: the per-channel sentence, focus on the scan or the typed field.
       expect(
         enablePrerequisite({ channel, facts: blank, enabledChannel: null, dirty: false }),

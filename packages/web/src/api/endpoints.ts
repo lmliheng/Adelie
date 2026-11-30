@@ -71,6 +71,10 @@ import type {
   FeedbackRequest,
   FeedbackResponse,
   FeishuBindingPutRequest,
+  EmailBindingPutRequest,
+  EmailBindingResponse,
+  EmailTestRequest,
+  EmailTestResponse,
   FeishuBindingResponse,
   FeishuTestRequest,
   FeishuTestResponse,
@@ -1232,16 +1236,36 @@ export const putWeChatBinding = (sessionId: string, body: WeChatBindingPutReques
     { method: "PUT", body },
   );
 
+/**
+ * Saves the mailbox and its delivery target. The one channel whose recipient rides the PUT:
+ * a mailbox has no inbound message to learn a chat from, so `to` is the delivery address
+ * from the moment the row is saved (it defaults to `address` when omitted).
+ */
+export const putEmailBinding = (sessionId: string, body: EmailBindingPutRequest) =>
+  apiFetch<EmailBindingResponse>(`/api/sessions/${encodeURIComponent(sessionId)}/messaging/email`, {
+    method: "PUT",
+    body,
+  });
+
+/** Email credential probe: signs in to SMTP and disconnects — it sends nothing. */
+export const testEmailBinding = (sessionId: string, body: EmailTestRequest) =>
+  apiFetch<EmailTestResponse>(
+    `/api/sessions/${encodeURIComponent(sessionId)}/messaging/email/test`,
+    { method: "POST", body },
+  );
+
 /** The connection toggle, which is also the bind/unbind: enable connects with the STORED credentials (409 `another_channel_enabled` while the other channel is enabled, 409 `account_enabled_elsewhere` while another conversation has this bot enabled), disable releases the account. */
 export const setMessagingBindingState = (
   sessionId: string,
   channel: MessagingChannel,
   enabled: boolean,
 ) =>
-  apiFetch<FeishuBindingResponse | TelegramBindingResponse | QQBindingResponse>(
-    `/api/sessions/${encodeURIComponent(sessionId)}/messaging/${channel}/state`,
-    { method: "POST", body: { enabled } },
-  );
+  apiFetch<
+    FeishuBindingResponse | TelegramBindingResponse | QQBindingResponse | EmailBindingResponse
+  >(`/api/sessions/${encodeURIComponent(sessionId)}/messaging/${channel}/state`, {
+    method: "POST",
+    body: { enabled },
+  });
 
 /** Feishu credential probe with the form's draft values; omitted fields fall back to the stored binding. */
 export const testFeishuBinding = (sessionId: string, body: FeishuTestRequest) =>

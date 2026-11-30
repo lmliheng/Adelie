@@ -3221,7 +3221,7 @@ describe("the session list's messaging mark", () => {
     return body.sessions.find((s) => s.sessionId === SID);
   };
 
-  it.each(["feishu", "telegram", "qq", "wechat"] as const)(
+  it.each(["feishu", "telegram", "qq", "wechat", "email"] as const)(
     "marks a %s row once its binding is enabled, and not while it is only saved",
     async (channel) => {
       t.deps.messagingRepo.upsert({

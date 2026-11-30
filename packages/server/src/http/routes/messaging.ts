@@ -57,6 +57,9 @@ import type {
   MessagingBindingStateRequest,
   MessagingChannelState,
   MessagingTestMessageResponse,
+  EmailBindingInfo,
+  EmailBindingResponse,
+  EmailTestResponse,
   QQBindingInfo,
   QQBindingResponse,
   QQScanPollResponse,
@@ -76,6 +79,10 @@ import type { MessagingBindingRow } from "../../db/repos/messaging-bindings.js";
 import type { SessionRow } from "../../db/repos/sessions.js";
 import { FEISHU_DEFAULT_DOMAIN, feishuConfigOf } from "../../runtime/messaging/feishu-connector.js";
 import { telegramBotIdOf } from "../../runtime/messaging/telegram-connector.js";
+import {
+  EMAIL_CUSTOM_PROVIDER,
+  emailProviderPreset,
+} from "../../runtime/messaging/email-presets.js";
 import { maskApiKey } from "../../services/project-config-service.js";
 import { HttpError } from "../errors.js";
 import {
@@ -156,6 +163,37 @@ function wechatFieldsOf(row: MessagingBindingRow): { botId: string; botToken: st
 }
 
 /**
+ * The stored email config, tolerated loosely. `to` falls back to the sending address, which
+ * is the same default the PUT applies: a row written before the field existed still delivers.
+ */
+function emailFieldsOf(row: MessagingBindingRow): {
+  address: string;
+  authCode: string;
+  to: string;
+  fromName: string;
+  provider: string;
+  smtpHost: string;
+  smtpPort: number;
+} {
+  const { address, authCode, to, fromName, provider, smtpHost, smtpPort } = row.config;
+  const sendAddress = typeof address === "string" ? address : row.accountId;
+  return {
+    address: sendAddress,
+    authCode: typeof authCode === "string" ? authCode : "",
+    to: typeof to === "string" && to !== "" ? to : sendAddress,
+    fromName: typeof fromName === "string" ? fromName : "",
+    provider: typeof provider === "string" && provider !== "" ? provider : EMAIL_CUSTOM_PROVIDER,
+    smtpHost: typeof smtpHost === "string" ? smtpHost : "",
+    smtpPort: typeof smtpPort === "number" ? smtpPort : 465,
+  };
+}
+
+/** Whether a string is a plausible single mailbox address (one @, a dotted domain, no spaces). */
+function isEmailAddress(value: string): boolean {
+  return /^[^\s@"'<>,;:]+@[^\s@"'<>,;:]+\.[^\s@"'<>,;:]+$/.test(value);
+}
+
+/**
  * The four channels, each saying only what it does not share (see messaging-channels.ts).
  * Everything written against this table — the read, the state toggle, the delete, the test
  * message, the enable gate's credential check — is written once.
@@ -224,6 +262,26 @@ const CHANNEL_SPECS: Readonly<Record<MessagingChannel, MessagingChannelSpec>> = 
         // token leaves the row still knowing which bot it was bound to.
         botId: fields.botId,
         ...maskedSecretField("botTokenMasked", fields.botToken),
+      };
+    },
+  },
+  email: {
+    channel: "email",
+    label: "Email",
+    storedSecret: (row) => emailFieldsOf(row).authCode,
+    secretRequiredCode: "email_auth_code_required",
+    toInfo: (row) => {
+      const fields = emailFieldsOf(row);
+      return {
+        channel: "email",
+        ...commonBindingFields(row),
+        address: fields.address,
+        to: fields.to,
+        fromName: fields.fromName,
+        provider: fields.provider,
+        smtpHost: fields.smtpHost,
+        smtpPort: fields.smtpPort,
+        ...maskedSecretField("authCodeMasked", fields.authCode),
       };
     },
   },
@@ -304,6 +362,8 @@ export function sessionMessagingRoutes(deps: MessagingRouteDeps): Hono<AppEnv> {
     bindingResponse(sessionId, CHANNEL_SPECS.qq) as QQBindingResponse;
   const wechatResponse = (sessionId: string): WeChatBindingResponse =>
     bindingResponse(sessionId, CHANNEL_SPECS.wechat) as WeChatBindingResponse;
+  const emailResponse = (sessionId: string): EmailBindingResponse =>
+    bindingResponse(sessionId, CHANNEL_SPECS.email) as EmailBindingResponse;
 
   /**
    * The one-connection-per-account rule, on its own because two paths need it: the enable,
@@ -919,6 +979,146 @@ export function sessionMessagingRoutes(deps: MessagingRouteDeps): Hono<AppEnv> {
       ...(result.latencyMs !== undefined ? { latencyMs: result.latencyMs } : {}),
       ...(result.error !== undefined ? { error: result.error } : {}),
     } satisfies WeChatTestResponse);
+  });
+
+  // —— Email ————————————————————————————————————————————————————————————————
+  //
+  // The channel that only sends. It keeps a delivery address in its config instead of
+  // learning one from an inbound message, and every save records that address as the
+  // binding's chat — which is the field every outbound path in the bridge gates on.
+
+  app.put("/:sessionId/messaging/email", async (c) => {
+    const row = resolveSession(c);
+    deps.access.requireProjectOwner(c.var.user.userId, row.projectId);
+    const body = await readJson(c);
+    const existing = deps.messagingRepo.find(row.sessionId, "email");
+    const stored = existing !== null ? emailFieldsOf(existing) : null;
+
+    const address = (
+      optionalString(body, "address", { maxLen: 320 })?.trim() ??
+      stored?.address ??
+      ""
+    ).trim();
+    if (address === "") throw badRequest("address is required to bind.");
+    if (!isEmailAddress(address)) {
+      throw badRequest("address must be a full email address, e.g. name@126.com.");
+    }
+    // Delivery defaults to the mailbox itself: sending a report to the address that wrote it
+    // is the common case, and it means one field fewer for the user who wants exactly that.
+    // An omitted field keeps the stored target, like every other field here; a field sent
+    // blank means the same thing as the default.
+    const typedTo = optionalString(body, "to", { maxLen: 320 });
+    const to = typedTo !== undefined ? typedTo.trim() || address : (stored?.to ?? "") || address;
+    if (!isEmailAddress(to)) {
+      throw badRequest("to must be a full email address, e.g. name@126.com.");
+    }
+    const fromName = (
+      optionalString(body, "fromName", { maxLen: 200 }) ??
+      stored?.fromName ??
+      ""
+    ).trim();
+    const provider =
+      (optionalString(body, "provider", { maxLen: 40 }) ?? "").trim() ||
+      stored?.provider ||
+      EMAIL_CUSTOM_PROVIDER;
+    const preset = emailProviderPreset(provider);
+    const smtpHost =
+      (optionalString(body, "smtpHost", { maxLen: 255 }) ?? "").trim() ||
+      preset?.smtpHost ||
+      stored?.smtpHost ||
+      "";
+    if (smtpHost === "") {
+      throw badRequest("smtpHost is required for a provider that is not on the preset list.");
+    }
+    const portRaw = (body as { smtpPort?: unknown }).smtpPort;
+    const smtpPort =
+      typeof portRaw === "number"
+        ? portRaw
+        : typeof portRaw === "string" && portRaw.trim() !== ""
+          ? Number(portRaw.trim())
+          : (preset?.smtpPort ?? stored?.smtpPort ?? 465);
+    if (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535) {
+      throw badRequest("smtpPort must be a port number between 1 and 65535.");
+    }
+
+    const { secret: authCode } = resolveSecret({
+      typed: optionalString(body, "authCode", { maxLen: 200 })?.trim(),
+      clear: (body as { clearAuthCode?: unknown }).clearAuthCode === true,
+      existing,
+      stored: stored?.authCode ?? "",
+      requiredCode: "email_auth_code_required",
+      requiredMessage: "authCode is required to bind.",
+    });
+
+    // Same reason as the Feishu PUT: re-saving an ENABLED binding onto another mailbox would
+    // carry the live connection onto an account that never passed the enable gate.
+    if (existing !== null && existing.enabled) guardAccountFree(row.sessionId, "email", address);
+
+    const saved = deps.messagingRepo.upsert({
+      sessionId: row.sessionId,
+      channel: "email",
+      accountId: address,
+      config: { address, authCode, to, fromName, provider, smtpHost, smtpPort },
+      ...deliveryPatchOf(body),
+    });
+    // The recipient IS this channel's chat. Recording it here is what lets the bridge relay
+    // (and the test message send) before anything was ever "received".
+    deps.messagingRepo.recordChat(row.sessionId, "email", to, true);
+    if (saved.enabled) await deps.messaging.sync(row.sessionId);
+    return c.json(emailResponse(row.sessionId));
+  });
+
+  // Credential probe: sign in to SMTP and disconnect. Nothing is sent — a test that mailed
+  // something would land in a stranger's inbox the moment the address was mistyped.
+  app.post("/:sessionId/messaging/email/test", async (c) => {
+    const row = resolveSession(c);
+    const body = await readJson(c);
+    const stored = deps.messagingRepo.find(row.sessionId, "email");
+    const storedFields = stored !== null ? emailFieldsOf(stored) : null;
+    const address =
+      optionalString(body, "address", { maxLen: 320 })?.trim() || storedFields?.address;
+    if (address === undefined || address === "") {
+      throw badRequest("address is required (no stored binding to fall back to).");
+    }
+    const authCode =
+      optionalString(body, "authCode", { maxLen: 200 })?.trim() || storedFields?.authCode;
+    if (authCode === undefined || authCode === "") {
+      throw new HttpError(400, "email_auth_code_required", "authCode is required to test.");
+    }
+    const provider =
+      (optionalString(body, "provider", { maxLen: 40 }) ?? "").trim() ||
+      storedFields?.provider ||
+      EMAIL_CUSTOM_PROVIDER;
+    const preset = emailProviderPreset(provider);
+    const smtpHost =
+      (optionalString(body, "smtpHost", { maxLen: 255 }) ?? "").trim() ||
+      preset?.smtpHost ||
+      storedFields?.smtpHost ||
+      "";
+    const portRaw = (body as { smtpPort?: unknown }).smtpPort;
+    const smtpPort =
+      typeof portRaw === "number"
+        ? portRaw
+        : typeof portRaw === "string" && portRaw.trim() !== ""
+          ? Number(portRaw.trim())
+          : (preset?.smtpPort ?? storedFields?.smtpPort ?? 465);
+    if (smtpHost === "") {
+      throw badRequest("smtpHost is required for a provider that is not on the preset list.");
+    }
+    const result = await deps.messaging.testCredentials("email", {
+      address,
+      authCode,
+      to: address,
+      provider,
+      smtpHost,
+      smtpPort,
+    });
+    return c.json({
+      ok: result.ok,
+      ...(result.latencyMs !== undefined ? { latencyMs: result.latencyMs } : {}),
+      ...(result.accountLabel !== undefined ? { accountLabel: result.accountLabel } : {}),
+      ...(result.error !== undefined ? { error: result.error } : {}),
+    } satisfies EmailTestResponse);
   });
 
   return app;
