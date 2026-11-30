@@ -14,6 +14,7 @@ import type { ChangeEvent, KeyboardEvent } from "react";
 import type { MachinesResponse, SshHostRequest, SshHostResponse } from "@adelie/server/api";
 import { Button, Input, Modal, NoticeStrip, toastSuccess } from "@adelie/ui";
 import * as api from "../../api/endpoints";
+import { ApiError } from "../../api/client";
 import { S } from "../../lib/strings";
 import { apiErrorText } from "../../lib/api-error";
 
@@ -119,10 +120,10 @@ export function SshHostDialog({
       onClose();
     } catch (err) {
       // A refused alias lands under its field; anything else under the form's first field.
-      const text = apiErrorText(err);
-      setErrors(
-        text.includes("already") || text.includes("已") ? { alias: m.exists } : { alias: text },
-      );
+      // Decided by the error code, not by words in the sentence: the sentence is now localized,
+      // so there is no "already" / 「已」 left to sniff for.
+      const taken = err instanceof ApiError && err.code === "ssh_host_exists";
+      setErrors({ alias: taken ? m.exists : apiErrorText(err) });
     } finally {
       setBusy(false);
     }

@@ -6716,6 +6716,35 @@ export const zh = {
       adb_missing: "设备桥那台机器上找不到 adb，请先装 Android 平台工具。",
       adapter_missing: "这台设备需要第三方适配器，而服务端还没有装它。",
       unsupported: "这台设备或它的桥不支持这个操作。",
+      // 机器这一族的错误码（`packages/server/src/http/routes/machines.ts` 与 `machines/proxy.ts`）：
+      // 机器页的启用 / 连接 / 重启与 ssh 主机的配置都把它们交给 `apiErrorText` 显示 —— 缺一条，
+      // 中文界面里就冒出服务端的英文句子。`ssh_host_invalid` 有意不在表里：它逐字说明是哪个字段、
+      // 为什么不合格（「alias: required」），一句概括只会把那句具体的话换掉。
+      ssh_host_exists: "ssh 配置里已经有这个别名：换一个名字，或直接配置现有的那一段。",
+      ssh_host_not_found:
+        "ssh 配置里找不到这个别名的 Host 段：它可能写在引入的其它文件里，或被删掉了；去改那一份。",
+      ssh_host_foreign:
+        "这一段不是 Adelie 写的，可能带有这里不认识的选项：请直接编辑 ~/.ssh/config。",
+      install_running: "这台机器上已经有安装在进行：等它结束，或回到页面上看它的进度。",
+      self_install: "这就是本服务端所在的机器：换一台机器安装，本机不需要自己推自己。",
+      no_install_image:
+        "本服务端没有可推送的安装镜像：打包安装或 tarball 安装自带镜像，源码检出要在第一次热推之后才有。",
+      connect_running: "这台机器上已经有连接在进行：等它结束再试。",
+      self_connect: "这就是本服务端所在的机器，本来就在用，无需连接。",
+      not_installed: "那台机器上还没有装程序：先点「安装」，装完再连接。",
+      connect_unsupported:
+        "那台是 Windows 机器：它的 sshd 只把命令交给 cmd.exe，还没有能承载会话的 shell，暂不支持连接。",
+      connect_refused: "这次没能连上那台机器：到卡片的详情里看失败在哪一步，再重试。",
+      job_running: "那台机器上已经有任务在跑：等它结束再试。",
+      self_restart: "这就是本服务端所在的机器：重启本机服务端请用本机的服务管理（systemd 等）。",
+      unknown_machine:
+        "这台机器已不在本服务端的 ssh 配置里（可能被删了或改过名）：刷新列表，或重新添加。",
+      // 经机器转发的请求：谁发出的请求就在谁那里显示（工作区选择器、内置浏览器等都可能遇到）。
+      machine_not_answering:
+        "那台机器在时限内没有答复：它可能卡住了或网络不通，稍后重试，或到「机器管理」页刷新它的状态。",
+      server_unreachable:
+        "连不上那台机器上的服务端：连接中途断了，检查它是否还在运行、网络是否通。",
+      not_connected: "那台机器还没有连上（或连接已断开）：先到「机器管理」页连接它。",
     },
   },
   devices: {

@@ -166,6 +166,68 @@ describe("device refusals", () => {
   });
 });
 
+/**
+ * The machine family (`packages/server/src/http/routes/machines.ts` plus `machines/proxy.ts`)
+ * reaches the reader through `apiErrorText` too: the Machines page's use / connect / restart
+ * controls, the ssh host form, and every request forwarded to a remote machine. Each code needs
+ * a sentence in the reader's language, or a Chinese screen ends in the server's English line.
+ */
+describe("machine refusals", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  // One entry per refusal the routes in machines.ts answer with, plus the three the proxy mints
+  // when a forwarded request has nobody to reach. `bad_request` (which machine id was missing)
+  // and `ssh_host_invalid` (which field, and why) keep the server's own account of the argument —
+  // asserted below, exactly as the device block does for `bad_request`.
+  const machineCodes = [
+    "ssh_host_exists",
+    "ssh_host_not_found",
+    "ssh_host_foreign",
+    "install_running",
+    "self_install",
+    "no_install_image",
+    "connect_running",
+    "self_connect",
+    "not_installed",
+    "connect_unsupported",
+    "connect_refused",
+    "job_running",
+    "self_restart",
+    "unknown_machine",
+    "machine_not_answering",
+    "server_unreachable",
+    "not_connected",
+  ];
+
+  it("names every machine code in both locales, each with its own explanation", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const texts = machineCodes.map((code) => apiErrorText(serverError(code)));
+      machineCodes.forEach((code, index) => {
+        expect(texts[index], `${code} is not localized`).not.toBe("RAW ENGLISH SERVER MESSAGE");
+      });
+      // One explanation per condition: "an install is running", "a connect is running" and "a job
+      // is running" are three different waits, and "install on another machine" is not "restart
+      // it from here".
+      expect(new Set(texts).size).toBe(machineCodes.length);
+      if (dict === ZH) {
+        for (const text of texts) expect(text).toMatch(/[一-鿿]/);
+      }
+    }
+  });
+
+  it("keeps the argument-specific codes on the server's own words", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      // "alias: required" names the field and the rule; a generic line would lose both.
+      expect(apiErrorText(serverError("ssh_host_invalid"))).toBe("RAW ENGLISH SERVER MESSAGE");
+      expect(apiErrorText(serverError("bad_request"))).toBe("RAW ENGLISH SERVER MESSAGE");
+    }
+  });
+});
+
 describe("refusalText (what a dialog puts in its refusal slot)", () => {
   afterEach(() => {
     setActiveStrings(ZH);

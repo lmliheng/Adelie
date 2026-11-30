@@ -8,9 +8,10 @@ rendering, path hidden by default), Devices (a fake bridge on the data root's
 `run/device-bridge.sock`: the card, the readings behind it, the pairing QR, what a member
 is not offered, a bridge that goes away leaving its phone offline, the same bridge
 coming back online again without a second pairing, and the no-adb notice that keeps the
-bridge's own line as a note under the page's sentence). The LLM is driven by
-`mock-llm.mjs` (a mock Anthropic
-Messages SSE endpoint) — no network access.
+bridge's own line as a note under the page's sentence), Machines (a list the proxy could not
+reach, and a probe that timed out — each answered in the page's language; the answers are
+stubbed, so a test box needs no remote host). The LLM is driven by `mock-llm.mjs` (a mock
+Anthropic Messages SSE endpoint) — no network access.
 
 ```sh
 pnpm --filter @adelie/web test:e2e          # build + start the server + run the tests

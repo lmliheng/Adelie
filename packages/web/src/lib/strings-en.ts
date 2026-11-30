@@ -6637,6 +6637,43 @@ export const en: Strings = {
       adapter_missing:
         "This device needs a third-party adapter that this server does not have installed.",
       unsupported: "This device or its bridge does not support that action.",
+      // The machine family (packages/server/src/http/routes/machines.ts and machines/proxy.ts):
+      // the Machines page's use / connect / restart controls and the ssh host form all show these
+      // through apiErrorText, so each code needs a sentence. ssh_host_invalid stays out on purpose:
+      // it names the offending field and why ("alias: required"), and a summary would throw that away.
+      ssh_host_exists:
+        "That alias is already in the ssh config — pick another name, or configure the block that exists.",
+      ssh_host_not_found:
+        "No Host block for that alias in the ssh config — it may live in an included file, or have been deleted; edit that one.",
+      ssh_host_foreign:
+        "That block was not written by Adelie and may carry options this form does not know; edit ~/.ssh/config itself.",
+      install_running:
+        "An install is already running on that machine — wait for it to finish, or watch its progress on the page.",
+      self_install:
+        "That is the machine this server runs on — install onto another machine; this one does not need to push to itself.",
+      no_install_image:
+        "This server has no install image to push: a packaged or tarball install carries one, a source checkout gets one from its first hot push.",
+      connect_running: "A connect is already running on that machine — wait for it to finish.",
+      self_connect:
+        "That is the machine this server runs on — it is already in use here, nothing to connect.",
+      not_installed: "Nothing is installed on that machine yet — install it first, then connect.",
+      connect_unsupported:
+        "That is a Windows machine: its sshd hands commands to cmd.exe and there is no shell to hold a session on, so connecting is not supported yet.",
+      connect_refused:
+        "The connection to that machine did not go through — open the card's details to see which step failed, then retry.",
+      job_running: "A job is already running on that machine — wait for it to finish, then retry.",
+      self_restart:
+        "That is the machine this server runs on — restart the server here through its own service manager (systemd and the like).",
+      unknown_machine:
+        "That machine is no longer in this server's ssh config (deleted or renamed) — refresh the list, or add it again.",
+      // Requests forwarded to a machine: shown wherever the request was made from (the Workspace
+      // picker, the built-in browser, …), not just on the Machines page.
+      machine_not_answering:
+        "That machine did not answer in time — it may be stuck or unreachable; try again shortly, or refresh its state on the Machines page.",
+      server_unreachable:
+        "The server on that machine could not be reached: the connection dropped mid-way — check that it is running and the network is up.",
+      not_connected:
+        "That machine is not connected (or the connection has dropped) — connect it on the Machines page first.",
     },
   },
   devices: {
