@@ -98,6 +98,13 @@ export const ICONS = {
   bookOpen: "M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z",
   /** A globe: the 9-radius circle, its equator and one meridian. */
   globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a13 13 0 0 1 0 18 13 13 0 0 1 0-18z",
+  /**
+   * A QR code reduced to what a phone camera sees: the three corner finders and a scatter of
+   * modules. Not a scannable code — at 13px nothing is — but the finders alone already read as
+   * "point a phone at this" rather than as any other square mark in the table.
+   */
+  qrCode:
+    "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM6 6h.01M17 6h.01M6 17h.01M14 14h3v3h-3zM19 14h2v2h-2zM14 19h2v2h-2zM18 18h3v3h-3z",
   /** A house with its door (lucide house). */
   house:
     "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",

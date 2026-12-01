@@ -7754,3 +7754,24 @@ export interface DeviceGrantsResponse {
 export interface DeviceEventListResponse {
   events: DeviceEvent[];
 }
+
+/**
+ * A Session's server-side browser signing into a third-party site by QR code.
+ * `state` is the whole story: `qr` — the code in `image` is on screen and scannable;
+ * `scanned` — it was scanned, the phone is asking for confirmation; `signed_in` — the page
+ * moved past its login screen; `no_qr` — the page never showed a code (see `note`); `none` —
+ * no browser is open for this Session.
+ */
+export interface BrowserScanResponse {
+  state: "none" | "qr" | "scanned" | "signed_in" | "no_qr";
+  /** Where the page is now. */
+  url: string;
+  /** The address the caller asked for; null before the first start. */
+  requestedUrl: string | null;
+  /** `data:image/png;base64,…` while a code is on screen, else null. */
+  image: string | null;
+  /** One line on what was found or pressed. */
+  note: string | null;
+  /** Whether this machine has a browser to run at all. */
+  available: boolean;
+}

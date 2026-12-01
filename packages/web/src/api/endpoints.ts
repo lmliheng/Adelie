@@ -6,6 +6,7 @@
  */
 import type {
   AdminPasswordResetRequest,
+  BrowserScanResponse,
   AdminUserCreateRequest,
   AdminUserCreateResponse,
   AdminUsersResponse,
@@ -3250,4 +3251,23 @@ export const startDevicePairing = (projectId: string, bridgeId?: string) =>
   apiFetch<DeviceCommandResponse>(`${devicesPath(projectId)}/pair`, {
     method: "POST",
     body: bridgeId === undefined ? {} : { bridgeId },
+  });
+
+/**
+ * The server's own browser opening a site so its login QR code can be scanned: this one loads
+ * the address (a browser start and a page load, so it can take several seconds) and answers
+ * with the code; the poll asks where the sign-in has got to; the delete puts the browser down.
+ */
+export const startBrowserScan = (sessionId: string, url: string) =>
+  apiFetch<BrowserScanResponse>(`/api/sessions/${encodeURIComponent(sessionId)}/browser/qr`, {
+    method: "POST",
+    body: { url },
+  });
+
+export const pollBrowserScan = (sessionId: string) =>
+  apiFetch<BrowserScanResponse>(`/api/sessions/${encodeURIComponent(sessionId)}/browser/qr`);
+
+export const closeBrowserScan = (sessionId: string) =>
+  apiFetch<void>(`/api/sessions/${encodeURIComponent(sessionId)}/browser/qr`, {
+    method: "DELETE",
   });

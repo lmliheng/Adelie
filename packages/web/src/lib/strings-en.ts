@@ -4821,6 +4821,38 @@ export const en: Strings = {
   },
 
   /**
+   * The server-side browser signing into a site by QR code: the Session's "Scan to sign in"
+   * panel. The server opens the site in its own browser and hands the code back to scan; the
+   * sign-in stays in that browser afterwards.
+   */
+  browserScan: {
+    panelTitle: "Scan to sign in",
+    intro:
+      "Let the server's own browser open a site and bring its login QR code back. Scan it with your phone and the sign-in stays on this server, so later work does not have to log in again.",
+    urlLabel: "Site to sign in to",
+    urlPlaceholder: "https://mp.weixin.qq.com/",
+    start: "Get the code",
+    starting: "Opening a browser and looking for the code…",
+    refresh: "New code",
+    stop: "Close the browser",
+    stopping: "Closing…",
+    qrTitle: "Scan this with your phone",
+    qrHint: "Codes expire; take a fresh one if it has.",
+    scannedTitle: "Scanned — confirm on your phone",
+    scannedHint: "This panel moves on by itself once you confirm; no refresh needed.",
+    signedInTitle: "Signed in",
+    signedInHint: "The sign-in lives in the server's browser; closing it loses the sign-in.",
+    noQrTitle: "No login code on that page",
+    noQrHint: "The page may not need a sign-in, or may not use a QR code for one.",
+    idleTitle: "No page open yet",
+    idleHint: "Enter an address and the server will open it in its browser.",
+    unavailable:
+      "There is no Chromium or Chrome on this machine, so the server browser cannot start.",
+    imageAlt: "Login QR code",
+    failed: (reason: string): string => `Failed: ${reason}`,
+  },
+
+  /**
    * Session ↔ messaging-bot binding: the dock panel, the row action + dialog, and the
    * channel-neutral editor strings (per-channel fields live under `feishu` / `telegram` /
    * `qq`).
