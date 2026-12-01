@@ -4308,6 +4308,15 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       重新开一个干净的浏览器。一条源码分支 + 一条单测（替身页现在能制造导航失败：先用能打开的地址取到码，
       再换一个打不开的，钉住「按请求的网址答」「浏览器被收掉」「之后再问是 `none` 而不是旧页面的答案」）。
       **不碰接口、无新依赖、答案形状未变**。见「第三百八十五轮」一节。
+- [x] **7.252 扫码登录：页面读不出来时不再报「登录成功」，第一次请求就读不出来也不再 500**
+      （**2026-12-02 第三百八十六轮**落地，提交见「已完成的轮次」）：「扫码登录」面板是照着页面判断登录
+      完成的 —— 刚才这里有过一张码、现在没有了；这两半都从页面上读。浏览器被杀、崩掉或丢掉 CDP 连接时
+      两半都读不到（截图抛错），而 `probe` 把抛错折成了 `null`（「页面没有码」），同一个会话先前见过码，
+      于是答 `signed_in`「登录成功」，其实那个浏览器早就不在了（改前实测面板与接口都报 `signed_in`）。
+      第一次请求里 `revealLoginQr` 抛错时也直接 500、浏览器留在表里，之后 poll 拿旧答案。现在「读不出来」
+      有自己的一句答案：收掉这个会话的浏览器、答 `no_qr` + 「读不到页面：…」，下一次从干净的浏览器开始。
+      一条源码（`probe` 不再吞错、`poll` 与 `start` 各自捕获并共用一个 `putDown`）+ 两条单测（替身页能制造
+      截图失败）+ 一对 changelog。**不碰接口、无新依赖、`ScanStatus` 五个状态未变**。见「第三百八十六轮」一节。
 
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
@@ -7591,6 +7600,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-01 | 7.249 | **被拒的那批机器里有人缺安装镜像时，「镜像从哪来」与理由并排给出来**（2 源码 / 两本词典 / 1 单测 / 1 spec / 一对 changelog）：没有可推送的镜像时，顶部那句通用提示讲清「以后怎么才会有镜像」，一旦某批「启用」被拒就整段让位给逐台理由 —— 而理由里恰有一句说本服务端没有可推送的镜像，读者知道了哪台、缺什么，却看不到那句把人引到这儿来的答案。现在逐条理由之后多一行更小的 `S.machines.imageSource`（`noImage` 的短句形态，只留理由没说到的半句），并且只在这次拒绝里真有因缺镜像被拒的那台时出现（新纯函数 `refusalMentionsImage(refused)`；`self` / `unknown-machine` 不跟）；页面的拒绝从 `refusedLines` 换成 `{ lines, mentionsImage }`（`refusal`），渲染时不再重新判定；单测 3 条（一批里有一台缺镜像 → 是 / 只有别的理由 → 否 / 没有被拒 → 否）+ spec 补一条断言、新增一条反证用例（整批因「本服务端自己那台」被拒时不出现镜像来源）；**不碰接口、无新依赖、请求形状未变**）：第三百八十轮「没做 / 留着」的第一条 —— 想同时看到「刚勾的哪台没进来」与「以后怎么才会有镜像」，得把两处并排，那是版式决定 | **先红后绿（spec）**：改前产物（`/tmp/r381-before-web`，四个源文件回到 HEAD 后构建）跑同一份 spec → **1 failed**（`toContainText("镜像来自打包安装或 tarball 安装")` 收到的是两句拒绝理由），改后 → **4 passed（6.8s）**· **单测** `use-refusal.test.ts` **8 passed**（5 条既有 + 3 条新的）· 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 655 类型）· 逐包 test **`EXIT=0`、0 失败**：core **72 / 1476 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **234 / 3342 + 6 跳过** · web **380 / 4194 + 2 跳过** · hmr 无测试文件 · `oxlint` 6 个改动文件 **0 警告 0 错误**；改动文件 `prettier --check` 干净；`git diff --check` 干净 · **两态探针（同一脚本、同一份 stub 的 fleet）**：改后 `localhost:9001` → `listItems` 两条、`hasImageSource: true`、条里第三行是「镜像来自打包安装或 tarball 安装；源码检出在第一次热推之后才有。」，console **0 error**、`pageerror` **0 条**、HTTP **无 ≥400**（截图 `r381/after/strip.png`）；改前 `localhost:9003` → 同样两台、`hasImageSource: false`（截图 `r381/before/strip.png`）· 端口只用 9001 / 9002 / 9003（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r381-{e2e,before,final}`，探针 / 两态产物 / 截图在 scratchpad 的 `r381/` 下 | `824b06e42` |
 | 2026-12-01 | 7.250 | **ui-gallery 的演示接口补上扫码登录的三条路由，`main` 的三平台 CI 恢复全绿**（1 源码 / 1 测试 / 一对 changelog）：`f422b899f` 的 CI 三个平台一起红，`test (rest)` / `test-windows (rest)` / `test-macos (rest)` 都停在画廊那条「每个 wrapper 都要有 mock 路由」上，报缺 `startBrowserScan` / `pollBrowserScan` / `closeBrowserScan` —— 第三百八十二轮 `fcc52c2b1` 给 web 加的 wrapper，演示接口没跟上。三条照「一台没有 Chromium 的服务端」答：轮询 `state: "none"` + `available: false`，开始登录 503 `no_browser`，关闭 204（与画廊对内置浏览器的 `503 browser_unavailable` 同形）；新增一条单测；**不碰接口、无新依赖、请求形状未变**）：`main` 的 CI 红着就是最靠前的一件，而这一条正好是三平台同一个原因 | **先红后绿（自跑）**：两份改动 `git stash` 回 HEAD 跑 `pnpm --filter @adelie/ui-gallery test` → **1 failed / 140 passed**，报的正是 `wrappers with no mock route: expected [ 'startBrowserScan', …(2) ]`，与三平台日志一字不差；改后 **20 文件 / 142 通过**（原 141 + 新 1）· 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 655 类型；画廊自己的 `tsc --noEmit` 也 0）· 逐包 test **`EXIT=0`、0 失败**：core **72 / 1476 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 / 4194 + 2 跳过** · server **234 / 3342 + 6 跳过** · hmr 无测试文件 · `oxlint` 两个改动文件 **0 警告 0 错误**；`prettier --check` 干净（`routes.ts` 按它重排了那一行）；`git diff --check` 干净 · **真浏览器（画廊 9173）**：`app.html?route=/chat/s-hooks-index&lang=zh` 与会话列表页各一张截图（`r384/chat.png` / `r384/sessions.png`），页面内直接请求三条路由 → GET **200** `{state:"none",available:false}`、POST **503** `no_browser`、DELETE **204**，console **0 error**、`pageerror` **0 条**、HTTP **无 ≥400** · 只用 9173（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；探针与截图在 scratchpad 的 `r384/` 下 | `bdc2187db` |
 | 2026-12-01 | 7.251 | **扫码登录换了打不开的网址时，不再拿旧页面的二维码作答，也不再报「登录成功」**（1 源码 / 1 单测 / 一对 changelog）：面板为这个会话留着一个浏览器，换一个网址会复用它；`page.goto` 失败时答案照屏幕上还停着的那一页读出来 —— 旧站点的二维码被当成新网址的码交回来（改前 poll 答 `qr`），旧页面这时若已没有自己的码就被报成「登录成功」（改前 poll 答 `signed_in`）。现在失败分支自己拼一份 `ScanStatus`（`no_qr`、请求的那个网址、没有图、那句「打不开 …」），收掉这个会话的浏览器并把它从 `scans` 里删掉，下一次尝试从干净的浏览器开始；**不碰接口、无新依赖、答案形状未变** | 第三百八十四轮之后第 7 节到 7.250 全勾，待办上剩下的仍是 2.2c / 3.5 / 3.6 / 4.x / 5.6 / 5.10（卡点同前）；这一条是用户今晚正在做的扫码登录里看得见的一处错答 | **先红后绿**：改前源码跑新用例 → poll 答 `qr`（旧页面的码交回来），把旧页面设成无码再跑 → 答 `signed_in`；改后 `browser-scan-routes.test.ts` **9 passed** · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 / 4194 + 2 跳过** · server **233 / 3339 + 6 跳过** · hmr 无测试文件 · `oxlint` 两个改动文件 **0 警告 0 错误**；`prettier --check` 干净；`git diff --check` 干净 · **真浏览器（8977，本地假登录站 8978）**：面板先取到二维码（`state: qr`、有图），换成 `http://127.0.0.1:1/` 后卡片变成「没找到登录二维码 · 打不开 http://127.0.0.1:1/：net::ERR_UNSAFE_PORT」，不再有二维码卡片、也没有「登录成功」，再查接口 `state: none`，console **0 error**、`pageerror` **0 条**、HTTP **无 ≥400** · 端口只用 8977 / 8978（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r385-probe`，假站点 / 探针 / 截图在 scratchpad 的 `r385/` 下 | `056c4a9af` |
+| 2026-12-02 | 7.252 | **扫码登录：页面读不出来时不再报「登录成功」，第一次请求就读不出来也不再 500**（1 源码 / 2 单测 / 一对 changelog）：`probe` 把截图抛错折成 `null`（「页面没有码」），而「有过码、现在没码」正是判定登录成功的条件 —— 浏览器被杀/崩/CDP 断时面板答 `signed_in`（改前实测面板与接口都报「登录成功」）；`start` 里抓码阶段抛错时还直接 500、浏览器留在表里。现在读不出来有自己的一句答案：收掉这个会话的浏览器、答 `no_qr` + 「读不到页面：…」，下一次从干净的浏览器开始；三条放弃路径共用一个 `putDown`。**不碰接口、无新依赖、答案形状未变** | 第三百八十五轮之后第 7 节到 7.251 全勾，待办上剩下的仍是 2.2c / 3.5 / 3.6 / 4.x / 5.6 / 5.10（卡点同前）；这一条是上一轮刚修过的扫码登录里同形的另一处错答（上一轮修的是导航失败，这一轮是页面读不出来） | **先红后绿**：改前源码跑新用例 → poll 答 `signed_in`、`start` 抛错；改后 `browser-scan-routes.test.ts` **11 passed** · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 654 类型） · 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **233 / 3341 + 6 跳过**（比上一轮 +2）· web **380 / 4194 + 2 跳过** · hmr 无测试文件 · `oxlint` 两个改动文件 **0 警告 0 错误**；`prettier --check` 干净；`git diff --check` 干净 · **真浏览器（8981，本地假登录站 8982）**：取到二维码后把服务端起的那只 Chromium 杀掉（按 profile 目录认，10 个进程） —— 面板自己 poll 后变成「没找到登录二维码 · 读不到页面：the browser closed the connection」，不再有二维码卡片、也没有「登录成功」，随后接口是 `none`；另一会话先问接口则答 `no_qr` + 同一句原因；**改前同一操作面板与接口都报「登录成功」**；console **0 error**、`pageerror` **0 条**、HTTP **无 ≥400** · 端口只用 8981 / 8982（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r386-*`，假站点 / 探针 / 截图 / 改后源码留底在 scratchpad 的 `r386/` 下 | `4e4152716` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -38104,3 +38114,72 @@ origin/main` 报 `Already up to date.`。没切分支、没碰 `legacy/main`、�
 - 代码 **`056c4a9af`**（`packages/server/src/runtime/browser/scan.ts`、`packages/server/test/browser-scan-routes.test.ts`、
   `changelog/unreleased/2026-12-01-scan-login-unreachable-address{,.zh}.md`）；台账（条目 7.251、上表那一行、本节）
   随本文件另起一笔。
+
+## 第三百八十六轮：扫码登录读不到的页面不再被当成「登录成功」（2026-12-02，条目 7.252）
+
+**开工**：`git status --short` 干净，分支 `main`，HEAD **`5d7aff378`**（上一轮 `056c4a9af` 的代码 + 台账）；
+`git fetch origin && git merge --ff-only origin/main` 报 `Already up to date.`。没切分支、没碰 `legacy/main`、没推 upstream。
+
+**为什么是这一条**：待办里最靠前的未勾选项仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10，卡点与第三百八十四 / 三百八十五轮
+相同（2.2c 剩下的全在桌面壳、3.5 要拍板、3.6 要模型 key、4.x 明令不动、5.6 要先把促销搬进 Project 配置、5.10 要新依赖
+`mermaid`），第 7 节到 7.251 全勾；`main` 最新一次 CI 与上一轮同形的 `deploy` 抖动无关。于是接着上一轮刚动过的那块：
+上一轮修的是**导航失败**时拿旧页面作答，这一轮顺着同一个文件看**页面读不出来**时会发生什么 —— 那里还是同一类错答。
+
+**改前实测（先复现两处错答）**：新用例在**未改的** `scan.ts` 上跑 ——
+
+- 先用一个能打开的地址取到码（`hadQr` 为真），再让截图抛错（浏览器被杀 / 崩 / CDP 断的样子），poll 答 **`signed_in`**：
+  `probe` 里 `captureQr(...).catch(() => null)` 把「读不出来」折成「没有码」，而「有过码、现在没码」正是登录完成的判据；
+- 第一次请求里抓码阶段就抛错时，`start` 直接把异常抛出去（路由 500），浏览器留在 `scans` 表里，之后的 poll 继续读它。
+
+**做了什么**（1 源码 + 1 测试 + 一对 changelog，无新依赖、不碰接口）：
+
+- `packages/server/src/runtime/browser/scan.ts`：`probe` 不再吞掉截图错误（注释写明「没有码」与「读不出来」是两个答案，
+  只有前者能推进登录）；`poll` 捕获它 —— 把这个会话从表里删掉、收掉浏览器，答 `no_qr` 并带 `读不到页面：…` 的原因
+  （新辅助函数 `unreadable`）；`start` 里导航成功而 `revealLoginQr` 抛错时同样作答，不再 500、不再留浏览器。三条「放弃
+  这只浏览器」的路径（导航失败、抓码失败、poll 读不出来）共用一个私有方法 `putDown`。
+- `packages/server/test/browser-scan-routes.test.ts`：替身页可以制造一次截图失败（`state.failShot`）；新增两条用例：
+  ① 见过码之后某次 poll 读不出来 → 答 `no_qr`、note 含「读不到页面」与原因、浏览器被收掉（`stopped === 1`）、下一次 poll 是 `none`；
+  ② 第一次请求就读不出来 → 同样作答而不是抛错，并保留请求的那个网址。
+- `changelog/unreleased/2026-12-02-scan-login-unreadable-page{,.zh}.md`。
+
+### 验证（本轮自己重跑，不抄上一轮的读数）
+
+- **先红后绿**：见上，改前 `signed_in` / 抛错各一次；改后 `browser-scan-routes.test.ts` **11 passed**。
+- 六包 `typecheck`（`@adelie/core` / `server` / `web` / `ui` / `cli` / `hmr`）**`EXIT=0`**（六个 `Done`；
+  `gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 654 类型）。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** ·
+  server **233 / 3341 + 6 跳过**（上一轮 3339，本笔 +2）· web **380 / 4194 + 2 跳过** · hmr 无测试文件。
+- `oxlint` 两个改动文件 **0 警告 0 错误**；改动文件 `prettier --check` 干净；`git diff --check` 干净。
+- **真浏览器（本笔主证据）**：重建 server 产物后起服务（`ADELIE_HOME=/root/adelie-fork-data/r386-final`、`PORT=8981`、
+  `HOST=::`、`ADELIE_WEB_DIST=packages/web/dist`），另起本地假登录站（8982，180px 黑白格子 canvas + 「扫码登录」）。
+  探针（Playwright，`/usr/bin/chromium`）以 admin 登录、建会话、打开停靠面的「扫码登录」并取到二维码；然后只按
+  profile 目录（带会话 id）认出并 SIGKILL 服务端起的那只 Chromium（10 个进程），分两段看答案：
+  - **A 让面板自己 poll**（用户看到的那一下）：5 秒后面板变成「没找到登录二维码 · 这个页面可能本来就不需要登录… ·
+    读不到页面：the browser closed the connection · 关掉浏览器」，不再有二维码卡片、也没有「登录成功」，随后接口是 `none`
+    （浏览器已被那次 poll 收掉）；截图 `r386/after-A-panel.png`。
+  - **B 先问接口**：答 `{state: "no_qr", note: "读不到页面：the browser closed the connection"}`，图片为空；截图 `r386/after-B-api.png`。
+  - **反证（改前源码、同一个探针）**：面板逐字出现「登录成功 · 登录态留在这台服务器的浏览器里…」，接口答 `signed_in`
+    （`note: 登录成功，登录态留在服务器的这份浏览器里`），截图 `r386/before-A-panel.png`。
+  - 两趟页面 console **0 error**、`pageerror` **0 条**、HTTP **无 ≥400**；服务端日志在杀进程后立刻出现
+    `[browser-scan] a browser was put down`。
+- 端口只用 8981（服务端）与 8982（假站点），跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r386-{probe,before,final}`，假站点 / 探针 / 三态截图 / 改后源码留底在 scratchpad 的 `r386/` 下
+  （`packages/server/dist` 是产物，未 `git add`）。
+
+### 没做 / 留着
+
+- **收掉浏览器 = 这个会话此前在浏览器里的登录态也一起没了**。与上一轮同一处取舍：读不出来的浏览器没什么可救，重开一次
+  只能重新登录；若以后要「读不出来也留着它等它自己好」，得给浏览器记「它在哪个站上、活没活」，是另一条设计。
+- **`probe` 里 `scannedWords` 仍然把每个 frame 的读失败吞成空串**：那一句是「页面说已扫码」的**加项**，读不到就当作
+  没说，不影响「读不出来」的判定 —— 它不会把人引到错的答案上，故本轮不动。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- `a3920fd12` / `fcc52c2b1` / `d73d5b228` / `70fc9d455` 仍是那条线的提交，未进本台账 —— 空号 381 / 382 仍留给它补记，
+  本轮不替它写。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰；不切版本号、
+  不发 npm、不发安装包、不发发布汇总邮件。
+
+### 提交
+
+- 代码 **`4e4152716`**（`packages/server/src/runtime/browser/scan.ts`、`packages/server/test/browser-scan-routes.test.ts`、
+  `changelog/unreleased/2026-12-02-scan-login-unreadable-page{,.zh}.md`）；台账（条目 7.252、上表那一行、本节）随本文件
+  另起一笔。
