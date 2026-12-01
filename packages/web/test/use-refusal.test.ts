@@ -13,9 +13,11 @@
  * - Several refusals stay several: one sentence per machine, in the order the server answered.
  *   The page draws a single refusal as plain text and several as a list, so two machines refused
  *   for two different causes are two lines rather than one paragraph about the batch.
+ * - The "where images come from" sentence rides along only when a machine was actually refused
+ *   for want of one: that reason raises the question, the others do not.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { useRefusalLines } from "../src/features/machines/use-refusal";
+import { refusalMentionsImage, useRefusalLines } from "../src/features/machines/use-refusal";
 import { en as EN } from "../src/lib/strings-en";
 import { S, setActiveStrings, zh as ZH } from "../src/lib/strings";
 
@@ -75,5 +77,33 @@ describe("useRefusalLines", () => {
     // Not joined with a space: two machines are two answers, and each line stands on its own.
     expect(lines).toEqual([S.machines.refusedSelf("A"), S.machines.refusedNoImage("B")]);
     for (const line of lines ?? []) expect(line).toMatch(/[。]$/);
+  });
+});
+
+describe("refusalMentionsImage", () => {
+  it("answers yes when one machine of the batch was refused for want of an image", () => {
+    // A batch can refuse for several causes at once; the image sentence is about the fact it
+    // raises, so one such machine is enough to bring it along.
+    expect(
+      refusalMentionsImage([
+        { machineId: "a", why: "self" },
+        { machineId: "b", why: "no-image" },
+      ]),
+    ).toBe(true);
+  });
+
+  it("answers no when the refusals are about something else", () => {
+    // "This is my own machine" and "not in the ssh config" send the reader somewhere else;
+    // an answer about where images come from would be one to a question nobody asked.
+    expect(
+      refusalMentionsImage([
+        { machineId: "a", why: "self" },
+        { machineId: "b", why: "unknown-machine" },
+      ]),
+    ).toBe(false);
+  });
+
+  it("answers no when nothing was refused", () => {
+    expect(refusalMentionsImage([])).toBe(false);
   });
 });

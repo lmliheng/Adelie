@@ -32,6 +32,21 @@ export interface RefusedMachine {
 }
 
 /**
+ * Whether any machine of the batch was refused for want of an install image.
+ *
+ * The header's "where images come from" sentence is a fact about INSTALLING, so a refused batch
+ * replaces it with the sentences about the machines. A reader whose host was turned away for
+ * lacking an image then knows WHICH host, but not what would ever make one appear — the reason
+ * they were just told leads straight into that question. So the page keeps that sentence too,
+ * beside the reasons, and asks this whether it belongs there: a batch refused for other causes
+ * (this server's own machine, an alias the ssh config does not have) has no business answering a
+ * question nobody asked.
+ */
+export function refusalMentionsImage(refused: readonly RefusedMachine[]): boolean {
+  return refused.some(({ why }) => why === "no-image");
+}
+
+/**
  * One sentence per refused machine, in the order the server answered them, or null when nothing
  * was refused. `aliasOf` turns an id into the name the reader saw; an id that is not in the list
  * (the "not in the ssh config" case) keeps standing for itself.

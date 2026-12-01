@@ -52,6 +52,13 @@ export const en: Strings = {
     imageVersion: (version: string) => `This server: ${version}`,
     noImage:
       "This server has no install image to push. A packaged or tarball install carries one; a source checkout gets one from its first hot push. A machine that already carries the program can still be connected; it cannot be installed or updated.",
+    /**
+     * The short form of `noImage`, for a refused batch: those reasons already say the image is
+     * missing and which host lacks it, so only the part they leave open is added beside them —
+     * what would ever make an image appear.
+     */
+    imageSource:
+      "The image comes from a packaged or tarball install; a source checkout has one after its first hot push.",
     empty: "No host in ~/.ssh/config left to add.",
     search: "Search hosts…",
     noMatch: "No host matches.",

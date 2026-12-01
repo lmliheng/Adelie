@@ -60,6 +60,12 @@ export const zh = {
     imageVersion: (version: string) => `本服务端版本：${version}`,
     noImage:
       "本服务端没有可推送的安装镜像。打包安装或 tarball 安装自带镜像；源码检出则在第一次热推后获得。已经装好程序的机器仍可连接，只是不能再装或更新。",
+    /**
+     * The short form of `noImage`, for a refused batch: those reasons already say the image is
+     * missing and which host lacks it, so only the part they leave open is added beside them —
+     * what would ever make an image appear.
+     */
+    imageSource: "镜像来自打包安装或 tarball 安装；源码检出在第一次热推之后才有。",
     empty: "~/.ssh/config 中没有可添加的主机。",
     /** The picker: an ssh config can declare hundreds of hosts, so the panel is a fuzzy search over aliases. */
     search: "搜索主机…",

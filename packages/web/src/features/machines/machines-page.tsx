@@ -63,7 +63,7 @@ import { MAX_VISIBLE_MACHINES, highlightSegments, matchMachines } from "./machin
 import { probeDelayMs, probeFingerprint } from "./probe-schedule";
 import { SshHostDialog } from "./ssh-host-dialog";
 import type { HostFormMode } from "./ssh-host-dialog";
-import { useRefusalLines } from "./use-refusal";
+import { refusalMentionsImage, useRefusalLines } from "./use-refusal";
 
 /** How often the page re-reads the list while a job is queued or running. */
 const POLL_MS = 1500;
@@ -148,8 +148,15 @@ export function MachinesPage() {
    * The batch "use" refusals, one sentence per machine the server would not take. Kept apart from
    * `error`: they answer a request that READ the list successfully (202), and each sentence is
    * about one machine of a batch, so the strip draws them one per line once there are several.
+   *
+   * `mentionsImage` travels with the sentences instead of being asked again at render time: those
+   * reasons are what the server said about THIS batch, and a later list refresh must not make the
+   * page re-read them.
    */
-  const [refusedLines, setRefusedLines] = useState<readonly string[] | null>(null);
+  const [refusal, setRefusal] = useState<{
+    lines: readonly string[];
+    mentionsImage: boolean;
+  } | null>(null);
   /** True while a POST has not come back yet. */
   const [posting, setPosting] = useState(false);
   /** The batch selection: nothing until someone clicks a card. */
@@ -297,7 +304,7 @@ export function MachinesPage() {
     if (projectId === null) return;
     setPosting(true);
     // A new request is a new question: the previous batch's refusals do not answer it.
-    setRefusedLines(null);
+    setRefusal(null);
     try {
       setState(await run(projectId));
       setError(null);
@@ -315,14 +322,19 @@ export function MachinesPage() {
    * the run was cleared by that very reset, so the sentence never reached the page.
    */
   const use = async (ids: string[], replaceProgram = false) => {
-    let refusals: string[] | null = null;
+    let refusals: { lines: string[]; mentionsImage: boolean } | null = null;
     await post(async (project) => {
       const answer = await api.useMachines(project, ids, replaceProgram);
       const byId = new Map(machines.map((machine) => [machine.id, machine.alias]));
-      refusals = useRefusalLines(answer.refused, (machineId) => byId.get(machineId) ?? machineId);
+      const lines = useRefusalLines(
+        answer.refused,
+        (machineId) => byId.get(machineId) ?? machineId,
+      );
+      refusals =
+        lines === null ? null : { lines, mentionsImage: refusalMentionsImage(answer.refused) };
       return answer;
     });
-    if (refusals !== null) setRefusedLines(refusals);
+    if (refusals !== null) setRefusal(refusals);
   };
   const stopUsing = (ids: string[]) => post((project) => api.stopUsingMachines(project, ids));
   const configure = async (alias: string) => {
@@ -505,21 +517,27 @@ export function MachinesPage() {
           </NoticeStrip>
         )}
         {/* One refusal is one sentence; several are one answer per machine, so each gets its own
-            line rather than being run together into a paragraph about the batch. */}
-        {error === null && refusedLines !== null && (
+            line rather than being run together into a paragraph about the batch. When one of them
+            was refused for want of an image, the question that reason leads into — so how does an
+            image ever appear — is answered in the same block, in a smaller line, instead of the
+            header's full notice (which would also claim every other machine's refusal). */}
+        {error === null && refusal !== null && (
           <NoticeStrip tone="danger" className="mt-4 rounded-md border px-3 py-2 text-sm">
-            {refusedLines.length === 1 ? (
-              refusedLines[0]
+            {refusal.lines.length === 1 ? (
+              refusal.lines[0]
             ) : (
               <ul className="list-disc space-y-1 pl-5">
-                {refusedLines.map((line) => (
+                {refusal.lines.map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>
             )}
+            {refusal.mentionsImage ? (
+              <p className="mt-2 text-xs">{S.machines.imageSource}</p>
+            ) : null}
           </NoticeStrip>
         )}
-        {noImage && error === null && refusedLines === null && (
+        {noImage && error === null && refusal === null && (
           <NoticeStrip tone="attention" className="mt-4 rounded-md border px-3 py-2 text-sm">
             {S.machines.noImage}
           </NoticeStrip>

@@ -174,4 +174,32 @@ test("a batch refused for two machines gives each machine its own line", async (
   await expect(first).toHaveCount(1);
   await expect(second).toHaveCount(1);
   for (const line of [first, second]) await expect(line).toContainText("安装镜像");
+  // …and the question those reasons raise is answered in the same block: an image comes from a
+  // packaged/tarball install, or from a source checkout's first hot push (7.248's first leftover —
+  // the reasons replaced that sentence instead of standing beside it). The words are
+  // `S.machines.imageSource`; the page is read here as a person reads it.
+  await expect(strip).toContainText("镜像来自打包安装或 tarball 安装");
+  await expect(strip).toContainText("源码检出在第一次热推之后才有");
+});
+
+test("a batch refused for other causes does not answer where images come from", async ({
+  page,
+}) => {
+  await login(page.request, ADMIN_ID, ADMIN_PASSWORD);
+  const state = { uses: [] };
+  // This server's own machine is refused for being itself — an answer about images would be one
+  // to a question this reader never asked, so the block carries the reason and nothing more.
+  await stubFleet(page, state, () => "self");
+
+  await page.goto("/machines");
+  await page.getByRole("button", { name: "添加机器…" }).click();
+  await page.getByRole("listbox").getByRole("option").filter({ hasText: ADDABLE }).click();
+  await page.getByRole("button", { name: "启用这 1 台" }).click();
+  await expect.poll(() => state.uses.length).toBe(1);
+
+  const strip = page.locator('.ui-notice[data-tone="danger"]');
+  // `S.machines.refusedSelf(alias)`: the reason names the host, and says why it is not an answer.
+  await expect(strip).toContainText(ADDABLE);
+  await expect(strip).toContainText("就是本服务端所在的机器");
+  await expect(strip).not.toContainText("镜像来自打包安装");
 });
