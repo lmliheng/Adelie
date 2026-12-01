@@ -4279,6 +4279,17 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       上一次的拒绝、新的在请求返回之后才设（第三百七十八轮那个顺序）。单测最后一条改成「一批保持逐条、顺序与
       服务端一致」；spec 夹具多一台未装程序的主机，新增一条用例钉住两条列表项。**不碰接口、无新依赖、
       请求形状未变**。见「第三百八十轮」一节。
+- [x] **7.249 被拒的那批机器里有人缺安装镜像时，「镜像从哪来」与理由并排给出来：不再让理由把这句话挤掉**
+      （**2026-12-01 第三百八十三轮**落地，提交见「已完成的轮次」；第三百八十轮「没做 / 留着」的第一条 ——
+      没有可推送的镜像时，页面顶部那句通用提示讲清「以后怎么才会有镜像」，一旦有人按「启用这 N 台」被拒，它就
+      整段让位给逐台理由；而理由里恰有一句「<别名> 还没有装过程序，需要先安装，而本服务端没有可推送的安装镜像」，
+      读者知道了是哪台、缺什么，却看不到那句把人引到这里来的答案。现在逐条理由之后多一行更小的
+      `S.machines.imageSource`（`noImage` 的短句形态，只留理由没说到的半句：「镜像来自打包安装或 tarball 安装；
+      源码检出在第一次热推之后才有。」），并且**只在这次拒绝里真有**因缺镜像被拒的那台时才出现 —— 新纯函数
+      `refusalMentionsImage(refused)`（`self` / `unknown-machine` 不跟，免得答一个没人问的问题）。页面把拒绝从
+      `refusedLines` 换成一并记下的 `{ lines, mentionsImage }`（`refusal`），渲染时不再重新判定。单测 3 条 + spec
+      补一条断言、新增一条反证用例（整批因「本服务端自己那台」被拒时不出现镜像来源）。**不碰接口、无新依赖、
+      请求形状未变**。见「第三百八十三轮」一节。
 
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
@@ -7559,6 +7570,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-11-30 | 7.246 | **没有安装镜像时，机器页只挡住「会上机」的那件事：选择器照常打开，已装好程序的机器照常启用**（**2026-11-30 第三百七十八轮**落地；`packages/server/src/machines/service.ts` 的 `startUse` 只在真的要装（记录里没装过，或点名 `replaceProgram`）且没有 plan 时才拒 `no-image`，已经装好程序的那台照常排队 —— `#useWork` 收 `plan | null`（没有 plan 时 `Already on <记录里的版本>.`、win32 早退的 `version` 同源、排队后才失去 plan 的 job 落成一句失败），于是源码检出既能连自己的机器、也能把别的 Project 装过的（`list()` 的 `elsewhere`）收进来；`packages/web/src/features/machines/machines-page.tsx` 的「添加机器…」与选择条「启用」不再因 `noImage` 变灰，两本词典的 `machines.noImage` 补一句「已经装好程序的机器仍可连接，只是不能再装或更新」；**顺带修掉同一族的一处**：`use` 的 `refused` 句子原先用 `queueMicrotask` 设置、被 `post` 成功路径的 `setError(null)` 清掉，拒绝理由从来上不了页面，改成 `post` 返回之后再设；用例：服务端两条 + 真浏览器 spec 两条（`machines-without-image.spec.mjs`）；**接口形状未变、无新依赖**）：第三百七十七轮「没做 / 留着」点名的候选 —— 源码检出（`imageVersion: null`）里「添加机器…」整片变灰，ssh 配置的入口因此进不去（上一轮的探针得把 `imageVersion` 假造一个才打得到那个面板），而「没有镜像」只说明不能安装：选主机、写 ssh 块、连接一台已经装好程序的机器，都不推文件 | **反证（单测）**：先写用例跑红 —— `a machine that already carries the program is used without an image` 红在 `refused` 为 `[{ machineId: 'ssh:nas', why: 'no-image' }]`（期望 `[]`）；改后该文件 **82 passed**，机器三份用例 **144 passed**（`machines-api` 82 / `machines` 56 / `machines-lifecycle` 6）· 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 / 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **226 / 3272 / 6 跳过**（比第三百七十七轮多 2，正是本笔两条）· web **379 / 4179 / 2 跳过** · hmr 无测试文件 · `oxlint` 6 个改动文件 **0 警告 0 错误**；`prettier --check` 干净；`git diff --check` 干净 · **真界面两态（同一份探针、同一份一次性 ssh 配置、两个数据根）**：改后产物挂 `localhost:8998`（`/root/adelie-fork-data/r378-after`，`imageVersion: null`）—— 警示条是那句新尾巴、「添加机器…」`disabled=false`、点开后列表有 `nas`、搜索框在、「新建」点开 `新建 ssh 主机` 对话框（截图 `r378/after-1-picker.png`、`after-1b-new-host.png`），选中 `lab` 后选择条「启用」`disabled=false`（`after-2-selected.png`）；**反证（改前产物）**挂 `localhost:8999`（`r378-before`）—— 同一份探针读到 `addDisabled: true`、`picker.opened: false`、`barUse.disabled: true`、提示条只有旧的那半句（`before-2-selected.png`），两态 console **0 error**、`pageerror` **0 条**、HTTP **无 ≥400**（`r378/{after,before}-measure.json`）· **新 spec（真服务端 + 真浏览器，fleet 被 stub，因为开发数据根既没有在用的远端主机也没有第二台可加的主机）**：最终产物、`localhost:9002`、`r378-e2e` → **2 passed**；**反证（同一份 spec 跑改前 web 产物）**：`localhost:9001` → **2 failed**（第一条红在警示条仍是旧句子，第二条红在选择条「启用」`toBeEnabled`）· 相邻三条机器页 spec 复跑 **3 passed** · 端口只用 8998 / 8999 / 9000 / 9001 / 9002（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r378-{after,before,e2e}`，探针 / 种子脚本 / 截图 / 测量 JSON 在 scratchpad 的 `r378/` 下（`packages/web/dist` 是产物，未 `git add`） | `5d00b43b5` |
 | 2026-12-01 | 7.247 | **批量启用被拒时，说清是哪一台、为什么：没有安装镜像的那一句点名那台机器，不再把页面顶部的整段提示搬过来**（**2026-12-01 第三百七十九轮**落地；`packages/web` 新纯逻辑 `features/machines/use-refusal.ts`（`useRefusalText(refused, aliasOf)` → 整批一句话或 `null`：`self` / `no-image` / 其余各一句、逐台点名、别名取不到时退回 id）接住原先写在 `machines-page.tsx` 的 `use()` 里的映射，页面只把它放进提示条；两本词典新增 `machines.refusedNoImage(alias)`（中文「<别名> 还没有装过程序，需要先安装，而本服务端没有可推送的安装镜像。」，英文对应一句），顶部那段「镜像从哪来」的通用提示照旧只在没有被拒时出现；单测 5 条（空批 `null` / 三种理由各点各的名且互不相同（两本词典）/ 点名而不用 id / 无行可点名的 id 退回自己 / 一批拼成一句）+ 既有 spec 的断言改成点名 `probe-nas`；**不碰接口、无新依赖、请求形状未变**）：第三百七十八轮「没做 / 留着」的第一条 —— 勾上一台没装过程序的主机再按「启用这 N 台」，服务端按 id 回 `no-image`，页面贴的却是顶部那句整段通用提示：说得清镜像从哪来，说不清刚勾的哪一台没进来；另两条理由本来就点名那台机器 | **先红后绿（spec）**：改前产物（`/tmp/r379-before-web`，同一份源码回到 HEAD 构建）跑同一份 spec → **1 failed**（第二条红在 `.ui-notice[data-tone="danger"]` 里没有 `probe-nas`，实际是那段通用提示），改后产物 → **2 passed**· **单测** `use-refusal.test.ts` **5 passed**（与相邻 `api-error-text.test.ts` 13 条一起 18 passed）· 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，215 接口 / 648 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 / 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **226 / 3272 / 6 跳过** · web **380 / 4184 / 2 跳过**（比第三百七十八轮多 5，正是本笔的单测）· hmr 无测试文件（`EXIT=0`）· `oxlint` 6 个改动文件 **0 警告 0 错误**；`prettier --check` 干净；`git diff --check` 干净 · **真界面两态（同一份探针、同一份 stub 的 fleet）**：改后产物挂 `localhost:8990`（数据根 `r379-probe`）—— 提示条是「probe-nas 还没有装过程序，需要先安装，而本服务端没有可推送的安装镜像。」、点名了主机、console **0 error**、`pageerror` **0 条**、HTTP **无 ≥400**（截图 `r379/after-refusal.png`，测量 `r379/probe` 的输出）；**反证（改前产物）**挂 `localhost:8991`（`/tmp/r379-before-web`）—— 同一条提示条是那段通用提示、`namesTheHost: false`（截图 `r379/before-refusal.png`） · 端口只用 8990 / 8991（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r379-{probe,before}`，探针 / 截图在 scratchpad 的 `r379/` 下（`packages/web/dist` 是产物，未 `git add`） | `ff181bc75` |
 | 2026-12-01 | 7.248 | **一批机器被拒时，一台一行**（3 源码 / 2 测试 / 一对 changelog）：`use-refusal.ts` 的 `useRefusalText` 改成 `useRefusalLines`，返回每台一句（顺序照服务端），不再 `join(" ")`；`machines-page.tsx` 把拒绝另存 `refusedLines`、不再借错误条（202 的拒绝答的是一次成功读到列表的请求），单条纯文本、多条 `<ul>` 列表，新请求开始清旧拒绝、新的在请求返回后设；单测最后一条改成「一批保持逐条」；spec 夹具多一台未装主机 + 新用例钉住两条列表项 | 六包 `typecheck` **`EXIT=0`**（`src/ifaces.json unchanged`，217 接口 / 654 类型）· `oxlint` 4 个改动文件 0 警告 0 错误 · 4 个改动文件 `prettier --check` 干净 · `git diff --check` 干净 · 逐包 test **`EXIT=0`、0 失败**：core **71 / 1469 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **232 / 3329 + 6 跳过** · web **380 / 4191 + 2 跳过** · **先红后绿（真浏览器）**：改前产物同一份 spec → 新用例 `toHaveCount(2)` 收到 **0**（danger 条里没有 listitem），改后 → **3 passed（5.3s）** · **两态探针（同一脚本、同一份 stub 的 fleet）**：改后 `localhost:9011` 两条 listitem（`probe-nas` / `probe-edge` 各一句），`stripHtml` 是 `<ul><li>…</li><li>…</li></ul>`，console **0 error**、HTTP **无 ≥400**；改前 `localhost:9012` 同样两台 → listitem **0 条**、stripText 是空格拼成的一段（截图 `r380/after|before`） · 相邻 `machines-refusal-text` 2 条 + `machines-configure-refusal` 1 条 **3 passed** · 端口只用 9011 / 9012（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r380-{after,before}` | `79156e7a2` |
+| 2026-12-01 | 7.249 | **被拒的那批机器里有人缺安装镜像时，「镜像从哪来」与理由并排给出来**（2 源码 / 两本词典 / 1 单测 / 1 spec / 一对 changelog）：没有可推送的镜像时，顶部那句通用提示讲清「以后怎么才会有镜像」，一旦某批「启用」被拒就整段让位给逐台理由 —— 而理由里恰有一句说本服务端没有可推送的镜像，读者知道了哪台、缺什么，却看不到那句把人引到这儿来的答案。现在逐条理由之后多一行更小的 `S.machines.imageSource`（`noImage` 的短句形态，只留理由没说到的半句），并且只在这次拒绝里真有因缺镜像被拒的那台时出现（新纯函数 `refusalMentionsImage(refused)`；`self` / `unknown-machine` 不跟）；页面的拒绝从 `refusedLines` 换成 `{ lines, mentionsImage }`（`refusal`），渲染时不再重新判定；单测 3 条（一批里有一台缺镜像 → 是 / 只有别的理由 → 否 / 没有被拒 → 否）+ spec 补一条断言、新增一条反证用例（整批因「本服务端自己那台」被拒时不出现镜像来源）；**不碰接口、无新依赖、请求形状未变**）：第三百八十轮「没做 / 留着」的第一条 —— 想同时看到「刚勾的哪台没进来」与「以后怎么才会有镜像」，得把两处并排，那是版式决定 | **先红后绿（spec）**：改前产物（`/tmp/r381-before-web`，四个源文件回到 HEAD 后构建）跑同一份 spec → **1 failed**（`toContainText("镜像来自打包安装或 tarball 安装")` 收到的是两句拒绝理由），改后 → **4 passed（6.8s）**· **单测** `use-refusal.test.ts` **8 passed**（5 条既有 + 3 条新的）· 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 655 类型）· 逐包 test **`EXIT=0`、0 失败**：core **72 / 1476 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **234 / 3342 + 6 跳过** · web **380 / 4194 + 2 跳过** · hmr 无测试文件 · `oxlint` 6 个改动文件 **0 警告 0 错误**；改动文件 `prettier --check` 干净；`git diff --check` 干净 · **两态探针（同一脚本、同一份 stub 的 fleet）**：改后 `localhost:9001` → `listItems` 两条、`hasImageSource: true`、条里第三行是「镜像来自打包安装或 tarball 安装；源码检出在第一次热推之后才有。」，console **0 error**、`pageerror` **0 条**、HTTP **无 ≥400**（截图 `r381/after/strip.png`）；改前 `localhost:9003` → 同样两台、`hasImageSource: false`（截图 `r381/before/strip.png`）· 端口只用 9001 / 9002 / 9003（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r381-{e2e,before,final}`，探针 / 两态产物 / 截图在 scratchpad 的 `r381/` 下 | `824b06e42` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -37871,3 +37883,72 @@ origin/main` 报 `Already up to date.`。没切分支、没碰 `legacy/main`、�
 - 汇报邮件**这次没发出去**（与第三百五十五轮之后那几次同一现象）：`mail.py check` 25 秒超时（退出码 124，60 秒那次
   也无输出）；飞书兜底 `feishu_send.py` 报「web.db 里没有可用的飞书绑定」。汇报正文留在会话答复与本会话 scratchpad 的
   `r380/report.txt` 里，下一轮若链路恢复可照抄补发。
+
+## 第三百八十三轮：被拒的那批机器里有人缺安装镜像时，「镜像从哪来」与理由并排给出来（2026-12-01，条目 7.249）
+
+**开工**：`git status --short` **不干净**（29 项），内容全是「扫码登录」的后续（core 的 `browser_scan` 工具、server 的
+`host.ts` / `registry.ts`、web 把面板换成对话框、四份 docs）。查证：同一条长会话 `session-2026-10-27-20-43-36-0f67df1c`
+正在这个工作区里做这件事 —— 它 09:33 提交了面板 `a3920fd12`，10:30 起继续往上改，观测的 11:00–11:03 它还在改 docs 并跑
+`packages/docs` 的测试（工具子进程的 `ADELIE_SESSION_ID` 从 `/proc/<pid>/environ` 读到）。按纪律这一轮没有 merge、没有
+commit、没有 stash，也没抢先跑 typecheck / test（会和它的 dist 构建撞车）。11:03:46 它提交 **`fcc52c2b1`**，树随之干净；
+再观测两分钟无写入，于是开工。`git fetch origin` 后 `origin/main` = `a3920fd12`，本地 HEAD = `fcc52c2b1`（领先 1 笔、
+当时未推）—— 本轮推送把这笔一并带上 `origin/main`（它自己也推过上一笔，属同一条线正常推进）。
+
+**让号**：**第三百八十一 / 三百八十二轮是空号** —— 留给 `a3920fd12`（09:33）与 `fcc52c2b1`（11:03）这两笔尚未入台账的
+提交补记；本轮不占，免得两边撞号。
+
+**为什么是这一条**：待办里最靠前的未勾选项仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10（卡点与前几轮相同 —— 2.2c 剩下的
+全在桌面壳、3.5 要拍板、3.6 要模型 key、4.x 明令不动、5.6 要先把促销搬进 Project 配置、5.10 要新依赖 `mermaid`），
+第 7 节到 7.248 全勾；第三百八十轮「没做 / 留着」的第一条正是它 —— 想同时看到「刚勾的哪台没进来」与「以后怎么才会
+有镜像」，得把两处并排。
+
+**做了什么**（2 源码 / 两本词典 / 1 单测 / 1 spec / 一对 changelog，无新依赖、不碰接口）：
+
+- `packages/web/src/features/machines/use-refusal.ts`：新增纯函数 **`refusalMentionsImage(refused)`** —— 这批拒绝里是否
+  有一台是因缺镜像被拒；文件头写明为什么只在这一种情况下跟那句话（`self` / `unknown-machine` 把人引到别处）。
+- `packages/web/src/features/machines/machines-page.tsx`：拒绝从 `refusedLines`（只有句子）换成
+  **`refusal`（`{ lines, mentionsImage }`）**，与句子一并记下这批里有没有缺镜像的那台，渲染时不再重新判定（列表刷新不该
+  改写上一批的回答）；提示块在逐条理由之后多一行更小的 `S.machines.imageSource`。没有被拒时顶部那条完整提示不变。
+- `packages/web/src/lib/strings{,-en}.ts`：新增 **`machines.imageSource`** —— `noImage` 的短句形态，只留拒绝理由没说到
+  的那半句：「镜像来自打包安装或 tarball 安装；源码检出在第一次热推之后才有。」
+- `packages/web/test/use-refusal.test.ts`：`refusalMentionsImage` 三条（一批里有一台缺镜像 → 是；只有别的理由 → 否；
+  没有被拒 → 否）。
+- `packages/web/e2e/machines-without-image.spec.mjs`：两台的用例补一条断言（条里出现「镜像来自打包安装或 tarball 安装」）；
+  新增一条反证用例：整批因「本服务端自己那台」被拒时，提示块只有那句话，不出现镜像来源。
+- `changelog/unreleased/2026-12-01-machines-image-source{,.zh}.md`。
+
+### 验证（本轮自己重跑）
+
+- **单测**：`use-refusal.test.ts` **8 passed**（5 条既有 + 3 条新的）。
+- **先红后绿（真浏览器）**：同一份 spec 跑改前产物（`/tmp/r381-before-web`，四个源文件回到 HEAD 后构建）→ **1 failed**
+  （`a batch refused for two machines…` 里的 `toContainText("镜像来自打包安装或 tarball 安装")` 收到的仍是两句拒绝理由，
+  3 passed）；用最终源码重建的产物 → **4 passed（7.5s）**。
+- **两态探针（同一脚本 `r381/probe.mjs`、同一份 stub 的 fleet）**：改后 `localhost:9001` → `listItems` 两条、
+  `hasImageSource: true`、第三行是「镜像来自打包安装或 tarball 安装；源码检出在第一次热推之后才有。」，console **0 error**、
+  `pageerror` **0 条**、HTTP **无 ≥400**（截图 `r381/after/strip.png` / `page.png`）；改前 `localhost:9003` → 同样两台、
+  `hasImageSource: false`（截图 `r381/before/strip.png` / `page.png`）。
+- 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 655 类型）。
+- 逐包 test：core **72 / 1476 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 / 4194 + 2 跳过** · hmr 无测试文件；
+  server 第一次跑出 **1 failed**（`devices-api.test.ts` 的「bridge 破坏协议 → 502」5 秒超时，与本轮改动无关，当时机器上还
+  有两台探针服务在跑），单独重跑该文件 **10 passed**，机器空闲后整套重跑 **234 / 3342 + 6 跳过、`EXIT=0`**。
+- `oxlint` 6 个改动文件 **0 警告 0 错误**；改动文件 `prettier --check` 干净（两处按 prettier 重排）；`git diff --check` 干净。
+- 端口只用 9001 / 9002 / 9003（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r381-{e2e,before,final}`，探针 / 两态产物 / 截图在 scratchpad 的 `r381/` 下。
+
+### 没做 / 留着
+
+- 第三百八十轮「没做 / 留着」的第二条（「全部更新」在无镜像时列的是 `behind`，本来就不会出现）未动。
+- `a3920fd12` / `fcc52c2b1` 两笔仍未进本台账 —— 空号 381 / 382 留给那条线补记，本轮不替它写。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰；不切版本号、
+  不发 npm、不发安装包、不发发布汇总邮件。
+
+### 提交
+
+- 代码 **`824b06e42`**（`packages/web/src/features/machines/use-refusal.ts`、
+  `packages/web/src/features/machines/machines-page.tsx`、`packages/web/src/lib/strings.ts`、`packages/web/src/lib/strings-en.ts`、
+  `packages/web/test/use-refusal.test.ts`、`packages/web/e2e/machines-without-image.spec.mjs`、
+  `changelog/unreleased/2026-12-01-machines-image-source{,.zh}.md`）；台账（条目 7.249、上表那一行、本节）随本文件另起一笔。
+- 汇报邮件**这次也没发出去**：`nc -vz smtp.csu.edu.cn 465` / `imap.csu.edu.cn 993` 各 12 秒超时（退出码 124），
+  `mail.py check` 60 秒零输出退出；飞书兜底 `feishu_send.py` 报「web.db 里没有可用的飞书绑定」。汇报正文留在会话答复与
+  本会话 scratchpad 的 `report.txt` 里，链路恢复后可照抄补发。
