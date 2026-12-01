@@ -93,13 +93,23 @@ export class ScanService {
       try {
         await scan.page.goto(url);
       } catch (err) {
-        scan.state = "no_qr";
-        scan.image = null;
-        scan.note =
-          err instanceof PageLoadError
-            ? `打不开 ${url}：${err.message}`
-            : `打不开 ${url}：${String(err)}`;
-        return this.statusOf(scan);
+        // The browser is still drawing the site it was on before: that page's code is the old
+        // site's code, and "a code was here and now is gone" — the test for a finished sign-in —
+        // would report this address as signed in. Put the browser down so the next attempt
+        // starts empty, and answer with the address that failed rather than the one still drawn.
+        const failed: ScanStatus = {
+          state: "no_qr",
+          url,
+          requestedUrl: url,
+          image: null,
+          note:
+            err instanceof PageLoadError
+              ? `打不开 ${url}：${err.message}`
+              : `打不开 ${url}：${String(err)}`,
+        };
+        this.scans.delete(sessionId);
+        await stopScan(scan, this.log);
+        return failed;
       }
       const found = await revealLoginQr(scan.page, { attempts: 3, settleMs: 1_500 });
       if (found === null) {

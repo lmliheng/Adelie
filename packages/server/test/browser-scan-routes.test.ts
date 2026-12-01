@@ -18,14 +18,19 @@ import { handleError } from "../src/http/errors.js";
 import { browserScanRoutes } from "../src/http/routes/browser-scan.js";
 import type { Access } from "../src/mechanisms/projects.js";
 import type { SessionIndex } from "../src/mechanisms/sessions.js";
+import { PageLoadError } from "../src/runtime/browser/page.js";
 import type { Box, BrowserPage } from "../src/runtime/browser/page.js";
 import { ScanService } from "../src/runtime/browser/scan.js";
 
 /** A page whose one square code and visible words the test switches by hand. */
 function standInPage() {
-  const state = { qr: true, text: "微信扫一扫，选择公众平台账号登录" };
+  const state = { qr: true, text: "微信扫一扫，选择公众平台账号登录", failGoto: "" };
   const page = {
-    async goto() {},
+    async goto(url: string) {
+      // A browser that cannot open the address keeps whatever it had before — exactly what a
+      // real one does, and the reason the old page's answer must not be reported for the new one.
+      if (state.failGoto !== "") throw new PageLoadError(url, state.failGoto);
+    },
     async url() {
       return "https://example.com/";
     },
@@ -105,6 +110,32 @@ describe("the sign-in state machine", () => {
     const status = await scan.start("s3", "https://example.com/");
     expect(status.state).toBe("no_qr");
     expect(status.image).toBeNull();
+  });
+
+  it("puts the browser down when a new address cannot be opened, rather than reading the old page", async () => {
+    const { state, page } = standInPage();
+    let stopped = 0;
+    const scan = new ScanService({
+      root: "/tmp/scan-test",
+      openPage: async () => ({ page, stop: async () => void (stopped += 1) }),
+    });
+
+    // A first address that works: the page holds a code, which is what makes "no code now"
+    // read as a completed sign-in on the next poll.
+    expect((await scan.start("s4", "https://example.com/")).state).toBe("qr");
+
+    // A second address that cannot be opened. The browser still draws the first site's page,
+    // so its emptiness would be reported as this address's sign-in unless it is put down.
+    state.failGoto = "net::ERR_NAME_NOT_RESOLVED";
+    const failed = await scan.start("s4", "https://nowhere.invalid/");
+    expect(failed.state).toBe("no_qr");
+    expect(failed.image).toBeNull();
+    expect(failed.note).toContain("打不开");
+
+    // Nothing answers from the old page afterwards, and the browser it was drawn in is gone.
+    expect((await scan.poll("s4")).state).toBe("none");
+    expect(stopped).toBe(1);
+    expect(failed.url).toBe("https://nowhere.invalid/");
   });
 });
 
