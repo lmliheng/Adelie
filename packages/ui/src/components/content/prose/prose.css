@@ -95,6 +95,19 @@
   margin: 0.5rem 0;
   border-radius: var(--ui-radius-lg);
 }
+/* A reply's picture (`ui-stream` is the body of an assistant reply) is shown at the size a person
+   takes it in at — a login code to scan, a screenshot to read — not at whatever pixel size the
+   file happens to be, and centred so it sits on the text's own axis instead of hanging off its
+   left edge. Capped on both axes, because one cap alone picks the wrong pictures: a width cap
+   alone squashes a wide screenshot into a strip too small to read, and a height cap alone lets a
+   square code take the whole screen. Whatever a picture loses here is one click away: a reply's
+   images open in the zoom viewer. */
+.md-body.ui-stream img {
+  max-width: min(100%, 34rem);
+  max-height: 20rem;
+  margin: 0.75rem auto;
+  border: var(--ui-border-w) solid var(--ui-line);
+}
 /* The same chip the InlineCode component draws. */
 .md-body code {
   border-radius: var(--ui-radius-sm);
