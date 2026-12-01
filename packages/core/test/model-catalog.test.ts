@@ -386,9 +386,18 @@ describe("model-catalog", () => {
     const UNPRICED = new Set([
       // ModelScope bills for api-inference but its model pages are client-rendered and carry
       // no rate. Recording $0 instead would have isFreeModel badge a billed gateway "Free".
-      "deepseek-ai/DeepSeek-V4.1-Flash",
+      "deepseek-ai/DeepSeek-V4-Pro-0813",
+      "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+      "mistralai/Mistral-Large-Instruct-2407",
+      "Qwen/Qwen3.5-122B-A10B",
+      "Qwen/Qwen3.5-27B",
+      "Qwen/Qwen3.5-35B-A3B",
+      "Qwen/Qwen3.5-397B-A17B",
       "Qwen/Qwen3.8-27B",
       "Qwen/Qwen3.8-Flash-Next",
+      "Shanghai_AI_Laboratory/Intern-S2-Preview",
+      "XingChen-AGI/Xing4.1-Preview",
+      "ZhipuAI/GLM-5.2",
       // iFlytek Spark's HTTP doc publishes no price list at all, and the prices on its product
       // page name the X2.5 / X2 families, for which it has published no API id — so these rows
       // are recorded as unpriced rather than priced from a neighbouring model.
@@ -977,8 +986,50 @@ describe("model-catalog", () => {
       ms.map((m) => [m.modelId, m.contextWindow, m.supportsVision, m.clientType, m.baseUrl]),
     ).toEqual([
       [
-        "deepseek-ai/DeepSeek-V4.1-Flash",
-        1000000,
+        "deepseek-ai/DeepSeek-V4-Pro-0813",
+        1048576,
+        false,
+        "openai-responses",
+        "https://api-inference.modelscope.cn/v1",
+      ],
+      [
+        "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+        1048576,
+        true,
+        "openai-responses",
+        "https://api-inference.modelscope.cn/v1",
+      ],
+      [
+        "mistralai/Mistral-Large-Instruct-2407",
+        131072,
+        false,
+        "openai-responses",
+        "https://api-inference.modelscope.cn/v1",
+      ],
+      [
+        "Qwen/Qwen3.5-122B-A10B",
+        262144,
+        true,
+        "openai-responses",
+        "https://api-inference.modelscope.cn/v1",
+      ],
+      [
+        "Qwen/Qwen3.5-27B",
+        262144,
+        true,
+        "openai-responses",
+        "https://api-inference.modelscope.cn/v1",
+      ],
+      [
+        "Qwen/Qwen3.5-35B-A3B",
+        262144,
+        true,
+        "openai-responses",
+        "https://api-inference.modelscope.cn/v1",
+      ],
+      [
+        "Qwen/Qwen3.5-397B-A17B",
+        262144,
         true,
         "openai-responses",
         "https://api-inference.modelscope.cn/v1",
@@ -994,6 +1045,27 @@ describe("model-catalog", () => {
         "Qwen/Qwen3.8-Flash-Next",
         262144,
         true,
+        "openai-responses",
+        "https://api-inference.modelscope.cn/v1",
+      ],
+      [
+        "Shanghai_AI_Laboratory/Intern-S2-Preview",
+        262144,
+        true,
+        "openai-responses",
+        "https://api-inference.modelscope.cn/v1",
+      ],
+      [
+        "XingChen-AGI/Xing4.1-Preview",
+        1048576,
+        false,
+        "openai-responses",
+        "https://api-inference.modelscope.cn/v1",
+      ],
+      [
+        "ZhipuAI/GLM-5.2",
+        1048576,
+        false,
         "openai-responses",
         "https://api-inference.modelscope.cn/v1",
       ],

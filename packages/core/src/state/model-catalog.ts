@@ -40,7 +40,11 @@
  * left unpriced rather than guessed: 2026-11-23; and the direct Gemini 4 rows (Carbon, Argon,
  * Neon, Hydrogen), whose windows, modalities and rates were read from Google's own model and
  * pricing pages and cross-checked against models.dev's google provider, Carbon's and Argon's
- * launch discount through 2026-11-30 included: 2026-11-26.
+ * launch discount through 2026-11-30 included: 2026-11-26; and the ModelScope group re-read
+ * whole against its live inference listing — every id probed through /chat/completions and
+ * /responses with an account token, windows read from each repo's config.json and modalities
+ * from the model API's Tasks, the dead DeepSeek-V4.1-Flash id replaced and nine rows added:
+ * 2026-12-01.
  * Docs: packages/docs/content/models.{zh,en}.md (site path /docs/models) documents the
  * provider groups and credential resolution described here.
  *
@@ -2677,16 +2681,22 @@ export const MODEL_CATALOG: ModelCatalogEntry[] = [
     baseUrl: QWEN_PAYG_BASE_URL,
   },
   // -- ModelScope (api-inference aggregate, preset base URL). Preset ids keep ModelScope's
-  // own `org/Model-Name` spelling; DeepSeek was read from the endpoint's public /v1/models
-  // listing (2026-09-18), and the Qwen additions from their public model pages (2026-09-20).
+  // own `org/Model-Name` spelling. The ids were read from the endpoint's live /v1/models
+  // listing and each one probed through /chat/completions and /responses with an account token
+  // (2026-12-01): an id that answers "has no provider supported" or "does not exist or you do
+  // not have access" is not a preset here, which is what retired the old
+  // `deepseek-ai/DeepSeek-V4.1-Flash` row (replaced by the dated 1017 build that does answer).
+  // MiniMax-M3, Kimi-K3.1-Pro, the Step rows and the ERNIE / Nex / Intern-S1 / InternVL rows in
+  // that listing all answered one of those two errors and are therefore absent.
   //
-  // ModelScope serves all three presets through its OpenAI Responses endpoint, so every row pins
+  // ModelScope serves every preset through its OpenAI Responses endpoint too, so every row pins
   // AgentHub's generic Responses client. Keeping the protocol explicit also prevents ids from
   // auto-routing to vendor-specific clients with a different request shape.
   //
-  // The window and vision flags are NOT read from ModelScope's own docs — its model pages are
-  // client-rendered and carry no price. They repeat what other rows of the same models record,
-  // because ModelScope serves the same upstream ids.
+  // The windows are read from each repo's `config.json` (`max_position_embeddings`) and the
+  // vision flags from the model API's `Tasks` (`image-text-to-text`), not from its docs — its
+  // model pages are client-rendered and carry no price. Pricing stays absent for the reason
+  // below.
   //
   // `pricing` is deliberately absent. ModelScope bills for api-inference and does not publish a
   // read-able rate, so an absent pricing — which the catalog reads as "nobody has looked this
@@ -2694,10 +2704,64 @@ export const MODEL_CATALOG: ModelCatalogEntry[] = [
   // three-zero pricing would be worse than absent here, not better: `isFreeModel` would badge a
   // billed gateway as "Free". Whoever next reads ModelScope's pricing page should fill it in. --
   {
-    modelId: "deepseek-ai/DeepSeek-V4.1-Flash",
+    modelId: "deepseek-ai/DeepSeek-V4-Pro-0813",
+    displayName: "DeepSeek V4 Pro",
+    provider: MODELSCOPE_PROVIDER_ID,
+    contextWindow: 1048576,
+    supportsVision: false,
+    clientType: "openai-responses",
+    baseUrl: MODELSCOPE_BASE_URL,
+  },
+  {
+    modelId: "deepseek-ai/DeepSeek-V4.1-Flash-1017",
     displayName: "DeepSeek V4.1 Flash",
     provider: MODELSCOPE_PROVIDER_ID,
-    contextWindow: 1000000,
+    contextWindow: 1048576,
+    supportsVision: true,
+    clientType: "openai-responses",
+    baseUrl: MODELSCOPE_BASE_URL,
+  },
+  {
+    modelId: "mistralai/Mistral-Large-Instruct-2407",
+    displayName: "Mistral Large",
+    provider: MODELSCOPE_PROVIDER_ID,
+    contextWindow: 131072,
+    supportsVision: false,
+    clientType: "openai-responses",
+    baseUrl: MODELSCOPE_BASE_URL,
+  },
+  {
+    modelId: "Qwen/Qwen3.5-122B-A10B",
+    displayName: "Qwen 3.5 122B A10B",
+    provider: MODELSCOPE_PROVIDER_ID,
+    contextWindow: 262144,
+    supportsVision: true,
+    clientType: "openai-responses",
+    baseUrl: MODELSCOPE_BASE_URL,
+  },
+  {
+    modelId: "Qwen/Qwen3.5-27B",
+    displayName: "Qwen 3.5 27B",
+    provider: MODELSCOPE_PROVIDER_ID,
+    contextWindow: 262144,
+    supportsVision: true,
+    clientType: "openai-responses",
+    baseUrl: MODELSCOPE_BASE_URL,
+  },
+  {
+    modelId: "Qwen/Qwen3.5-35B-A3B",
+    displayName: "Qwen 3.5 35B A3B",
+    provider: MODELSCOPE_PROVIDER_ID,
+    contextWindow: 262144,
+    supportsVision: true,
+    clientType: "openai-responses",
+    baseUrl: MODELSCOPE_BASE_URL,
+  },
+  {
+    modelId: "Qwen/Qwen3.5-397B-A17B",
+    displayName: "Qwen 3.5 397B A17B",
+    provider: MODELSCOPE_PROVIDER_ID,
+    contextWindow: 262144,
     supportsVision: true,
     clientType: "openai-responses",
     baseUrl: MODELSCOPE_BASE_URL,
@@ -2717,6 +2781,33 @@ export const MODEL_CATALOG: ModelCatalogEntry[] = [
     provider: MODELSCOPE_PROVIDER_ID,
     contextWindow: 262144,
     supportsVision: true,
+    clientType: "openai-responses",
+    baseUrl: MODELSCOPE_BASE_URL,
+  },
+  {
+    modelId: "Shanghai_AI_Laboratory/Intern-S2-Preview",
+    displayName: "Intern-S2 Preview",
+    provider: MODELSCOPE_PROVIDER_ID,
+    contextWindow: 262144,
+    supportsVision: true,
+    clientType: "openai-responses",
+    baseUrl: MODELSCOPE_BASE_URL,
+  },
+  {
+    modelId: "XingChen-AGI/Xing4.1-Preview",
+    displayName: "Xing 4.1 Preview",
+    provider: MODELSCOPE_PROVIDER_ID,
+    contextWindow: 1048576,
+    supportsVision: false,
+    clientType: "openai-responses",
+    baseUrl: MODELSCOPE_BASE_URL,
+  },
+  {
+    modelId: "ZhipuAI/GLM-5.2",
+    displayName: "GLM-5.2",
+    provider: MODELSCOPE_PROVIDER_ID,
+    contextWindow: 1048576,
+    supportsVision: false,
     clientType: "openai-responses",
     baseUrl: MODELSCOPE_BASE_URL,
   },
