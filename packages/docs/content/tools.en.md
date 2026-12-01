@@ -106,7 +106,7 @@ Each tool is described by one `ToolDefinitionConfig`:
 
 ## Built-in tools
 
-There are 8 built-in tools, assembled through `packages/core/src/environment/tools/registry.ts`:
+There are 7 built-in tools, assembled through `packages/core/src/environment/tools/registry.ts`:
 
 | Tool | Permission | Timeout (ms) | Purpose |
 | --- | --- | --- | --- |
@@ -117,7 +117,6 @@ There are 8 built-in tools, assembled through `packages/core/src/environment/too
 | `write_file` | rw | 30000 | Create or overwrite a whole file, creating parent directories as needed |
 | `run_subagent` | rw | 600000 | Delegate a self-contained subtask to a child agent in the same Workspace |
 | `input_subagent` | rw | 600000 | Poll a background subagent, steer it mid-run, stop its current run, or continue it with a follow-up prompt |
-| `browser_scan` | rw | 240000 | Open a site in the server's own browser and show its login QR code in a dialog for the user to scan |
 
 An existing agent's stored `tools.builtin` list stays exactly as written; the settings UI edits rows but adds none. As a result:
 
@@ -129,7 +128,7 @@ To adopt the current definitions, edit the agent's `system_config.yaml` by hand,
 
 ### Call descriptions
 
-The command, subagent and browser tools (`exec_command`, `input_command`, `run_subagent`, `input_subagent`, `browser_scan`) take a `description` argument: one model-written sentence about what the call is doing, which the CLI and the Web App show while the call runs.
+The command and subagent tools (`exec_command`, `input_command`, `run_subagent`, `input_subagent`) take a `description` argument: one model-written sentence about what the call is doing, which the CLI and the Web App show while the call runs.
 
 The argument is declared as a normal `description` property in each entry's `parameters` in `system_config.yaml`, because tool schemas live entirely in the editable config. It is **required** there, so a tool that offers the argument always gets one. The frontends can then choose a call's display form from the schema instead of guessing while the arguments stream, and the model is asked to emit the argument first.
 
@@ -339,15 +338,6 @@ A background subagent's lifecycle is independent of the call that launched it:
 | --- | --- | --- |
 | Command sessions | 64 | When full, an exited session is evicted first; otherwise the least recently used session is killed and evicted |
 | Subagent sessions | 8 | Only completed sessions are evicted, never a running one; when there is no room, spawning is rejected |
-
-### Browser tools
-
-`browser_scan` has the server open a site in its own browser and put the login QR code in front of the person. Only a phone can scan a code, so the call stops at "waiting for the scan": the server's browser draws the code into a dialog in the conversation, and once it is scanned and confirmed on the phone the page moves past its login and the call succeeds. The sign-in stays in that browser — one per Session, put down after ten idle minutes — so whatever needed the account can carry on from there.
-
-- Only `http://` and `https://` addresses are accepted, and the login page itself is what gets opened.
-- When the page shows no code (it needs no sign-in, or signs in some other way), the call ends at once saying so instead of making anyone wait.
-- Closing the browser from the dialog, or three minutes passing unscanned, ends the sign-in and the call reports it.
-- Only a host with a browser has this tool: a Web App on a server does; stand-alone hosts such as the SDK and the CLI do not inject it, and the call says exactly that.
 
 ## Approval
 

@@ -222,42 +222,11 @@ export interface VisionDescriberService {
 }
 
 /**
- * The host's browser, signing into a third-party site by QR code: what `browser_scan` drives.
- *
- * The tool cannot show anything by itself — the code has to reach a phone — so the host owns
- * both halves: it opens the site in the browser it runs, hands the code to whoever is watching
- * (a hosting server shows it in a dialog), and answers where the sign-in has got to. A host
- * without a browser simply does not inject this, and the tool says so.
- *
- * Docs: /docs/interfaces § "BrowserScanHost".
- */
-export interface BrowserScanHost {
-  /** Loads the address and answers what the page shows now. */
-  start(url: string): Promise<BrowserScanState>;
-  /** Asks again without touching the page. */
-  poll(): Promise<BrowserScanState>;
-  /** Puts the browser down; safe when none is open. */
-  close(): Promise<void>;
-}
-
-/** What one sign-in looks like from the tool's side. */
-export interface BrowserScanState {
-  /** `qr`: a code is on screen; `scanned`: it was scanned, the phone is asking; `signed_in`: the page moved past its login; `no_qr`: the page never showed one; `none`: no browser is open (closed by the user, or never started). */
-  phase: "qr" | "scanned" | "signed_in" | "no_qr" | "none";
-  /** Where the page is. */
-  url: string;
-  /** One line on what was found, for the tool's own output. */
-  note?: string;
-}
-
-/**
  * Runtime services Environment injects into individual tools (e.g. `run_subagent` needs `SubagentRunner`); most tools don't use these.
  * Docs: /docs/interfaces § "ToolExecutionRequest and EnvironmentConfig".
  */
 export interface EnvironmentServices {
   subagentRunner?: SubagentRunner;
-  /** The host's browser, when it has one: `browser_scan` signs into a site through it (the host shows the code). Absent = this host cannot scan. */
-  browserScan?: BrowserScanHost;
   /** Injected when (and only when) the running context's model doesn't support images: read_file then describes an image through it instead of returning image content. Follows the model across an in-session switch (`Environment.reconfigure` re-injects or removes it as each context opens). */
   visionDescriber?: VisionDescriberService;
   /** Registry of long-running command sessions (shared by `exec_command` / `input_command`); constructed and injected internally by Environment. */

@@ -53,7 +53,6 @@ import type {
   ApproveFn,
   BackgroundCommandInfo,
   BackgroundSubagentInfo,
-  BrowserScanHost,
   CompactAvailability,
   ControlEnvContext,
   AgentAssembly,
@@ -86,7 +85,6 @@ import { ApprovalRegistry, makeApprove } from "./approvals.js";
 import { goalOutcomeOf, goalProgressOf } from "./goal-events.js";
 import type { PendingApproval } from "./approvals.js";
 import type { ChannelHub } from "./channel.js";
-import { sessionScans } from "./browser/registry.js";
 import type { ErrorSink } from "./error-recorder.js";
 import { LiveTailTracker } from "./live-tail.js";
 import { unrunSource } from "./session-sources.js";
@@ -339,7 +337,6 @@ export function createCoreSessionLoader(
     controlEnv?: (ctx: ControlEnvContext) => Record<string, string>;
     pathPrepend?: () => string[];
     confineSpawn?: (ctx: ControlEnvContext) => SpawnConfiner | null;
-    browserScan?: (ctx: ControlEnvContext) => BrowserScanHost | null;
     assembly?: AgentAssembly;
   } = {},
 ): SessionLoader {
@@ -353,7 +350,6 @@ export function createCoreSessionLoader(
         ...(opts.controlEnv ? { controlEnv: opts.controlEnv } : {}),
         ...(opts.pathPrepend ? { pathPrepend: opts.pathPrepend } : {}),
         ...(opts.confineSpawn ? { confineSpawn: opts.confineSpawn } : {}),
-        ...(opts.browserScan ? { browserScan: opts.browserScan } : {}),
         ...(opts.assembly ? { assembly: opts.assembly } : {}),
       });
       const located = await findLatestTraceFile(
@@ -2670,11 +2666,6 @@ export abstract class SessionEnv {
   /** The directories at the FRONT of every command's PATH: the harness's own CLI shim (see CreateAgentOptions.pathPrepend). */
   abstract pathPrepend(): string[];
   abstract confineSpawn(ctx: ControlEnvContext): SpawnConfiner | null;
-  /**
-   * The host's browser for `browser_scan`, bound to the calling Session (see
-   * CreateAgentOptions.browserScan). Null on a process that never built the browser module.
-   */
-  abstract browserScan(ctx: ControlEnvContext): BrowserScanHost | null;
 }
 
 @Module()
@@ -2776,10 +2767,6 @@ export class SessionsModule {
           if (row !== null) sessionsRepo.updateSandbox(root, snapshot);
           return snapshot;
         }),
-      // The server's browser for `browser_scan`: installed by the browser module, looked up per
-      // Session so a tool call only ever signs in on its own Session's browser.
-      browserScan: (ctx: ControlEnvContext): BrowserScanHost | null =>
-        sessionScans()?.hostFor(ctx.sessionId) ?? null,
     };
 
     const notifyProjectUsers = (projectId: string, event: ServerEvent): void =>
@@ -2800,7 +2787,6 @@ export class SessionsModule {
         controlEnv: env.controlEnv,
         pathPrepend: env.pathPrepend,
         confineSpawn: env.confineSpawn,
-        browserScan: env.browserScan,
         assembly,
       }),
       sources,
@@ -2838,7 +2824,6 @@ export class SessionsModule {
       orgIdsOfProject: (projectId) => orgCache.orgIdsOfProject(projectId),
       pathPrepend: env.pathPrepend,
       confineSpawn: env.confineSpawn,
-      browserScan: env.browserScan,
       assembly,
       sandboxDefaults: () => sandbox.currentSettings(),
       sandboxDimensions: () => [...new Set(sandbox.backends().flatMap((b) => b.dimensions))],

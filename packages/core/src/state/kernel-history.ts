@@ -22,7 +22,7 @@ import { createHash } from "node:crypto";
  * change without it moving. (The reverse — moving it with no default change — is inert rather
  * than an error: nothing is keyed by version, so there is no table to fall out of sync with.)
  */
-export const KERNEL_VERSION = "2026-12-01";
+export const KERNEL_VERSION = "2026-11-27";
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -223,21 +223,18 @@ export function isKernelOutdated(kernelVersion: string | null | undefined): bool
  *   thinking-language rule: the Agent's reasoning is shown to the user, so it belongs in the
  *   user's language rather than defaulting to English, alongside the rule that replies do. The
  *   prompt tab moved.
- * - `2026-11-27` — the default system prompt's # Success criteria, # Stop rules and
+ * - `2026-11-27` (current) — the default system prompt's # Success criteria, # Stop rules and
  *   # Tool use sharpened what a deliverable is checked against (explicit literals, paths,
  *   filters and required outputs; a specified exact content compared whole, a transformation
  *   or filter checked on one included and one excluded case) and how a stalled check moves on
  *   (a low-cost check to tell likely causes apart before rerunning the suite), and asked for a
  *   valid candidate to be saved at the requested path before further refinement. The prompt
  *   tab moved.
- * - `2026-12-01` (current) — `browser_scan` joined the built-in tools: the Agent can sign into
- *   a site by QR code, with the person at the keyboard scanning it in the Web app's dialog and
- *   the sign-in staying in the host's own browser. The tools tab moved.
  */
 export const KERNEL_DEFAULT_TAB_HASHES: Readonly<Record<KernelTab, string>> = {
   prompt: "72be07b0ad3446f04d8a225673d132df4378bfdab40d7e243f3494179cf24c5c",
   runtime: "5dfea06a5e801950c24f44f5527e62435ae4facc311a6587e53aa69983ab0346",
-  tools: "c2c7232e9512918fdca15fb50909dc4ddeb08aa85b7864405cfd45b6871ca836",
+  tools: "a5e067fe58899be651c3c0541f587b2d5999030dc3008a39737a8fe21f5f7a23",
   skills: "7e343aa692e5eaeadfc8add6bb375fb50ac33ef81ebe460490fc219b0f3d707f",
   memory: "53d190390829cc0132bb12e468a6891f2e0576ec0c4022a9b4a5d9233666900d",
   vault: "19bd36a6d4ab442b66583c423450602b817990a9a79bafa21c9b6137fb6b47d8",
@@ -277,7 +274,6 @@ export const KERNEL_SUPERSEDED_TAB_HASHES: KernelSupersededTabHashes = {
     "074248073c5fe89537ff257cc5d5662159288fc79ede7703eded6b440b4e38e9", // before background execution and the kill tools
     "8bbd336ff1f3fc283c4e11e54d43dd2bfe4ba2458577bf9eb3b6e3d7be4f3cde", // before the kill tools folded into the input tools
     "c24bcf47b1377e9da4dcfb69a1f7240dcdbfff2d420df5db0a5eaec2b7d4087d", // before the image tools folded into read_file
-    "a5e067fe58899be651c3c0541f587b2d5999030dc3008a39737a8fe21f5f7a23", // before browser_scan joined the set
   ],
   // The memory prompt's wording before #397 named when a fact is worth saving.
   memory: ["c28acdda755552967cd0c99ba4ced407eddfa843b3dce228a965da4674676dc7"],

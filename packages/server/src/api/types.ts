@@ -3918,14 +3918,6 @@ export type ServerEvent =
    * calls under read-only (see runtime/approvals.ts); pending approvals are resent on reconnect.
    */
   | { type: "approval_request"; toolCall: OmniMessage<ToolCallPayload>; origin?: string[] }
-  /**
-   * A `browser_scan` call is signing into a site and the login code is for the person at the
-   * keyboard to scan: the Web app shows it in a dialog. Sent when the code is first on screen
-   * and again whenever the state moves (scanned / signed in / no code), so a dialog opened on a
-   * reload can follow the same sign-in; a dialog already open asks `GET /browser/qr` itself for
-   * what the last event may have missed.
-   */
-  | { type: "browser_scan"; scan: BrowserScanResponse }
   /** Session run status flip (for toggling the input area and list); `queued` = queued follow-up count (see TaskCreateRequest.queueIfBusy). */
   | {
       type: "task_state";

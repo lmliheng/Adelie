@@ -897,36 +897,6 @@ function defaultBuiltinTools(): ToolDefinitionConfig[] {
       timeoutMs: 600000,
       maxOutputLength: 16000,
     },
-    {
-      name: "browser_scan",
-      description:
-        "Sign into a website by QR code, with the user scanning it on their phone. The host opens " +
-        "the address in its own browser and shows the user the login code; this call waits while " +
-        "they scan and confirm, and returns when the page has moved past its login. The sign-in " +
-        "stays in that browser, so whatever needed the account can happen right after. Ask the user " +
-        "to scan when you call it — nothing happens on their screen until you do.",
-      parameters: {
-        type: "object",
-        properties: {
-          url: {
-            type: "string",
-            description:
-              "The page to sign in on, with http:// or https:// — e.g. https://mp.weixin.qq.com/. The login page itself, not a deep link.",
-          },
-          description: {
-            type: "string",
-            description:
-              "Required, and emit it first, before the other arguments: it is shown to the user while the call runs. One short sentence describing what this call is doing and why, written in the user's language.",
-          },
-        },
-        required: ["description", "url"],
-      },
-      permission: "rw",
-      call_description: true,
-      // A person has to pick up a phone: the wait is bounded by the tool's own deadline well inside this.
-      timeoutMs: 240000,
-      maxOutputLength: 4000,
-    },
   ];
 }
 

@@ -398,26 +398,6 @@ interface VisionDescriberService {
 }
 ```
 
-## BrowserScanHost
-
-The host's own browser, as `browser_scan` drives it. Showing a login code is a step only the person at the keyboard can finish, so a host that has a browser injects this service and puts the code in front of them (the Web App on a server opens a dialog); a host without one does not inject it, and the tool says so instead of failing deeper:
-
-```ts
-interface BrowserScanHost {
-  start(url: string): Promise<BrowserScanState>;  // load the address and answer what the page shows
-  poll(): Promise<BrowserScanState>;              // ask again without touching the page
-  close(): Promise<void>;                         // put the browser down; safe when none is open
-}
-
-interface BrowserScanState {
-  phase: "qr" | "scanned" | "signed_in" | "no_qr" | "none";
-  url: string;
-  note?: string;   // one line on what was found, for the tool's own output
-}
-```
-
-The code itself never reaches the tool — only a phone can use it — and the browser it was signed into belongs to the host, not to the call. See [Built-in tools § Browser tools](/tools#browser-tools).
-
 ## Extension seams
 
 | To … | Do … |

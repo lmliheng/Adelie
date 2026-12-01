@@ -32,7 +32,6 @@
 import { isEventMessage, isPartialPayload } from "@adelie/core/omnimessage";
 import type { OmniMessage, ToolCallPayload } from "@adelie/core/omnimessage";
 import type {
-  BrowserScanResponse,
   GoalServerEvent,
   MessagesLiveTail,
   MessagesPageInfo,
@@ -145,8 +144,6 @@ export interface StreamControllerDeps {
   onSessionCreated?: (sessionId: string) => void;
   /** Goal-mode progress (goal_started / goal_round / goal_finished): drives the chat page's goal banner. */
   onGoalEvent?: (ev: GoalServerEvent) => void;
-  /** A sign-in moved (`browser_scan`): the server's browser has a code on screen, the phone confirmed, or the page moved on — the chat page shows the code in a dialog. */
-  onBrowserScan?: (scan: BrowserScanResponse) => void;
   /** Local clock (injectable for tests). */
   now?: () => number;
 }
@@ -349,11 +346,6 @@ export function createStreamController(deps: StreamControllerDeps): StreamContro
         // The Project's model credentials changed (Models page save): the server already
         // invalidated cached runtimes, so the next task simply runs with the new key —
         // nothing to update client-side.
-        return;
-      case "browser_scan":
-        // The `browser_scan` tool's sign-in moved: the chat page puts the code (or the result)
-        // in front of the person, who is the only one who can scan it.
-        deps.onBrowserScan?.(ev.scan);
         return;
       case "hello":
         return;

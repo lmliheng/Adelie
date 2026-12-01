@@ -103,7 +103,6 @@ import type { CompactionSettings, OpenContextOptions } from "./engine/context-en
 import { catalogImageLimit, catalogSupportsVideo } from "./state/model-catalog.js";
 import type {
   ApproveFn,
-  BrowserScanHost,
   CommandPolicyConfig,
   GenerativeModelConfig,
   ProxyEnvPolicy,
@@ -167,13 +166,6 @@ export interface CreateAgentOptions {
    * standalone use).
    */
   controlEnv?: (ctx: ControlEnvContext) => Record<string, string>;
-  /**
-   * The host's browser for `browser_scan`: the tool signs into a site through it and the host
-   * shows the code to whoever is watching (the Web app's dialog). Evaluated with the Session's
-   * own coordinates like `controlEnv`, and inherited by subagents. Absent = this host cannot
-   * scan, and the tool says so (SDK/CLI standalone use).
-   */
-  browserScan?: (ctx: ControlEnvContext) => BrowserScanHost | null;
   /**
    * Directories put at the FRONT of PATH for the command subprocesses — and the hook
    * scripts — of every Session this Agent creates or resumes, and of its subagents'
@@ -477,7 +469,6 @@ export async function createAgent(opts: CreateAgentOptions = {}): Promise<Agent>
     projectConfig,
     opts.proxyEnv,
     opts.controlEnv,
-    opts.browserScan,
     opts.pathPrepend,
     opts.confineSpawn,
     opts.assembly,
@@ -493,8 +484,6 @@ export class Agent {
     private readonly proxyEnv?: () => ProxyEnvPolicy | null,
     /** See {@link CreateAgentOptions.controlEnv}; evaluated per Session with that Session's coordinates. */
     private readonly controlEnv?: (ctx: ControlEnvContext) => Record<string, string>,
-    /** See {@link CreateAgentOptions.browserScan}; evaluated per Session with that Session's coordinates. */
-    private readonly browserScanHost?: (ctx: ControlEnvContext) => BrowserScanHost | null,
     /** See {@link CreateAgentOptions.pathPrepend}; forwarded into every Session's Environment and hooks. */
     private readonly pathPrepend?: () => string[],
     /** See {@link CreateAgentOptions.confineSpawn}; evaluated per Session with that Session's coordinates. */
@@ -1354,20 +1343,7 @@ export class Agent {
         this.state.agentId,
         sessionId,
       ),
-      services: {
-        subagentRunner,
-        ...(visionDescriber ? { visionDescriber } : {}),
-        // Bound to THIS Session: the host keeps one browser per Session, and the tool only ever
-        // signs in on the Session's own coordinates.
-        ...(() => {
-          const host = this.browserScanHost?.({
-            projectId: this.state.projectId,
-            agentId: this.state.agentId,
-            sessionId,
-          });
-          return host ? { browserScan: host } : {};
-        })(),
-      },
+      services: { subagentRunner, ...(visionDescriber ? { visionDescriber } : {}) },
       ...(Object.keys(initial.vault).length > 0 ? { vault: initial.vault } : {}),
       ...(this.proxyEnv ? { proxyEnv: this.proxyEnv } : {}),
       // The control-env policy is bound to THIS Session's coordinates here (sessionId is
