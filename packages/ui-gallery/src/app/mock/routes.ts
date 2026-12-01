@@ -42,6 +42,7 @@ import type {
   BuiltinBrowserImportSourcesResponse,
   BuiltinBrowserSettings,
   BuiltinBrowserStatus,
+  BrowserScanResponse,
   BenchmarkCreateResponse,
   BenchmarksResponse,
   CaseMaterial,
@@ -3544,3 +3545,32 @@ router
     store.f.devices.devices = store.f.devices.devices.filter((row) => row.id !== params.deviceId);
     return empty();
   });
+
+// ---------------------------------------------------------------------------------------------
+// QR sign-in through this server's browser: the demo's server is a server without Chrome, so it
+// answers exactly as a real one does on a machine that has none — no browser is open, starting a
+// sign-in is refused with `no_browser`, and putting the browser down is harmless. The dialog
+// itself is opened by the tool's stream events, which the demo never publishes, so these answers
+// are what a request arriving anyway would meet.
+// ---------------------------------------------------------------------------------------------
+
+/** The state such a server reports: nothing open, and it says why. */
+const noBrowser = (): BrowserScanResponse => ({
+  state: "none",
+  url: "",
+  requestedUrl: null,
+  image: null,
+  note: null,
+  available: false,
+});
+
+router
+  .get("/api/sessions/:sessionId/browser/qr", noBrowser)
+  .post("/api/sessions/:sessionId/browser/qr", () =>
+    fail(
+      503,
+      "no_browser",
+      "No Chromium or Chrome on this machine, so the server's browser cannot start.",
+    ),
+  )
+  .delete("/api/sessions/:sessionId/browser/qr", () => empty());
