@@ -162,6 +162,7 @@ import { buildInputHistory } from "./input-history";
 import { buildOutline } from "./outline-model";
 import { GoalStatusBanner } from "./goal-banner";
 import { StreamStalledBanner } from "./stream-stalled-banner";
+import { ScanLoginDialog } from "../browser-scan/scan-login-dialog";
 import { handoffMessage, modelSwitchMessage } from "./agent-handoff";
 import { modelLabel } from "./model-select";
 import { sessionModelPickerDisabled, sessionRowStale, switchContextShape } from "./model-switch";
@@ -3047,6 +3048,16 @@ export function ChatPage() {
           )}
         </div>
       </ChatDockProvider>
+
+      {/* The `browser_scan` tool's sign-in: the tool's state events open this, and it is the
+          only way the code reaches a phone. Hiding it leaves the sign-in running. */}
+      {stream.browserScan !== null && streamSessionId !== null ? (
+        <ScanLoginDialog
+          sessionId={streamSessionId}
+          scan={stream.browserScan}
+          onDismiss={stream.dismissBrowserScan}
+        />
+      ) : null}
 
       <Modal
         open={credentialGuide}

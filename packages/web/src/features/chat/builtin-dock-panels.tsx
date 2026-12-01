@@ -18,7 +18,6 @@ import { isBrowserOffered, subscribeBrowser } from "../builtin-browser/browser-s
 import { BuiltinBrowserPanel } from "../builtin-browser/browser-panel";
 import { TracePanel } from "../traces/trace-panel";
 import { NetworkPanel } from "../network/network-panel";
-import { ScanLoginPanel } from "../browser-scan/scan-login-panel";
 import { MessagingPanel } from "../messaging/messaging-panel";
 import { SchedulePanel } from "../schedules/schedule-panel";
 import { approvalModeChoices } from "./approval-mode";
@@ -198,12 +197,6 @@ function MessagingPanelBody({ active }: DockPanelBodyProps) {
   );
 }
 
-function ScanLoginPanelBody({ active }: DockPanelBodyProps) {
-  const { selected } = useChatDock();
-  if (!selected) return draftPlaceholder("scan-login");
-  return <ScanLoginPanel key={selected.sessionId} sessionId={selected.sessionId} active={active} />;
-}
-
 function SchedulesPanelBody({ active }: DockPanelBodyProps) {
   const { selected, prefillComposer } = useChatDock();
   if (!selected) return draftPlaceholder("schedules");
@@ -263,15 +256,9 @@ const BUILTIN_DOCK_PANELS: readonly DockPanelDefinition[] = [
     order: 50,
     Body: MessagingPanelBody,
   },
-  // Signing into a third-party site by QR: the server's browser holds the page, this panel holds
-  // the code. Offered wherever the server runs, which is what `available` in its answer reports.
-  {
-    id: "scan-login",
-    label: () => S.browserScan.panelTitle,
-    glyph: ICONS.qrCode,
-    order: 55,
-    Body: ScanLoginPanelBody,
-  },
+  // Signing into a third-party site by QR is the `browser_scan` tool's job, and its dialog
+  // (features/browser-scan/scan-login-dialog.tsx) opens from the tool's own state events —
+  // any Session, only while a sign-in is actually in progress.
   {
     id: "schedules",
     label: () => S.schedule.panelTitle,

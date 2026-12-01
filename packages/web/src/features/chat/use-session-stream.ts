@@ -19,13 +19,14 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import type {
+  BrowserScanResponse,
   GoalServerEvent,
   PendingFollowUpInfo,
   PendingSteeringInfo,
   SessionStatus,
   SubagentRuntimeInfo,
 } from "@adelie/server/api";
-import { getGoal, getMessages } from "../../api/endpoints";
+import { getGoal, getMessages, pollBrowserScan } from "../../api/endpoints";
 import { probeSession } from "../../api/session-probe";
 import { openSessionStream } from "../../api/sse";
 import { createStreamController } from "../../lib/omni/stream-controller";
@@ -110,6 +111,14 @@ export interface SessionStreamState {
    * page's lifetime stay visible until the session changes. Null = no banner.
    */
   goal: GoalBannerState | null;
+  /**
+   * The sign-in the `browser_scan` tool is in the middle of (its code on screen, scanned, or
+   * just finished) — the chat page shows it in a dialog, which is the only way a code reaches a
+   * phone. Null = nothing to show.
+   */
+  browserScan: BrowserScanResponse | null;
+  /** Hides the dialog without touching the sign-in; the next state change brings it back. */
+  dismissBrowserScan: () => void;
 }
 
 const EMPTY_PENDING: ReadonlyMap<string, PendingApproval> = new Map();
@@ -137,6 +146,7 @@ export function useSessionStream(
   const [pendingTick, setPendingTick] = useState(0);
   const [streamStalled, setStreamStalled] = useState(false);
   const [goal, setGoal] = useState<GoalBannerState | null>(null);
+  const [browserScan, setBrowserScan] = useState<BrowserScanResponse | null>(null);
   const [describes, setDescribes] = useState<string | null>(sessionId);
 
   /** Fold one goal_* event into the banner state (a mid-goal join without goal_started keeps prior fields where known). */
@@ -221,12 +231,14 @@ export function useSessionStream(
       setError(null);
       setStreamStalled(false);
       setGoal(null);
+      setBrowserScan(null);
       setPendingTick((t) => t + 1);
       setVersion((v) => v + 1);
       return;
     }
     setVersion((v) => v + 1);
     setDescribes(sessionId);
+    setBrowserScan(null);
     setLoading(true);
     setError(null);
     // First-frame placeholder: the task_state snapshot from the stream (pushed on subscribe)
@@ -277,6 +289,7 @@ export function useSessionStream(
       onSessionTitle: (sid, title) => onTitleRef.current?.(sid, title),
       onSessionCreated: () => onCreatedRef.current?.(),
       onGoalEvent,
+      onBrowserScan: (scan) => setBrowserScan(scan),
     });
     controllerRef.current = controller;
 
@@ -321,7 +334,19 @@ export function useSessionStream(
     });
     void controller.load();
 
+    // A sign-in that started while this conversation was not on screen: the state events are
+    // only published as things change, so ask once here — otherwise the tool card says its code
+    // is being displayed while no dialog ever opens. A failure is not worth a message.
+    let scanFetchStale = false;
+    void pollBrowserScan(sessionId)
+      .then((scan) => {
+        if (scanFetchStale) return;
+        if (scan.state === "qr" || scan.state === "scanned") setBrowserScan(scan);
+      })
+      .catch(() => undefined);
+
     return () => {
+      scanFetchStale = true;
       goalFetchStale = true;
       stopPolling();
       controller.dispose();
@@ -356,6 +381,8 @@ export function useSessionStream(
     void controllerRef.current?.loadOlder();
   }, []);
 
+  const dismissBrowserScan = useCallback(() => setBrowserScan(null), []);
+
   // pendingTick participates in the render dependencies, ensuring pending-table changes trigger a re-render.
   void pendingTick;
 
@@ -382,5 +409,7 @@ export function useSessionStream(
     error,
     retry,
     goal,
+    browserScan,
+    dismissBrowserScan,
   };
 }

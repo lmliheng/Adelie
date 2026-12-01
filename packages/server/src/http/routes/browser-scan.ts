@@ -29,6 +29,14 @@ export interface BrowserScanRouteDeps {
   access: Access;
 }
 
+/**
+ * A scan answer as both callers send it: the routes (HTTP) and the browser module (the
+ * `browser_scan` server event, so an open conversation can show the code the tool is waiting on).
+ */
+export function scanResponse(status: ScanStatus, available: boolean): BrowserScanResponse {
+  return { ...status, available };
+}
+
 /** Session-level entry: /api/sessions/:sessionId/browser/qr. */
 export function browserScanRoutes(deps: BrowserScanRouteDeps): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
@@ -57,10 +65,8 @@ export function browserScanRoutes(deps: BrowserScanRouteDeps): Hono<AppEnv> {
     return row;
   };
 
-  const answer = (status: ScanStatus): BrowserScanResponse => ({
-    ...status,
-    available: deps.scan.available(),
-  });
+  const answer = (status: ScanStatus): BrowserScanResponse =>
+    scanResponse(status, deps.scan.available());
 
   app.post(base, async (c) => {
     const row = resolveSession(c);

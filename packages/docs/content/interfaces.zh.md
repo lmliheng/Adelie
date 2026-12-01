@@ -398,6 +398,26 @@ interface VisionDescriberService {
 }
 ```
 
+## BrowserScanHost
+
+宿主自己的浏览器，`browser_scan` 要驱动的那份。让登录二维码出现在人眼前这一步只有坐在键盘前的人能完成，所以带浏览器的宿主会注入这个服务，把码递到人面前（跑在服务器上的 Web App 会弹一个对话框）；没有浏览器的宿主不注入，工具会直接说明这一点，而不是在更深处失败：
+
+```ts
+interface BrowserScanHost {
+  start(url: string): Promise<BrowserScanState>;  // 打开地址，并说明页面现在是什么状态
+  poll(): Promise<BrowserScanState>;              // 不碰页面，再问一次
+  close(): Promise<void>;                         // 收掉浏览器；没有时调用也安全
+}
+
+interface BrowserScanState {
+  phase: "qr" | "scanned" | "signed_in" | "no_qr" | "none";
+  url: string;
+  note?: string;   // 一行说明，给工具自己的输出用
+}
+```
+
+二维码本身不会送到工具手上——只有手机能用它——而登录进去的那份浏览器属于宿主，不属于这次调用。见[内置工具 § 浏览器工具](/tools#浏览器工具)。
+
 ## 扩展点
 
 | 目标 | 做法 |

@@ -15,7 +15,13 @@
  */
 import fs from "node:fs/promises";
 import { agentsDir, createAgent, isSessionMeta, normalizeSessionSource } from "@adelie/core";
-import type { AgentAssembly, ControlEnvContext, ProxyEnvPolicy, SpawnConfiner } from "@adelie/core";
+import type {
+  AgentAssembly,
+  BrowserScanHost,
+  ControlEnvContext,
+  ProxyEnvPolicy,
+  SpawnConfiner,
+} from "@adelie/core";
 import type {
   ApprovalMode,
   MessagingChannel,
@@ -243,6 +249,11 @@ export interface SessionServiceDeps {
   orgIdsOfProject?: (projectId: string) => ReadonlyMap<string, string>;
   /** Spawn-confinement getter (the sandbox module's), forwarded into core beside proxyEnv. */
   confineSpawn?: (ctx: ControlEnvContext) => SpawnConfiner | null;
+  /**
+   * The host's browser for `browser_scan` (the browser module's install, bound per Session),
+   * forwarded so a freshly created Session's very first Task can already sign in.
+   */
+  browserScan?: (ctx: ControlEnvContext) => BrowserScanHost | null;
   /** The server's Sandbox settings: what a new Session's policy is snapshotted from. */
   sandboxDefaults?: () => SandboxSettings;
   /** Host-owned model-request hooks, forwarded to core for every Session LLM. */
@@ -697,6 +708,7 @@ export class SessionService {
       ...(this.deps.controlEnv ? { controlEnv: this.deps.controlEnv } : {}),
       ...(this.deps.pathPrepend ? { pathPrepend: this.deps.pathPrepend } : {}),
       ...(this.deps.confineSpawn ? { confineSpawn: this.deps.confineSpawn } : {}),
+      ...(this.deps.browserScan ? { browserScan: this.deps.browserScan } : {}),
       ...(this.deps.assembly ? { assembly: this.deps.assembly } : {}),
     });
     let session;

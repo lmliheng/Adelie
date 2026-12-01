@@ -286,6 +286,7 @@ describe("buildToolConfig", () => {
       "input_command",
       "run_subagent",
       "input_subagent",
+      "browser_scan",
     ]);
     const exec = cfg.customTools.find((t) => t.name === "exec_command")!;
     expect(exec.permission).toBe("rw");
@@ -349,6 +350,12 @@ describe("buildToolConfig", () => {
       "description",
       "subagent_id",
     ]);
+    // The QR sign-in: a person has to scan, so the call waits — the tool's own deadline (3
+    // minutes) is what ends it, inside this call's timeout.
+    const scan = cfg.customTools.find((t) => t.name === "browser_scan")!;
+    expect(scan.permission).toBe("rw");
+    expect(scan.timeoutMs).toBe(240000);
+    expect((scan.parameters as { required?: string[] }).required).toEqual(["description", "url"]);
     // No built-in entry is pinned to a model class: read_file serves both at runtime.
     expect(cfg.customTools.every((t) => t.forModel === undefined)).toBe(true);
   });
@@ -408,6 +415,7 @@ describe("buildToolConfig", () => {
       "input_command",
       "run_subagent",
       "input_subagent",
+      "browser_scan",
     ]);
   });
 });
