@@ -24,7 +24,14 @@ import { ScanService } from "../src/runtime/browser/scan.js";
 
 /** A page whose one square code and visible words the test switches by hand. */
 function standInPage() {
-  const state = { qr: true, text: "微信扫一扫，选择公众平台账号登录", failGoto: "" };
+  const state = {
+    qr: true,
+    text: "微信扫一扫，选择公众平台账号登录",
+    failGoto: "",
+    // What a page whose browser went away does when it is asked for a picture: the frame is
+    // gone, so there is no answer at all — a different thing from "this page has no code".
+    failShot: "",
+  };
   const page = {
     async goto(url: string) {
       // A browser that cannot open the address keeps whatever it had before — exactly what a
@@ -53,6 +60,7 @@ function standInPage() {
       ];
     },
     async screenshot(_clip?: Box, _scale = 1) {
+      if (state.failShot !== "") throw new Error(state.failShot);
       return Buffer.from("not-a-real-png");
     },
     async close() {},
@@ -136,6 +144,52 @@ describe("the sign-in state machine", () => {
     expect((await scan.poll("s4")).state).toBe("none");
     expect(stopped).toBe(1);
     expect(failed.url).toBe("https://nowhere.invalid/");
+  });
+
+  it("does not read a page that cannot be looked at as a finished sign-in", async () => {
+    const { state, page } = standInPage();
+    let stopped = 0;
+    const scan = new ScanService({
+      root: "/tmp/scan-test",
+      openPage: async () => ({ page, stop: async () => void (stopped += 1) }),
+    });
+
+    // A code is on screen, so the next poll that finds none would read as "the phone confirmed".
+    expect((await scan.start("s5", "https://example.com/")).state).toBe("qr");
+
+    // The browser goes away (killed, crashed, CDP dropped): every question about the page now
+    // fails. That is not an answer about signing in — reporting it as one says "you are in"
+    // while nothing is in.
+    state.failShot = "Target closed";
+    const answer = await scan.poll("s5");
+    expect(answer.state).toBe("no_qr");
+    expect(answer.note).toContain("读不到页面");
+    expect(answer.note).toContain("Target closed");
+    expect(answer.image).toBeNull();
+
+    // That browser is put down, so the next poll says there is no sign-in rather than the same
+    // stale answer; the next attempt starts from an empty browser.
+    expect(stopped).toBe(1);
+    expect((await scan.poll("s5")).state).toBe("none");
+  });
+
+  it("answers that the page cannot be read when the code cannot even be looked for", async () => {
+    const { state, page } = standInPage();
+    let stopped = 0;
+    const scan = new ScanService({
+      root: "/tmp/scan-test",
+      openPage: async () => ({ page, stop: async () => void (stopped += 1) }),
+    });
+
+    // The address opens, but the page cannot be looked at from the first moment — the same
+    // failure as above, only earlier, and it must not escape as a 500 with a browser kept.
+    state.failShot = "Session closed";
+    const answer = await scan.start("s6", "https://example.com/");
+    expect(answer.state).toBe("no_qr");
+    expect(answer.note).toContain("读不到页面");
+    expect(answer.requestedUrl).toBe("https://example.com/");
+    expect(stopped).toBe(1);
+    expect((await scan.poll("s6")).state).toBe("none");
   });
 });
 

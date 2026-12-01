@@ -107,11 +107,20 @@ export class ScanService {
               ? `打不开 ${url}：${err.message}`
               : `打不开 ${url}：${String(err)}`,
         };
-        this.scans.delete(sessionId);
-        await stopScan(scan, this.log);
+        await this.putDown(sessionId, scan);
         return failed;
       }
-      const found = await revealLoginQr(scan.page, { attempts: 3, settleMs: 1_500 });
+      let found: Awaited<ReturnType<typeof revealLoginQr>>;
+      try {
+        found = await revealLoginQr(scan.page, { attempts: 3, settleMs: 1_500 });
+      } catch (err) {
+        // The address opened, but the page cannot be looked at at all (the browser was killed,
+        // crashed, or lost its CDP connection). That is not "this page has no code": leaving
+        // this browser in the map would let the next poll answer from a page nothing can read.
+        const failed = unreadable(url, err);
+        await this.putDown(sessionId, scan);
+        return failed;
+      }
       if (found === null) {
         scan.state = "no_qr";
         scan.image = null;
@@ -137,7 +146,17 @@ export class ScanService {
       const scan = this.scans.get(sessionId);
       if (scan === undefined) return emptyStatus();
       scan.lastUsed = Date.now();
-      await this.probe(scan);
+      try {
+        await this.probe(scan);
+      } catch (err) {
+        // Nothing could be read from the page: the browser is gone. "No code now" only means a
+        // finished sign-in after a code was seen on a page that could be read; answering
+        // `signed_in` here would tell the person they are in while nothing is in. Put the
+        // browser down so the next attempt starts empty, and say what happened.
+        const failed = unreadable(scan.requestedUrl, err);
+        await this.putDown(sessionId, scan);
+        return failed;
+      }
       return this.statusOf(scan);
     });
   }
@@ -158,8 +177,16 @@ export class ScanService {
     await Promise.all(ids.map((id) => this.close(id).catch(() => undefined)));
   }
 
+  /** Forgets this Session's browser and puts it down, wherever the flow gave up on it. */
+  private async putDown(sessionId: string, scan: OpenScan): Promise<void> {
+    this.scans.delete(sessionId);
+    await stopScan(scan, this.log);
+  }
+
   private async probe(scan: OpenScan): Promise<void> {
-    const shot = await captureQr(scan.page).catch(() => null);
+    // Deliberately not caught into null: "the page has no code" and "the page cannot be read"
+    // are different answers, and only the first one may move the sign-in forward (see poll).
+    const shot = await captureQr(scan.page);
     if (await scannedWords(scan.page)) {
       scan.state = "scanned";
       scan.note = "已扫码，等手机确认";
@@ -302,6 +329,22 @@ async function scannedWords(page: BrowserPage): Promise<boolean> {
 
 function emptyStatus(): ScanStatus {
   return { state: "none", url: "", requestedUrl: null, image: null, note: null };
+}
+
+/**
+ * The answer when the page cannot be looked at at all — the browser was killed, crashed, or
+ * lost its CDP connection, so neither its code nor its words can be asked for. It is `no_qr`
+ * with the reason, never `signed_in`: a finished sign-in is "a code was on screen and is gone
+ * now", and that cannot be told from a page nobody can read.
+ */
+function unreadable(url: string, err: unknown): ScanStatus {
+  return {
+    state: "no_qr",
+    url,
+    requestedUrl: url === "" ? null : url,
+    image: null,
+    note: `读不到页面：${err instanceof Error ? err.message : String(err)}`,
+  };
 }
 
 function pngUrl(png: Buffer): string {
