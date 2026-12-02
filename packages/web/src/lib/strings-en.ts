@@ -4825,6 +4825,32 @@ export const en: Strings = {
     smtpPort: "Port",
     sendOnly:
       "The email channel only sends: enabling it mails this conversation's replies to the address above. Writing to it does not start a turn.",
+    /** The setup FAQ fold's own title: there is no bot to create here, only a mailbox to prepare. */
+    setupTitle: "Preparing the mailbox",
+    /** The "what binding does" fold's body (this channel's flavor). */
+    intro:
+      "Once bound, this conversation's replies are mailed to the address above (one email per reply, with the reply's first line as the subject). The email channel only sends: writing to this mailbox does not start a turn.",
+    /** The setup FAQ fold's steps: the authorization code is the one thing nobody guesses. */
+    setupSteps: [
+      "Turn on SMTP in the mailbox's web settings (126 and QQ mail require it explicitly, and issue an authorization code there)",
+      "Paste that authorization code into the field above — it is issued separately in the settings, not the account password",
+      "Save the recipient, then press Test connection to confirm this server can reach the SMTP server",
+    ],
+    /** Why "send test message" is disabled (only while no recipient is saved yet). */
+    testMessageNoChat:
+      "Save the mailbox and its authorization code first; then the recipient is where a test email goes",
+    /**
+     * The channel-neutral half of "what binding does", with this channel's subject: the same
+     * one-connection rule, said about a mailbox rather than a bot.
+     */
+    faqWhatBinding:
+      "One mailbox can be saved in several conversations, but only one of them can have its connection enabled at a time. To use it in another conversation, disable the connection here first, then enable it there — the credentials stay.",
+    /** Troubleshooting entry: the two failures this channel actually produces. */
+    troubleAuthCode:
+      "Cannot reach SMTP? The authorization code is issued separately after SMTP is switched on — usually not the account password — and the CSU mailbox only answers inside the campus network, so a server outside it will time out.",
+    /** Troubleshooting entry: what to recheck when the probe reports an error. */
+    troubleConn:
+      "Connection state shows an error? Check that the authorization code, SMTP server and port match; the recipient must be a complete address too.",
   },
 
   /**

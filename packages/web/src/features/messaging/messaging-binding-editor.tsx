@@ -70,6 +70,7 @@ import { toneInk, type Tone } from "../../lib/tone";
 import { QQScanConnect } from "./qq-scan-connect";
 import { WeChatScanConnect } from "./wechat-scan-connect";
 import { messagingTestRefusal } from "./messaging-test-refusal";
+import { messagingHelpCopy } from "./messaging-help";
 import { messagingTestMessageRefusal } from "./messaging-test-message-refusal";
 import { messagingSaveRefusal } from "./messaging-save-refusal";
 import { messagingLoadRefusal } from "./messaging-load-refusal";
@@ -1147,18 +1148,7 @@ export function MessagingBindingBody({ b }: { b: MessagingBindingEditorState }) 
           disabled={
             b.sendingTest || b.busy || facts.status.state !== "connected" || !facts.lastChatKnown
           }
-          {...(!facts.lastChatKnown
-            ? {
-                title:
-                  channel === "telegram"
-                    ? S.telegram.testMessageNoChat
-                    : channel === "qq"
-                      ? S.qq.testMessageNoChat
-                      : channel === "wechat"
-                        ? S.wechat.testMessageNoChat
-                        : S.feishu.testMessageNoChat,
-              }
-            : {})}
+          {...(!facts.lastChatKnown ? { title: messagingHelpCopy(channel).testMessageHint } : {})}
           onClick={() => void b.sendTestMessage()}
         >
           {b.sendingTest ? S.messaging.sendingTestMessage : S.messaging.sendTestMessage}
@@ -1600,18 +1590,12 @@ export function MessagingBindingBody({ b }: { b: MessagingBindingEditorState }) 
  * form itself opening on the channel selector and the connection controls.
  */
 export function MessagingBindingHelp({ channel }: { channel: MessagingChannel }) {
-  const per =
-    channel === "telegram"
-      ? S.telegram
-      : channel === "qq"
-        ? S.qq
-        : channel === "wechat"
-          ? S.wechat
-          : S.feishu;
+  // One channel's own prose (messaging-help.ts): the setup title, the steps and the intro.
+  const per = messagingHelpCopy(channel);
   const links = CHANNEL_LINKS[channel];
   return (
     <div className="space-y-2 border-t border-gray-200 pt-3 dark:border-gray-800">
-      <HelpFold title={S.messaging.faqSetupTitle}>
+      <HelpFold title={per.setupTitle}>
         <ol className="list-decimal space-y-1 pl-4">
           {per.setupSteps.map((step) => (
             <li key={step}>{step}</li>
@@ -1634,24 +1618,19 @@ export function MessagingBindingHelp({ channel }: { channel: MessagingChannel })
       <HelpFold title={S.messaging.faqWhatTitle}>
         <p>{per.intro}</p>
         {/* The channel's own flavor first, then the channel-neutral rule that owns the
-            question a reader actually arrives with: how the bot moves conversations. */}
-        {/* QQ's reply budget belongs to "what binding does" rather than troubleshooting:
-            it is not a fault, it is how the channel delivers a long answer. */}
-        {channel === "qq" && <p className="mt-1.5">{S.qq.replyBudget}</p>}
-        {/* What actually travels on this channel, which is more than on any other here and
-            is the question its users ask first. */}
-        {channel === "wechat" && <p className="mt-1.5">{S.wechat.media}</p>}
-        <p className="mt-1.5">{S.messaging.faqWhatBinding}</p>
+            question a reader actually arrives with: how the connection moves conversations. */}
+        {per.introExtras.map((text) => (
+          <p key={text} className="mt-1.5">
+            {text}
+          </p>
+        ))}
+        <p className="mt-1.5">{per.bindingRule}</p>
       </HelpFold>
       <HelpFold title={S.messaging.faqTroubleTitle}>
         <ul className="list-disc space-y-1 pl-4">
-          <li>{S.messaging.troubleNoChat}</li>
-          <li>{S.messaging.troubleConnError}</li>
-          {channel === "telegram" && <li>{S.messaging.troubleOnePoller}</li>}
-          {channel === "telegram" && <li>{S.messaging.troubleGroupPrivacy}</li>}
-          {channel === "qq" && <li>{S.messaging.troubleQQPassive}</li>}
-          {channel === "wechat" && <li>{S.messaging.troubleWeChatDirect}</li>}
-          {channel === "telegram" && <li>{S.messaging.troubleNoGroupInbound}</li>}
+          {per.trouble.map((text) => (
+            <li key={text}>{text}</li>
+          ))}
         </ul>
       </HelpFold>
     </div>

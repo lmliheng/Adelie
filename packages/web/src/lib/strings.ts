@@ -4945,6 +4945,31 @@ export const zh = {
     smtpPort: "端口",
     sendOnly:
       "邮箱渠道只发送，不收信：启用以它会把本对话的回复发到上面的收件邮箱，往里写信不会启动对话。",
+    /** The setup FAQ fold's own title: there is no bot to create here, only a mailbox to prepare. */
+    setupTitle: "如何准备邮箱",
+    /** The "what binding does" fold's body (this channel's flavor). */
+    intro:
+      "绑定后，本对话的回复会以邮件发到上面的收件邮箱（一封邮件一条回复，主题取回复的第一行）。邮箱渠道只发送、不收信，往这个邮箱写信不会启动对话。",
+    /** The setup FAQ fold's steps: the authorization code is the one thing nobody guesses. */
+    setupSteps: [
+      "在邮箱的网页设置里开启 SMTP 服务（126 与 QQ 邮箱需单独开启，并生成一个「授权码」）",
+      "把授权码填进上方的授权码一栏——它是设置里单独生成的，不是登录密码",
+      "填好收件邮箱后保存，再点「测试连接」确认这台服务器连得上 SMTP",
+    ],
+    /** Why "send test message" is disabled (only while no recipient is saved yet). */
+    testMessageNoChat: "先保存邮箱与授权码，收件邮箱才会成为测试邮件的去处",
+    /**
+     * The channel-neutral half of "what binding does", with this channel's subject: the same
+     * one-connection rule, said about a mailbox rather than a bot.
+     */
+    faqWhatBinding:
+      "同一个邮箱可以同时保存在多个对话里，但同一时刻只能有一个对话启用它的连接。要换一个对话使用，先在原对话停用连接，再在这里启用——凭证不必删除。",
+    /** Troubleshooting entry: the two failures this channel actually produces. */
+    troubleAuthCode:
+      "连不上 SMTP？授权码要在邮箱设置里开启 SMTP 服务后单独生成，通常不是登录密码；另外中南大学邮箱的 SMTP 只在校园网内可达，服务器不在校园网时测试会一直超时。",
+    /** Troubleshooting entry: what to recheck when the probe reports an error. */
+    troubleConn:
+      "连接状态显示错误？检查授权码、SMTP 服务器与端口是否匹配；收件邮箱也要是一个完整的地址。",
   },
 
   /**
