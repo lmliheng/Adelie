@@ -176,7 +176,14 @@ export function AdminUsersSection() {
           void reload();
         }}
       />
-      <ResetPasswordDialog user={resetting} onClose={() => setResetting(null)} />
+      <ResetPasswordDialog
+        user={resetting}
+        onClose={() => setResetting(null)}
+        onDone={() => {
+          setResetting(null);
+          void reload();
+        }}
+      />
       <DeleteUserDialog
         user={deleting}
         onClose={() => setDeleting(null)}
@@ -292,7 +299,22 @@ function CreateUserDialog({
   );
 }
 
-function ResetPasswordDialog({ user, onClose }: { user: UserInfo | null; onClose: () => void }) {
+/**
+ * Reset a member's password. A reset puts the account back on a password its admin chose and
+ * knows — the state the 「初始密码」 badge is for — and drops every session it had, so the row
+ * on the table is stale the moment this closes. `onDone` re-reads it, the way create and delete
+ * already do; without that the badge kept saying "this member picked their own password" after
+ * the admin had just picked one for them.
+ */
+function ResetPasswordDialog({
+  user,
+  onClose,
+  onDone,
+}: {
+  user: UserInfo | null;
+  onClose: () => void;
+  onDone: () => void;
+}) {
   const [password, setPassword] = useState("");
   const [passwordError, setPasswordError] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -313,7 +335,7 @@ function ResetPasswordDialog({ user, onClose }: { user: UserInfo | null; onClose
     setPasswordError(undefined);
     try {
       await api.adminResetPassword(user.userId, { password });
-      onClose();
+      onDone();
     } catch (e) {
       setPasswordError(apiErrorText(e));
     } finally {
