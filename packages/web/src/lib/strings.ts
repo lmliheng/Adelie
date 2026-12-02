@@ -4948,36 +4948,6 @@ export const zh = {
   },
 
   /**
-   * 服务端浏览器扫码登录：会话的「扫码登录」面板。服务器自己开一个浏览器打开要登录的网站，
-   * 把登录二维码交回来给手机扫；扫码后登录态留在那份浏览器里。
-   */
-  browserScan: {
-    panelTitle: "扫码登录",
-    intro:
-      "让服务器上的浏览器打开一个网站，把它的登录二维码取回来。用手机扫一下，登录态就留在这台服务器上，后面的任务不用再登录。",
-    urlLabel: "要登录的网址",
-    urlPlaceholder: "https://mp.weixin.qq.com/",
-    start: "取二维码",
-    starting: "正在开浏览器、找二维码…",
-    refresh: "换一张",
-    stop: "关掉浏览器",
-    stopping: "正在关…",
-    qrTitle: "用手机扫这个码",
-    qrHint: "码有时效，过期就再取一张。",
-    scannedTitle: "已扫码，在手机上确认一下",
-    scannedHint: "确认之后这个页面会自己变过来，不用刷新。",
-    signedInTitle: "登录成功",
-    signedInHint: "登录态留在这台服务器的浏览器里，关掉浏览器就会丢。",
-    noQrTitle: "没找到登录二维码",
-    noQrHint: "这个页面可能本来就不需要登录，或者它的登录方式不是扫码。",
-    idleTitle: "还没有打开页面",
-    idleHint: "填一个网址，服务器会开浏览器去把它打开。",
-    unavailable: "这台机器上没有找到 Chromium 或 Chrome，服务端浏览器起不来。",
-    imageAlt: "登录二维码",
-    failed: (reason: string): string => `失败了：${reason}`,
-  },
-
-  /**
    * Session ↔ messaging-bot binding: the dock panel, the row action + dialog, and the
    * channel-neutral editor strings (per-channel fields live under `feishu` / `telegram` /
    * `qq`).

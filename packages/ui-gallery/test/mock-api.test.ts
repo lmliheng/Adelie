@@ -358,21 +358,6 @@ describe("the mocked API", () => {
     await expect(api.startUpdateJob()).rejects.toMatchObject({ code: "demo_read_only" });
   });
 
-  it("answers a QR sign-in the way a server with no browser does: nothing open, starting refused", async () => {
-    const store = resetStore({ lang: "en", signedIn: true });
-    const session = store.f.sessions[0]!.sessionId;
-    await expect(api.pollBrowserScan(session)).resolves.toMatchObject({
-      state: "none",
-      available: false,
-    });
-    await expect(api.startBrowserScan(session, "https://example.com/")).rejects.toMatchObject({
-      status: 503,
-      code: "no_browser",
-    });
-    // Putting down a browser that was never up is harmless, as on the server.
-    await expect(api.closeBrowserScan(session)).resolves.toBeUndefined();
-  });
-
   it("names an unrouted request by the one code the coverage test looks for", async () => {
     const store = resetStore({ lang: "en", signedIn: true });
     await expect(

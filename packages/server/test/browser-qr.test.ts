@@ -22,11 +22,6 @@ interface PageAnswer {
   switches?: Array<string | null>;
   /** The page shows its code only after a switch was pressed, as 126's does. */
   qrAfterSwitch?: boolean;
-  /**
-   * The first N captures are flat whites — the login card is laid out and its code is not
-   * painted yet, which is what a picture taken too early looks like.
-   */
-  blankCaptures?: number;
 }
 
 function fakePage(answer: PageAnswer) {
@@ -60,9 +55,7 @@ function fakePage(answer: PageAnswer) {
     },
     async screenshot(clip?: Box, scale = 1) {
       shots.push({ clip, scale });
-      const blank = shots.length <= (answer.blankCaptures ?? 0);
-      // A real code is dense: a few kilobytes even at 300px. A flat rectangle is a few bytes.
-      return blank ? Buffer.from("png") : Buffer.alloc(5_000, 7);
+      return Buffer.from("png");
     },
   };
   return { page: page as unknown as BrowserPage, shots, scripts };
@@ -129,17 +122,6 @@ describe("captureQr", () => {
     });
     await captureQr(big.page);
     expect(big.shots[0]?.scale).toBe(1);
-  });
-
-  it("looks again at a box whose picture is not painted yet", async () => {
-    const { page, shots } = fakePage({
-      candidates: { main: [{ box: { x: 0, y: 0, width: 180, height: 180 }, score: 50, why: [] }] },
-      blankCaptures: 1,
-    });
-    const shot = await captureQr(page);
-    // The first look was a white square: it was taken again, and the second one is the code.
-    expect(shots).toHaveLength(2);
-    expect(shot?.png.length).toBe(5_000);
   });
 
   it("answers null when the page shows nothing square enough", async () => {

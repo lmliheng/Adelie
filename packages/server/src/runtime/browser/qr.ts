@@ -32,18 +32,6 @@ const MAX_SIDE = 360;
 const TARGET_PX = 320;
 
 /**
- * A capture smaller than this is one flat colour. A login page lays its card out before it
- * paints the code — a `<canvas>` that is still empty, a background image still loading — and a
- * picture taken in that window is a blank white square that looks exactly like a successful
- * capture to every caller that does not decode it. A real code at ≥300px is an order of
- * magnitude larger. So a flat capture is not taken as the answer; the box is given a moment.
- */
-const FLAT_PNG_BYTES = 4_000;
-/** How long a code gets to be painted, and how many times the box is looked at again. */
-const PAINT_TRIES = 3;
-const PAINT_WAIT_MS = 350;
-
-/**
  * The script that runs in ONE frame and scores its square images. Kept as a string because it
  * has to execute in the page, and written as a plain function so it can be read as one.
  */
@@ -149,13 +137,7 @@ export async function captureQr(
   // the difference between "scan it" and "lean in and squint".
   const side = Math.max(best.box.width, best.box.height);
   const scale = Math.min(8, Math.max(1, Math.ceil(TARGET_PX / side)));
-  let png = await page.screenshot(best.box, scale);
-  // The box is there but its picture may not be yet (see FLAT_PNG_BYTES): look again rather
-  // than hand back a white square as if it were a code.
-  for (let attempt = 1; attempt < PAINT_TRIES && png.length < FLAT_PNG_BYTES; attempt += 1) {
-    await new Promise((r) => setTimeout(r, PAINT_WAIT_MS));
-    png = await page.screenshot(best.box, scale);
-  }
+  const png = await page.screenshot(best.box, scale);
   return { png, candidate: best };
 }
 
@@ -164,14 +146,9 @@ export async function captureQr(
  * here, so the net is narrow: an element that SAYS 扫码/scan, or is named like a QR control,
  * and is big enough to be a control but small enough not to be a panel. Each element is
  * marked as clicked so a second round cannot toggle the same switch back.
- *
- * The match goes to the smallest label that matched, not the first in document order: a login
- * card usually wraps both tabs ("使用账号登录" beside "微信扫一扫…") in one element, and clicking
- * that wrapper is a coin flip between the two forms — 微信公众平台's card is exactly this.
  */
 const REVEAL_SCRIPT = `(() => {
   const words = /扫码|扫一扫|二维码|二维码登录|scan\\s*(this\\s*)?(qr|code)|qr\\s*code|scan\\s*to\\s*(log\\s*in|sign\\s*in)/i;
-  const hits = [];
   for (const el of document.querySelectorAll("a, button, div, span, li, i")) {
     const text = (el.innerText || el.textContent || "").trim();
     const hay = ((el.id || "") + " " + (typeof el.className === "string" ? el.className : "") +
@@ -183,15 +160,11 @@ const REVEAL_SCRIPT = `(() => {
     if (r.width < 8 || r.height < 8 || r.width > 480 || r.height > 480) continue;
     const style = getComputedStyle(el);
     if (style.display === "none" || style.visibility === "hidden") continue;
-    hits.push({ el, label: (text || hay).replace(/\\s+/g, " ").slice(0, 40), length: text.length });
+    el.setAttribute("data-adelie-qr-clicked", "1");
+    el.click();
+    return { clicked: true, label: (text || hay).replace(/\\s+/g, " ").slice(0, 40) };
   }
-  if (hits.length === 0) return { clicked: false };
-  // The innermost match: nothing below it also matched, so the click lands on one label.
-  const inner = hits.filter((a) => !hits.some((b) => b !== a && a.el.contains(b.el)));
-  const target = (inner.length > 0 ? inner : hits).sort((a, b) => a.length - b.length)[0];
-  target.el.setAttribute("data-adelie-qr-clicked", "1");
-  target.el.click();
-  return { clicked: true, label: target.label };
+  return { clicked: false };
 })()`;
 
 /** Clicks one QR switch anywhere in the page; the human-readable label, or null. */
@@ -217,23 +190,16 @@ export async function revealLoginQr(
   opts: { attempts?: number; settleMs?: number } = {},
 ): Promise<{ png: Buffer; candidate: QrCandidate; clicks: string[] } | null> {
   const attempts = opts.attempts ?? 2;
-  const settleMs = opts.settleMs ?? 1_200;
+  const settleMs = opts.settleMs ?? 1200;
   const clicks: string[] = [];
-  // Look before pressing anything: a login page commonly paints its card before its code, and
-  // pressing a switch in that window is how the wrong tab gets chosen — 微信公众平台's card puts
-  // the password toggle beside the scan label, so a click there can flip the very form we want.
-  for (const wait of [0, 400, 800]) {
-    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+  for (let round = 0; round <= attempts; round += 1) {
     const shot = await captureQr(page);
     if (shot !== null) return { ...shot, clicks };
-  }
-  for (let round = 0; round < attempts; round += 1) {
+    if (round === attempts) break;
     const label = await clickQrSwitch(page);
     if (label === null) break;
     clicks.push(label);
     await new Promise((r) => setTimeout(r, settleMs));
-    const shot = await captureQr(page);
-    if (shot !== null) return { ...shot, clicks };
   }
   return null;
 }
