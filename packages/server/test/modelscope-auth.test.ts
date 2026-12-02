@@ -637,14 +637,15 @@ describe("ModelScope key authorization routes", () => {
     const done = (await (
       await ownerClient.get(`${base}/${flow.flowId}/status`)
     ).json()) as ModelScopeAuthFlowStatusResponse;
-    expect(done).toEqual({ status: "completed", applied: 3 });
+    // Counted from the catalog rather than pinned: the ModelScope group's preset list grows.
+    expect(done).toEqual({ status: "completed", applied: preset.length });
     expect(JSON.stringify(done)).not.toContain("ms-token");
 
     const after = (await (
       await ownerClient.get(`/api/projects/${projectId}/models`)
     ).json()) as ModelsResponse;
     const authorized = after.models.filter((model) => model.provider === "modelscope");
-    expect(authorized).toHaveLength(3);
+    expect(authorized).toHaveLength(preset.length);
     // The token is reported masked, never in the clear.
     expect(authorized.every((model) => model.credential?.apiKeyMasked)).toBe(true);
 
@@ -654,7 +655,7 @@ describe("ModelScope key authorization routes", () => {
     >[];
     expect(
       stored.filter((model) => model.provider === "modelscope").map((model) => model.api_key),
-    ).toEqual(["ms-token-0001", "ms-token-0001", "ms-token-0001"]);
+    ).toEqual(preset.map(() => "ms-token-0001"));
     const tokenRow = t.deps.db
       .prepare(
         `SELECT refresh_token, access_token_expires_at
