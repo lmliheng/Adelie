@@ -4317,6 +4317,16 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       有自己的一句答案：收掉这个会话的浏览器、答 `no_qr` + 「读不到页面：…」，下一次从干净的浏览器开始。
       一条源码（`probe` 不再吞错、`poll` 与 `start` 各自捕获并共用一个 `putDown`）+ 两条单测（替身页能制造
       截图失败）+ 一对 changelog。**不碰接口、无新依赖、`ScanStatus` 五个状态未变**。见「第三百八十六轮」一节。
+- [x] **7.253 模型页三条授权链的失败说读者那门话**
+      （**2026-12-02 第三百八十八轮**落地，提交见「已完成的轮次」）：模型页的授权是「把浏览器交给对方、
+      再轮询服务端那条授权流」—— Penguin Go 走自己的中转站，魔搭走 harness 的授权中转层，PKCE 那几家走
+      各自的授权页。三条链的失败都经 `apiErrorText` 进对话框（key 过期时还进对话页），而它是按错误**码**
+      取句子的；这批码一条都不在 `S.errors.byCode` 里，于是服务端那句英文原样落进中文界面（改前实测：
+      服务器连不上中转站时，对话框写的是「Penguin Go could not be reached.」）。现在这十个码中英各一句，
+      说清出了什么事、下一步做什么：连不上、平台拒绝、答复读不出来、结果已经写不进去、授权流过期或已经
+      用过。`bad_request` 仍保留服务端原话 —— 这些路由的 400 会点明是哪个字段不合格。两本词典 + 一条单测
+      （十条在两本里都是各自一句话、中文含汉字）+ 一对 changelog，**不碰接口、无新依赖、答复形状未变**。
+      见「第三百八十八轮」一节。
 
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
@@ -7601,6 +7611,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-01 | 7.250 | **ui-gallery 的演示接口补上扫码登录的三条路由，`main` 的三平台 CI 恢复全绿**（1 源码 / 1 测试 / 一对 changelog）：`f422b899f` 的 CI 三个平台一起红，`test (rest)` / `test-windows (rest)` / `test-macos (rest)` 都停在画廊那条「每个 wrapper 都要有 mock 路由」上，报缺 `startBrowserScan` / `pollBrowserScan` / `closeBrowserScan` —— 第三百八十二轮 `fcc52c2b1` 给 web 加的 wrapper，演示接口没跟上。三条照「一台没有 Chromium 的服务端」答：轮询 `state: "none"` + `available: false`，开始登录 503 `no_browser`，关闭 204（与画廊对内置浏览器的 `503 browser_unavailable` 同形）；新增一条单测；**不碰接口、无新依赖、请求形状未变**）：`main` 的 CI 红着就是最靠前的一件，而这一条正好是三平台同一个原因 | **先红后绿（自跑）**：两份改动 `git stash` 回 HEAD 跑 `pnpm --filter @adelie/ui-gallery test` → **1 failed / 140 passed**，报的正是 `wrappers with no mock route: expected [ 'startBrowserScan', …(2) ]`，与三平台日志一字不差；改后 **20 文件 / 142 通过**（原 141 + 新 1）· 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 655 类型；画廊自己的 `tsc --noEmit` 也 0）· 逐包 test **`EXIT=0`、0 失败**：core **72 / 1476 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 / 4194 + 2 跳过** · server **234 / 3342 + 6 跳过** · hmr 无测试文件 · `oxlint` 两个改动文件 **0 警告 0 错误**；`prettier --check` 干净（`routes.ts` 按它重排了那一行）；`git diff --check` 干净 · **真浏览器（画廊 9173）**：`app.html?route=/chat/s-hooks-index&lang=zh` 与会话列表页各一张截图（`r384/chat.png` / `r384/sessions.png`），页面内直接请求三条路由 → GET **200** `{state:"none",available:false}`、POST **503** `no_browser`、DELETE **204**，console **0 error**、`pageerror` **0 条**、HTTP **无 ≥400** · 只用 9173（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；探针与截图在 scratchpad 的 `r384/` 下 | `bdc2187db` |
 | 2026-12-01 | 7.251 | **扫码登录换了打不开的网址时，不再拿旧页面的二维码作答，也不再报「登录成功」**（1 源码 / 1 单测 / 一对 changelog）：面板为这个会话留着一个浏览器，换一个网址会复用它；`page.goto` 失败时答案照屏幕上还停着的那一页读出来 —— 旧站点的二维码被当成新网址的码交回来（改前 poll 答 `qr`），旧页面这时若已没有自己的码就被报成「登录成功」（改前 poll 答 `signed_in`）。现在失败分支自己拼一份 `ScanStatus`（`no_qr`、请求的那个网址、没有图、那句「打不开 …」），收掉这个会话的浏览器并把它从 `scans` 里删掉，下一次尝试从干净的浏览器开始；**不碰接口、无新依赖、答案形状未变** | 第三百八十四轮之后第 7 节到 7.250 全勾，待办上剩下的仍是 2.2c / 3.5 / 3.6 / 4.x / 5.6 / 5.10（卡点同前）；这一条是用户今晚正在做的扫码登录里看得见的一处错答 | **先红后绿**：改前源码跑新用例 → poll 答 `qr`（旧页面的码交回来），把旧页面设成无码再跑 → 答 `signed_in`；改后 `browser-scan-routes.test.ts` **9 passed** · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 / 4194 + 2 跳过** · server **233 / 3339 + 6 跳过** · hmr 无测试文件 · `oxlint` 两个改动文件 **0 警告 0 错误**；`prettier --check` 干净；`git diff --check` 干净 · **真浏览器（8977，本地假登录站 8978）**：面板先取到二维码（`state: qr`、有图），换成 `http://127.0.0.1:1/` 后卡片变成「没找到登录二维码 · 打不开 http://127.0.0.1:1/：net::ERR_UNSAFE_PORT」，不再有二维码卡片、也没有「登录成功」，再查接口 `state: none`，console **0 error**、`pageerror` **0 条**、HTTP **无 ≥400** · 端口只用 8977 / 8978（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r385-probe`，假站点 / 探针 / 截图在 scratchpad 的 `r385/` 下 | `056c4a9af` |
 | 2026-12-02 | 7.252 | **扫码登录：页面读不出来时不再报「登录成功」，第一次请求就读不出来也不再 500**（1 源码 / 2 单测 / 一对 changelog）：`probe` 把截图抛错折成 `null`（「页面没有码」），而「有过码、现在没码」正是判定登录成功的条件 —— 浏览器被杀/崩/CDP 断时面板答 `signed_in`（改前实测面板与接口都报「登录成功」）；`start` 里抓码阶段抛错时还直接 500、浏览器留在表里。现在读不出来有自己的一句答案：收掉这个会话的浏览器、答 `no_qr` + 「读不到页面：…」，下一次从干净的浏览器开始；三条放弃路径共用一个 `putDown`。**不碰接口、无新依赖、答案形状未变** | 第三百八十五轮之后第 7 节到 7.251 全勾，待办上剩下的仍是 2.2c / 3.5 / 3.6 / 4.x / 5.6 / 5.10（卡点同前）；这一条是上一轮刚修过的扫码登录里同形的另一处错答（上一轮修的是导航失败，这一轮是页面读不出来） | **先红后绿**：改前源码跑新用例 → poll 答 `signed_in`、`start` 抛错；改后 `browser-scan-routes.test.ts` **11 passed** · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 654 类型） · 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **233 / 3341 + 6 跳过**（比上一轮 +2）· web **380 / 4194 + 2 跳过** · hmr 无测试文件 · `oxlint` 两个改动文件 **0 警告 0 错误**；`prettier --check` 干净；`git diff --check` 干净 · **真浏览器（8981，本地假登录站 8982）**：取到二维码后把服务端起的那只 Chromium 杀掉（按 profile 目录认，10 个进程） —— 面板自己 poll 后变成「没找到登录二维码 · 读不到页面：the browser closed the connection」，不再有二维码卡片、也没有「登录成功」，随后接口是 `none`；另一会话先问接口则答 `no_qr` + 同一句原因；**改前同一操作面板与接口都报「登录成功」**；console **0 error**、`pageerror` **0 条**、HTTP **无 ≥400** · 端口只用 8981 / 8982（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r386-*`，假站点 / 探针 / 截图 / 改后源码留底在 scratchpad 的 `r386/` 下 | `4e4152716` |
+| 2026-12-02 | 7.253 | **模型页三条授权链的失败说读者那门话**（两本词典 / 1 单测 / 一对 changelog；连带把 `b6590fcc1` 漏改的 server 测试改成按目录数计数）：三条链（Penguin Go 中转、魔搭中转、PKCE）的失败都经 `apiErrorText` 按错误码取句子，而这批码不在 `errors.byCode` 里，中文对话框里落着服务端英文（改前实测「Penguin Go could not be reached.」）。补十句中英，各自说清出了什么事、下一步做什么；`bad_request` 仍用服务端原话；**不碰接口、无新依赖、答复形状未变** | 第 7 节到 7.252 全勾，待办上剩下的仍是 2.2c / 3.5 / 3.6 / 4.x / 5.6 / 5.10（卡点同前）；这一条是用户正在用的模型页授权里看得见的一处错答 | 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：web **380 / 4195 + 2 跳过**（+1 条用例）· server **233 / 3341 + 6 跳过**（先因 `b6590fcc1` 的三处硬写 3 红过一次，改成按目录数计数后转绿）· core 1469 / ui 1119 / cli 575 本轮未改、沿用上一轮读数 · `oxlint` 4 个改动文件 **0 警告 0 错误**；`prettier --check` 干净；`git diff --check` 干净 · **真浏览器两态（8971 改前 / 8972 改后，`PENGUIN_GO_ORIGIN=http://127.0.0.1:1`）**：改前对话框红字是 `Penguin Go could not be reached.`，改后是「连不上 Penguin Go：这台服务器的网络走不通（可能需要代理）；网络通了再点一次授权。」；两态 console 唯一的 error 与 badHttp 都是本轮刻意造的 502，`pageerror` **0 条** · 端口只用 8971 / 8972（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r387-*`，探针 / 两态截图在 scratchpad 的 `r387-evidence/` 下 | `e23e97444`（+ 测试 `521ff4c03`） |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -38183,3 +38194,70 @@ origin/main` 报 `Already up to date.`。没切分支、没碰 `legacy/main`、�
 - 代码 **`4e4152716`**（`packages/server/src/runtime/browser/scan.ts`、`packages/server/test/browser-scan-routes.test.ts`、
   `changelog/unreleased/2026-12-02-scan-login-unreadable-page{,.zh}.md`）；台账（条目 7.252、上表那一行、本节）随本文件
   另起一笔。
+
+## 第三百八十八轮：模型页三条授权链的失败说读者那门话（2026-12-02，条目 7.253）
+
+**开工**：11:00 的定时任务开工时 `git status --short` **不干净** —— 3 个改动文件 + 一对 changelog，
+mtime 07:08。查清了它的来历：那是 07:00 那一轮的**在途改动**，它把改动写完、core / ui / cli 测试跑绿，
+在跑 server 测试时被 `user_abort` 中止（trace 末尾就是 `[interrupted: tool aborted by user]` + `abort user_abort`）；
+之后没有别的线在跑（没有带 `ADELIE_SESSION_ID` 的进程，脏文件 mtime 之后 `git` 没被写过）。按
+「上一轮同一件事被 abort、只剩验证与提交」的口径接手补完，没有重做它的改动。`git fetch origin &&
+git merge --ff-only origin/main` 报 `Already up to date.`，HEAD **`b6590fcc1`**；没切分支、没碰 `legacy/main`、没推 upstream。
+
+**让号**：`b6590fcc1`（05:39，魔搭分组的预置模型从 3 条扩到 12 条）有 changelog、没进本台账 ——
+**第三百八十七轮留给它补记**，本轮记 388；条目号按已落地条目顺延为 7.253。
+
+**为什么是这一条**：待办里最靠前的未勾选项仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10，卡点与第三百八十四
+至三百八十六轮相同（2.2c 剩下的全在桌面壳、3.5 要拍板、3.6 要模型 key、4.x 明令不动、5.6 要先把促销搬进
+Project 配置、5.10 要新依赖 `mermaid`），第 7 节到 7.252 全勾。上一轮从**用户正在用的魔搭授权**那块挑出了
+一处真错答：中文界面里冒出服务端的英文句子。
+
+**改前实测**：上一轮的真浏览器探针（`r387/probe.mjs`，8971，`PENGUIN_GO_ORIGIN=http://127.0.0.1:1`
+让中转站不可达）以 admin 登录、在模型页对 Penguin Go 分组点「连接」→「打开授权页」：对话框红字是
+**`Penguin Go could not be reached.`**（截图 `r387-evidence/before/dialog.png`）。
+
+**做了什么**（两本词典 + 1 单测 + 一对 changelog，无新依赖、不碰接口）：
+
+- `packages/web/src/lib/strings.ts`、`strings-en.ts`：`errors.byCode` 补上三条授权链会答的八个码
+  （`platform_unreachable` / `platform_start_failed` / `platform_sync_failed` / `platform_reauthorization_required` /
+  `platform_auth_not_retryable` / `platform_auth_flow_used` / `platform_auth_flow_not_found` /
+  `modelscope_auth_flow_not_found`）与 PKCE 对话框的两个（`model_oauth_flow_not_found` / `model_oauth_flow_used`），
+  一条一句、说清下一步；`bad_request` 仍保留服务端原话（这些路由的 400 会点明是哪个字段）。
+- `packages/web/test/api-error-text.test.ts`：新增 `authorization refusals` 一组，钉住十个码在两本词典里都是
+  一句自己的话（十条互不相同，中文那句含汉字）—— 以后哪条链加码却没补句子，在这里红，而不是在用户对话框里。
+- `changelog/unreleased/2026-12-02-models-auth-refusals{,.zh}.md`。
+- **连带**：`packages/server/test/modelscope-auth.test.ts` 三处硬写 3（`applied`、行数、每行写下的 key）是
+  `b6590fcc1` 把魔搭预置扩到 12 条时漏改的，server 测试因此红；改成从 `presetModelEntries()` 数出来的行数
+  （`preset.length` / `preset.map(...)`），单独一笔提交。
+
+### 验证（本轮自己重跑）
+
+- `git diff` 的四个源码 / 测试文件与两份 changelog：`prettier --check` 干净（`strings-en.ts` 有一行超宽，
+  按 prettier 折行）、`oxlint` **0 警告 0 错误**、`git diff --check` 干净。
+- 六包 `typecheck`（`@adelie/core` / `server` / `web` / `ui` / `cli` / `hmr`）**`EXIT=0`**；
+  `gen:ifaces` 报 `src/ifaces.json unchanged`（218 接口 / 654 类型）。
+- 逐包 test **`EXIT=0`、0 失败**：web **380 文件 / 4195 通过 + 2 跳过**（比上一轮 +1 条，就是本笔的用例）·
+  server **233 文件 / 3341 通过 + 6 跳过**（第一次跑红 1 条 —— `applied: 3` 对不上 12，正是 `b6590fcc1` 的遗漏；
+  改完断言后复跑全绿）· core 1469 / ui 1119 / cli 575 本轮没改这些包，沿用上一轮读数 · hmr 无测试文件。
+- **真浏览器两态（本轮主证据）**：同一个探针，8971（改前产物）与 8972（重建 web 之后的产物），
+  `PENGUIN_GO_ORIGIN=http://127.0.0.1:1` 让中转站不可达 —— **改前**对话框红字 `Penguin Go could not be reached.`；
+  **改后**「连不上 Penguin Go：这台服务器的网络走不通（可能需要代理）；网络通了再点一次授权。」；
+  两态 console 都只有那一条刻意造的 502（`/platform-auth/start`），`pageerror` **0 条**；截图在
+  scratchpad 的 `r387-evidence/{before,after}/dialog.png`。
+- 端口只用 8971 / 8972（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r387-*`（上一轮建的），一个字节没往 `~/.penguin` / `~/.adelie` 里写；
+  `packages/*/dist` 是产物，未 `git add`。
+
+### 没做 / 留着
+
+- 上一轮 trace 里查到的两处**别的**错答没有动（各自要一条设计）：服务端那只浏览器空转不收；面板写
+  「关掉浏览器 = 登录态一起没了」与「profile 目录里留着登录态」的设计相反。它们不属于本条目。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- `b6590fcc1` 仍未进本台账 —— 第三百八十七轮的空号留给它补记，本轮不替它写。
+
+### 提交
+
+- 文案与单测 **`e23e97444`**（`packages/web/src/lib/strings{,-en}.ts`、`packages/web/test/api-error-text.test.ts`、
+  `changelog/unreleased/2026-12-02-models-auth-refusals{,.zh}.md`）；
+  测试连带修正 **`521ff4c03`**（`packages/server/test/modelscope-auth.test.ts`）；台账（条目 7.253、上表那一行、
+  本节）随本文件另起一笔。
