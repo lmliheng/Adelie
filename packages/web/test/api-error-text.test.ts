@@ -228,6 +228,50 @@ describe("machine refusals", () => {
   });
 });
 
+/**
+ * The Models page's key authorization: Penguin Go's relay and ModelScope's bridge share one
+ * dialog (key-auth-dialog.tsx) and the PKCE providers another, and both put a failed attempt
+ * through `apiErrorText` — so each of their codes needs a sentence in the reader's language, or
+ * a Chinese dialog ends in the server's English line.
+ */
+describe("authorization refusals", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  // One entry per refusal the three chains answer with: platform-auth-service.ts (the relay, its
+  // sync and a flow that is already gone), modelscope-auth-service.ts and model-oauth-service.ts.
+  // `bad_request` — which field of the flow request was wrong — stays on the server's own words.
+  const authCodes = [
+    "platform_unreachable",
+    "platform_start_failed",
+    "platform_sync_failed",
+    "platform_reauthorization_required",
+    "platform_auth_not_retryable",
+    "platform_auth_flow_used",
+    "platform_auth_flow_not_found",
+    "modelscope_auth_flow_not_found",
+    "model_oauth_flow_not_found",
+    "model_oauth_flow_used",
+  ];
+
+  it("names every authorization refusal in both locales, each with its own explanation", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const texts = authCodes.map((code) => apiErrorText(serverError(code)));
+      authCodes.forEach((code, index) => {
+        expect(texts[index], `${code} is not localized`).not.toBe("RAW ENGLISH SERVER MESSAGE");
+      });
+      // One line per condition: "could not reach it" is not "it refused", and "this flow has
+      // expired" is not "its code was already used" — the next step differs for each.
+      expect(new Set(texts).size).toBe(authCodes.length);
+      if (dict === ZH) {
+        for (const text of texts) expect(text).toMatch(/[一-鿿]/);
+      }
+    }
+  });
+});
+
 describe("refusalText (what a dialog puts in its refusal slot)", () => {
   afterEach(() => {
     setActiveStrings(ZH);

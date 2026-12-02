@@ -6822,6 +6822,23 @@ export const zh = {
       server_unreachable:
         "连不上那台机器上的服务端：连接中途断了，检查它是否还在运行、网络是否通。",
       not_connected: "那台机器还没有连上（或连接已断开）：先到「机器管理」页连接它。",
+      // 模型页的三条授权链（Penguin Go 中转授权、魔搭中转授权、PKCE 的第三方授权）都把失败交给
+      // `apiErrorText` 显示，而服务端的句子只有英文 —— 缺一条，中文对话框里就冒出一句英文。
+      // 这些码说的不是同一件事（连不上、对方拒绝、答复读不出来、结果已经用过），所以一条一句，
+      // 不做成一句「授权失败」：读者要的是下一步该做什么。
+      platform_unreachable:
+        "连不上 Penguin Go：这台服务器的网络走不通（可能需要代理）；网络通了再点一次授权。",
+      platform_start_failed:
+        "Penguin Go 这次没有给出可用的授权（拒绝了，或答复读不出来）：稍后重试；反复出现就是平台那边的问题。",
+      platform_sync_failed:
+        "Penguin Go 拒绝同步模型目录（或答复读不出来）：已保存的模型表没动，稍后重试。",
+      platform_reauthorization_required: "Penguin Go 的授权已经失效，请在「模型」页重新授权。",
+      platform_auth_not_retryable: "这次授权的结果已经不能再写入了，请重新授权一次。",
+      platform_auth_flow_used: "这次授权已经在写入或已经完成，不能再取消。",
+      platform_auth_flow_not_found: "这次授权已经过期或不存在，请重新授权一次。",
+      modelscope_auth_flow_not_found: "这次魔搭授权已经过期或不存在，请重新授权一次。",
+      model_oauth_flow_not_found: "这次授权已经过期或不存在，请重新开始。",
+      model_oauth_flow_used: "这次授权的授权码已经用过了，请重新开始。",
     },
   },
   devices: {

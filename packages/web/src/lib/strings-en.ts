@@ -6754,6 +6754,28 @@ export const en: Strings = {
         "The server on that machine could not be reached: the connection dropped mid-way — check that it is running and the network is up.",
       not_connected:
         "That machine is not connected (or the connection has dropped) — connect it on the Machines page first.",
+      // The Models page's three authorization chains (Penguin Go, ModelScope, and the PKCE one)
+      // all show their failures through apiErrorText, so each code needs a sentence. They are
+      // not the same thing — unreachable, refused, unreadable answer, already used — and each
+      // says what to do next rather than collapsing into one "authorization failed".
+      platform_unreachable:
+        "Penguin Go could not be reached: this server's network cannot get through (a proxy may be needed). Authorize again once it can.",
+      platform_start_failed:
+        "Penguin Go did not hand back a usable authorization — it refused, or answered in a form this server cannot read. Retry shortly; if it keeps happening, the platform side is at fault.",
+      platform_sync_failed:
+        "Penguin Go refused the model sync (or answered in a form this server cannot read). The saved model table is untouched; retry shortly.",
+      platform_reauthorization_required:
+        "The Penguin Go authorization is no longer valid. Authorize it again on the Models page.",
+      platform_auth_not_retryable:
+        "This authorization's result can no longer be written. Authorize again.",
+      platform_auth_flow_used:
+        "This authorization is already being written or has completed; it cannot be cancelled.",
+      platform_auth_flow_not_found:
+        "This authorization has expired or does not exist. Authorize again.",
+      modelscope_auth_flow_not_found:
+        "This ModelScope authorization has expired or does not exist. Authorize again.",
+      model_oauth_flow_not_found: "This authorization has expired or does not exist. Start again.",
+      model_oauth_flow_used: "This authorization's code has already been used. Start again.",
     },
   },
   devices: {
