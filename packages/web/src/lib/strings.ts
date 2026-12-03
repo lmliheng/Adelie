@@ -74,7 +74,7 @@ export const zh = {
     localTitle: "本服务端",
     noneInUse: "还没有在用的机器。",
     sshHint:
-      "能加的机器，是本服务端账户用密钥就能 ssh 上去的主机（在这里的终端里 `ssh <别名>` 能直接进）。请配置 ssh 的人把它写进 ~/.ssh/config。",
+      "能加的机器，是本服务端账户用密钥就能 ssh 上去的主机（在这里的终端里 `ssh <别名>` 能直接进）。请配置 ssh 的人把它写进 ~/.ssh/config，也可以在「添加机器…」面板底部用 + 直接写一台。",
     now: "刚刚",
     /** The chevron row at the foot of the picker's list: the matches it has not shown yet. */
     allHosts: (count: number) => `ssh 配置中另有 ${count} 台`,

@@ -388,7 +388,11 @@ export function MachinesPage() {
                 <Button
                   size="sm"
                   variant="secondary"
-                  disabled={state === null || addable.length === 0}
+                  /* Only "not loaded yet" closes the button. An empty list must not: the one
+                     place that writes a new ssh block is this panel's footer, so disabling it
+                     on "nothing addable" would hide the form exactly when it is the only way
+                     to get a host at all. */
+                  disabled={state === null}
                   onClick={() => setPickerOpen(!pickerOpen)}
                   aria-haspopup="listbox"
                   aria-expanded={pickerOpen}

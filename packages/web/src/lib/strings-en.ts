@@ -65,7 +65,7 @@ export const en: Strings = {
     localTitle: "this server",
     noneInUse: "No machine in use yet.",
     sshHint:
-      "A machine can be added when this server's account can ssh into it by key (`ssh <alias>` works in a terminal here). Whoever set up ssh can put it in ~/.ssh/config.",
+      "A machine can be added when this server's account can ssh into it by key (`ssh <alias>` works in a terminal here). Whoever set up ssh can put it in ~/.ssh/config — or write one in the Add machine… panel with the + at its foot.",
     now: "now",
     allHosts: (count: number) => `${count} more in ~/.ssh/config`,
     expand: "Expand",
