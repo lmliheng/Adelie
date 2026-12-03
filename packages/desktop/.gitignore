@@ -4,12 +4,14 @@
 # unignored in every other working copy, one `git add -A` away from a commit.
 #   bin/     — generated `penguin` / `penguin.cmd` CLI launchers
 #   out/     — electron-builder output
+#   build/minigit/ — MinGit unpacked for the Windows installer
 #   official/, plugins/, skills/ — the plugin library copy under the names earlier build
 #             scripts staged it at (it now travels as declared dependencies instead),
 #             still on disk in older working trees
 #   stage/    — the assembled app directory, on branches that stage before packing
 bin/
 out/
+build/minigit/
 official/
 plugins/
 skills/

@@ -6,6 +6,10 @@ pnpm-lock.yaml
 # ignores it there; prettier does not read .gitignore, so it needs saying again here)
 packages/desktop/stage/
 
+# MinGit unpacked for the Windows installer by desktop packaging (upstream's Git for Windows
+# tree; it outlives the packaging run in every working copy that has packed once)
+packages/desktop/build/minigit/
+
 # desktop build output: the installers electron-builder writes, and the assets
 # scripts/build-assets.mjs copies in beside them (formatted in their own packages)
 packages/desktop/out/
