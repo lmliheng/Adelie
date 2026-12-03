@@ -663,6 +663,18 @@ function setTrayLocale(next: TrayLocale): void {
 // --- the desktop pet -------------------------------------------------------
 
 /**
+ * Puts the pet window back to the size its page is laid out for, keeping the place it was moved
+ * to. Called at first paint and on every resize: Snap and a window manager may resize a frameless
+ * window even when it is not resizable, and the page is built for one width.
+ */
+function keepPetSized(pet: BrowserWindow): void {
+  const want = petWindowSize(petCall, petSize, petCallCompact, petPanel);
+  const now = pet.getBounds();
+  if (now.width === want.width && now.height === want.height) return;
+  pet.setBounds(petResizedBounds(now, want, screen.getDisplayMatching(now).workArea));
+}
+
+/**
  * Creates the pet window if the preference asks for one, the app origin is known and there is
  * none. Idempotent, and called from three places: app boot has finished, the main window has
  * finished a load (its cookie is what the pet page signs in with — see below), and the
@@ -705,7 +717,27 @@ function openPet(): void {
   // the desktop showing through. showInactive, because the pet appearing must not take the focus
   // away from whatever the user is typing into.
   pet.once("ready-to-show", () => {
-    if (!pet.isDestroyed()) pet.showInactive();
+    if (pet.isDestroyed()) return;
+    keepPetSized(pet);
+    pet.showInactive();
+  });
+  // The window is not resizable, but that is a preference, not a guarantee: Windows' Snap turns a
+  // frameless window dragged against a screen edge into a full-width one anyway. A full-width pet
+  // window is what makes the bubble stretch across the screen and leaves the pet floating in the
+  // middle of it instead of where it was put — and, being on top, it swallows clicks meant for the
+  // window underneath. Every size the OS or a window manager imposes is undone here; the position
+  // the window was moved to stays.
+  // Refused at the source where the platform lets us (Windows and macOS report it), and undone
+  // afterwards everywhere: a window manager that ignores the refusal still gets a pet-sized window
+  // back.
+  pet.on("will-resize", (event) => {
+    event.preventDefault();
+  });
+  pet.on("resize", () => {
+    if (!pet.isDestroyed()) keepPetSized(pet);
+  });
+  pet.on("maximize", () => {
+    if (!pet.isDestroyed()) pet.unmaximize();
   });
   pet.on("closed", () => {
     petWin = null;
