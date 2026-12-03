@@ -464,10 +464,9 @@
    (features/pet/pet-page.tsx; the shell's main.ts creates it). What the app owns here, in plain
    CSS rather than utilities: the window's drag region, because `-webkit-app-region` has no place in
    csstype's React style types; the window's transparency, which has to override the shared theme's
-   canvas background on <body>; and the pet's own three motions — the idle bob, the hop, and the
-   eyes — which are keyframes rather than utilities because Tailwind has no keyframes for a
-   penguin, and because everything here has to be switched off together by the reduced-motion block
-   above. All of it is inert in a browser tab. */
+   canvas background on <body>; and the pet's own two motions — the idle bob and the hop — which are
+   keyframes rather than utilities because Tailwind has no keyframes for a pet, and because
+   everything here has to be switched off together by the reduced-motion block above. All of it is inert in a browser tab. */
 
 /* The desktop shell's own title bar (components/layout/desktop-title-bar.tsx): the strip the
    window no longer has a caption for. Its whole surface is the drag handle — a caption is how a
@@ -479,11 +478,11 @@
   -webkit-app-region: drag;
 }
 
-/* The whole window drags the pet around; the penguin and the panel opt out so they stay
+/* The whole window drags the pet around; the pet and the panel opt out so they stay
    clickable. This is the OS drag region, and it covers what is left of the window — the margins
-   around the penguin, the bubble. The penguin is NOT one of these handles: it drags the window
+   around the pet, the bubble. The pet is NOT one of these handles: it drags the window
    itself, from the page (`window.moveBy`, pet-page.tsx), because a visible thing marked `no-drag`
-   is a thing a hand cannot move, and the penguin is the one part of a transparent window a person
+   is a thing a hand cannot move, and the pet is the one part of a transparent window a person
    reliably reaches. So the two mechanisms divide the same work on purpose: the page takes the part
    a hand aims at, and this region keeps the rest movable where the window system delivers input to
    a transparent area at all. */
@@ -578,34 +577,6 @@ body.pet-body #root {
 }
 .pet-in {
   animation: pet-in 440ms cubic-bezier(0.2, 0.8, 0.3, 1);
-}
-
-/* The eyes, the one part of the drawing that is not still: the pair blinks on its own slow cycle,
-   and the pupils slide toward the pointer. `transform-box: fill-box` is what makes `center` the
-   eyes' own centre instead of the SVG's origin (which is what an SVG element measures from by
-   default), so the blink closes in place rather than collapsing toward the top of the head.
-   The pupils' offset is written on the penguin as `--pet-look-*` (pet-page.tsx), in the SVG's own
-   units; the fallback is what the eyes look with before a pointer has ever moved. Reduced motion
-   stops the blink with every other animation; the pupils still follow, which is a position rather
-   than a tween. */
-@keyframes pet-blink {
-  0%,
-  90%,
-  100% {
-    transform: scaleY(1);
-  }
-  92%,
-  94% {
-    transform: scaleY(0.1);
-  }
-}
-.pet-eyes {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: pet-blink 6.4s ease-in-out infinite;
-}
-.pet-pupils {
-  transform: translate(var(--pet-look-x, 0px), var(--pet-look-y, 0px));
 }
 
 /* ---------- The pet's call ---------- */

@@ -14,8 +14,12 @@ import { provisionAndLogin } from "./auth.mjs";
 const BASE = process.env.BASE_URL;
 
 test("the pet plays clips and answers a right-click", async ({ page }) => {
+  // The response has to BE the manifest: an install without the set answers unknown paths with
+  // the SPA's index.html (status 200), so a status check alone would run the rest of this spec
+  // against a page that never plays a clip.
   const manifest = await page.request.get(`${BASE}/pet-anim/manifest.json`);
-  test.skip(!manifest.ok(), "no pet-anim set staged into this web dist (see the header)");
+  const body = manifest.ok() ? await manifest.json().catch(() => null) : null;
+  test.skip(body?.version !== 1, "no pet-anim set staged into this web dist (see the header)");
 
   await provisionAndLogin(page.request, "petanim", "password123");
   // The shell's resting window at the medium size (packages/desktop/src/pet-window.ts).

@@ -1,7 +1,10 @@
 /**
  * The desktop pet's page, end to end in the real app: /pet is the whole content of the shell's
  * companion window (main.ts loads it there), so what is asserted here is what a person sees on
- * their desktop — the penguin, the panel behind it, and a notice arriving on its own.
+ * their desktop — the pet, the panel behind it, and a notice arriving on its own. The build under
+ * test has no animated set (that ships only inside the desktop package), so the page draws the one
+ * still figure it still carries, the whale girl; the animated branch has its own spec
+ * (pet-anim-check.spec.mjs).
  *
  * The shell itself is not part of this suite (Playwright drives a browser), which is exactly the
  * point of the design: everything the pet shows it reads over HTTP, so a browser tab can be held
@@ -32,7 +35,7 @@ const P = "password123";
  */
 const PET_WINDOW_SIZE = { width: 260, height: 277 };
 
-// The penguin bobs — an infinite CSS animation — and Playwright refuses to click an element whose
+// The pet bobs — an infinite CSS animation — and Playwright refuses to click an element whose
 // box never settles. Reduced motion is the app's own answer to that preference (the global rule in
 // styles.css turns every animation off), so the spec emulates it per page; that also pins the pet
 // as clickable with animations disabled.
@@ -61,58 +64,50 @@ test("the pet shows its readings, and speaks up when a call needs the user", asy
 
   await page.goto(`${BASE}/pet`);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const penguin = page.getByRole("button", { name: "点我打个招呼，右键有菜单" });
-  await penguin.waitFor();
+  const pet = page.getByRole("button", { name: "点我打个招呼，右键有菜单" });
+  await pet.waitFor();
+  // The still figure: the app's one drawing left, a shipped image rather than the old SVG penguin.
+  await expect(pet.locator("img")).toHaveAttribute("src", "/pet-figures/whale-girl.png");
   // Nothing else of the app is drawn: this window is chrome only, and the app shell
   // (sidebar, chat) must not be in it.
   await expect(page.getByPlaceholder(/输入消息/)).toHaveCount(0);
 
-  // --- the penguin is the handle: it drags, and a press that stays put is a click ---
+  // --- the pet is the handle: it drags, and a press that stays put is a click ---
   //
   // A browser cannot move its own window — `moveBy` is ignored outside a window a script opened —
   // so the move itself is the shell's to prove (its smoke run drives the same gesture over CDP).
   // What is pinned here is the page's half of the gesture, which is where the two mistakes live: a
   // press that travels must not open the panel, and a press that stays put must do something a
   // person can see.
-  const box = await penguin.boundingBox();
+  const box = await pet.boundingBox();
   const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-  // A nudge that starts and ends inside the penguin: the browser fires its own click for that press
+  // A nudge that starts and ends inside the pet: the browser fires its own click for that press
   // (both ends are on the same element), and that click is exactly what must not open the panel.
   await page.mouse.move(centre.x, centre.y);
   await page.mouse.down();
   await page.mouse.move(centre.x + 14, centre.y + 10, { steps: 4 });
   await page.mouse.up();
   await expect(page.getByText("模型余额", { exact: true })).toHaveCount(0);
-  await expect(penguin).not.toHaveClass(/pet-hop/);
+  await expect(pet).not.toHaveClass(/pet-hop/);
 
-  // And a drag that leaves the penguin entirely, which is what moving the pet looks like.
+  // And a drag that leaves the pet entirely, which is what moving the pet looks like.
   await page.mouse.move(centre.x, centre.y);
   await page.mouse.down();
   await page.mouse.move(centre.x + 60, centre.y + 30, { steps: 8 });
   await page.mouse.up();
   await expect(page.getByText("模型余额", { exact: true })).toHaveCount(0);
-  await expect(penguin).not.toHaveClass(/pet-hop/);
-
-  // The eyes follow the pointer, and the offset is a fraction of the penguin's own box rather than
-  // a pixel count: from the top-left corner of the window the pupils sit up and to the left.
-  await page.mouse.move(2, 2);
-  const pupils = await page.locator(".pet-pupils").evaluate((el) => {
-    const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
-    return [matrix.e, matrix.f];
-  });
-  expect(pupils[0], "pupils look left").toBeLessThan(0);
-  expect(pupils[1], "pupils look up").toBeLessThan(0);
+  await expect(pet).not.toHaveClass(/pet-hop/);
 
   // A click: the panel opens, and the pet hops on the way (the class is the hop — the animation
   // itself is off under reduced motion, which is what this spec runs in).
-  await penguin.click();
+  await pet.click();
   await expect(page.getByText("模型余额", { exact: true })).toBeVisible();
-  await expect(penguin).toHaveClass(/pet-hop/);
-  await penguin.click();
+  await expect(pet).toHaveClass(/pet-hop/);
+  await pet.click();
   await expect(page.getByText("模型余额", { exact: true })).toHaveCount(0);
 
   // --- the panel behind a click ---
-  await penguin.click();
+  await pet.click();
   await expect(page.getByText("模型余额", { exact: true })).toBeVisible();
   await expect(page.getByText("客户端更新", { exact: true })).toBeVisible();
   await expect(page.getByText("通知", { exact: true })).toBeVisible();
@@ -133,8 +128,8 @@ test("the pet shows its readings, and speaks up when a call needs the user", asy
   await expect(page.getByText("暂时没有新通知。", { exact: true })).toBeVisible();
   await expect(page.getByText("隐藏桌宠")).toHaveCount(0);
 
-  // Back to just the penguin, so the bubble below is what is on screen.
-  await penguin.click();
+  // Back to just the pet, so the bubble below is what is on screen.
+  await pet.click();
   await expect(page.getByText("模型余额", { exact: true })).toHaveCount(0);
 
   // --- a call that needs the user, announced without anyone touching the app ---
@@ -153,6 +148,6 @@ test("the pet shows its readings, and speaks up when a call needs the user", asy
   await expect(bubble).toContainText("有 1 个工具调用在等你批准", { timeout: 30_000 });
 
   // The bubble fades on its own; what it said stays in the panel.
-  await penguin.click();
+  await pet.click();
   await expect(page.getByText("有 1 个工具调用在等你批准", { exact: true })).toBeVisible();
 });

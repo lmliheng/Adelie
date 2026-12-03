@@ -1147,24 +1147,10 @@ export const en: Strings = {
     showPet: "Desktop pet",
     showPetInfo:
       "A pet sits in the bottom-right corner of the desktop: it speaks up when a schedule fires, when tool calls are waiting for your approval, or when a company budget is nearly spent, and clicking it shows the model balance and the client-update state — and hides it again from there. Off by default; either way it takes effect at once and never touches the window you are working in.",
-    /** Desktop shell only: which figure the companion window draws. */
-    petFigure: "Pet figure",
-    petFigureInfo:
-      "What the pet looks like: the classic penguin, the whale girl, or a picture of your own. The change lands at once — no restart, and no need to reopen the pet's window. An install with the animated pet draws that one instead; these three are what a browser tab gets.",
     /** Desktop shell only: how big the companion window draws the pet. */
     petSize: "Pet size",
     petSizeInfo:
       "How big the pet is drawn: small, medium or large. The change lands at once — the pet's window grows or shrinks with it, no restart and no need to reopen it.",
-    /** Desktop shell only: picking the picture the `picture` figure draws. */
-    petPictureChoose: "Choose a picture",
-    petPictureChange: "Choose another",
-    petPictureClear: "Remove the picture",
-    petPictureHint:
-      "A picture on a transparent background sits best on the desktop; it is kept in this browser only and is never uploaded.",
-    /** Shown instead of {@link petPictureHint} while the `picture` figure has no picture yet. */
-    petPictureNone: "No picture yet, so the pet is still the penguin.",
-    petPictureNotImage: "That file is not an image.",
-    petPictureUnreadable: "That image could not be read. Try another one.",
     currencyInfo: "Display currency for prices; storage is always USD.",
     changePasswordInfo: "Change this account's sign-in password.",
     /** Personal company-mode switch (general page) and the admin master switch (its own server page). */
@@ -1495,8 +1481,6 @@ export const en: Strings = {
     open: "Click to say hello; right-click for the menu",
     /** The panel's footer action, which writes the same preference the Appearance switch does. */
     hide: "Hide the pet",
-    /** The figures the Appearance row offers, by name (features/pet/figures.ts draws each one). */
-    figureNames: { penguin: "Penguin", whaleGirl: "Whale girl", picture: "My picture" },
     /** The sizes the Appearance row offers, by name (features/pet/pet-size.ts). */
     sizeNames: { small: "Small", medium: "Medium", large: "Large" },
     refresh: "Refresh",

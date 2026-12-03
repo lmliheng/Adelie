@@ -1210,23 +1210,10 @@ export const zh = {
     showPet: "桌面宠物",
     showPetInfo:
       "桌面右下角常驻一只桌宠：定时任务触发、有工具调用等你批准、公司预算告警时它会冒个气泡，点它可以看模型余额和客户端更新，也能在那里隐藏它。默认关闭；打开或关掉都立即生效，不会碰你正在用的窗口。",
-    /** Desktop shell only: which figure the companion window draws. */
-    petFigure: "桌宠形象",
-    petFigureInfo:
-      "桌宠长什么样：经典企鹅、鲸鱼娘，或者你自己的图片。改完立即生效，不用重启，也不用重开桌宠窗口。桌面应用里装了动态形象的，桌宠就是那只动态形象，这三项在浏览器里才用得上。",
     /** Desktop shell only: how big the companion window draws the pet. */
     petSize: "桌宠大小",
     petSizeInfo:
       "桌宠画多大：小、中、大。改完立即生效，桌宠窗口会跟着变大变小，不用重启，也不用重开桌宠窗口。",
-    /** Desktop shell only: picking the picture the `picture` figure draws. */
-    petPictureChoose: "选择图片",
-    petPictureChange: "换一张",
-    petPictureClear: "清除图片",
-    petPictureHint: "透明底的图片贴在桌面上最好看；图片只存在这个浏览器里，不会上传。",
-    /** Shown instead of {@link petPictureHint} while the `picture` figure has no picture yet. */
-    petPictureNone: "还没选图片，桌宠暂时还是企鹅。",
-    petPictureNotImage: "这个文件不是图片。",
-    petPictureUnreadable: "这张图片读不出来，换一张试试。",
     currencyInfo: "价格显示币种；存储始终为美元。",
     changePasswordInfo: "更改当前账号的登录密码。",
     /** Personal company-mode switch (general page) and the admin master switch (its own server page). */
@@ -1550,8 +1537,6 @@ export const zh = {
     open: "点我打个招呼，右键有菜单",
     /** The panel's footer action, which writes the same preference the Appearance switch does. */
     hide: "隐藏桌宠",
-    /** The figures the Appearance row offers, by name (features/pet/figures.ts draws each one). */
-    figureNames: { penguin: "企鹅", whaleGirl: "鲸鱼娘", picture: "我的图片" },
     /** The sizes the Appearance row offers, by name (features/pet/pet-size.ts). */
     sizeNames: { small: "小", medium: "中", large: "大" },
     refresh: "刷新",

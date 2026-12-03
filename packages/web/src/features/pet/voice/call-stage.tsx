@@ -1,7 +1,7 @@
 /**
  * The call surface: everything the pet window shows while a call is open.
  *
- * It replaces the resting page (bubble, panel, penguin) for the length of the call, which is also
+ * It replaces the resting page (bubble, panel, pet) for the length of the call, which is also
  * why the shell is asked to grow the window: a conversation needs a column, and the resting window
  * is sized for three tight rows. The one thing carried over is the drag — the header is still the
  * window's handle, because a window nobody can move is a window in the way.
@@ -22,8 +22,7 @@ import type { CSSProperties, ReactElement } from "react";
 import { CloseIcon, GlyphIcon, ICONS } from "@adelie/ui";
 import { S } from "../../../lib/strings";
 import { toneInk } from "../../../lib/tone";
-import { usePetFigure } from "../../../lib/use-pet-figure";
-import { PET_FIGURE_VIEWS } from "../figures";
+import { WhaleGirl } from "../whale-girl";
 import type { CallStatus, CallTurn } from "./types";
 import type { PetCall } from "./use-pet-call";
 
@@ -194,8 +193,8 @@ export function CallStage({ call }: { call: PetCall }) {
 /**
  * The pet's own figure in a round frame — the header's avatar and the one beside each of its
  * bubbles, so the words come from the figure on the desktop rather than from an anonymous window.
- * It pulses while the pet speaks, and the pulse is the level: `/pet`'s figure is whichever one the
- * reader chose (lib/pet-figure.ts), so a drawing and a picture both sit in the frame.
+ * It pulses while the pet speaks, and the pulse is the level: it is the one still figure the app
+ * ships (features/pet/whale-girl.tsx), the same one `/pet` falls back to.
  */
 function PetAvatar({
   live = false,
@@ -206,15 +205,13 @@ function PetAvatar({
   level?: number;
   className?: string;
 }) {
-  const [figure] = usePetFigure();
-  const Figure = PET_FIGURE_VIEWS[figure];
   return (
     <span
       className={`pet-avatar grid shrink-0 place-items-center overflow-hidden rounded-full border border-gray-200 bg-white dark:border-gray-700 dark:bg-fill-neutral ${className}`}
       style={{ "--pet-level": String(Math.min(1, Math.max(0, level))) } as CSSProperties}
       data-live={live ? "true" : undefined}
     >
-      <Figure className="h-[72%] w-[72%]" />
+      <WhaleGirl className="h-[72%] w-[72%]" />
     </span>
   );
 }

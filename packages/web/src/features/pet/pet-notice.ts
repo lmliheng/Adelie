@@ -58,7 +58,7 @@ export function noticeForEvent(event: ServerEvent): PetNotice | null {
 /**
  * The notice one client-update snapshot earns, or null when there is nothing to announce. Only
  * the two states that ask the user to do something — an update to fetch, or a downloaded build to
- * restart into. Progress and failures belong in the panel behind the penguin, where they can be
+ * restart into. Progress and failures belong in the panel behind the pet, where they can be
  * read at leisure; a bubble is for the moment the pet has something to say.
  *
  * A snapshot that has not changed earns nothing either, which the caller decides: this reads one

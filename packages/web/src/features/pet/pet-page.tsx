@@ -20,14 +20,14 @@
  *   delivers input to it. A press that stays put is a click and nothing else: it opens the panel and
  *   makes the pet hop, so a drag never also opens the panel on top of wherever the pet was put.
  *
- * WHICH FIGURE IT IS comes from the reader's own choice (lib/pet-figure.ts): the penguin it has
- * always been, or an image they picked themselves (features/pet/picture.tsx). It is looked up in
- * features/pet/figures.ts, so this page names no drawing of its own — the two are interchangeable
- * and every behaviour below is written against whichever one is in force. Only a drawn figure has
- * the eye classes the pointer moves; an image simply does not follow.
+ * WHICH FIGURE IT IS is settled by the build rather than chosen: an install that carries the
+ * animated set (the desktop app, see features/pet/anim/manifest.ts) draws that, and one that does
+ * not — a plain browser tab — falls back to the one still figure the app ships, the whale girl
+ * (features/pet/whale-girl.tsx). The old picker (penguin / whale girl / the reader's own picture)
+ * went away on 2026-12-03 with the owner's word that the three static choices were no use beside
+ * the animated pet.
  *
- * The pet moves on its own too: it bobs, it blinks, its pupils follow the pointer (all three in
- * styles.css, and the two classes each figure carries) and it hops when it has something to say.
+ * The static figure moves on its own too: it bobs and hops (styles.css) and answers a click.
  *
  * In a plain browser tab (anyone can open /pet) the pet still draws and the notices still
  * arrive, and the two desktop-only readings say so instead of failing: everything about the shell
@@ -44,12 +44,11 @@ import * as api from "../../api/endpoints";
 import { openUserEvents } from "../../api/sse";
 import { S } from "../../lib/strings";
 import { isDesktopShellWindow } from "../../lib/account-menu";
-import { usePetFigure } from "../../lib/use-pet-figure";
 import { useAuth } from "../../state/auth";
 import { useTheme } from "../../state/theme";
 import { useBalance, usePinnedBalance, requestBalance } from "../models/balance";
 import { PINNED_BALANCE_REFRESH_MS, balanceView } from "../models/group-balance";
-import { PET_FIGURE_VIEWS } from "./figures";
+import { WhaleGirl } from "./whale-girl";
 import {
   noticeForEvent,
   noticeForUpdate,
@@ -59,7 +58,7 @@ import {
   updateText,
 } from "./pet-notice";
 import type { PetNotice } from "./pet-notice";
-import { DRAG_SLOP_PX, petStep, pupilShift } from "./pet-motion";
+import { DRAG_SLOP_PX, petStep } from "./pet-motion";
 import type { PetPoint } from "./pet-motion";
 import { PET_SIZE_PX, petPanelReservePx, petStagePx } from "./pet-size";
 import type { PetSize } from "./pet-size";
@@ -158,10 +157,9 @@ function usePetBalance(inShell: boolean): { text: string; title: string; refresh
 export function PetPage() {
   const { desktopMode, sessionVia } = useAuth();
   const inShell = isDesktopShellWindow({ desktopMode, sessionVia });
-  // The drawing, from the reader's own choice: whichever it is, everything below treats it as
-  // "the pet" — it is the window's handle, its size and its animations either way.
-  const [figure] = usePetFigure();
-  const Figure = PET_FIGURE_VIEWS[figure];
+  // The still figure the page falls back to when this install has no animated set; either way,
+  // everything below treats it as "the pet" — it is the window's handle, its size and its
+  // animations are the window's.
   // How big the shell draws the pet, read off its status push rather than guessed: the shell sizes
   // its window from the same number, so the figure fills the room it was given. The shell resizes
   // the window when the size changes and a window resize is the page's only signal for it, so the
@@ -256,7 +254,6 @@ export function PetPage() {
   // stayed put opens the panel and hops. The drag itself is `usePointerDrag` — the app's one drag
   // state machine, which tracks the gesture on the window rather than on the element and says which
   // presses were drags — fed a threshold and a step from pet-motion.ts.
-  const petRef = useRef<HTMLButtonElement | null>(null);
   /** The pointer's last screen position: the pet's moves are the steps between samples. */
   const pressAt = useRef<PetPoint | null>(null);
   /**
@@ -306,28 +303,7 @@ export function PetPage() {
     },
   });
 
-  // The pupils follow the pointer. Written straight onto the element as two custom properties
-  // (styles.css reads them on `.pet-pupils`): a pointer moving at 60Hz would otherwise re-render
-  // this page — its panel, its balance row and its notice list — sixty times a second.
-  useEffect(() => {
-    const pet = petRef.current;
-    if (pet === null) return;
-    const onLook = (event: PointerEvent) => {
-      const box = pet.getBoundingClientRect();
-      if (box.width === 0 || box.height === 0) return;
-      // Off the pet's centre, in units of its own half-width and half-height: 1 is beside it.
-      const shift = pupilShift(
-        (event.clientX - (box.left + box.width / 2)) / (box.width / 2),
-        (event.clientY - (box.top + box.height / 2)) / (box.height / 2),
-      );
-      pet.style.setProperty("--pet-look-x", `${shift.x}px`);
-      pet.style.setProperty("--pet-look-y", `${shift.y}px`);
-    };
-    window.addEventListener("pointermove", onLook);
-    return () => window.removeEventListener("pointermove", onLook);
-  }, []);
-
-  /** The click the penguin answers: keyboard activation reaches it too, and that is a click. */
+  /** The click the pet answers: keyboard activation reaches it too, and that is a click. */
   const onPetClick = () => {
     if (suppressClick.current) {
       suppressClick.current = false;
@@ -525,7 +501,6 @@ export function PetPage() {
         />
       ) : (
         <button
-          ref={petRef}
           type="button"
           aria-label={S.pet.open}
           data-tooltip={S.pet.open}
@@ -536,7 +511,7 @@ export function PetPage() {
             hopping ? "pet-hop" : "pet-bob"
           }`}
         >
-          <Figure className="h-full w-full" />
+          <WhaleGirl className="h-full w-full" />
         </button>
       )}
     </div>
