@@ -4367,6 +4367,18 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       浏览器用例（空提交不发请求；创建好直接打开它自己的页面；返回列表是「尚未评测」而不是 0 分；
       已存在的 id 在 id 框里被拒、对话框不关）。1 源码 / 1 新 e2e / 一对 changelog，**不碰接口、
       答复形状与文案、无新依赖**。见「第三百九十三轮」一节。
+- [x] **7.259 Benchmark 的「使用」对话框进了浏览器套件：两个页签的参数到提示词、缺技能两态、越界拒绝与唯一的出口**
+      （**2026-12-03 第三百九十四轮**落地，提交见「已完成的轮次」）：「使用」是 Benchmark 通往智能体的
+      唯一按钮 —— 它打开一个两页签的对话框，收集参数、展示由这些参数拼出来的提示词，再把提示词放进
+      一个新会话的输入框（按下发送才算开始）。此前没有任何浏览器用例按过它：提示词尾巴与取值范围有
+      单测、创建表单有自己的 spec，而创建那条 spec 停在「暂无评估记录」。两条新 e2e 把它钉住：评估页签
+      上提示词点名 Benchmark、被测智能体与运行次数；运行次数写 0 时在框下被拒、唯一的出口禁用，改回 2
+      后提示词按新值重建；缺技能警告跟着「执行评估的智能体」走（什么都没装的智能体被说清，装了
+      `agent-tuning` 的那一个撤掉这句话）；出口落到 `/chat/new`，说明与尾巴都在输入框里、
+      `agent-evaluation` 以技能 chip 预选、一个 `/tasks` 请求都没发。优化页签上无基线时明说没有基线、
+      最多轮数 0 与目标分数 101 各自在框下被拒并禁用出口、改回 3 / 85 后提示词带 `desired_score` 与
+      `candidate_round_limit`，出口把 `agent-optimization` 与 `agent-evaluation` 一起预选。1 新 e2e /
+      一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**。见「第三百九十四轮」一节。
 
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
@@ -7657,6 +7669,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-03 | 7.256 | **管理员的「用户管理」页进了浏览器套件**（1 个新 e2e / 一对 changelog；只有测试）：`设置 › 用户管理`是账号唯一进来的门（注册是关的），此前一个浏览器用例都没有 —— 侧栏项不再打开这一页、写完之后表格不再重读、拒绝被送到错的字段、服务端英文漏进中文对话框，都不会有东西变红。新 spec 两条：一条从对话框建号（新行不刷新就出现，带「用户」角色与「初始密码」徽标、最近登录是「从未登录」）→ 重置密码（对话框标题点名账号）→ 删除（先「删除」亮确认、再「确认」）；另一条先要一个已被占用的名字、再给太短的密码，断言两处拒绝分别是「该用户名已被占用。」与「密码至少 8 位。」、各自落在引起它的字段下面，且对话框里没有 `already exists` / `at least 8`；建出来的用户名每次运行都不同、最后删掉，同一数据根重跑不撞名 | 第 7 节到 7.255 全勾，待办上剩下的仍是 2.2c / 3.5 / 3.6 / 4.x / 5.6 / 5.10（卡点同前）；这一条补的是这一页从没有过的浏览器用例 —— 它是账号唯一进来的门 | **先红后绿（两处反证）**：① 把创建后的 `void reload()` 去掉并重建 Web 产物 → 建号那条 **1 failed**（新行一直不出现，`toHaveCount` 收到 0）；② 把 `user_exists` 那句从 `strings.ts` 摘掉并重建 → 重名那条 **1 failed**（找不到「该用户名已被占用。」）；两处都恢复并重建 → **2 passed（6.6 s）** · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **232 / 3329 通过 + 6 跳过** · web **381 / 4199 通过 + 2 跳过**（新 e2e 不在 vitest 范围；第一次四包并发跑时 web 的 `install-scope` 与 ui 的 `token-contract` 各因扫描超时红过一条，单跑与空载复跑全过）· 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净；`git diff --check` 干净 · **真看一眼（admin，8990 服务 / 8991 mock）**：用户管理表格是中文的（用户名 / 角色 / 创建时间 / 最近登录 / 最近一次会话 / 累计开销 / 操作），重名时「该用户名已被占用。」红字在用户名框下，对话框里没有 `already exists`；`pageerror` **0 条**，HTTP 唯一的 409 就是探针自己造的重名 · 端口只用 8990 / 8991（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r393-probe`，探针 / 截图 / 改前留底在 scratchpad 的 `r393/` 下（`packages/*/dist` 是产物，未 `git add`） | `5ec0d42c3` |
 | 2026-12-03 | 7.257 | **重置密码后用户表格重新读取，「重置」这条链本身也进了浏览器套件**（1 源码 / 1 新 e2e / 一对 changelog）：`ResetPasswordDialog` 关掉时不重读表格，成员自设过密码的账号被重置后仍没有「初始密码」徽标（改前实测：重置后该行徽标 **0** 条，应为 **1**）—— 管理员会以为这行仍是成员自己掌管，而它此刻跑在一个管理员能直接敲进去的密码上。现在它与新建、删除一样 `onDone` → `reload()`。新 spec 走完整条链：管理员建号 → 成员自己改密码（横幅 → 去修改 → 保存）→ 管理员重读表格（徽标消失）→ 重置 → 徽标不刷新就回来 → 成员开着的窗口 401 → 旧密码在登录页被拒、说的是「用户名或密码错误。」而非 `invalid credentials` → 新密码登进来、初始密码横幅回来 → 删号清场；另断言内置管理员一行有「重置密码」但**不画**「删除」。**不碰接口、答复形状与文案、无新依赖** | 第 7 节到 7.256 全勾，待办上剩下的仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10（卡点同前：2.2c 剩下的全在桌面壳 / 部署单元、3.5 要拍板、3.6 要模型 key、4.x 明令不动、5.6 要先把促销搬进 Project 配置、5.10 要新依赖 `mermaid`）；这一条是第三百九十一轮「没做 / 留着」的第一条 —— 重置这条链只在对话框里被点过，从没看它对账号做了什么，而表格在重置后也不重读 | **先红后绿（同一份 spec，本轮自己重跑）**：改前源码 → 停在`初始密码` 徽标那条（`toBeVisible` 等 15 s 收到 0，前面建号 / 成员改密 / 徽标消失 / 重置都过）；改后重建 Web 产物 → **1 passed（7.5 s）** · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **232 / 3329 通过 + 6 跳过** · web **381 / 4199 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· 相邻回归 `admin-users.spec.mjs` **2 passed（6.5 s）** · 改动文件 `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · **真看一眼（admin，8996 服务 / 8997 mock，独立数据根 `/root/adelie-fork-data/r394-e2e`）**：成员自设密码后徽标 **0**，管理员在对话框重置后徽标 **1** 当场出现，表格全中文、admin 行没有「删除」；console **0 error**、`pageerror` **0 条**、HTTP **无 ≥400**；截图 `r394/{before,after}-reset.png` 在 scratchpad · 端口只用 8996 / 8997（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；`packages/*/dist` 是产物，未 `git add` | `e6838d389` |
 | 2026-12-03 | 7.258 | **新建 Benchmark 的表单：填好的字段撤掉自己那句「此项必填」，这一趟也进了浏览器套件**（1 源码 / 1 新 e2e / 一对 changelog）：空表单提交会在每个缺值的框下给出原因，然后一直给着 —— 标题、用例的目录名后缀、题目标题、题干、评分细则都填好之后，表单仍在五处写着「此项必填」，五个框也都还是 `aria-invalid`（改前实测：填完之后 `此项必填` 仍 5 条；只有 id 那栏自己清，因为 `SemanticIdField` 在编辑时撤掉拒绝）。一句话答的是它被提交时的那个值，值一改这句话说的就是一份不存在的表单：`updateCase` 撤掉本次改动的那个用例字段的拒绝，标题与运行次数两个输入在改动时撤掉自己的，其余框的答案照旧留着，下一次提交再从头校验（改后实测：填完 `此项必填` 0 条、没有 `aria-invalid`、边框回到中性灰）。新 spec 两条：一条空提交（拒绝落在自己框下、一个请求都不发、6 条句子）→ 填完（0 条）→ 创建 → **落在 `/benchmark/<id>` 自己的页面上**（标题、`benchmarks/<id>`、`1 题 · 每题 1 次运行`、`CASE-001-first`、暂无评估记录）→ 返回列表 → 卡片是 `1 题` / `每题 1 次运行` / `尚未评测`；另一条先按 API 种一个同名 id，表单里用它的 id 提交 → 「已有同名 Benchmark，请换一个 id」落在 id 框里、对话框不关、题目标题还在 → 改成新 id 即创建成功。**不碰接口、答复形状与文案、无新依赖** | 第 7 节到 7.257 全勾，待办上剩下的仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10（卡点同前：2.2c 剩下的全在桌面壳 / 部署单元、3.5 要拍板、3.6 要模型 key、4.x 明令不动、5.6 要先把促销搬进 Project 配置、5.10 要新依赖 `mermaid`）；这一条是从评估中心的创建表单上捡到的真错答 —— 写这一轮的时候，表单填满了仍满屏红字，而此前只有删除那条链有用例 | **先红后绿（同一份 spec，本轮自己重跑）**：新 spec 对着改前的 Web 产物跑 → 死在「填完之后 0 条」那条（`toHaveCount(0)` 收到 **5**；前面的空提交 6 条、不发请求都过）；改源码、重建 Web 产物 → **2 passed（5.3 s）** · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **1119** · cli **575** · server **232 文件 / 3329 通过 + 6 跳过** · web **381 文件 / 4199 通过 + 2 跳过**（新 e2e 不在 vitest 范围；第一次四包并发跑时 ui / server / web 各红过一次，单独复跑全绿 —— 与前几轮同形的并发负载）· 相邻回归 `benchmark-delete-refusal.spec.mjs` **2 passed（4.7 s）** · 改动文件 `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · **真看一眼（普通用户，8994 服务 / 8993 mock，独立数据根 `/root/adelie-fork-data/r395-e2e`）**：填好的表单**不再有红字、边框是中性灰、没有 `aria-invalid`**（截图 `r395/evidence/06-filled-after-fix.png`），创建后落在 `探针基准 / benchmarks/probe-…`、`1 题 · 每题 1 次运行`、`第一题 / CASE-001-first`、「暂无评估记录」（`05-detail.png`）；console 只有登录前那条 401（`/api/me`，按设计）与普通用户看不到的 `/machines` 403（第七十九 / 八十二 / 八十三 / 八十四轮记过），**没有别的 error、没有别的 ≥400** · 端口只用 8994 / 8993（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r395-e2e`，探针 / 截图 / 改后留底在 scratchpad 的 `r395/` 下（`packages/*/dist` 与 `test-results/` 都是产物，未 `git add`） | `854c31ef1` |
+| 2026-12-03 | 7.259 | **Benchmark 的「使用」对话框进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：「使用」是 Benchmark 通往智能体的唯一按钮 —— 两页签对话框收集参数、展示拼出来的提示词、再把提示词放进新会话的输入框，此前没有任何用例按过它（创建那条 spec 停在「暂无评估记录」）。评估页签：提示词点名 Benchmark / 被测智能体 / 运行次数；运行次数写 0 → 自己框下「必须是 1–1000 的整数」、唯一的出口禁用，改回 2 → 句子消失、出口可用、提示词按新值重建；缺技能警告跟着「执行评估的智能体」走（什么都没装的 `use_plain` 出现「该智能体没有安装 agent-evaluation 技能…」，装了 `agent-tuning` 的 `use_evaluator` 撤掉）；说明写进提示词开头；出口 → `/chat/new`、输入框带说明与尾巴、`agent-evaluation` 以技能 chip 预选（「移除技能 agent-evaluation」）、一个 `/tasks` 请求都不发（`post` 计数为 0）。优化页签：无基线时「所选被测智能体在这套 Benchmark 上还没有基线分」；每题运行次数默认 1、最多轮数 3、目标分数 80；轮数写 0、目标写 101 各自在自己框下被拒且出口禁用；改回 3 / 85 → 提示词带 `desired_score：\`>=85\`` 与 `candidate_round_limit：\`3\``；出口预选 `agent-optimization` + `agent-evaluation`。夹具经 API 种 Benchmark 与两个智能体（`use_evaluator` 带 `agent-tuning`、`use_plain` 不带，409 复用） | 第 7 节到 7.258 全勾，待办上剩下的仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10（卡点同前）；这一条接着第三百九十三轮的创建表单往下走 —— 建出来的 Benchmark 下一步就是「使用」，而它整条链一条用例都没有 | **先红后绿（反证，本轮自己重跑）**：把 `use-benchmark-modal.tsx` 的 `skills: tab === "evaluate" ? [EVALUATION_SKILL] : [...]` 临时改成 `skills: []`（留底 `r396/orig-use-benchmark-modal.tsx`）、重建 Web 产物 → 同一份 spec **2 failed**（都死在 `getByRole('button', { name: '移除技能 agent-evaluation' })` 的 `toBeVisible`、15 s 超时）；恢复源码、重建 → **2 passed（6.3 s）** · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **232 文件 / 3334 通过 + 6 跳过** · web **382 文件 / 4220 通过 + 2 跳过** · hmr 无测试文件 · 相邻回归（真浏览器）：`benchmark-create.spec.mjs` 2 + `benchmark-delete-refusal.spec.mjs` 2 **4 passed（15.0 s）** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（含两份 changelog）、`git diff --check` 干净 · **真看一眼（普通用户 useevaluator，8998 起服务、8999 起仓库自带 mock 模型，独立数据根 `/root/adelie-fork-data/r396`）**：橙色警告条「该智能体没有安装 agent-evaluation 技能，多半无法完成评估——建议换用默认智能体，或先为它安装 agent-tuning 插件。」就在表单下方（`02-missing-skill.png`）；运行次数写 0 时红框 + 「必须是 1–1000 的整数」、出口变灰（`03-runs-refused.png`）；优化页签的基线缺失句与三栏默认值都中文正常（`04-optimize.png`）；`pageerror` **0 条**，console 唯一 error 是普通用户按设计拿不到的 `/api/projects/…/machines` 403（第七十九 / 八十二 / 八十三 / 八十四轮记过） · 端口只用 8998 / 8999（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r396`，探针、截图与改前源码留底在 scratchpad 的 `r396/` 下（`packages/*/dist` 与 `test-results/` 都是产物，未 `git add`） | `11ee59035` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -38628,3 +38641,67 @@ artifact(s)」，而构建与 `upload-pages-artifact` 两步都成功、工件�
 
 - 源码、新 e2e 与一对 changelog **`854c31ef1`**；台账（条目 7.258、上表那一行、本节）**`2ab954776`**；
   收尾那条对照断言（只改一个字段时其余五句照旧留着）与本节那半句一并 **`8f2ee12a2`**。
+
+## 第三百九十四轮：Benchmark 的「使用」对话框进了浏览器套件（2026-12-03，条目 7.259）
+
+**开工**：`git status --short` 干净，分支 `main`，HEAD `a0aaef38f`（第三百九十三轮的台账收尾）。`git fetch
+origin && git merge --ff-only origin/main` 把本地快进到 **`0cf7ed420`**（另一条线发的 0.9.2：桌宠会走路、
+会被丢出去，打电话也能用工具）；没切分支、没碰 `legacy/main`、没推 upstream。
+
+**为什么是这一条**：待办里最靠前的未勾选项仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10，卡点与第三百八十八
+至三百九十三轮相同（2.2c 剩下的全在桌面壳 / 部署单元、3.5 要拍板、3.6 要模型 key、4.x 明令不动、5.6 要先
+把促销搬进 Project 配置、5.10 要新依赖 `mermaid`），第 7 节到 7.258 全勾。上一轮把「新建 Benchmark 的表单」
+补进了套件，而它建出来的东西下一步就是**「使用」那颗按钮** —— 那是 Benchmark 通往智能体的唯一入口：两页签
+对话框收集参数、展示拼出来的提示词、把提示词放进新会话的输入框。这条链此前一条用例都没有（提示词尾巴与
+取值范围只有单测，创建那条 spec 停在「暂无评估记录」）。
+
+**做了什么**（1 个新 e2e / 一对 changelog，**只有测试**）：
+
+- `packages/web/e2e/benchmark-use.spec.mjs`（新，两条用例）：夹具经 API 种一个 Project 的模型、一套
+  Benchmark 与两个智能体 —— `use_evaluator` 带 `agent-tuning`（因此有 `agent-evaluation` 技能）、
+  `use_plain` 什么都不装（409 视为已存在，同一数据根重跑不撞名）。第一条走评估页签：对话框标题
+  「使用：<标题>」、说明句、提示词点名 `benchmark_id` / `test_agent_id`（`default_agent`）/ `runs：1`；
+  选 `use_plain` → 「该智能体没有安装 agent-evaluation 技能」出现在表单下方，换 `use_evaluator` → 这句话
+  消失；每题运行次数写 0 → 自己框下「必须是 1–1000 的整数」、唯一的出口「在新对话中编辑」禁用；改回 2 →
+  句子消失、出口可用、提示词含 `runs：\`2\``；说明写「探针说明：确认预填。」→ 出现在提示词开头且尾巴还在；
+  点出口 → `/chat/new`、输入框以说明开头并含 `benchmark_id`、`agent-evaluation` 以技能 chip 预选
+  （「移除技能 agent-evaluation」）、监听到的 POST 里没有一条 `/tasks`。第二条走优化页签：无评估时
+  「所选被测智能体在这套 Benchmark 上还没有基线分」、三栏默认值 1 / 3 / 80；最多轮数写 0 与目标分数写 101
+  各自在自己框下被拒且出口禁用；改回 3 / 85 → 两句都消失、出口可用、提示词带 `desired_score：\`>=85\``
+  与 `candidate_round_limit：\`3\``；出口预选 `agent-optimization` + `agent-evaluation`。
+- `changelog/unreleased/2026-12-03-benchmark-use-dialog{,.zh}.md`。
+
+### 验证（本轮自己重跑，不抄上一轮的读数）
+
+- **先红后绿（反证）**：把 `use-benchmark-modal.tsx` 的出口改成 `skills: []`（改前源码留底在 scratchpad
+  `r396/orig-use-benchmark-modal.tsx`）、`pnpm --filter @adelie/web build` 重建 → 同一份 spec **2 failed**
+  （都死在「移除技能 agent-evaluation」的 `toBeVisible`、15 s 超时），说明技能预选那一半是被这条用例真正
+  钉住的；恢复源码、重建 → **2 passed（6.3 s）**。
+- 六包 `typecheck`（`@adelie/core` / `server` / `web` / `ui` / `cli` / `hmr`）**`EXIT=0`**（六个 `Done`；
+  `gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** ·
+  server **232 文件 / 3334 通过 + 6 跳过** · web **382 文件 / 4220 通过 + 2 跳过**（新 e2e 不在 vitest 范围）·
+  hmr 无测试文件。串行跑，没有复跑。
+- 相邻回归（真浏览器）：`benchmark-create.spec.mjs` 2 + `benchmark-delete-refusal.spec.mjs` 2
+  **4 passed（15.0 s）**。
+- 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（含两份 changelog）；`git diff --check` 干净。
+- **真看一眼（普通用户 `useevaluator`，8998 起服务、8999 起仓库自带 mock 模型，独立数据根
+  `/root/adelie-fork-data/r396`）**：缺技能那条橙色警告条就在表单下方（`02-missing-skill.png`）；运行次数
+  写 0 时红框 + 「必须是 1–1000 的整数」、出口变灰（`03-runs-refused.png`）；优化页签的基线缺失句与三栏
+  默认值都是中文（`04-optimize.png`）；`pageerror` **0 条**，console 唯一的 error 是普通用户按设计拿不到
+  的 `/api/projects/…/machines` 403（第七十九 / 八十二 / 八十三 / 八十四轮记过）。
+- 端口只用 8998 / 8999（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` /
+  `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r396`，探针、截图与改前源码留底在 scratchpad 的
+  `r396/` 下；`packages/*/dist` 与 `test-results/` 是产物，未 `git add`。
+
+### 没做 / 留着
+
+- 「使用」对话框本身没有再动：两个页签的参数、提示词与出口都是对的行为，这一轮只把它们钉进套件。
+- 第三百九十一至三百九十三轮「没做 / 留着」里的那几条（表格不轮询是有意的；删除管理员时的
+  `cannot_delete_admin` 只有打接口才到得了，界面这一侧钉住的是「这一行不画删除按钮」；「添加题目」新加
+  出来的一块没有拒绝可撤）仍未做。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+
+### 提交
+
+- 新 e2e 与一对 changelog **`11ee59035`**；台账（条目 7.259、上表那一行、本节）随本文件另起一笔。
