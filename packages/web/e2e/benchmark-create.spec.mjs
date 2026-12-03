@@ -96,6 +96,7 @@ test("a created Benchmark opens its own page and comes back listed as unevaluate
   await expect(dialog.getByText("此项必填")).toHaveCount(6);
 
   await dialog.getByLabel(/^标题/).fill(title);
+  await expect(dialog.getByText("此项必填")).toHaveCount(5);
   await dialog.getByLabel(/^Benchmark id/).fill(id);
   await fillCase(dialog, {
     slug: "first",
