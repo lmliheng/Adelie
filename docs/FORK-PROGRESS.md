@@ -4402,6 +4402,19 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       文件），点旧那行的 `恢复` 后框里、条上的修订号与磁盘上的文件都回到旧版；`移除` 第一下只摆出问题
       与两个答案（取消后页签与文件夹都在），第二下才让页签与文件夹一起消失。1 新 e2e / 一对
       changelog，**没有源码改动、不碰接口与文案、无新依赖**。见「第三百九十六轮」一节。
+- [x] **7.262 Agent 页的「用 AI 创建」对话框进了浏览器套件：示例填词、完整提示词折叠、出口送进草稿、预填随草稿消失、手打草稿被停放**
+      （**2026-12-04 第三百九十七轮**落地，提交见「已完成的轮次」）：「用 AI 创建」是一句话走到
+      对话里的那条路（`features/ai-create/`）：对话框收草稿、预览真正会送出的提示词（草稿 + 这个
+      界面固定的 agent-initialization 尾巴），唯一的出口把这段文字放进新会话输入框、不发送、交给
+      项目默认的那个智能体（`pickDefaultAgent`）。面板、`composeAiPrompt`、桥接与默认智能体规则各有
+      单测，评估中心「使用」对话框也钉住了它自己那个出口；但 Agent 页上这颗按钮此前没有浏览器用例 ——
+      示例不再填词、折叠预览的不是发出去的那段、出口不再拼尾巴、没人改过的预填活过草稿、或它盖掉
+      手打到一半的草稿，都不会有东西变红。两条用例现在钉住：① 对话框的名字与「将由「General Agent」
+      在新对话中完成」、只有空格不算提示词、示例填词并 `aria-pressed` 标出来源（第一次编辑摘掉）、
+      折叠里是「草稿 + 空行 + 固定尾巴」且复制按钮把同一段放进剪贴板、出口把它原样送进
+      `/chat/new` 的输入框且没有 `/tasks` 请求、原封不动离开后再开新对话是空的、取消不写任何东西；
+      ② 手打到一半的草稿离开后停成侧栏草稿行，拼好的提示词占用当前草稿槽，点回草稿行原样接回。
+      1 新 e2e / 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**。见「第三百九十七轮」一节。
 
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
@@ -7695,6 +7708,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-03 | 7.259 | **Benchmark 的「使用」对话框进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：「使用」是 Benchmark 通往智能体的唯一按钮 —— 两页签对话框收集参数、展示拼出来的提示词、再把提示词放进新会话的输入框，此前没有任何用例按过它（创建那条 spec 停在「暂无评估记录」）。评估页签：提示词点名 Benchmark / 被测智能体 / 运行次数；运行次数写 0 → 自己框下「必须是 1–1000 的整数」、唯一的出口禁用，改回 2 → 句子消失、出口可用、提示词按新值重建；缺技能警告跟着「执行评估的智能体」走（什么都没装的 `use_plain` 出现「该智能体没有安装 agent-evaluation 技能…」，装了 `agent-tuning` 的 `use_evaluator` 撤掉）；说明写进提示词开头；出口 → `/chat/new`、输入框带说明与尾巴、`agent-evaluation` 以技能 chip 预选（「移除技能 agent-evaluation」）、一个 `/tasks` 请求都不发（`post` 计数为 0）。优化页签：无基线时「所选被测智能体在这套 Benchmark 上还没有基线分」；每题运行次数默认 1、最多轮数 3、目标分数 80；轮数写 0、目标写 101 各自在自己框下被拒且出口禁用；改回 3 / 85 → 提示词带 `desired_score：\`>=85\`` 与 `candidate_round_limit：\`3\``；出口预选 `agent-optimization` + `agent-evaluation`。夹具经 API 种 Benchmark 与两个智能体（`use_evaluator` 带 `agent-tuning`、`use_plain` 不带，409 复用） | 第 7 节到 7.258 全勾，待办上剩下的仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10（卡点同前）；这一条接着第三百九十三轮的创建表单往下走 —— 建出来的 Benchmark 下一步就是「使用」，而它整条链一条用例都没有 | **先红后绿（反证，本轮自己重跑）**：把 `use-benchmark-modal.tsx` 的 `skills: tab === "evaluate" ? [EVALUATION_SKILL] : [...]` 临时改成 `skills: []`（留底 `r396/orig-use-benchmark-modal.tsx`）、重建 Web 产物 → 同一份 spec **2 failed**（都死在 `getByRole('button', { name: '移除技能 agent-evaluation' })` 的 `toBeVisible`、15 s 超时）；恢复源码、重建 → **2 passed（6.3 s）** · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **232 文件 / 3334 通过 + 6 跳过** · web **382 文件 / 4220 通过 + 2 跳过** · hmr 无测试文件 · 相邻回归（真浏览器）：`benchmark-create.spec.mjs` 2 + `benchmark-delete-refusal.spec.mjs` 2 **4 passed（15.0 s）** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（含两份 changelog）、`git diff --check` 干净 · **真看一眼（普通用户 useevaluator，8998 起服务、8999 起仓库自带 mock 模型，独立数据根 `/root/adelie-fork-data/r396`）**：橙色警告条「该智能体没有安装 agent-evaluation 技能，多半无法完成评估——建议换用默认智能体，或先为它安装 agent-tuning 插件。」就在表单下方（`02-missing-skill.png`）；运行次数写 0 时红框 + 「必须是 1–1000 的整数」、出口变灰（`03-runs-refused.png`）；优化页签的基线缺失句与三栏默认值都中文正常（`04-optimize.png`）；`pageerror` **0 条**，console 唯一 error 是普通用户按设计拿不到的 `/api/projects/…/machines` 403（第七十九 / 八十二 / 八十三 / 八十四轮记过） · 端口只用 8998 / 8999（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r396`，探针、截图与改前源码留底在 scratchpad 的 `r396/` 下（`packages/*/dist` 与 `test-results/` 都是产物，未 `git add`） | `11ee59035` |
 | 2026-12-03 | 7.260 | **Benchmark 的详情页进了浏览器套件：题目与两摞材料、评估明细与它自己的对话框**（1 新 e2e / 一对 changelog，**没有源码改动**）：一套 Benchmark 自己的页面是读题库的地方 —— 题目列表、每道题背后的任务材料与评分标准、分数随时间变化的曲线、跑过的每一轮的明细；它周围的三条链（手动创建、删除被拒、使用）都有用例，这一页没有，而页面上的每个数字都是记分板存着的那个按存着的样子打印，接错一列、题目标题不再跟着题干、少一条运行记录，都不会有东西变红。两条新 e2e：① Benchmark 经接口种下（两题、每题 2 次运行），另在评分标准下直接写一个 `weights.md`；详情页的标题、`benchmarks/<id>`、`2 题 · 每题 2 次运行` 与描述都在，两道题各一行（`第一题` + `CASE-001-first` + `查看详情`）；点开第一行 → 以 `第一题` 命名的对话框，两摞材料都从展开态开始、评分标准那一行的「被测 Agent 不可见」就在行上、`weights.md` 也在；题干自己的 README 自动开在预览里（表头 `任务材料 / README.md`、正文「写一段说明。」）；点评分标准那一行的 README → 表头 `评分标准 / README.md`、正文是那条评分细则；再点 `weights.md` → 表头与正文都跟着换；Escape 关掉对话框、页面还在原处。② 同一种夹具再往 `scoreboard.yaml` 里写一条评估记录（62.5 分 / v3 / custom `claude-4-8` / medium / $0.0123 / 125000 ms，两道题各带自己的平均分与运行）→ 曲线标题在、明细表一只一行（时间按浏览器本地时区印、`default_agent`、`v3`、`claude-4-8`、`medium`、`62.5`、`¥0.0861`、`2m5s`）；点那一行 → `评估 · <本地时间>` 的对话框：系列标签 `default_agent · claude-4-8 · medium`、`v3`、三个存着的数字、「基线」与说明正文都在；逐题两行带标题、目录 id、75 / `¥0.0490` / `1m10s` 与 50 / `¥0.0371` / `55s`；展开第一题前「运行 #1」0 条，展开后 `运行 #1` / `运行 #2` 与 `session-a` / `session-b`、`¥0.0280` / `¥0.0210` 都在；点对话框里的题目标题 → 在它上面再开一个 `第一题`（对话框 2 个），Escape 只收上面那个、再一下才收评估记录，回到页面上 | **反证（两处改动，同一份 spec，本轮自己重跑）**：把 `benchmark-case-browser.tsx` 里题干 README 的自动打开改成只算路径不打开、把 `benchmark-detail.tsx` 的 `onOpen` 改成空函数（改前源码留底 `r397/orig/`）、`pnpm --filter @adelie/web build` 重建 → **2 failed**：第一条死在 `getByRole('dialog', { name: '第一题' })` 下找不到 `任务材料 / README.md`，第二条死在评估对话框根本没开；恢复源码、重建 → **2 passed（4.8 s）** · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **232 文件 / 3334 通过 + 6 跳过** · web **380 文件 / 4188 通过 + 2 跳过**（比第三百九十四轮的 382 / 4220 少，是因为这一轮 ff 进来的 `b5deaf15c` 删掉了桌宠选题的 `pet-figure.spec` 与它的单测，不是本笔动的）· hmr 无测试文件 · 相邻回归（真浏览器，一个进程）：`benchmark-create` 2 + `benchmark-use` 2 + `benchmark-delete-refusal` 2 **6 passed（13.4 s）** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（含两份 changelog）、`git diff --check` 干净 · **真看一眼（普通用户 `r397probe`，8990 起服务、8991 起仓库自带 mock 模型，独立数据根 `/root/adelie-fork-data/r397`）**：详情页（`01-detail.png`）、题目对话框（`02-case.png`）、评估对话框（`03-evaluation.png`）与展开运行后（`04-runs.png`）都肉眼看过 —— 表格列对齐、材料树与预览都没有溢出或裁切、曲线的纵轴围着 62.5 收在 50–75；`pageerror` **0 条**，console 唯一的两条是登录前的 401（`/api/me`，按设计）与普通用户看不到的 `/machines` 403（第七十九 / 八十二 / 八十三 / 八十四轮记过） · 端口只用 8990 / 8991（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r397`，探针、截图与改前源码留底在 scratchpad 的 `r397/` 下（`packages/*/dist` 与 `test-results/` 都是产物，未 `git add`） | `e856e27d4` |
 | 2026-12-03 | 7.261 | **工作流的页签、页面、历史与两步移除进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：工作流的服务端那一侧（加载、转译、版本、删除）有 `workflows.test.ts`，而对话旁那一层动作一个浏览器用例都没有 —— 页签不再出现、条上的修订号接错、历史里「恢复」放的是最新那一份、或「移除」一点就删了文件夹，都不会有东西变红。三条用例钉住：页签在对话旁列出它那一个页面（`看板`）、点开是它、切回`聊天`就收起来；`占满应用` 让地址变成 `/app/<项目>/<Agent>/demo/board` 且页签与输入框都不在，从页面里按 `palette.toggle` 打开命令面板、用它回到 `/chat`；改一次页面再 `重新加载`，框里换版、历史两行（新的标「当前」、各 3 个文件），点旧那行的 `恢复` 后框里、条上的修订号与磁盘上的 `ui/index.html` 都回到旧版；`移除` 第一下只摆出问题与两个答案（`取消` 后页签、框与文件夹都在），第二下 `确认移除` 才让页签（连同消失的页签条）与文件夹一起不见。spec 区分两个号：框的 `?rev=` 是 `ui/` 树的哈希，条上印的是整个文件夹的修订号 | **反证**（把 `workflow-tabs.tsx` 的「恢复」改成 `rollback(versions[0]!.revision)`、「移除」改成第一下就 `remove()`，重建 web）：同一份 spec **2 红 1 绿**（第 2 条停在框里仍是 `看板 v2`、第 3 条停在找不到「删除这个工作流及其全部已记录版本？」），还原源码、重建 → **3 passed（16.4 s）** · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **232 文件 / 3334 通过 + 6 跳过** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（含两份 changelog）、`git diff --check` 干净 · **真看一眼（独立数据根 `/root/adelie-fork-data/r398`，8990 起服务、8991 起仓库自带 mock 模型）**：五个面都截了图（页签条、页面打开、历史两行、全页、命令面板）肉眼看过 —— 页签条与条上的名字 / 版本 / 修订号对齐，历史两行四列整齐、`当前` 在右端，全页没有侧栏与聊天、页面铺满；`pageerror` **0 条**，console 唯一一条是登录前的 `/api/me` 401（按设计）；探针、截图与改前源码留底在 scratchpad 的 `r398/` 下 · 端口只用 8990 / 8991（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰 | `da76370d9` |
+| 2026-12-04 | 7.262 | **Agent 页的「用 AI 创建」对话框进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：「用 AI 创建」是 `features/ai-create/` 那一套 —— 对话框收草稿、折叠里预览真正会送出的提示词（草稿 + 固定的 agent-initialization 尾巴）、唯一出口把它放进新会话输入框且不发送、交给 `pickDefaultAgent` 选出的那个智能体。面板、`composeAiPrompt`、桥接与默认智能体规则各有单测，评估中心的「使用」对话框也钉住了它自己那个出口，但 Agent 页这颗按钮此前没有浏览器用例。两条新 e2e：① 对话框名字 `用 AI 创建 Agent` 与「将由「General Agent」在新对话中完成」、空格不算提示词（出口禁用）、示例填词且 `aria-pressed` 标出来源（第一次编辑摘掉）、折叠里是「草稿 + 空行 + 固定尾巴」且复制按钮把同一段放进剪贴板、出口原样送进 `/chat/new` 输入框且没有 `/tasks` 请求、原封不动离开后再开新对话是空的、取消不写任何东西；② 手打到一半的草稿在应用内离开后停成侧栏的草稿行（`草稿 1` 下那一条），拼好的提示词占用当前草稿槽，点回草稿行原样接回手打的那段 | **反证（两处，各重建一次 web、只跑对应用例）**：`ai-create-modal.tsx` 的出口 `text: composeAiPrompt(value, tail)` 改成 `text: value` → 用例①**红**（输入框只剩草稿、少了尾巴，`toHaveValue(composed)` 15 s 超时）；还原后把 `ai-bridge.ts` 的 `parkActiveDraft(...)` 注释掉 → 用例②**红**（侧栏找不到「我自己的草稿：先别丢」）；两处还原（与留底 `diff` 一致）、重建 → **2 passed（5.9 s）** · 相邻回归（同一进程）：`draft-park` 1 + `draft` 1 **passed**，同轮 4 passed（18.0 s）· 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **232 文件 / 3334 通过 + 6 跳过** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（含两份 changelog）、`git diff --check` 干净 · **真看一眼（独立数据根 `/root/adelie-fork-data/r399-look`，8994 起服务、8995 起仓库自带 mock 模型，普通用户 `r399probe`）**：四个面截图肉眼看过 —— 对话框（示例两列、五个示例、折叠收起、出口禁用）、展开折叠后（示例被选中、折叠里草稿 + 尾巴、复制按钮在框角）、新对话输入框（尾巴末句与 `General Agent` 芯片）、停放后（侧栏 `草稿 1` 下「我自己的草稿：先别丢」、当前输入框仍是拼好的提示词）；探针另外断言 `composedStartsWithDraft` / `composedHasTail` / `composerEqualsComposed` / `sidebarParked` 全为 `true`；`pageerror` **0 条**，console 唯一一条是普通用户的 `/machines` 403（第七十九 / 八十二 / 八十三 / 八十四轮记过）· 端口只用 8992 / 8993 / 8994 / 8995（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r399` 与 `r399-look`，探针、截图与改前源码留底在 scratchpad 的 `r397/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `359a5ff7d` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -38866,3 +38880,74 @@ Benchmark 的**写**这一侧（创建表单、使用对话框）钉进了套件
 ### 提交
 
 - 新 e2e 与一对 changelog **`da76370d9`**；台账（条目 7.261、上表那一行、本节）随本文件另起一笔。
+
+## 第三百九十七轮：Agent 页「用 AI 创建」那张对话框进了浏览器套件（2026-12-04，条目 7.262）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `d86a5c092`（第三百九十六轮）；`git fetch origin && git merge
+--ff-only origin/main` 报 Already up to date，没切分支、没碰 `legacy/main`、没推 upstream。
+
+**为什么是这一条**：待办上最靠前的未勾选项仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10，卡点与第三百八十八至
+三百九十六轮相同（2.2c 剩下的全在桌面壳 / 部署单元、3.5 要拍板、3.6 要模型 key、4.x 明令不动、5.6 要先把促销
+搬进 Project 配置、5.10 要新依赖 `mermaid`），第 7 节到 7.261 全勾。接着前几轮那条线（一间有服务端测试、界面上
+没人量过的屋子），这一轮取的是 **`features/ai-create/`**：Agent 页上「用 AI 创建」/「手动创建」那一对里，手动
+那条路已经有 `agent-create-skills` 等用例，而 AI 这条路（对话框 → 折叠预览 → 出口把拼好的提示词送进新对话）
+一个浏览器用例都没有。它的部件各有单测（`ai-create-panel` / `ai-create-prompt` / `ai-bridge` / `default-agent`），
+评估中心「使用」对话框也钉住了同一形状的出口，但 Agent 页这颗按钮从没被按过。
+
+**做了什么**（1 个新 e2e / 一对 changelog，**只有测试**）：
+
+- `packages/web/e2e/ai-create-to-draft.spec.mjs`（新，两条用例）：用户、项目的模型（`custom` 指向仓库自带的
+  mock）经接口准备，其余全部走界面。
+  1. `/agents` 点「用 AI 创建」（没有自己的智能体时页头与空态各有一个，取第一个）→ 对话框 `用 AI 创建 Agent`：
+     引言与「将由「General Agent」在新对话中完成」；提示词框是空的、出口 `在新对话中编辑` 禁用；只有空格也禁用；
+     点「文档 RAG 智能体」示例 → 框里是那条提示词、示例 `aria-pressed=true`、出口可用；再手改一次 → `aria-pressed=false`。
+     打开 `完整提示词` → `pre` 以「草稿 + 空行」开头、含 `请使用 agent-initialization 技能，在当前项目中按上面的描述新建一个智能体：`
+     与末句 `最后告诉我：新智能体的 id、安装了哪些技能`；点 `复制提示词` → 剪贴板就是这段。出口 → 地址 `/chat/new`、
+     输入框的值**整段等于**折叠里预览的那段、且没有 `/tasks` 请求。随后在应用内离开（侧栏「智能体」→「新建对话」）：
+     新对话是空的（没人改过的预填随草稿一起消失）；再开一次对话框也是空的；点示例后 `取消`，新对话仍是空的。
+  2. `/chat/new` 里手打「我自己的草稿：先别丢」→ 应用内去「智能体」→ 对话框点「随记智能体」→ 出口：新对话输入框
+     是拼好的提示词，侧栏 `草稿 1` 下多出「我自己的草稿：先别丢」这一行；点回它 → 地址 `/chat/draft-…`、输入框
+     原样接回手打的那段。
+- `changelog/unreleased/2026-12-04-ai-create-to-draft{,.zh}.md`。
+
+写的时候定下一条口径：用例里**离开草稿页必须走应用内跳转**。`page.goto` 是整页加载，按设计会把同一份预填从
+缓存里读回来（reload 要保住它），而且卸载清理不会跑 —— 第一版两条用例都因此红在「预填没丢 / 草稿没被停放」上，
+改成点侧栏行（页面条目是链接、「新建对话」是按钮）之后才对。
+
+### 验证（本轮自己重跑，不抄上一轮的读数）
+
+- **反证一（出口不再拼尾巴）**：`ai-create-modal.tsx` 的 `text: composeAiPrompt(value, tail)` 改成 `text: value`，
+  重建 `@adelie/web` → 用例①**红**：`toHaveValue(composed)` 15 s 超时，输入框只有「创建一个把会议录音整理成
+  待办清单的智能体」（折叠里仍是完整那段，正好说明预览与送出分了家）。
+- **反证二（不再停放草稿）**：还原第一处，把 `ai-bridge.ts` 的 `parkActiveDraft(userId, projectId)` 注释掉，重建 →
+  用例②**红**：侧栏 15 s 找不到「我自己的草稿：先别丢」。两处还原（与 scratchpad `r397/orig/` 逐字节一致）、
+  重建 → **2 passed（5.9 s）**。
+- **相邻回归**（同一进程，一次跑）：本笔 2 条 + `draft-park` 1 + `draft` 1 → **4 passed（18.0 s）**。
+- 六包 `typecheck`（`@adelie/core` / `server` / `web` / `ui` / `cli` / `hmr`）**`EXIT=0`**（六个 `Done`；
+  `gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** ·
+  server **232 文件 / 3334 通过 + 6 跳过** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）。
+- 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（含两份 changelog）、`git diff --check` 干净。
+- **真看一眼（独立数据根 `/root/adelie-fork-data/r399-look`，8994 起服务、8995 起仓库自带 mock 模型，普通用户
+  `r399probe`）**：`r397/shots/01-dialog.png`（五个示例两列、折叠收起、出口禁用）、`02-filled-fold.png`（示例被选中、
+  折叠里草稿 + 尾巴 + 框角的复制按钮）、`03-draft.png`（`/chat/new` 输入框里尾巴末句与 `General Agent` 芯片）、
+  `04-parked.png`（侧栏 `草稿 1` 下的「我自己的草稿：先别丢」，当前输入框仍是拼好的提示词）—— 都肉眼看过：两列示例
+  对齐、折叠框里没有裁切（`pre` 自带 `max-h-48` 滚动）、出口按钮只有一个。探针另外打印
+  `composedStartsWithDraft` / `composedHasTail` / `composerEqualsComposed` / `sidebarParked` 全为 `true`；`pageerror`
+  **0 条**，console 唯一一条是普通用户的 `GET …/machines` 403（第七十九 / 八十二 / 八十三 / 八十四轮记过）。
+- 端口只用 8992 / 8993（单 spec 与相邻回归）与 8994 / 8995（看界面），跑完都已停；3003 / 3004 / 4000 / 7364 /
+  7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r399` 与 `r399-look`，
+  探针（`r397/probe.mjs`）、截图（`r397/shots/`）、单 spec 脚本（`r397/run-one.sh`）与改前源码留底（`r397/orig/`）
+  都在 scratchpad；`packages/*/dist` 与 `test-results/` 是产物，未 `git add`。
+
+### 没做 / 留着
+
+- 同一套 kit 还有四个界面（模型库的「让 AI 添加模型」、Agent 设置里的 Vault、定时任务的两个入口、评估中心）——
+  它们各自的尾巴与预选（provider 字段、定时任务的时间、benchmark id）不同，留给各自一轮；本条只走 Agent 页与
+  草稿页这一趟。
+- 「示例点一下后第一条编辑摘掉标记」只在 Agent 页这一份示例上量过；别的界面示例多寡不同，规则相同。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+
+### 提交
+
+- 新 e2e 与一对 changelog **`359a5ff7d`**；台账（条目 7.262、上表那一行、本节）随本文件另起一笔。
