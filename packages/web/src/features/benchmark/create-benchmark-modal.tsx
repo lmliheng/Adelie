@@ -4,7 +4,9 @@
  * records the Agent it tested on each evaluation instead. The server writes the on-disk layout;
  * the form keeps a first-timer on the rails — format hints stay visible while typing, and the
  * semantics (what a rubric is, why it never reaches the tested agent, what makes one
- * discriminating) sit behind the "?" marks. Mounted fresh on every open.
+ * discriminating) sit behind the "?" marks. Mounted fresh on every open. A refusal belongs to
+ * the value it was about: editing that field clears its own sentence, so a filled form never
+ * keeps reading "required" under a field that has an answer.
  */
 import { useRef, useState } from "react";
 import type { BenchmarkSummary } from "@adelie/server/api";
@@ -82,8 +84,21 @@ function CreateBenchmarkDialog({ onClose, projectId, onCreated }: CreateBenchmar
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
-  const updateCase = (key: number, patch: Partial<CaseDraft>) =>
+  /**
+   * Apply one case field and drop that field's refusal with it: a refusal answers the value that
+   * was submitted, so once the value is edited the sentence under it is about a form that no
+   * longer exists. Only the edited field clears — the others' answers still stand.
+   */
+  const updateCase = (key: number, patch: Partial<CaseDraft>) => {
     setCases((prev) => prev.map((c) => (c.key === key ? { ...c, ...patch } : c)));
+    setErrors((prev) => {
+      const current = prev.cases[key];
+      if (current === undefined) return prev;
+      const next = { ...current };
+      for (const field of Object.keys(patch) as (keyof CaseErrors)[]) delete next[field];
+      return { ...prev, cases: { ...prev.cases, [key]: next } };
+    });
+  };
 
   const validate = (): FormErrors => {
     const next: FormErrors = { cases: {} };
@@ -167,7 +182,10 @@ function CreateBenchmarkDialog({ onClose, projectId, onCreated }: CreateBenchmar
           label={S.benchmark.titleField}
           required
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            setErrors((prev) => ({ ...prev, title: undefined }));
+          }}
           {...errorProp(errors.title)}
         />
         <SemanticIdField
@@ -199,7 +217,10 @@ function CreateBenchmarkDialog({ onClose, projectId, onCreated }: CreateBenchmar
           infoLabel={S.benchmark.runsField}
           inputMode="numeric"
           value={runs}
-          onChange={(e) => setRuns(digits(e.target.value))}
+          onChange={(e) => {
+            setRuns(digits(e.target.value));
+            setErrors((prev) => ({ ...prev, runs: undefined }));
+          }}
           {...errorProp(errors.runs)}
         />
 
