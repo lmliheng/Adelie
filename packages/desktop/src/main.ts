@@ -194,6 +194,8 @@ let showPet = false;
  * so it starts false on every launch and returns to false when the window goes.
  */
 let petCall = false;
+/** The call's stage is folded to a bar (the call itself is unaffected). Transient, like petCall. */
+let petCallCompact = false;
 /**
  * How big the pet is drawn, from the Appearance row (pet-window.ts's PetSize). It IS a
  * preference: it decides the resting window's size, and it is read back at the next launch.
@@ -681,8 +683,8 @@ function openPet(): void {
       : screen.getPrimaryDisplay();
   const pet = new BrowserWindow({
     ...PET_WINDOW_OPTIONS,
-    ...petWindowSize(petCall, petSize),
-    ...petWindowPosition(display.workArea, petWindowSize(petCall, petSize)),
+    ...petWindowSize(petCall, petSize, petCallCompact),
+    ...petWindowPosition(display.workArea, petWindowSize(petCall, petSize, petCallCompact)),
   });
   petWin = pet;
   // Chrome, not a browsing surface: it opens no window, and a navigation that leaves the app
@@ -706,6 +708,7 @@ function openPet(): void {
     // wherever a call is hung up, so a window destroyed mid-call cannot leave the next one
     // opening at call size with nothing in it.
     petCall = false;
+    petCallCompact = false;
   });
   void pet.loadURL(petWindowUrl(origin));
 }
@@ -738,7 +741,7 @@ function setShowPet(next: boolean): void {
 
 /** Tells the page what the pet window is actually doing, which is what its switch renders. */
 function pushPetStatus(): void {
-  relayChild?.postMessage(petStatusMessage(showPet, petCall, petSize));
+  relayChild?.postMessage(petStatusMessage(showPet, petCall, petCallCompact, petSize));
 }
 
 /**
@@ -767,6 +770,20 @@ function setPetSize(next: PetSize): void {
 function setPetCall(next: boolean): void {
   if (next === petCall) return;
   petCall = next;
+  // A call that ended takes its folded shape with it: the next one opens at full size.
+  if (!next) petCallCompact = false;
+  applyPetSize();
+  pushPetStatus();
+}
+
+/**
+ * Folds the stage while the call keeps running: the page says so on the same push as `call`, and
+ * the window shrinks to the bar that is left. Nothing persists — the call is the page's, and so is
+ * how much of it it wants to show.
+ */
+function setPetCallCompact(next: boolean): void {
+  if (next === petCallCompact) return;
+  petCallCompact = next;
   applyPetSize();
   pushPetStatus();
 }
@@ -781,7 +798,11 @@ function applyPetSize(): void {
   if (pet === null || pet.isDestroyed()) return;
   const display = screen.getDisplayMatching(pet.getBounds());
   pet.setBounds(
-    petResizedBounds(pet.getBounds(), petWindowSize(petCall, petSize), display.workArea),
+    petResizedBounds(
+      pet.getBounds(),
+      petWindowSize(petCall, petSize, petCallCompact),
+      display.workArea,
+    ),
   );
 }
 
@@ -861,6 +882,7 @@ function wireShellRelay(child: EmbeddedServer["child"]): void {
     if (pet !== null) {
       if (pet.showPet !== undefined) setShowPet(pet.showPet);
       if (pet.call !== undefined) setPetCall(pet.call);
+      if (pet.callCompact !== undefined) setPetCallCompact(pet.callCompact);
       if (pet.size !== undefined) setPetSize(pet.size);
     }
     const loginItem = parseLoginItemCommand(message);

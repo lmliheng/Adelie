@@ -6,11 +6,19 @@
  * would have to be handed the deployment's key, and every page in every window could read it; here
  * the key is added on this hop and never leaves the server.
  *
- * Everything else is a pipe, on purpose. The frames in both directions are the provider's own
- * protocol, so the session is configured by ONE frame this server sends the moment the upstream
- * connection opens (`session.update`, services/realtime.ts) and the browser only ever adds audio,
- * asks for a response, or cancels one. That is also why the model cannot be switched mid-call:
- * the provider names it in the connection's own query string.
+ * The frames in both directions are the provider's own protocol, so the session is configured by
+ * ONE frame this server sends the moment the upstream connection opens (`session.update`,
+ * services/realtime.ts) and the browser only ever adds audio, asks for a response, or cancels one.
+ * That is also why the model cannot be switched mid-call: the provider names it in the
+ * connection's own query string.
+ *
+ * The one place this module does more than pass a frame along is the tool call. The session
+ * declares the Agent's built-in tools (realtime/tools.ts); when the model asks for one, the
+ * provider sends `response.function_call_arguments.done` and waits. This side runs the tool where
+ * the machine is, sends the answer back as a `function_call_output` plus a `response.create` (after
+ * the model's own response has finished — the provider will not start another one inside it), and
+ * tells the page what is happening with a `proxy.tool` frame of its own, so the pet window can say
+ * "running exec_command" without parsing the provider's events.
  *
  * Auth and Origin are the terminal stream's rules, for the same reason — see http/ws-upgrade.ts.
  * A call is not a credential-bearing route of its own: any signed-in session of this server may
@@ -31,6 +39,8 @@ import {
   realtimeWebSocketUrl,
 } from "../services/realtime.js";
 import type { RealtimeTarget } from "../services/realtime.js";
+import { loadRealtimeTools } from "./tools.js";
+import type { RealtimeToolResult, RealtimeTools } from "./tools.js";
 
 /** The one path this module upgrades. `/api/realtime/config` and its siblings are the REST routes. */
 const REALTIME_PATH = "/api/realtime";
@@ -45,11 +55,30 @@ const MAX_CLIENT_FRAME = 1024 * 1024;
 /** How many frames may wait for the upstream connection before the earliest are dropped. */
 const MAX_PENDING = 200;
 
+/**
+ * How many tool calls one call may make. A model stuck in a loop must not be able to run the
+ * machine forever; past this the attempt is answered with a refusal the model can speak.
+ */
+const MAX_TOOL_CALLS = 24;
+
+/** A project or Agent id, as the query string may name one. */
+const ID_SHAPE = /^[A-Za-z0-9_-]{1,64}$/;
+
 export interface RealtimeWebSocketDeps {
   /** Read per handshake, so a settings change applies to the next call without a restart. */
   settings: { getRealtimeSettings(): RealtimeSettings };
   authService: Auth;
+  /** The data root, whose Agent State names the tools a call may use. */
+  root: string;
   log: (line: string) => void;
+}
+
+/** One tool call waiting to be answered: the model's request, and what running it produced. */
+interface PendingToolCall {
+  callId: string;
+  name: string;
+  responseId: string;
+  result?: RealtimeToolResult;
 }
 
 export function attachRealtimeWebSocket(server: HttpServer, deps: RealtimeWebSocketDeps): void {
@@ -79,13 +108,40 @@ export function attachRealtimeWebSocket(server: HttpServer, deps: RealtimeWebSoc
       if (value !== "" && !isRealtimeId(value)) return refuse(socket, 400, "Bad Request");
     }
 
+    // Whose tools this call gets. Absent means the default project and Agent — what a fresh
+    // conversation would use — and a named one must look like an id before it ever reaches a path.
+    const projectId = url.searchParams.get("project") ?? "";
+    const agentId = url.searchParams.get("agent") ?? "";
+    for (const value of [projectId, agentId]) {
+      if (value !== "" && !ID_SHAPE.test(value)) return refuse(socket, 400, "Bad Request");
+    }
+
     const target: RealtimeTarget & { apiKey: string } = {
       baseUrl: settings.baseUrl,
       model: realtimeModel(model === "" ? settings.model : model),
       voice: realtimeVoice(voice === "" ? settings.voice : voice),
       apiKey: settings.apiKey,
     };
-    wss.handleUpgrade(req, socket, head, (client) => relay(client, target, deps.log));
+
+    // The Agent's tools are read from disk, so the handshake waits a beat. A call still goes
+    // through without them: a deployment whose Agent State will not load may still be talked to,
+    // it just cannot look things up — and that is better than a socket that never opens.
+    void (async () => {
+      let tools: RealtimeTools | null = null;
+      try {
+        tools = await loadRealtimeTools({
+          root: deps.root,
+          ...(projectId === "" ? {} : { projectId }),
+          ...(agentId === "" ? {} : { agentId }),
+        });
+      } catch (err) {
+        deps.log(
+          `[realtime] tools unavailable: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+      if (socket.destroyed) return;
+      wss.handleUpgrade(req, socket, head, (client) => relay(client, target, deps.log, tools));
+    })();
   });
 }
 
@@ -94,11 +150,14 @@ export function attachRealtimeWebSocket(server: HttpServer, deps: RealtimeWebSoc
  * other unchanged, and either end's death ending both. Frames that arrive before the upstream
  * connection is open are held (bounded) rather than dropped, and the session update is sent first
  * so it can never be overtaken by audio.
+ *
+ * The tool calls are the only frames this file both relays and answers (see the header).
  */
 function relay(
   client: WebSocket,
   target: RealtimeTarget & { apiKey: string },
   log: (line: string) => void,
+  tools: RealtimeTools | null,
 ): void {
   const upstream = new WebSocket(realtimeWebSocketUrl(target.baseUrl, target.model), {
     headers: { Authorization: `Bearer ${target.apiKey}` },
@@ -106,6 +165,12 @@ function relay(
   const pending: string[] = [];
   let upstreamOpen = false;
   let closed = false;
+
+  /** Tool calls asked for but not yet answered, oldest first. */
+  const calls: PendingToolCall[] = [];
+  /** Responses the provider has finished, so a tool answer never lands inside one. */
+  const doneResponses = new Set<string>();
+  let toolCalls = 0;
 
   const shutdown = (code = 1000, reason = "") => {
     if (closed) return;
@@ -120,6 +185,92 @@ function relay(
     } catch {
       // already gone
     }
+  };
+
+  const sendUpstream = (frame: Record<string, unknown>): void => {
+    if (upstream.readyState === WebSocket.OPEN) upstream.send(JSON.stringify(frame));
+  };
+
+  const tellPage = (frame: Record<string, unknown>): void => {
+    try {
+      if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify(frame));
+    } catch {
+      // already gone
+    }
+  };
+
+  /**
+   * Answers every tool call whose result is in and whose response is finished: one
+   * `function_call_output` per call, then a single `response.create` for the batch, so a model that
+   * asked for two things in one turn gets both answers before it is asked to speak again.
+   */
+  const answerToolCalls = (): void => {
+    for (;;) {
+      const head = calls[0];
+      if (head === undefined || head.result === undefined) return;
+      if (!doneResponses.has(head.responseId)) return;
+      const batch = calls.filter(
+        (call) =>
+          call.responseId === head.responseId &&
+          call.result !== undefined &&
+          doneResponses.has(call.responseId),
+      );
+      for (const call of batch) {
+        sendUpstream({
+          type: "conversation.item.create",
+          item: {
+            type: "function_call_output",
+            call_id: call.callId,
+            output: call.result?.output ?? "",
+          },
+        });
+        calls.splice(calls.indexOf(call), 1);
+      }
+      sendUpstream({ type: "response.create" });
+      if (calls.length === 0) doneResponses.clear();
+    }
+  };
+
+  const runTool = (frame: Record<string, unknown>): void => {
+    const callId = String(frame.call_id ?? "");
+    const name = String(frame.name ?? "");
+    const responseId = String(frame.response_id ?? "");
+    const limit = toolCalls >= MAX_TOOL_CALLS;
+    if (!limit) toolCalls += 1;
+    const entry: PendingToolCall = { callId, name, responseId };
+    calls.push(entry);
+    tellPage({ type: "proxy.tool", phase: "running", call_id: callId, name });
+
+    const settle = (result: RealtimeToolResult): void => {
+      entry.result = result;
+      tellPage({
+        type: "proxy.tool",
+        phase: "done",
+        call_id: callId,
+        name,
+        ok: result.ok,
+      });
+      answerToolCalls();
+    };
+
+    if (tools === null) {
+      settle({ ok: false, output: `Tools are not available on this server (${name}).` });
+      return;
+    }
+    if (limit) {
+      settle({
+        ok: false,
+        output: `Too many tool calls in one call (${name}); answer without it.`,
+      });
+      return;
+    }
+    void tools
+      .run(name, String(frame.arguments ?? ""))
+      .then(settle)
+      .catch((err: unknown) => {
+        log(`[realtime] tool ${name} failed: ${err instanceof Error ? err.message : String(err)}`);
+        settle({ ok: false, output: `Running ${name} failed.` });
+      });
   };
 
   /**
@@ -149,10 +300,13 @@ function relay(
 
   upstream.on("open", () => {
     upstreamOpen = true;
-    // The session first: it names the voice and the formats, and audio that overtook it would be
-    // interpreted as whatever the provider's default happens to be.
+    // The session first: it names the voice, the formats and the tools, and audio that overtook
+    // it would be interpreted as whatever the provider's default happens to be.
     upstream.send(
-      JSON.stringify({ type: "session.update", session: realtimeSession(target.voice) }),
+      JSON.stringify({
+        type: "session.update",
+        session: realtimeSession(target.voice, tools?.definitions ?? []),
+      }),
     );
     for (const text of pending.splice(0)) upstream.send(text);
   });
@@ -160,6 +314,18 @@ function relay(
   upstream.on("message", (data: Buffer, isBinary: boolean) => {
     if (client.readyState !== WebSocket.OPEN) return;
     client.send(data, { binary: isBinary });
+    if (isBinary) return;
+    let frame: Record<string, unknown>;
+    try {
+      frame = JSON.parse(data.toString()) as Record<string, unknown>;
+    } catch {
+      return;
+    }
+    if (frame.type === "response.function_call_arguments.done") runTool(frame);
+    else if (frame.type === "response.done") {
+      doneResponses.add(String((frame.response as Record<string, unknown> | undefined)?.id ?? ""));
+      answerToolCalls();
+    }
   });
 
   upstream.on("unexpected-response", (_request, response) => {

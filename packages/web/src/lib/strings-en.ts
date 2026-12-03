@@ -1559,6 +1559,11 @@ export const en: Strings = {
     callClose: "Close",
     callMute: "Mute",
     callUnmute: "Unmute",
+    /** Fold the stage to a bar (and back) without ending the call. */
+    callCollapse: "Collapse the call",
+    callExpand: "Expand the call",
+    /** The tool the pet is running on this machine, by its own name. */
+    callToolRunning: (name: string): string => `Running ${name}…`,
     /** The call button where no key is stored — the admin has one place to fix it, and it is named. */
     callNotConfigured:
       "Real-time voice is not configured yet: ask an admin to fill in the key under Settings › Server › Real-time voice.",
@@ -1570,6 +1575,8 @@ export const en: Strings = {
     callClosed: "The server closed the connection.",
     callServiceError: "The speech service reported an error.",
     callServiceFailed: "The speech service connection failed.",
+    /** The provider hangs up on its own after a long silent spell; that is not a fault to report. */
+    callIdleClosed: "The call ended on its own after a long quiet spell.",
     callUnreachable: "Could not reach the speech service.",
     /** `detail` is what the provider answered — an HTTP status, or its own words for the refusal. */
     callRejected: (detail: string): string =>

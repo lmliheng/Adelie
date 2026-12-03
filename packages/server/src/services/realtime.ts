@@ -16,6 +16,7 @@
  * connectivity check the settings page runs before anyone puts a microphone in front of it.
  */
 import { WebSocket } from "ws";
+import type { RealtimeToolDefinition } from "../realtime/tools.js";
 
 /** Site the realtime endpoint hangs off when nothing is configured. */
 export const DEFAULT_REALTIME_BASE_URL = "https://dashscope.aliyuncs.com";
@@ -48,7 +49,9 @@ export const REALTIME_OUTPUT_RATE = 24_000;
  */
 export const REALTIME_INSTRUCTIONS =
   "你是桌面上的 Adelie 小企鹅，用自然、口语化的中文跟主人聊天。像朋友说话那样：直接回应对方真正问的事，" +
-  "句子短，一次只说一两句，不用列表、标题或任何 markdown 符号，不要念出标点。没听清就自然地问一句，别瞎猜。";
+  "句子短，一次只说一两句，不用列表、标题或任何 markdown 符号，不要念出标点。没听清就自然地问一句，别瞎猜。" +
+  "对方问这台机器或这台服务器上的事实（配置、占用、文件里写了什么、命令输出）时，先用给你的工具去查，" +
+  "不要凭印象回答；工具的结果很长，只挑对方问的那一点说出来。";
 
 /**
  * Model ids and voices the settings page offers. Both lists were verified against this account
@@ -142,8 +145,17 @@ export function realtimeWebSocketUrl(baseUrl: string, model: string): string {
  * instructions above, a transcript of the user's own speech, and the provider's own voice-activity
  * detection. `server_vad` is what makes the conversation turn-taking rather than push-to-talk, and
  * `interrupt_response` is what makes the user's first word stop a reply that is still playing.
+ *
+ * `tools` are the Agent's built-in tools (realtime/tools.ts), declared in the provider's flat
+ * function shape — verified against this account: the model answers a spoken question about the
+ * machine with a `response.function_call_arguments.done`, and goes on to speak once the relay has
+ * sent the `function_call_output` back. No tools means the field is left out entirely, which is
+ * what a deployment whose Agent has none gets.
  */
-export function realtimeSession(voice: string): Record<string, unknown> {
+export function realtimeSession(
+  voice: string,
+  tools: readonly RealtimeToolDefinition[] = [],
+): Record<string, unknown> {
   return {
     modalities: ["text", "audio"],
     voice: realtimeVoice(voice),
@@ -159,6 +171,7 @@ export function realtimeSession(voice: string): Record<string, unknown> {
       create_response: true,
       interrupt_response: true,
     },
+    ...(tools.length === 0 ? {} : { tools, tool_choice: "auto" }),
   };
 }
 

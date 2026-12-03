@@ -33,10 +33,21 @@ export function proxyErrorText(event: RealtimeEvent): string {
   return message !== "" ? message : S.pet.callServiceFailed;
 }
 
-/** What a provider's own `error` frame means, as a sentence; its words when it gave any. */
+/**
+ * What a provider's own `error` frame means, as a sentence; its words when it gave any.
+ *
+ * One of its messages is not a failure at all: after a long spell with nothing said, the provider
+ * closes the session and reports it as an error ("… no response was generated for 300 seconds").
+ * Landing that sentence in the stage verbatim tells the reader their call broke, in another
+ * language, when all that happened is that the conversation ended — so that one is this page's to
+ * phrase, and everything else stays the provider's own words.
+ */
+const IDLE_CLOSE = /no response was generated for \d+\s*seconds?/i;
+
 export function providerErrorText(event: RealtimeEvent): string {
   const error = event.error as Record<string, unknown> | undefined;
   const message = typeof error?.message === "string" ? error.message : "";
+  if (IDLE_CLOSE.test(message)) return S.pet.callIdleClosed;
   return message !== "" ? message : S.pet.callServiceError;
 }
 

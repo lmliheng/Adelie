@@ -1610,6 +1610,11 @@ export const zh = {
     callClose: "关闭",
     callMute: "静音",
     callUnmute: "取消静音",
+    /** Fold the stage to a bar (and back) without ending the call. */
+    callCollapse: "收起通话界面",
+    callExpand: "展开通话界面",
+    /** The tool the pet is running on this machine, by its own name. */
+    callToolRunning: (name: string): string => `正在用 ${name}…`,
     /** The call button where no key is stored — the admin has one place to fix it, and it is named. */
     callNotConfigured: "还没配置实时语音：请管理员在「设置 › 服务器 › 实时语音」里填上密钥。",
     /**
@@ -1622,6 +1627,8 @@ export const zh = {
     callClosed: "连接被服务端关闭了。",
     callServiceError: "语音服务返回了一个错误。",
     callServiceFailed: "语音服务连接失败。",
+    /** The provider hangs up on its own after a long silent spell; that is not a fault to report. */
+    callIdleClosed: "太久没说话，通话自己结束了。",
     callUnreachable: "连不上语音服务。",
     /** `detail` is what the provider answered — an HTTP status, or its own words for the refusal. */
     callRejected: (detail: string): string =>

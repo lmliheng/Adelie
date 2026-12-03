@@ -5674,6 +5674,11 @@ export interface DesktopPetStatus {
    */
   call?: boolean;
   /**
+   * The call's stage is folded to a bar while the call keeps running. Optional: a shell older
+   * than the fold draws the stage at full size, which is exactly what "not folded" means.
+   */
+  callCompact?: boolean;
+  /**
    * How big the pet is drawn, and so how big the resting window is. Optional: a shell older
    * than the size row pushes no such field, which reads as the size that shipped.
    */
@@ -5690,6 +5695,8 @@ export interface DesktopPetStatus {
 export interface DesktopPetPatch {
   showPet?: boolean;
   call?: boolean;
+  /** The call's stage is folded to a bar; transient like `call`. */
+  callCompact?: boolean;
   size?: DesktopPetSize;
 }
 
@@ -5713,6 +5720,7 @@ export interface DesktopPetCommandMessage {
   type: "desktop-pet-command";
   showPet?: boolean;
   call?: boolean;
+  callCompact?: boolean;
   size?: DesktopPetSize;
 }
 

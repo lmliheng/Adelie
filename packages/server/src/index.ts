@@ -499,6 +499,8 @@ class PenguinServer {
       get authService() {
         return tree().api<Auth>("IdentityModule", "Auth");
       },
+      // The data root: a call declares the Agent's own built-in tools, read from its Agent State.
+      root: this.config.root,
       log: (line: string) => console.log(line),
     };
   }

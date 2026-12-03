@@ -20,6 +20,7 @@ import {
   petResizedBounds,
   petShotPath,
   petWindowPosition,
+  PET_CALL_COMPACT_WINDOW_SIZE,
   petWindowSize,
   petWindowUrl,
 } from "../src/pet-window.js";
@@ -100,6 +101,16 @@ describe("petWindowSize", () => {
     // A call is a surface with its own size; the pet's size does not touch it.
     expect(petWindowSize(true, "large")).toEqual(PET_CALL_WINDOW_SIZE);
     expect(petWindowSize(true, "small")).toEqual(PET_CALL_WINDOW_SIZE);
+  });
+
+  it("folds a call to a bar of the same width, at any pet size", () => {
+    for (const size of PET_SIZES) {
+      expect(petWindowSize(true, size, true)).toEqual(PET_CALL_COMPACT_WINDOW_SIZE);
+      expect(petWindowSize(true, size, true).width).toBe(PET_CALL_WINDOW_SIZE.width);
+      expect(petWindowSize(true, size, true).height).toBeLessThan(PET_CALL_WINDOW_SIZE.height);
+      // The fold belongs to the call: the resting window ignores it.
+      expect(petWindowSize(false, size, true)).toEqual(petWindowSize(false, size));
+    }
   });
 });
 

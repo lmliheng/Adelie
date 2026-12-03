@@ -65,6 +65,14 @@ export const PET_WINDOW_SIZE = { width: 260, height: 300 } as const;
 export const PET_CALL_WINDOW_SIZE = { width: 320, height: 420 } as const;
 
 /**
+ * The size a folded call takes: the header, the level meter, the one line still being said and the
+ * two buttons. The call keeps running at full size behind this — fold and unfold only change how
+ * much of the desktop the stage occupies, and the same width is kept so the bar does not jump
+ * sideways when it is unfolded again.
+ */
+export const PET_CALL_COMPACT_WINDOW_SIZE = { width: 320, height: 148 } as const;
+
+/**
  * The three sizes the pet is drawn at, from the Appearance row that picks one. `medium` is the
  * size the pet shipped with, so an install that has never visited the row is not changed by it.
  */
@@ -94,11 +102,12 @@ export function isPetSize(value: unknown): value is PetSize {
 export function petWindowSize(
   showCall: boolean,
   size: PetSize = "medium",
+  callCompact = false,
 ): {
   width: number;
   height: number;
 } {
-  if (showCall) return PET_CALL_WINDOW_SIZE;
+  if (showCall) return callCompact ? PET_CALL_COMPACT_WINDOW_SIZE : PET_CALL_WINDOW_SIZE;
   return {
     width: PET_WINDOW_SIZE.width,
     height: PET_WINDOW_SIZE.height + PET_PET_PX[size] - PET_PET_PX.medium,

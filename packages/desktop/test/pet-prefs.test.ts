@@ -124,13 +124,18 @@ describe("updatePetPrefs", () => {
 
 describe("the pet frame on the port", () => {
   it("wraps the state for the push", () => {
-    expect(petStatusMessage(true, false, "medium")).toEqual({
+    expect(petStatusMessage(true, false, false, "medium")).toEqual({
       type: "desktop-pet-status",
-      status: { showPet: true, call: false, size: "medium" },
+      status: { showPet: true, call: false, callCompact: false, size: "medium" },
     });
-    expect(petStatusMessage(true, true, "large")).toEqual({
+    expect(petStatusMessage(true, true, false, "large")).toEqual({
       type: "desktop-pet-status",
-      status: { showPet: true, call: true, size: "large" },
+      status: { showPet: true, call: true, callCompact: false, size: "large" },
+    });
+    // A call folded to its bar: the call is still on, and the shell sizes the window by both.
+    expect(petStatusMessage(true, true, true, "large")).toEqual({
+      type: "desktop-pet-status",
+      status: { showPet: true, call: true, callCompact: true, size: "large" },
     });
   });
 
@@ -141,6 +146,13 @@ describe("the pet frame on the port", () => {
     // The call flag is transient — the page reports it, the shell never persists it — but it rides
     // the same frame as the switch and the size.
     expect(parsePetCommand({ type: "desktop-pet-command", call: true })).toEqual({ call: true });
+    expect(parsePetCommand({ type: "desktop-pet-command", call: true, callCompact: true })).toEqual(
+      {
+        call: true,
+        callCompact: true,
+      },
+    );
+    expect(parsePetCommand({ type: "desktop-pet-command", callCompact: "yes" })).toEqual({});
     expect(parsePetCommand({ type: "desktop-pet-command", size: "large" })).toEqual({
       size: "large",
     });

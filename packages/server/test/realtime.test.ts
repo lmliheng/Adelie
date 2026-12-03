@@ -35,6 +35,8 @@ import type {
 } from "../src/api/types.js";
 import { SESSION_COOKIE } from "../src/auth/middleware.js";
 import { attachRealtimeWebSocket } from "../src/realtime/ws.js";
+import { loadRealtimeTools } from "../src/realtime/tools.js";
+import { loadAgentState } from "@adelie/core";
 import {
   DEFAULT_REALTIME_BASE_URL,
   DEFAULT_REALTIME_MODEL,
@@ -68,7 +70,9 @@ interface FakeProvider {
  * a test can watch a frame go up and a frame come back. `refuse` turns the handshake itself into an
  * HTTP answer instead, which is what a refused credential looks like.
  */
-async function startFakeProvider(options: { refuse?: number } = {}): Promise<FakeProvider> {
+async function startFakeProvider(
+  options: { refuse?: number; toolCall?: { name: string; arguments: string } } = {},
+): Promise<FakeProvider> {
   const seen: FakeProvider["seen"] = { authorization: undefined, connections: 0, frames: [] };
   const http: HttpServer = createServer();
   const wss = new WebSocketServer({ noServer: true });
@@ -88,6 +92,25 @@ async function startFakeProvider(options: { refuse?: number } = {}): Promise<Fak
         seen.frames.push(frame);
         if (frame.type === "session.update") {
           ws.send(JSON.stringify({ type: "session.updated", session: frame.session }));
+          // A model that wants a tool says so and then ends its turn, which is the order the
+          // relay waits for: the answer only goes up after this response is finished.
+          if (options.toolCall !== undefined) {
+            ws.send(
+              JSON.stringify({
+                type: "response.function_call_arguments.done",
+                response_id: "resp_tool",
+                call_id: "call_tool",
+                name: options.toolCall.name,
+                arguments: options.toolCall.arguments,
+              }),
+            );
+            ws.send(
+              JSON.stringify({
+                type: "response.done",
+                response: { id: "resp_tool", status: "completed", output: [] },
+              }),
+            );
+          }
         } else if (frame.type === "input_audio_buffer.append") {
           ws.send(JSON.stringify({ type: "response.audio.delta", delta: frame.audio }));
         }
@@ -105,6 +128,15 @@ async function startFakeProvider(options: { refuse?: number } = {}): Promise<Fak
         wss.close(() => http.close(() => resolve()));
       }),
   };
+}
+
+/** Waits until `predicate` holds, or gives up: the relay does its work asynchronously. */
+async function waitFor(predicate: () => boolean, ms = 8000): Promise<void> {
+  const deadline = Date.now() + ms;
+  while (!predicate()) {
+    if (Date.now() > deadline) throw new Error("timed out waiting for the relay");
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  }
 }
 
 /** Waits until `frames` holds more than `index` frames, and hands back that one. */
@@ -285,8 +317,12 @@ describe("the realtime relay", () => {
     attachRealtimeWebSocket(server, {
       settings: t.deps.serverSettingsRepo,
       authService: t.deps.authService,
+      // The Agent State the call's tools come from. Booted once here: a fresh test root has no
+      // Agent yet, and a call without tools would make the tool test below meaningless.
+      root: t.root,
       log: () => {},
     });
+    await loadAgentState({ root: t.root, init: {} });
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
     const { port } = server.address() as AddressInfo;
     relayUrl = `ws://127.0.0.1:${port}/api/realtime`;
@@ -372,6 +408,57 @@ describe("the realtime relay", () => {
     client.close();
   });
 
+  it("declares the Agent's tools on the session and runs the one the model asks for", async () => {
+    provider = await startFakeProvider({
+      toolCall: { name: "exec_command", arguments: JSON.stringify({ cmd: "echo hi" }) },
+    });
+    pointAt(provider);
+    const { ws } = await open();
+    const client = ws as WebSocket;
+    const frames: Frame[] = [];
+    client.on("message", (data) => frames.push(JSON.parse(data.toString()) as Frame));
+
+    // The tool list goes up with the session, in the provider's flat function shape.
+    await waitFor(() => provider!.seen.frames.some((f) => f.type === "session.update"));
+    const update = provider.seen.frames.find((f) => f.type === "session.update") as Frame;
+    const session = update.session as Record<string, unknown>;
+    const names = ((session.tools as Array<Record<string, unknown>>) ?? []).map((t) => t.name);
+    expect(names).toContain("exec_command");
+    expect(names).toContain("read_file");
+    // A call has no Session to spawn a subagent into, so it is not offered.
+    expect(names).not.toContain("run_subagent");
+    expect(session.tool_choice).toBe("auto");
+
+    // The page hears about the call itself — it renders "running a command", not the protocol.
+    await waitFor(() => frames.some((f) => f.type === "proxy.tool" && f.phase === "running"));
+    await waitFor(() => frames.some((f) => f.type === "proxy.tool" && f.phase === "done"));
+    const done = frames.find((f) => f.type === "proxy.tool" && f.phase === "done") as Frame;
+    expect(done.name).toBe("exec_command");
+    expect(done.ok).toBe(true);
+
+    // The output goes back as a function_call_output, after the model's own response finished,
+    // and a response.create asks it to go on speaking with the answer.
+    await waitFor(() =>
+      provider!.seen.frames.some(
+        (f) =>
+          f.type === "conversation.item.create" &&
+          (f.item as Frame)?.type === "function_call_output",
+      ),
+    );
+    const answer = provider.seen.frames.find(
+      (f) =>
+        f.type === "conversation.item.create" && (f.item as Frame)?.type === "function_call_output",
+    ) as Frame;
+    const item = answer.item as Record<string, unknown>;
+    expect(item.call_id).toBe("call_tool");
+    expect(String(item.output)).toContain("hi");
+    const order = provider.seen.frames.map((f) => String(f.type));
+    expect(order.indexOf("response.create")).toBeGreaterThan(
+      order.indexOf("conversation.item.create"),
+    );
+    client.close();
+  });
+
   it("hands a refused upstream credential to the page as a proxy error", async () => {
     provider = await startFakeProvider({ refuse: 401 });
     pointAt(provider);
@@ -448,5 +535,48 @@ describe("the realtime relay", () => {
     const res = await apiClient(t.app, cookie).post("/api/realtime/test", {});
     expect(res.status).toBe(400);
     expect(((await res.json()) as ErrorBody).error.code).toBe("realtime_not_configured");
+  });
+});
+
+describe("a call's tools", () => {
+  let t: TestApp;
+
+  beforeAll(async () => {
+    t = await createTestApp();
+    // A fresh root has no Agent yet; a call reads the Agent's own list, not a built-in one.
+    await loadAgentState({ root: t.root, init: {} });
+  });
+  afterAll(async () => {
+    await t.cleanup();
+  });
+
+  it("offers the Agent's built-in tools, and leaves out the two a call cannot run", async () => {
+    const tools = await loadRealtimeTools({ root: t.root });
+    const names = tools.definitions.map((definition) => definition.name);
+    expect(names).toEqual(
+      expect.arrayContaining(["read_file", "write_file", "edit_file", "exec_command"]),
+    );
+    expect(names).not.toContain("run_subagent");
+    expect(names).not.toContain("input_subagent");
+    // The provider's own shape: flat, not the nested `function: {}` some APIs use.
+    const exec = tools.definitions.find((definition) => definition.name === "exec_command");
+    expect(exec?.type).toBe("function");
+    expect(typeof exec?.parameters).toBe("object");
+  });
+
+  it("runs a tool in the call's own workspace and hands back its output", async () => {
+    const tools = await loadRealtimeTools({ root: t.root });
+    const result = await tools.run("exec_command", JSON.stringify({ cmd: "echo hi" }));
+    expect(result.ok).toBe(true);
+    expect(result.output).toContain("hi");
+  });
+
+  it("answers a tool it does not have, and arguments that are not JSON, instead of throwing", async () => {
+    const tools = await loadRealtimeTools({ root: t.root });
+    const unknown = await tools.run("no_such_tool", "{}");
+    expect(unknown.ok).toBe(false);
+    expect(unknown.output).toContain("no_such_tool");
+    const badJson = await tools.run("exec_command", "{not json");
+    expect(badJson.ok).toBe(false);
   });
 });

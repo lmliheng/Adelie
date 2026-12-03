@@ -92,6 +92,25 @@ describe("what the relay's proxy.error frame says", () => {
 describe("what the provider's own error frame says", () => {
   beforeEach(() => setActiveStrings(zh));
 
+  it("says the provider's silent-spell hang-up in this window's language, not its own", () => {
+    // What the provider sends when 300 seconds pass without a response: an `error` frame, in
+    // English, about a call that simply ended — the stage used to show that sentence verbatim.
+    const idle = {
+      type: "error",
+      error: {
+        message: "Your session was closed because no response was generated for 300 seconds.",
+      },
+    };
+    expect(providerErrorText(idle)).toBe(zh.pet.callIdleClosed);
+    expect(providerErrorText(idle)).not.toContain("300");
+    setActiveStrings(en);
+    expect(providerErrorText(idle)).toBe(en.pet.callIdleClosed);
+    // Anything else the provider says is still its own words.
+    expect(providerErrorText({ type: "error", error: { message: "rate limited" } })).toBe(
+      "rate limited",
+    );
+  });
+
   it("keeps the provider's words, and has one of its own", () => {
     expect(providerErrorText({ type: "error", error: { message: "rate limited" } })).toBe(
       "rate limited",

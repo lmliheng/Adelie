@@ -43,13 +43,19 @@ export interface PetCall {
   micLevel: number;
   outLevel: number;
   muted: boolean;
+  /** The transcript is folded to one line, and the window to a bar (the call keeps running). */
+  collapsed: boolean;
   /** What went wrong, in the provider's or this client's words. Empty while a call is fine. */
   error: string;
+  /** The tool the pet is running on this machine right now, by name; empty when it is not. */
+  tool: string;
   start: () => void;
   hangUp: () => void;
   /** Puts the stage away after it has said what went wrong; a no-op while a call is running. */
   dismiss: () => void;
   toggleMute: () => void;
+  /** Folds the stage away to a bar, or brings it back; the call is untouched either way. */
+  toggleCollapsed: () => void;
 }
 
 /** What the call needs to know about the server before the button is worth pressing. */
@@ -69,6 +75,9 @@ export function usePetCall(options: PetCallOptions): PetCall {
   const [outLevel, setOutLevel] = useState(0);
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState("");
+  /** The tool the pet is running right now, by name; empty when it is not running one. */
+  const [tool, setTool] = useState("");
+  const [collapsed, setCollapsed] = useState(false);
 
   const clientRef = useRef<RealtimeClient | null>(null);
   const micRef = useRef<MicCapture | null>(null);
@@ -167,6 +176,14 @@ export function usePetCall(options: PetCallOptions): PetCall {
           break;
         }
 
+        case "proxy.tool": {
+          // The relay's own frame: the model asked for a tool, and this server ran it. The name is
+          // shown as-is (it is the tool's id, not prose), and the line goes away when it settles.
+          const name = typeof event.name === "string" ? event.name : "";
+          setTool(event.phase === "running" ? name : "");
+          break;
+        }
+
         case "proxy.error":
           setError(proxyErrorText(event));
           setStatus("error");
@@ -191,6 +208,8 @@ export function usePetCall(options: PetCallOptions): PetCall {
     setLiveText("");
     setTurns([]);
     setMuted(false);
+    setTool("");
+    setCollapsed(false);
     assistantRef.current = "";
     closingRef.current = false;
     setStatus("connecting");
@@ -203,6 +222,11 @@ export function usePetCall(options: PetCallOptions): PetCall {
     const client = new RealtimeClient({
       onEvent: handleEvent,
       onClose: () => {
+        // The socket is gone however it ended — the provider hanging up after a quiet spell is
+        // the common one. Clearing the handle is what lets the stage be closed afterwards: it
+        // used to stay set, so `dismiss` answered "a call is running" forever and the finished
+        // call could not be put away.
+        clientRef.current = null;
         if (closingRef.current) return;
         setStatus("ended");
         // The reason the socket names is a token, not a sentence (see closedCallText), and it used
@@ -248,6 +272,8 @@ export function usePetCall(options: PetCallOptions): PetCall {
     setLiveText("");
     setPartial("");
     setMuted(false);
+    setTool("");
+    setCollapsed(false);
     assistantRef.current = "";
   }, [teardown]);
 
@@ -256,12 +282,19 @@ export function usePetCall(options: PetCallOptions): PetCall {
    * which is a different thing from clearing the message a failed one left.
    */
   const dismiss = useCallback(() => {
-    if (clientRef.current !== null) return;
+    if (LIVE_CALL_STATES.has(status)) return;
+    clientRef.current = null;
     setStatus("idle");
     setError("");
     setTurns([]);
     setLiveText("");
     setPartial("");
+    setTool("");
+    setCollapsed(false);
+  }, [status]);
+
+  const toggleCollapsed = useCallback(() => {
+    setCollapsed((prev) => !prev);
   }, []);
 
   const toggleMute = useCallback(() => {
@@ -311,10 +344,13 @@ export function usePetCall(options: PetCallOptions): PetCall {
     micLevel,
     outLevel,
     muted,
+    collapsed,
     error,
+    tool,
     start,
     hangUp,
     dismiss,
     toggleMute,
+    toggleCollapsed,
   };
 }

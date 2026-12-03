@@ -202,16 +202,21 @@ export function desktopPetRoutes(deps: DesktopRouteDeps): Hono<AppEnv> {
     const body = (await c.req.json().catch(() => null)) as {
       showPet?: unknown;
       call?: unknown;
+      callCompact?: unknown;
       size?: unknown;
     } | null;
     const patch: DesktopPetPatch = {};
-    for (const field of ["showPet", "call"] as const) {
+    for (const field of ["showPet", "call", "callCompact"] as const) {
       const value = body?.[field];
       if (value === undefined) continue;
       if (typeof value !== "boolean") {
         throw new HttpError(
           400,
-          field === "showPet" ? "invalid_show_pet" : "invalid_pet_call",
+          field === "showPet"
+            ? "invalid_show_pet"
+            : field === "call"
+              ? "invalid_pet_call"
+              : "invalid_pet_call_compact",
           `${field} must be a boolean.`,
         );
       }
@@ -225,8 +230,13 @@ export function desktopPetRoutes(deps: DesktopRouteDeps): Hono<AppEnv> {
       patch.size = size;
     }
     // An empty patch is a caller bug, not a no-op worth relaying to the shell.
-    if (patch.showPet === undefined && patch.call === undefined && patch.size === undefined) {
-      throw new HttpError(400, "empty_pet_patch", "Pass showPet, call or size.");
+    if (
+      patch.showPet === undefined &&
+      patch.call === undefined &&
+      patch.callCompact === undefined &&
+      patch.size === undefined
+    ) {
+      throw new HttpError(400, "empty_pet_patch", "Pass showPet, call, callCompact or size.");
     }
     if (!desktop.requestPetCommand?.(patch)) {
       throw new HttpError(503, "shell_unreachable", "The desktop shell is not listening.");

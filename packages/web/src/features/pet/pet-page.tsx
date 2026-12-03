@@ -223,8 +223,10 @@ export function PetPage() {
    */
   useEffect(() => {
     if (!inShell) return;
-    void api.setDesktopPet({ call: call.open }).catch(() => {});
-  }, [inShell, call.open]);
+    // Folded or not is part of the same report: the shell sizes the window by both, and a bar
+    // that still occupied the full stage would be a fold that folded nothing.
+    void api.setDesktopPet({ call: call.open, callCompact: call.collapsed }).catch(() => {});
+  }, [inShell, call.open, call.collapsed]);
 
   // --- the penguin's own pointer work -------------------------------------
   //

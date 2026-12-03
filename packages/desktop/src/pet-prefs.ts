@@ -92,9 +92,10 @@ export function updatePetPrefs(userDataDir: string, patch: Partial<PetPrefs>): P
 export function petStatusMessage(
   showPet: boolean,
   call: boolean,
+  callCompact: boolean,
   size: PetSize,
 ): DesktopPetStatusMessage {
-  return { type: "desktop-pet-status", status: { showPet, call, size } };
+  return { type: "desktop-pet-status", status: { showPet, call, callCompact, size } };
 }
 
 /**
@@ -109,6 +110,7 @@ export function parsePetCommand(data: unknown): PetCommand | null {
   const patch: PetCommand = {};
   if (typeof msg.showPet === "boolean") patch.showPet = msg.showPet;
   if (typeof msg.call === "boolean") patch.call = msg.call;
+  if (typeof msg.callCompact === "boolean") patch.callCompact = msg.callCompact;
   if (isPetSize(msg.size)) patch.size = msg.size;
   return patch;
 }
@@ -120,5 +122,7 @@ export function parsePetCommand(data: unknown): PetCommand | null {
 export interface PetCommand {
   showPet?: boolean;
   call?: boolean;
+  /** The call's stage is folded to a bar; transient like `call` itself. */
+  callCompact?: boolean;
   size?: PetSize;
 }

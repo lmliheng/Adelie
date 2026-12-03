@@ -52,6 +52,8 @@ export function CallStage({ call }: { call: PetCall }) {
   const level = speaking ? call.outLevel : call.micLevel;
   const statusText = String(S.pet[STATUS_KEY[call.status]]);
   const thinking = call.status === "thinking" && call.liveText === "";
+  /** The folded strip's one line: what is being said, live if it is, finished if it is not. */
+  const latestLine = call.liveText || call.partial || (call.turns.at(-1)?.text ?? "");
 
   return (
     <div className="pet-drag pet-in flex h-screen w-screen flex-col overflow-hidden bg-transparent p-1.5 text-gray-800 dark:text-gray-100">
@@ -61,6 +63,23 @@ export function CallStage({ call }: { call: PetCall }) {
           <div className="truncate text-xs font-medium">{S.pet.callPet}</div>
           <div className="truncate text-xs text-gray-500 dark:text-gray-400">{statusText}</div>
         </div>
+        {/* Folds the conversation away to a bar while the call keeps running: a call is often
+            background noise, and the window should not keep the desktop while it is. */}
+        {live && (
+          <button
+            type="button"
+            onClick={call.toggleCollapsed}
+            aria-label={call.collapsed ? S.pet.callExpand : S.pet.callCollapse}
+            aria-expanded={!call.collapsed}
+            className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-gray-500 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
+          >
+            <GlyphIcon
+              d={ICONS.chevronRight}
+              size={12}
+              className={call.collapsed ? "" : "rotate-90"}
+            />
+          </button>
+        )}
         {/* The way out once the call is over. During a call the way out is the hang-up below, so
             this is drawn only when there is no call left to end. */}
         {!live && (
@@ -86,24 +105,39 @@ export function CallStage({ call }: { call: PetCall }) {
         />
       </div>
 
+      {/* The tool the pet is running right now. It is the one thing in a call that takes more than
+          a breath, and saying it is what keeps the silence from reading as a stall. */}
+      {call.tool !== "" && (
+        <p className="mt-1 px-1 text-xs text-gray-500 dark:text-gray-400">
+          {S.pet.callToolRunning(call.tool)}
+        </p>
+      )}
+
       {/* The conversation. `pet-no-drag` so the column scrolls: a drag region swallows the gesture
-          on the platforms whose window system delivers input to it. */}
-      <div
-        ref={scroller}
-        className="pet-no-drag mt-1.5 flex-1 space-y-1.5 overflow-y-auto rounded-2xl border border-gray-200 bg-white/95 p-2 shadow-lg dark:border-gray-700 dark:bg-gray-900/95"
-      >
-        {call.turns.length === 0 && call.partial === "" && call.liveText === "" && !thinking && (
-          <p className="px-1 py-2 text-center text-xs text-gray-500 dark:text-gray-400">
-            {S.pet.callEmpty}
-          </p>
-        )}
-        {call.turns.map((turn, index) => (
-          <Bubble key={index} turn={turn} />
-        ))}
-        {call.partial !== "" && <Bubble turn={{ role: "user", text: call.partial }} dim />}
-        {call.liveText !== "" && <Bubble turn={{ role: "assistant", text: call.liveText }} dim />}
-        {thinking && <ThinkingBubble />}
-      </div>
+          on the platforms whose window system delivers input to it. Folded, it keeps only the line
+          being said — the call is still on, and a closed window would say otherwise. */}
+      {call.collapsed ? (
+        <p className="pet-no-drag mt-1.5 truncate rounded-2xl border border-gray-200 bg-white/95 px-2 py-1.5 text-xs text-gray-600 shadow-lg dark:border-gray-700 dark:bg-gray-900/95 dark:text-gray-300">
+          {latestLine === "" ? statusText : latestLine}
+        </p>
+      ) : (
+        <div
+          ref={scroller}
+          className="pet-no-drag mt-1.5 flex-1 space-y-1.5 overflow-y-auto rounded-2xl border border-gray-200 bg-white/95 p-2 shadow-lg dark:border-gray-700 dark:bg-gray-900/95"
+        >
+          {call.turns.length === 0 && call.partial === "" && call.liveText === "" && !thinking && (
+            <p className="px-1 py-2 text-center text-xs text-gray-500 dark:text-gray-400">
+              {S.pet.callEmpty}
+            </p>
+          )}
+          {call.turns.map((turn, index) => (
+            <Bubble key={index} turn={turn} />
+          ))}
+          {call.partial !== "" && <Bubble turn={{ role: "user", text: call.partial }} dim />}
+          {call.liveText !== "" && <Bubble turn={{ role: "assistant", text: call.liveText }} dim />}
+          {thinking && <ThinkingBubble />}
+        </div>
+      )}
 
       {call.error !== "" && (
         <p
