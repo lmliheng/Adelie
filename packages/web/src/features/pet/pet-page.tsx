@@ -61,8 +61,11 @@ import {
 import type { PetNotice } from "./pet-notice";
 import { DRAG_SLOP_PX, petStep, pupilShift } from "./pet-motion";
 import type { PetPoint } from "./pet-motion";
-import { PET_SIZE_PX, petPanelReservePx } from "./pet-size";
+import { PET_SIZE_PX, petPanelReservePx, petStagePx } from "./pet-size";
 import type { PetSize } from "./pet-size";
+import { loadPetAnimManifest } from "./anim/manifest";
+import type { PetAnimManifest } from "./anim/manifest";
+import { PetStage } from "./anim/stage";
 import { CallStage } from "./voice/call-stage";
 import { usePetCall } from "./voice/use-pet-call";
 
@@ -183,8 +186,24 @@ export function PetPage() {
     };
   }, [inShell]);
   const petPx = PET_SIZE_PX[petSize];
+  // The animated set, when this install has one: the desktop app ships it beside the Web App (see
+  // features/pet/anim/manifest.ts). Absent — a browser-only install, a dev build without the
+  // assets — leaves the page drawing the static figure exactly as before.
+  const [anim, setAnim] = useState<PetAnimManifest | null>(null);
+  useEffect(() => {
+    let live = true;
+    void loadPetAnimManifest().then((manifest) => {
+      if (live) setAnim(manifest);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const stage = anim === null ? null : petStagePx(petPx);
   const [notices, setNotices] = useState<readonly PetNotice[]>([]);
   const [bubble, setBubble] = useState<PetNotice | null>(null);
+  /** A line the animated pet says by itself (a click, the menu's 碎碎念) — not an app notice. */
+  const [line, setLine] = useState<string | null>(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [update, setUpdate] = useState<DesktopUpdateStatus | null>(null);
   const balance = usePetBalance(inShell);
@@ -225,8 +244,10 @@ export function PetPage() {
     if (!inShell) return;
     // Folded or not is part of the same report: the shell sizes the window by both, and a bar
     // that still occupied the full stage would be a fold that folded nothing.
-    void api.setDesktopPet({ call: call.open, callCompact: call.collapsed }).catch(() => {});
-  }, [inShell, call.open, call.collapsed]);
+    void api
+      .setDesktopPet({ call: call.open, callCompact: call.collapsed, panel: panelOpen })
+      .catch(() => {});
+  }, [inShell, call.open, call.collapsed, panelOpen]);
 
   // --- the penguin's own pointer work -------------------------------------
   //
@@ -379,6 +400,11 @@ export function PetPage() {
     const timer = window.setTimeout(() => setBubble(null), BUBBLE_MS);
     return () => window.clearTimeout(timer);
   }, [bubble]);
+  useEffect(() => {
+    if (line === null) return;
+    const timer = window.setTimeout(() => setLine(null), BUBBLE_MS);
+    return () => window.clearTimeout(timer);
+  }, [line]);
 
   const command = updateCommand(update);
   const latest = notices[0];
@@ -417,7 +443,7 @@ export function PetPage() {
         // window scrolls.
         <div
           className="pet-no-drag w-full space-y-1 overflow-y-auto rounded-lg border border-gray-200 bg-white/95 p-2 shadow-lg dark:border-gray-700 dark:bg-gray-900/95"
-          style={{ maxHeight: `calc(100% - ${petPanelReservePx(petPx)}px)` }}
+          style={{ maxHeight: `calc(100% - ${petPanelReservePx(stage ?? petPx)}px)` }}
         >
           <Row
             label={S.pet.callRow}
@@ -469,34 +495,50 @@ export function PetPage() {
           )}
         </div>
       )}
-      {/* The bubble is above the penguin and drags with the window: it holds no control. */}
-      {!panelOpen && bubble !== null && (
+      {/* The bubble is above the pet and drags with the window: it holds no control. A line the
+          pet said itself (`line`) wins over the newest app notice — it is the thing just said. */}
+      {!panelOpen && (line !== null || bubble !== null) && (
         <div
           role="status"
           aria-live="polite"
           className="w-full rounded-lg border border-gray-200 bg-white/95 px-2 py-1 text-xs leading-snug text-gray-800 shadow-lg dark:border-gray-700 dark:bg-gray-900/95 dark:text-gray-100"
         >
-          {noticeText(bubble, S.pet)}
+          {line ?? (bubble === null ? "" : noticeText(bubble, S.pet))}
         </div>
       )}
       {/* The pet is the window's handle: it drags (usePointerDrag above), and a press that
           stayed put is a click. `.pet-hop` replaces `.pet-bob` for as long as the hop lasts — one
           element, one animation, so the landing never fights the idle bob. `touch-none` keeps a
           finger's own scrolling and long-press gestures out of the drag. */}
-      <button
-        ref={petRef}
-        type="button"
-        aria-label={S.pet.open}
-        data-tooltip={S.pet.open}
-        onClick={onPetClick}
-        {...petDragProps}
-        style={{ width: petPx, height: petPx }}
-        className={`pet-no-drag block shrink-0 cursor-grab touch-none outline-none active:cursor-grabbing ${
-          hopping ? "pet-hop" : "pet-bob"
-        }`}
-      >
-        <Figure className="h-full w-full" />
-      </button>
+      {anim !== null && stage !== null ? (
+        <PetStage
+          manifest={anim}
+          stage={stage}
+          inShell={inShell}
+          callReady={callConfigured}
+          panelOpen={panelOpen}
+          onTogglePanel={() => setPanelOpen((open) => !open)}
+          onStartCall={call.start}
+          onOpenMain={() => void api.setDesktopPet({ focusMain: true }).catch(() => {})}
+          onHide={() => void api.setDesktopPet({ showPet: false }).catch(() => {})}
+          onChatter={setLine}
+        />
+      ) : (
+        <button
+          ref={petRef}
+          type="button"
+          aria-label={S.pet.open}
+          data-tooltip={S.pet.open}
+          onClick={onPetClick}
+          {...petDragProps}
+          style={{ width: petPx, height: petPx }}
+          className={`pet-no-drag block shrink-0 cursor-grab touch-none outline-none active:cursor-grabbing ${
+            hopping ? "pet-hop" : "pet-bob"
+          }`}
+        >
+          <Figure className="h-full w-full" />
+        </button>
+      )}
     </div>
   );
 }

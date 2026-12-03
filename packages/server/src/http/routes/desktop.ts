@@ -204,9 +204,11 @@ export function desktopPetRoutes(deps: DesktopRouteDeps): Hono<AppEnv> {
       call?: unknown;
       callCompact?: unknown;
       size?: unknown;
+      focusMain?: unknown;
+      panel?: unknown;
     } | null;
     const patch: DesktopPetPatch = {};
-    for (const field of ["showPet", "call", "callCompact"] as const) {
+    for (const field of ["showPet", "call", "callCompact", "focusMain", "panel"] as const) {
       const value = body?.[field];
       if (value === undefined) continue;
       if (typeof value !== "boolean") {
@@ -216,7 +218,11 @@ export function desktopPetRoutes(deps: DesktopRouteDeps): Hono<AppEnv> {
             ? "invalid_show_pet"
             : field === "call"
               ? "invalid_pet_call"
-              : "invalid_pet_call_compact",
+              : field === "callCompact"
+                ? "invalid_pet_call_compact"
+                : field === "focusMain"
+                  ? "invalid_pet_focus_main"
+                  : "invalid_pet_panel",
           `${field} must be a boolean.`,
         );
       }
@@ -234,9 +240,15 @@ export function desktopPetRoutes(deps: DesktopRouteDeps): Hono<AppEnv> {
       patch.showPet === undefined &&
       patch.call === undefined &&
       patch.callCompact === undefined &&
-      patch.size === undefined
+      patch.size === undefined &&
+      patch.focusMain === undefined &&
+      patch.panel === undefined
     ) {
-      throw new HttpError(400, "empty_pet_patch", "Pass showPet, call, callCompact or size.");
+      throw new HttpError(
+        400,
+        "empty_pet_patch",
+        "Pass showPet, call, callCompact, size, focusMain or panel.",
+      );
     }
     if (!desktop.requestPetCommand?.(patch)) {
       throw new HttpError(503, "shell_unreachable", "The desktop shell is not listening.");

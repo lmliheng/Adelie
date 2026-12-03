@@ -530,6 +530,9 @@ const CONTENT_TYPES: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
   ".json": "application/json",
   ".svg": "image/svg+xml",
+  // The pet's animation clips (features/pet/anim): VP9 with an alpha channel. A `<video>` given
+  // application/octet-stream is sniffed by Chromium anyway, but the type is free to say right.
+  ".webm": "video/webm",
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".ico": "image/x-icon",

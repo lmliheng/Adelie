@@ -21,6 +21,8 @@ import {
   petShotPath,
   petWindowPosition,
   PET_CALL_COMPACT_WINDOW_SIZE,
+  PET_PANEL_HEIGHT,
+  petStagePx,
   petWindowSize,
   petWindowUrl,
 } from "../src/pet-window.js";
@@ -85,22 +87,33 @@ describe("petWindowSize", () => {
     expect(PET_CALL_WINDOW_SIZE.height).toBeGreaterThan(PET_WINDOW_SIZE.height);
   });
 
-  it("grows the resting window with the pet, and leaves the call's size alone", () => {
+  it("grows the resting window with the animated stage, and leaves the call's size alone", () => {
     // The width is the panel's, not the pet's: it does not move with the size.
     for (const size of PET_SIZES) {
       expect(petWindowSize(false, size).width).toBe(PET_WINDOW_SIZE.width);
     }
-    // The height gains exactly what the pet gained over the medium it was measured with.
+    // The height gains exactly what the square stage gained over the medium it was measured with.
     expect(petWindowSize(false, "medium")).toEqual(PET_WINDOW_SIZE);
     expect(petWindowSize(false, "small").height).toBe(
-      PET_WINDOW_SIZE.height - (PET_PET_PX.medium - PET_PET_PX.small),
+      PET_WINDOW_SIZE.height - (petStagePx(PET_PET_PX.medium) - petStagePx(PET_PET_PX.small)),
     );
     expect(petWindowSize(false, "large").height).toBe(
-      PET_WINDOW_SIZE.height + (PET_PET_PX.large - PET_PET_PX.medium),
+      PET_WINDOW_SIZE.height + (petStagePx(PET_PET_PX.large) - petStagePx(PET_PET_PX.medium)),
     );
     // A call is a surface with its own size; the pet's size does not touch it.
     expect(petWindowSize(true, "large")).toEqual(PET_CALL_WINDOW_SIZE);
     expect(petWindowSize(true, "small")).toEqual(PET_CALL_WINDOW_SIZE);
+  });
+
+  it("grows for the status panel while it is open, and gives the room back after", () => {
+    const resting = petWindowSize(false, "medium");
+    const open = petWindowSize(false, "medium", false, true);
+    // The panel is taller than the bubble room the resting window keeps, so the window grows by
+    // exactly that difference — and the width is the panel's either way.
+    expect(open.width).toBe(resting.width);
+    expect(open.height - resting.height).toBe(PET_PANEL_HEIGHT - 56);
+    // A call is its own surface: the panel is inside the pet window it is not part of.
+    expect(petWindowSize(true, "large", false, true)).toEqual(PET_CALL_WINDOW_SIZE);
   });
 
   it("folds a call to a bar of the same width, at any pet size", () => {

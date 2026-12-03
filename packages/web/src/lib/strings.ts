@@ -1213,7 +1213,7 @@ export const zh = {
     /** Desktop shell only: which figure the companion window draws. */
     petFigure: "桌宠形象",
     petFigureInfo:
-      "桌宠长什么样：经典企鹅、鲸鱼娘，或者你自己的图片。改完立即生效，不用重启，也不用重开桌宠窗口。",
+      "桌宠长什么样：经典企鹅、鲸鱼娘，或者你自己的图片。改完立即生效，不用重启，也不用重开桌宠窗口。桌面应用里装了动态形象的，桌宠就是那只动态形象，这三项在浏览器里才用得上。",
     /** Desktop shell only: how big the companion window draws the pet. */
     petSize: "桌宠大小",
     petSizeInfo:
@@ -1546,8 +1546,8 @@ export const zh = {
    * model credit is left, and is there a new build.
    */
   pet: {
-    /** The pet's tooltip and accessible name: what a click opens. */
-    open: "点我：余额、新版本和通知",
+    /** The pet's tooltip and accessible name: it reacts to a click and answers a right-click. */
+    open: "点我打个招呼，右键有菜单",
     /** The panel's footer action, which writes the same preference the Appearance switch does. */
     hide: "隐藏桌宠",
     /** The figures the Appearance row offers, by name (features/pet/figures.ts draws each one). */
@@ -1634,6 +1634,37 @@ export const zh = {
     callRejected: (detail: string): string =>
       detail === "" ? "语音服务拒绝了这次连接。" : `语音服务拒绝了这次连接（${detail}）`,
     callNoMic: "没有拿到麦克风权限，只能听不能说。",
+    /**
+     * The pet's right-click menu (features/pet/anim/menu.tsx). The groups — the action list and
+     * the four corners — are the manifest's clip names and these four names.
+     */
+    menuOpen: "打开 Adelie",
+    menuCall: "打个电话",
+    menuPanel: "看看状态",
+    menuChatter: "碎碎念",
+    menuSleep: "睡一会儿",
+    menuWake: "叫醒它",
+    menuActions: "表演一个",
+    menuCorner: "显示位置",
+    menuHome: "回到初始位置",
+    menuReload: "重新载入",
+    menuHide: "隐藏桌宠",
+    /** The hint on a menu row that exists but cannot be chosen right now. */
+    menuDisabled: "—",
+    cornerTopLeft: "左上角",
+    cornerTopRight: "右上角",
+    cornerBottomLeft: "左下角",
+    cornerBottomRight: "右下角",
+    /** What the pet says when clicked. Short, because it is a speech bubble. */
+    chatterLines: [
+      "今天也要好好干活呀。",
+      "我刚才打了个盹，别告诉别人。",
+      "要不要我帮你看看余额？",
+      "有事就叫我的名字。",
+      "桌面有点乱，我不收拾。",
+      "我又学会一个新动作。",
+      "累了就歇一会儿吧。",
+    ],
   },
 
   common: {

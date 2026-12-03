@@ -30,7 +30,7 @@ const P = "password123";
  * below: Playwright's own default viewport is a browser window and would hide exactly the mistake
  * that assertion pins.
  */
-const PET_WINDOW_SIZE = { width: 260, height: 300 };
+const PET_WINDOW_SIZE = { width: 260, height: 277 };
 
 // The penguin bobs — an infinite CSS animation — and Playwright refuses to click an element whose
 // box never settles. Reduced motion is the app's own answer to that preference (the global rule in
@@ -61,9 +61,9 @@ test("the pet shows its readings, and speaks up when a call needs the user", asy
 
   await page.goto(`${BASE}/pet`);
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const penguin = page.getByRole("button", { name: "点我：余额、新版本和通知" });
+  const penguin = page.getByRole("button", { name: "点我打个招呼，右键有菜单" });
   await penguin.waitFor();
-  // Nothing else of the app is drawn: this window is 260×240 of chrome, and the app shell
+  // Nothing else of the app is drawn: this window is chrome only, and the app shell
   // (sidebar, chat) must not be in it.
   await expect(page.getByPlaceholder(/输入消息/)).toHaveCount(0);
 

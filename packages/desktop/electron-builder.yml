@@ -59,6 +59,12 @@ files:
   - package.json
   - from: ../web/dist
     to: web-dist
+  # The pet's animation clips (features/pet/anim in the Web App). They are not part of the Web App
+  # bundle — the npm server package must not carry 56 MB of video for a pet only a desktop window
+  # can show — so they ship beside it, inside the packaged web-dist, in desktop installers only.
+  # A web-dist without them is exactly the browser-only case: the pet page draws its static figure.
+  - from: assets/pet-anim
+    to: web-dist/pet-anim
 # The app's own metadata, which the workspace package.json cannot carry: deb and AppImage
 # derive package and executable names from `name`, where "@adelie/…" is invalid, and
 # fpm refuses to build without a homepage. It does NOT decide the app data directory: the

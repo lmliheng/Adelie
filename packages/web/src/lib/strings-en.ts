@@ -1150,7 +1150,7 @@ export const en: Strings = {
     /** Desktop shell only: which figure the companion window draws. */
     petFigure: "Pet figure",
     petFigureInfo:
-      "What the pet looks like: the classic penguin, the whale girl, or a picture of your own. The change lands at once — no restart, and no need to reopen the pet's window.",
+      "What the pet looks like: the classic penguin, the whale girl, or a picture of your own. The change lands at once — no restart, and no need to reopen the pet's window. An install with the animated pet draws that one instead; these three are what a browser tab gets.",
     /** Desktop shell only: how big the companion window draws the pet. */
     petSize: "Pet size",
     petSizeInfo:
@@ -1491,8 +1491,8 @@ export const en: Strings = {
    * model credit is left, and is there a new build.
    */
   pet: {
-    /** The pet's tooltip and accessible name: what a click opens. */
-    open: "Click for the balance, new versions and notices",
+    /** The pet's tooltip and accessible name: it reacts to a click and answers a right-click. */
+    open: "Click to say hello; right-click for the menu",
     /** The panel's footer action, which writes the same preference the Appearance switch does. */
     hide: "Hide the pet",
     /** The figures the Appearance row offers, by name (features/pet/figures.ts draws each one). */
@@ -1584,6 +1584,37 @@ export const en: Strings = {
         ? "The speech service refused the connection."
         : `The speech service refused the connection (${detail}).`,
     callNoMic: "No microphone access — you can listen but not speak.",
+    /**
+     * The pet's right-click menu (features/pet/anim/menu.tsx). The groups — the action list and
+     * the four corners — are the manifest's clip names and these four names.
+     */
+    menuOpen: "Open Adelie",
+    menuCall: "Start a call",
+    menuPanel: "Show status",
+    menuChatter: "Say something",
+    menuSleep: "Take a nap",
+    menuWake: "Wake it up",
+    menuActions: "Do a trick",
+    menuCorner: "Move to",
+    menuHome: "Back to its corner",
+    menuReload: "Reload",
+    menuHide: "Hide the pet",
+    /** The hint on a menu row that exists but cannot be chosen right now. */
+    menuDisabled: "—",
+    cornerTopLeft: "Top left",
+    cornerTopRight: "Top right",
+    cornerBottomLeft: "Bottom left",
+    cornerBottomRight: "Bottom right",
+    /** What the pet says when clicked. Short, because it is a speech bubble. */
+    chatterLines: [
+      "Let's get some work done today.",
+      "I took a nap just now. Don't tell anyone.",
+      "Want me to check your balance?",
+      "Just call my name if you need me.",
+      "The desktop is a mess. I'm not tidying it.",
+      "I learned a new trick.",
+      "Take a break if you're tired.",
+    ],
   },
 
   common: {

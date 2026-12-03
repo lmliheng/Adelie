@@ -153,6 +153,14 @@ describe("the pet frame on the port", () => {
       },
     );
     expect(parsePetCommand({ type: "desktop-pet-command", callCompact: "yes" })).toEqual({});
+    // The menu's "open Adelie" is a command, not a preference — it rides the same frame.
+    expect(parsePetCommand({ type: "desktop-pet-command", focusMain: true })).toEqual({
+      focusMain: true,
+    });
+    expect(parsePetCommand({ type: "desktop-pet-command", focusMain: "now" })).toEqual({});
+    // The panel flag sizes the window, so it rides the same frame as the call's.
+    expect(parsePetCommand({ type: "desktop-pet-command", panel: true })).toEqual({ panel: true });
+    expect(parsePetCommand({ type: "desktop-pet-command", panel: 1 })).toEqual({});
     expect(parsePetCommand({ type: "desktop-pet-command", size: "large" })).toEqual({
       size: "large",
     });

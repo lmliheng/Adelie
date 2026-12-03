@@ -196,6 +196,8 @@ let showPet = false;
 let petCall = false;
 /** The call's stage is folded to a bar (the call itself is unaffected). Transient, like petCall. */
 let petCallCompact = false;
+/** The pet's status panel is open, so the window is grown above the pet. Transient. */
+let petPanel = false;
 /**
  * How big the pet is drawn, from the Appearance row (pet-window.ts's PetSize). It IS a
  * preference: it decides the resting window's size, and it is read back at the next launch.
@@ -683,8 +685,11 @@ function openPet(): void {
       : screen.getPrimaryDisplay();
   const pet = new BrowserWindow({
     ...PET_WINDOW_OPTIONS,
-    ...petWindowSize(petCall, petSize, petCallCompact),
-    ...petWindowPosition(display.workArea, petWindowSize(petCall, petSize, petCallCompact)),
+    ...petWindowSize(petCall, petSize, petCallCompact, petPanel),
+    ...petWindowPosition(
+      display.workArea,
+      petWindowSize(petCall, petSize, petCallCompact, petPanel),
+    ),
   });
   petWin = pet;
   // Chrome, not a browsing surface: it opens no window, and a navigation that leaves the app
@@ -709,6 +714,7 @@ function openPet(): void {
     // opening at call size with nothing in it.
     petCall = false;
     petCallCompact = false;
+    petPanel = false;
   });
   void pet.loadURL(petWindowUrl(origin));
 }
@@ -721,6 +727,8 @@ function openPet(): void {
 function closePet(): void {
   petWin?.destroy();
   petWin = null;
+  // The panel was that window's: a pet switched off mid-read opens at its resting size next time.
+  petPanel = false;
 }
 
 /**
@@ -793,6 +801,17 @@ function setPetCallCompact(next: boolean): void {
  * where the user left it. A no-op when there is no window: a call without one has nothing to size,
  * and the state still rides the next push so a window opened later comes up correct.
  */
+/**
+ * Grows the window for the status panel while it is open, and gives the space back when it closes:
+ * the panel is a surface the page opens to be read, and a resting pet should not sit in a window
+ * taller than the pet. Transient like a call's.
+ */
+function setPetPanel(next: boolean): void {
+  if (next === petPanel) return;
+  petPanel = next;
+  applyPetSize();
+}
+
 function applyPetSize(): void {
   const pet = petWin;
   if (pet === null || pet.isDestroyed()) return;
@@ -800,7 +819,7 @@ function applyPetSize(): void {
   pet.setBounds(
     petResizedBounds(
       pet.getBounds(),
-      petWindowSize(petCall, petSize, petCallCompact),
+      petWindowSize(petCall, petSize, petCallCompact, petPanel),
       display.workArea,
     ),
   );
@@ -884,6 +903,8 @@ function wireShellRelay(child: EmbeddedServer["child"]): void {
       if (pet.call !== undefined) setPetCall(pet.call);
       if (pet.callCompact !== undefined) setPetCallCompact(pet.callCompact);
       if (pet.size !== undefined) setPetSize(pet.size);
+      if (pet.focusMain === true) showMainWindow();
+      if (pet.panel !== undefined) setPetPanel(pet.panel);
     }
     const loginItem = parseLoginItemCommand(message);
     if (loginItem !== null && loginItem.openAtLogin !== undefined) {

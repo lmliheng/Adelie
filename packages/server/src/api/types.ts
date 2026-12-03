@@ -5683,6 +5683,11 @@ export interface DesktopPetStatus {
    * than the size row pushes no such field, which reads as the size that shipped.
    */
   size?: DesktopPetSize;
+  /**
+   * The pet's status panel is open, so the window is grown to hold it above the pet. Optional: a
+   * shell older than the panel draws the window at its resting size, which the panel scrolls in.
+   */
+  panel?: boolean;
 }
 
 /**
@@ -5698,6 +5703,14 @@ export interface DesktopPetPatch {
   /** The call's stage is folded to a bar; transient like `call`. */
   callCompact?: boolean;
   size?: DesktopPetSize;
+  /**
+   * Bring the app's main window to the front. A command, not a preference: the pet's menu uses it
+   * for "打开 Adelie", and nothing about it is remembered — the shell shows the window it already
+   * has rather than opening a second one.
+   */
+  focusMain?: boolean;
+  /** The status panel is open; transient like `call`, and what grows the window for it. */
+  panel?: boolean;
 }
 
 /**
@@ -5722,6 +5735,8 @@ export interface DesktopPetCommandMessage {
   call?: boolean;
   callCompact?: boolean;
   size?: DesktopPetSize;
+  focusMain?: boolean;
+  panel?: boolean;
 }
 
 // Windows login item (desktop mode, Windows only)

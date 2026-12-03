@@ -51,9 +51,11 @@ export function petShotPath(mainShotPath: string): string {
  * notice scrolls rather than disappearing behind the window's top edge.
  *
  * This is the `medium` size — the one the pet shipped with — and {@link petWindowSize} grows the
- * height from it for the two sizes beside it.
+ * height from it for the two sizes beside it. The height above stops at the resting layout (the
+ * room a bubble may take); the status panel is a transient surface and the window is grown for it
+ * while it is open, so a closed pet never sits in a window taller than it needs.
  */
-export const PET_WINDOW_SIZE = { width: 260, height: 300 } as const;
+export const PET_WINDOW_SIZE = { width: 260, height: 277 } as const;
 
 /**
  * The size the window takes while a call is open. A call is a surface, not a corner companion: the
@@ -88,6 +90,31 @@ export const PET_SIZES: readonly PetSize[] = ["small", "medium", "large"];
  */
 export const PET_PET_PX: Record<PetSize, number> = { small: 56, medium: 72, large: 96 };
 
+/**
+ * The status panel's height at this window's width, px — the page's four stacked rows, measured
+ * against the built stylesheet (212 in English, where the call row wraps; the panel scrolls there).
+ * The window is grown to fit it while it is open (see {@link petWindowSize}).
+ */
+export const PET_PANEL_HEIGHT = 197;
+
+/** The room a speech bubble may take above the pet, px — two lines and their padding. */
+export const PET_BUBBLE_RESERVE = 56;
+
+/** The page's own padding around everything, px (4 on each side), and the gap above the pet. */
+const PET_CHROME = 8;
+const PET_GAP = 4;
+
+/**
+ * The square the animated pet is drawn in, px — the Web App's `petStagePx`, kept in step by hand.
+ *
+ * A clip's 16:9 frame is cropped to the square its character lives in (every one of the 114 clips
+ * fits inside it), so the stage is square and the character comes out as tall as the stage is
+ * wide. Capped at the window's own width less its padding, which is the large size.
+ */
+export function petStagePx(petPx: number): number {
+  return Math.min(252, Math.round(petPx * 2.9));
+}
+
 /** Whether a value off the wire is a size this build knows. */
 export function isPetSize(value: unknown): value is PetSize {
   return value === "small" || value === "medium" || value === "large";
@@ -103,14 +130,16 @@ export function petWindowSize(
   showCall: boolean,
   size: PetSize = "medium",
   callCompact = false,
+  panel = false,
 ): {
   width: number;
   height: number;
 } {
   if (showCall) return callCompact ? PET_CALL_COMPACT_WINDOW_SIZE : PET_CALL_WINDOW_SIZE;
+  const above = panel ? PET_PANEL_HEIGHT : PET_BUBBLE_RESERVE;
   return {
     width: PET_WINDOW_SIZE.width,
-    height: PET_WINDOW_SIZE.height + PET_PET_PX[size] - PET_PET_PX.medium,
+    height: PET_CHROME + above + PET_GAP + petStagePx(PET_PET_PX[size]),
   };
 }
 

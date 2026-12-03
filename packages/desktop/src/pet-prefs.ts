@@ -111,6 +111,8 @@ export function parsePetCommand(data: unknown): PetCommand | null {
   if (typeof msg.showPet === "boolean") patch.showPet = msg.showPet;
   if (typeof msg.call === "boolean") patch.call = msg.call;
   if (typeof msg.callCompact === "boolean") patch.callCompact = msg.callCompact;
+  if (typeof msg.focusMain === "boolean") patch.focusMain = msg.focusMain;
+  if (typeof msg.panel === "boolean") patch.panel = msg.panel;
   if (isPetSize(msg.size)) patch.size = msg.size;
   return patch;
 }
@@ -125,4 +127,8 @@ export interface PetCommand {
   /** The call's stage is folded to a bar; transient like `call` itself. */
   callCompact?: boolean;
   size?: PetSize;
+  /** Bring the main window to the front. A command, not a preference. */
+  focusMain?: boolean;
+  /** The status panel is open; transient like `call`, and what grows the window for it. */
+  panel?: boolean;
 }

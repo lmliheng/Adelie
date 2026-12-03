@@ -28,7 +28,7 @@ const PICTURE =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
 /** The pet itself, addressed the way a person sees it: the thing that opens the panel. */
-const petOf = (page) => page.getByRole("button", { name: "点我：余额、新版本和通知" });
+const petOf = (page) => page.getByRole("button", { name: "点我打个招呼，右键有菜单" });
 
 test("the pet draws the reader's own picture, and follows another window", async ({
   page,

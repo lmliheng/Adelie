@@ -102,6 +102,22 @@ describe("PUT /api/desktop/pet", () => {
     }
   });
 
+  it('forwards the pet menu\'s "open Adelie" command, on its own', async () => {
+    const t = await createDesktopApp();
+    try {
+      const cookie = await desktopLoginCookie(t.app);
+      const sent: DesktopPetPatch[] = [];
+      t.deps.desktop!.onPetCommand((patch) => sent.push(patch));
+
+      // Not a preference: it asks the shell to bring the window it already has to the front.
+      const res = await t.app.request("/api/desktop/pet", put(cookie, '{"focusMain":true}'));
+      expect(res.status).toBe(202);
+      expect(sent).toEqual([{ focusMain: true }]);
+    } finally {
+      await t.cleanup();
+    }
+  });
+
   it("refuses a field it cannot read, and a request that asks for nothing", async () => {
     const t = await createDesktopApp();
     try {
@@ -113,6 +129,8 @@ describe("PUT /api/desktop/pet", () => {
         ['{"showPet":1}', "invalid_show_pet"],
         ['{"size":"huge"}', "invalid_pet_size"],
         ['{"size":72}', "invalid_pet_size"],
+        ['{"focusMain":"now"}', "invalid_pet_focus_main"],
+        ['{"panel":"open"}', "invalid_pet_panel"],
         // Nothing to do is a caller bug, not a no-op worth waking the shell for. An
         // unparseable body lands here too: it asks for nothing this route understands.
         ["{}", "empty_pet_patch"],
