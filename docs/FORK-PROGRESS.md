@@ -4415,6 +4415,20 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       `/chat/new` 的输入框且没有 `/tasks` 请求、原封不动离开后再开新对话是空的、取消不写任何东西；
       ② 手打到一半的草稿离开后停成侧栏草稿行，拼好的提示词占用当前草稿槽，点回草稿行原样接回。
       1 新 e2e / 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**。见「第三百九十七轮」一节。
+- [x] **7.263 模型库页的「用 AI 创建」对话框进了浏览器套件：这一页自己的文案与四条模型示例、按本项目 id 拼的 penguin-config 尾巴、出口送进草稿、表读不出来时手动置灰而 AI 照旧可用**
+      （**2026-12-04 第三百九十八轮**落地，提交见「已完成的轮次」）：模型库页头那一对「用 AI 创建」/
+      「手动创建」里，AI 那条路交给共用套件的是这一页自己的标题、引言行、占位符、四条模型示例与一条
+      读本项目 id 的尾巴（`penguin config model add` 逐模型一次，末句 `penguin config model list`）。
+      套件有单测、Agent 页那一趟有浏览器用例，可这一页的按钮此前没被按过：页面回落到套件那套 Agent
+      形状的默认值、尾巴算成另一个项目的 id、出口不再拼尾巴，都不会有东西变红。另外这一页**有意**在
+      模型表读不出来时只把「手动创建」置灰（它要的表没有）、把 AI 那一半留着（它交出去的对话往往正是
+      修好这份配置的地方），这条规则也没有用例。两条用例现在钉住：① 对话框的名字 / 引言行 / 占位符 /
+      四条模型示例（Agent 页那五条都不在）、只有空格不算提示词、示例填词并 `aria-pressed` 标出来源、
+      折叠里是「草稿 + 空行 + 尾巴」且尾巴带本项目的 id 与 `model list`、复制按钮放进剪贴板、出口把它
+      原样送进 `/chat/new` 的输入框且**一个写请求都没有**；② 读失败时「手动创建」禁用而「用 AI 创建」
+      可用、它照旧打开对话框并把带本项目 id 的提示词送进输入框，表读回来之后两半各开自己的对话框
+      （手的是「新增分组」，wand 的是「让 AI 添加模型分组」）。1 新 e2e / 一对 changelog，
+      **没有源码改动、不碰接口与文案、无新依赖**。见「第三百九十八轮」一节。
 
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
@@ -7709,6 +7723,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-03 | 7.260 | **Benchmark 的详情页进了浏览器套件：题目与两摞材料、评估明细与它自己的对话框**（1 新 e2e / 一对 changelog，**没有源码改动**）：一套 Benchmark 自己的页面是读题库的地方 —— 题目列表、每道题背后的任务材料与评分标准、分数随时间变化的曲线、跑过的每一轮的明细；它周围的三条链（手动创建、删除被拒、使用）都有用例，这一页没有，而页面上的每个数字都是记分板存着的那个按存着的样子打印，接错一列、题目标题不再跟着题干、少一条运行记录，都不会有东西变红。两条新 e2e：① Benchmark 经接口种下（两题、每题 2 次运行），另在评分标准下直接写一个 `weights.md`；详情页的标题、`benchmarks/<id>`、`2 题 · 每题 2 次运行` 与描述都在，两道题各一行（`第一题` + `CASE-001-first` + `查看详情`）；点开第一行 → 以 `第一题` 命名的对话框，两摞材料都从展开态开始、评分标准那一行的「被测 Agent 不可见」就在行上、`weights.md` 也在；题干自己的 README 自动开在预览里（表头 `任务材料 / README.md`、正文「写一段说明。」）；点评分标准那一行的 README → 表头 `评分标准 / README.md`、正文是那条评分细则；再点 `weights.md` → 表头与正文都跟着换；Escape 关掉对话框、页面还在原处。② 同一种夹具再往 `scoreboard.yaml` 里写一条评估记录（62.5 分 / v3 / custom `claude-4-8` / medium / $0.0123 / 125000 ms，两道题各带自己的平均分与运行）→ 曲线标题在、明细表一只一行（时间按浏览器本地时区印、`default_agent`、`v3`、`claude-4-8`、`medium`、`62.5`、`¥0.0861`、`2m5s`）；点那一行 → `评估 · <本地时间>` 的对话框：系列标签 `default_agent · claude-4-8 · medium`、`v3`、三个存着的数字、「基线」与说明正文都在；逐题两行带标题、目录 id、75 / `¥0.0490` / `1m10s` 与 50 / `¥0.0371` / `55s`；展开第一题前「运行 #1」0 条，展开后 `运行 #1` / `运行 #2` 与 `session-a` / `session-b`、`¥0.0280` / `¥0.0210` 都在；点对话框里的题目标题 → 在它上面再开一个 `第一题`（对话框 2 个），Escape 只收上面那个、再一下才收评估记录，回到页面上 | **反证（两处改动，同一份 spec，本轮自己重跑）**：把 `benchmark-case-browser.tsx` 里题干 README 的自动打开改成只算路径不打开、把 `benchmark-detail.tsx` 的 `onOpen` 改成空函数（改前源码留底 `r397/orig/`）、`pnpm --filter @adelie/web build` 重建 → **2 failed**：第一条死在 `getByRole('dialog', { name: '第一题' })` 下找不到 `任务材料 / README.md`，第二条死在评估对话框根本没开；恢复源码、重建 → **2 passed（4.8 s）** · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **232 文件 / 3334 通过 + 6 跳过** · web **380 文件 / 4188 通过 + 2 跳过**（比第三百九十四轮的 382 / 4220 少，是因为这一轮 ff 进来的 `b5deaf15c` 删掉了桌宠选题的 `pet-figure.spec` 与它的单测，不是本笔动的）· hmr 无测试文件 · 相邻回归（真浏览器，一个进程）：`benchmark-create` 2 + `benchmark-use` 2 + `benchmark-delete-refusal` 2 **6 passed（13.4 s）** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（含两份 changelog）、`git diff --check` 干净 · **真看一眼（普通用户 `r397probe`，8990 起服务、8991 起仓库自带 mock 模型，独立数据根 `/root/adelie-fork-data/r397`）**：详情页（`01-detail.png`）、题目对话框（`02-case.png`）、评估对话框（`03-evaluation.png`）与展开运行后（`04-runs.png`）都肉眼看过 —— 表格列对齐、材料树与预览都没有溢出或裁切、曲线的纵轴围着 62.5 收在 50–75；`pageerror` **0 条**，console 唯一的两条是登录前的 401（`/api/me`，按设计）与普通用户看不到的 `/machines` 403（第七十九 / 八十二 / 八十三 / 八十四轮记过） · 端口只用 8990 / 8991（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r397`，探针、截图与改前源码留底在 scratchpad 的 `r397/` 下（`packages/*/dist` 与 `test-results/` 都是产物，未 `git add`） | `e856e27d4` |
 | 2026-12-03 | 7.261 | **工作流的页签、页面、历史与两步移除进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：工作流的服务端那一侧（加载、转译、版本、删除）有 `workflows.test.ts`，而对话旁那一层动作一个浏览器用例都没有 —— 页签不再出现、条上的修订号接错、历史里「恢复」放的是最新那一份、或「移除」一点就删了文件夹，都不会有东西变红。三条用例钉住：页签在对话旁列出它那一个页面（`看板`）、点开是它、切回`聊天`就收起来；`占满应用` 让地址变成 `/app/<项目>/<Agent>/demo/board` 且页签与输入框都不在，从页面里按 `palette.toggle` 打开命令面板、用它回到 `/chat`；改一次页面再 `重新加载`，框里换版、历史两行（新的标「当前」、各 3 个文件），点旧那行的 `恢复` 后框里、条上的修订号与磁盘上的 `ui/index.html` 都回到旧版；`移除` 第一下只摆出问题与两个答案（`取消` 后页签、框与文件夹都在），第二下 `确认移除` 才让页签（连同消失的页签条）与文件夹一起不见。spec 区分两个号：框的 `?rev=` 是 `ui/` 树的哈希，条上印的是整个文件夹的修订号 | **反证**（把 `workflow-tabs.tsx` 的「恢复」改成 `rollback(versions[0]!.revision)`、「移除」改成第一下就 `remove()`，重建 web）：同一份 spec **2 红 1 绿**（第 2 条停在框里仍是 `看板 v2`、第 3 条停在找不到「删除这个工作流及其全部已记录版本？」），还原源码、重建 → **3 passed（16.4 s）** · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **232 文件 / 3334 通过 + 6 跳过** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（含两份 changelog）、`git diff --check` 干净 · **真看一眼（独立数据根 `/root/adelie-fork-data/r398`，8990 起服务、8991 起仓库自带 mock 模型）**：五个面都截了图（页签条、页面打开、历史两行、全页、命令面板）肉眼看过 —— 页签条与条上的名字 / 版本 / 修订号对齐，历史两行四列整齐、`当前` 在右端，全页没有侧栏与聊天、页面铺满；`pageerror` **0 条**，console 唯一一条是登录前的 `/api/me` 401（按设计）；探针、截图与改前源码留底在 scratchpad 的 `r398/` 下 · 端口只用 8990 / 8991（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰 | `da76370d9` |
 | 2026-12-04 | 7.262 | **Agent 页的「用 AI 创建」对话框进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：「用 AI 创建」是 `features/ai-create/` 那一套 —— 对话框收草稿、折叠里预览真正会送出的提示词（草稿 + 固定的 agent-initialization 尾巴）、唯一出口把它放进新会话输入框且不发送、交给 `pickDefaultAgent` 选出的那个智能体。面板、`composeAiPrompt`、桥接与默认智能体规则各有单测，评估中心的「使用」对话框也钉住了它自己那个出口，但 Agent 页这颗按钮此前没有浏览器用例。两条新 e2e：① 对话框名字 `用 AI 创建 Agent` 与「将由「General Agent」在新对话中完成」、空格不算提示词（出口禁用）、示例填词且 `aria-pressed` 标出来源（第一次编辑摘掉）、折叠里是「草稿 + 空行 + 固定尾巴」且复制按钮把同一段放进剪贴板、出口原样送进 `/chat/new` 输入框且没有 `/tasks` 请求、原封不动离开后再开新对话是空的、取消不写任何东西；② 手打到一半的草稿在应用内离开后停成侧栏的草稿行（`草稿 1` 下那一条），拼好的提示词占用当前草稿槽，点回草稿行原样接回手打的那段 | **反证（两处，各重建一次 web、只跑对应用例）**：`ai-create-modal.tsx` 的出口 `text: composeAiPrompt(value, tail)` 改成 `text: value` → 用例①**红**（输入框只剩草稿、少了尾巴，`toHaveValue(composed)` 15 s 超时）；还原后把 `ai-bridge.ts` 的 `parkActiveDraft(...)` 注释掉 → 用例②**红**（侧栏找不到「我自己的草稿：先别丢」）；两处还原（与留底 `diff` 一致）、重建 → **2 passed（5.9 s）** · 相邻回归（同一进程）：`draft-park` 1 + `draft` 1 **passed**，同轮 4 passed（18.0 s）· 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **232 文件 / 3334 通过 + 6 跳过** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（含两份 changelog）、`git diff --check` 干净 · **真看一眼（独立数据根 `/root/adelie-fork-data/r399-look`，8994 起服务、8995 起仓库自带 mock 模型，普通用户 `r399probe`）**：四个面截图肉眼看过 —— 对话框（示例两列、五个示例、折叠收起、出口禁用）、展开折叠后（示例被选中、折叠里草稿 + 尾巴、复制按钮在框角）、新对话输入框（尾巴末句与 `General Agent` 芯片）、停放后（侧栏 `草稿 1` 下「我自己的草稿：先别丢」、当前输入框仍是拼好的提示词）；探针另外断言 `composedStartsWithDraft` / `composedHasTail` / `composerEqualsComposed` / `sidebarParked` 全为 `true`；`pageerror` **0 条**，console 唯一一条是普通用户的 `/machines` 403（第七十九 / 八十二 / 八十三 / 八十四轮记过）· 端口只用 8992 / 8993 / 8994 / 8995（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r399` 与 `r399-look`，探针、截图与改前源码留底在 scratchpad 的 `r397/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `359a5ff7d` |
+| 2026-12-04 | 7.263 | **模型库页的「用 AI 创建」对话框进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：模型库页头那一对「用 AI 创建」/「手动创建」里，AI 那条路交给共用套件的是**这一页自己的**标题、引言行、占位符、四条模型示例与一条按 `projectId` 拼的 `penguin-config` 尾巴（`penguin config model add` 逐模型一次、末句 `penguin config model list`）；套件有单测、Agent 页那一趟有浏览器用例，可这一页的按钮此前没被按过 —— 页面回落到套件那套 Agent 形状的默认值、尾巴算成另一个项目的 id、出口不再拼尾巴，都不会有东西变红；这一页还有一条自己的门：模型表读不出来时只把「手动创建」置灰（它要的表没有）、把 AI 那一半留着（它交出去的对话往往正是修好这份配置的地方），也没有用例。两条新 e2e：① `/models` 页头那一对都可用，点 wand → 对话框 `让 AI 添加模型分组`：这一页自己的引言行、`将由「General Agent」在新对话中完成`、占位符「粘贴模型列表页的 URL…」；空框与只有空格时出口禁用；四条模型示例都在而 Agent 页的 `随记智能体` 一条都不在；点「本机 Ollama」填词并 `aria-pressed=true`、手改一次变 `false`；`完整提示词` 里是「草稿 + 空行 + 尾巴」，尾巴带 `--project-id <本项目 id>`、`penguin config model add --provider <分组名>` 与末句 `penguin config model list --project-id <本项目 id>`，且不含 `agent-initialization`；`复制提示词` 进剪贴板；出口把它原样送进 `/chat/new` 的输入框且**一个非 GET 请求都没有**。② 用 `page.route` 把模型表的读拒成 500 `models_store_closed` → `手动创建` 禁用、`用 AI 创建` 可用，它照旧打开对话框、照旧拼出带本项目 id 的提示词、照旧把文字放进输入框；`unroute` 后两半各开自己的对话框（手的是 `新增分组`、wand 的是 `让 AI 添加模型分组`） | **反证（两处，各重建一次 web）**：把 `AiCreateModal` 的 `title`/`placeholder`/`examples` 换成 `S.agent.aiCreateTitle`/`aiCreatePlaceholder`/`aiExamples`（改前留底 `r400/orig/`，sha256 `7ab732fe…`）、`pnpm --filter @adelie/web build` → **2 failed**（两条都停在按 `让 AI 添加模型分组` 找不到对话框）；还原、重建 → **2 passed（4.9 s）**；删掉 `manualDisabled={rows === null}` 一行、重建 → 第二条 **红**在 `expect(manual).toBeDisabled()`（`unexpected value "enabled"`）、第一条仍绿；还原、重建 → 全绿 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **232 文件 / 3334 通过 + 6 跳过** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（含两份 changelog；spec 先被 prettier 折过一处行，改完重跑）、`git diff --check` 干净 · 相邻回归（真浏览器，一个进程）：`models-.*\.spec\.mjs` 一整套 **30 passed（1.7m）**（本笔 2 条 + 既有 28 条）· **真看一眼（独立数据根 `/root/adelie-fork-data/r400`，8996 起服务、8997 起仓库自带 mock 模型，用户 `modelaiadd`）**：`01-models.png`（页头那一对）、`02-dialog.png`（标题 / 引言行 / 空框占位符 / 四条示例两列 / 出口置灰）、`03-fold.png`（示例描边、折叠里草稿 + 尾巴，尾巴带 `--project-id modelaiadd-default_project`）、`04-draft.png`（`/chat/new` 输入框里就是那段、`General Agent` 芯片）、`05-read-failed.png`（四行骨架 + 服务端原话 `models store is closed`，`用 AI 创建` 仍是主色、`手动创建` 置灰）都肉眼看过，两列示例对齐、折叠框自带滚动、无溢出或裁切；探针另外打印 `foldStartsWithExample` / `foldNamesProject` / `composerEqualsFold` 全 `true`、`manualDisabled: true` / `aiEnabled: true`；`pageerror` **0 条**，console 的 error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过）与探针自己拦出来的两条 `GET …/models` **500** · 端口只用 8996 / 8997（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r400`，探针、截图与改前源码留底在 scratchpad 的 `r400/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `dccfd7452` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -38951,3 +38966,80 @@ Benchmark 的**写**这一侧（创建表单、使用对话框）钉进了套件
 ### 提交
 
 - 新 e2e 与一对 changelog **`359a5ff7d`**；台账（条目 7.262、上表那一行、本节）随本文件另起一笔。
+
+## 第三百九十八轮：模型库页「用 AI 创建」那张对话框进了浏览器套件（2026-12-04，条目 7.263）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `10e5d199e`（第三百九十七轮）；`git fetch origin &&
+git merge --ff-only origin/main` 报 Already up to date，没切分支、没碰 `legacy/main`、没推 upstream。
+
+**为什么是这一条**：待办上最靠前的未勾选项仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10，卡点与第三百八十八至
+三百九十七轮相同（2.2c 剩下的全在桌面壳 / 部署单元、3.5 要拍板、3.6 要模型 key、4.x 明令不动、5.6 要先把促销
+搬进 Project 配置、5.10 要新依赖 `mermaid`），第 7 节到 7.262 全勾。接着前几轮那条线（一间有单测、界面上没人
+量过的屋子），这一轮取上一轮「没做 / 留着」里点名的第一个界面：**模型库页头的「用 AI 创建」**。它和 Agent 页
+走的是同一套 `features/ai-create/`，而**共用一套件正是界面会拿到错话的地方** —— 这一页传的是自己的标题
+（`S.models.aiAddTitle`）、引言行、占位符、四条模型示例与一条按 `projectId` 拼的 `penguin-config` 尾巴；页面
+回落到套件那套 Agent 形状的默认值、尾巴算成另一个项目的 id、或者出口不再拼尾巴，此前都不会有东西变红。另外
+这一页有一条自己的门：模型表读不出来时 `manualDisabled={rows === null}` 只把「手动创建」置灰、把 AI 那一半
+留着（它交出去的对话往往正是修好这份配置的地方），这条规则也没有用例。
+
+**做了什么**（1 个新 e2e / 一对 changelog，**只有测试**）：
+
+- `packages/web/e2e/models-ai-add.spec.mjs`（新，两条用例）：用户与项目的模型（`custom` 指向仓库自带的 mock）
+  经接口准备，其余全部走界面。
+  1. `/models` 页头那一对（「用 AI 创建」/「手动创建」）都在且可用，点 wand 那颗 → 对话框 `让 AI 添加模型分组`：
+     这一页自己的引言行、`将由「General Agent」在新对话中完成`、占位符是「粘贴模型列表页的 URL…」；空框与只有
+     空格时出口 `在新对话中编辑` 禁用；四条模型示例（OpenRouter / 自建 vLLM / 本机 Ollama / DeepSeek 官方）都在，
+     Agent 页的 `随记智能体` **一条都不在**；点「本机 Ollama」盒子里就是那条提示词、示例 `aria-pressed=true`、
+     再手改一次 → `false`；打开 `完整提示词`：`pre` 以「草稿 + 空行」开头，含 `请使用 penguin-config 技能完成上面的配置：`、
+     `penguin config model add --provider <分组名>`、`--project-id <本项目 id> --root <数据根目录>`、末句
+     `penguin config model list --project-id <本项目 id>`，且**不含** `agent-initialization`（那是 Agent 页的尾巴）；
+     `复制提示词` → 剪贴板就是这段；出口 → `/chat/new`、输入框的值**整段等于**折叠里那段，且**一个非 GET 请求都没有**。
+  2. 用 `page.route` 把模型表的读拒掉（500 + `models_store_closed`）→ `手动创建` **禁用**、`用 AI 创建` **可用**；
+     点它照旧打开 `让 AI 添加模型分组`、照旧拼出带本项目 id 的提示词、出口照旧把那段文字放进 `/chat/new` 的
+     输入框；`unroute` 后重开 → 两半都可用，`手动创建` 开的是 `新增分组`（分组表单）、`用 AI 创建` 开的是
+     `让 AI 添加模型分组`，两半不串。
+- `changelog/unreleased/2026-12-04-models-ai-add{,.zh}.md`。
+
+### 验证（本轮自己重跑，不抄上一轮的读数）
+
+- **反证一（这一页回落到共用套件的 Agent 文案与示例）**：把 `models-page.tsx` 里 `AiCreateModal` 的
+  `title` / `placeholder` / `examples` 换成 `S.agent.aiCreateTitle` / `aiCreatePlaceholder` / `aiExamples`
+  （改前源码留底 `r400/orig/models-page.tsx`，sha256 `7ab732fe…`）、`pnpm --filter @adelie/web build` 重建 →
+  **2 failed**：第一条停在 `getByRole("dialog", { name: "让 AI 添加模型分组" })` 找不到（名字成了「用 AI 创建 Agent」），
+  第二条停在同一个名字上。还原源码（与留底 `sha256` 逐字节一致）、重建 → **2 passed（4.9 s）**。
+- **反证二（去掉「表读不出来时手动置灰」）**：删掉 `manualDisabled={rows === null}` 一行、重建 → 第二条用例
+  **红**在 `expect(manual).toBeDisabled()`（`unexpected value "enabled"`），第一条仍绿（说明两条各自钉自己的事）。
+  还原、重建 → 两条全绿。
+- 六包 `typecheck`（`@adelie/core` / `server` / `web` / `ui` / `cli` / `hmr`）**`EXIT=0`**（六个 `Done`；
+  `gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** ·
+  server **232 文件 / 3334 通过 + 6 跳过** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）。
+- 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（含两份 changelog；spec 先被 prettier 改过一处折行，
+  改完重跑过）、`git diff --check` 干净。
+- **相邻回归（真浏览器，一个进程）**：`models-.*\.spec\.mjs` 一整套（本笔 2 条 + 既有 28 条）
+  **30 passed（1.7m）**。
+- **真看一眼（`/root/adelie-fork-data/r400` 同一个根，8996 起服务、8997 起仓库自带的 mock 模型，用户 `modelaiadd`）**：
+  `r400/shots/01-models.png`（页头 `同步预置` 旁那一对）、`02-dialog.png`（标题 / 引言行 / 占位符空框 / 四条示例两列 /
+  折叠收起 / 出口置灰）、`03-fold.png`（点了「本机 Ollama」后示例描边、折叠里草稿 + 尾巴，尾巴里
+  `--project-id modelaiadd-default_project`）、`04-draft.png`（`/chat/new` 输入框里就是那段、`General Agent` 芯片）、
+  `05-read-failed.png`（读失败：四行骨架 + 服务端原话 `models store is closed`，`用 AI 创建` 仍是主色、`手动创建` 置灰）——
+  都肉眼看过：两列示例对齐、折叠框自带 `max-h-48` 滚动、没有溢出或裁切。探针另外打印
+  `foldStartsWithExample` / `foldNamesProject` / `composerEqualsFold` 全 `true`、`manualDisabled: true` / `aiEnabled: true`；
+  `pageerror` **0 条**，console 的 error 只有两类：普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 /
+  八十三 / 八十四轮记过），以及本探针自己拦出来的两条 `GET …/models` **500**（第五张截图那一步）。
+- 端口只用 8996 / 8997（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie`
+  里写；数据只落 `/root/adelie-fork-data/r400`，探针（`r400/probe.mjs`）、截图（`r400/shots/`）与改前源码留底
+  （`r400/orig/`）都在 scratchpad；`packages/*/dist` 与 `test-results/` 是产物，未 `git add`。
+
+### 没做 / 留着
+
+- 同一套 kit 还有三个界面没量过：Agent 设置里的 Vault「让 AI 添加密钥」（尾巴里是两个 id：agent + project）、
+  定时任务的两个入口（Agent 设置里的「定时任务」页与对话旁的排程面板，一个进新对话、一个进当前对话的输入框），
+  以及账号菜单里的更新入口 —— 各自的尾巴与预选不同，留给各自一轮。
+- 模型库页的「导入模型」那条路（`AddGroupDialog` → 协议检测 → 一键导入）已有 `models-group-import-refusal` 等
+  用例，但它与这一对的交界（手的是表单、wand 的是提示词）本轮只在第二条用例末尾按了两个按钮，没有走导入。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+
+### 提交
+
+- 新 e2e 与一对 changelog **`dccfd7452`**；台账（条目 7.263、上表那一行、本节）随本文件另起一笔。
