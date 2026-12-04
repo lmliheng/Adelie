@@ -4430,6 +4430,23 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       （手的是「新增分组」，wand 的是「让 AI 添加模型分组」）。1 新 e2e / 一对 changelog，
       **没有源码改动、不碰接口与文案、无新依赖**。见「第三百九十八轮」一节。
 
+- [x] **7.264 保险柜页的「用 AI 创建」对话框进了浏览器套件：警示语以警示色调画出、尾巴点名的
+      是**这个**智能体（不是干活的那个）与本项目、出口送进草稿、往保险柜里加东西只给 owner**
+      （**2026-12-04 第三百九十九轮**落地，提交见「已完成的轮次」）：保险柜交给共用套件的东西是
+      所有界面里最多的 —— 自己的标题、一条警示语（提示词里的密钥值会发给服务商、进 Trace、出现在
+      智能体执行的命令里；表单里填的值留在数据根）、自己的占位符、三条「只建键名」的示例，以及一条
+      由**两个** id 拼的尾巴（保险柜的主人 + 项目）。套件有单测、Agent 页与模型库页各有自己的浏览器
+      用例，可这一页的按钮此前没被按过：尾巴若被喂成**执行**那个智能体（`default_agent`，预置提示词
+      靠它带的技能）的 id 而不是保险柜的主人，提示词里每条 `penguin config vault set` 都会写进另一个
+      智能体的保险柜，而不会有东西变红。两条用例现在钉住：① 在用户自己的**第二个**智能体上走对话框
+      —— 标题、以 `data-tone="warning"` 画出的那句警示语、点名本项目默认智能体来干活的引言行、
+      自己的占位符、只有空格不算提示词、示例填词并 `aria-pressed` 标出来源、关掉再开是空框、手动那
+      一半打开自己的表单（「添加环境变量」）、折叠里是「草稿 + 空行 + 尾巴」且尾巴点名
+      `vaultkeeper`（**绝不出现 `default_agent`**）与本项目的 id、带 `vault set` / `vault list` 与
+      `--root`、复制按钮放进剪贴板、出口原样送进 `/chat/new` 且**一个写请求都没有**；② 往保险柜里
+      加东西是 owner 的事 —— 成员读得到表，但那一对按钮与删除按钮一个都没有。1 新 e2e / 一对
+      changelog，**没有源码改动、不碰接口与文案、无新依赖**。见「第三百九十九轮」一节。
+
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
@@ -7724,6 +7741,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-03 | 7.261 | **工作流的页签、页面、历史与两步移除进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：工作流的服务端那一侧（加载、转译、版本、删除）有 `workflows.test.ts`，而对话旁那一层动作一个浏览器用例都没有 —— 页签不再出现、条上的修订号接错、历史里「恢复」放的是最新那一份、或「移除」一点就删了文件夹，都不会有东西变红。三条用例钉住：页签在对话旁列出它那一个页面（`看板`）、点开是它、切回`聊天`就收起来；`占满应用` 让地址变成 `/app/<项目>/<Agent>/demo/board` 且页签与输入框都不在，从页面里按 `palette.toggle` 打开命令面板、用它回到 `/chat`；改一次页面再 `重新加载`，框里换版、历史两行（新的标「当前」、各 3 个文件），点旧那行的 `恢复` 后框里、条上的修订号与磁盘上的 `ui/index.html` 都回到旧版；`移除` 第一下只摆出问题与两个答案（`取消` 后页签、框与文件夹都在），第二下 `确认移除` 才让页签（连同消失的页签条）与文件夹一起不见。spec 区分两个号：框的 `?rev=` 是 `ui/` 树的哈希，条上印的是整个文件夹的修订号 | **反证**（把 `workflow-tabs.tsx` 的「恢复」改成 `rollback(versions[0]!.revision)`、「移除」改成第一下就 `remove()`，重建 web）：同一份 spec **2 红 1 绿**（第 2 条停在框里仍是 `看板 v2`、第 3 条停在找不到「删除这个工作流及其全部已记录版本？」），还原源码、重建 → **3 passed（16.4 s）** · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **232 文件 / 3334 通过 + 6 跳过** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（含两份 changelog）、`git diff --check` 干净 · **真看一眼（独立数据根 `/root/adelie-fork-data/r398`，8990 起服务、8991 起仓库自带 mock 模型）**：五个面都截了图（页签条、页面打开、历史两行、全页、命令面板）肉眼看过 —— 页签条与条上的名字 / 版本 / 修订号对齐，历史两行四列整齐、`当前` 在右端，全页没有侧栏与聊天、页面铺满；`pageerror` **0 条**，console 唯一一条是登录前的 `/api/me` 401（按设计）；探针、截图与改前源码留底在 scratchpad 的 `r398/` 下 · 端口只用 8990 / 8991（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰 | `da76370d9` |
 | 2026-12-04 | 7.262 | **Agent 页的「用 AI 创建」对话框进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：「用 AI 创建」是 `features/ai-create/` 那一套 —— 对话框收草稿、折叠里预览真正会送出的提示词（草稿 + 固定的 agent-initialization 尾巴）、唯一出口把它放进新会话输入框且不发送、交给 `pickDefaultAgent` 选出的那个智能体。面板、`composeAiPrompt`、桥接与默认智能体规则各有单测，评估中心的「使用」对话框也钉住了它自己那个出口，但 Agent 页这颗按钮此前没有浏览器用例。两条新 e2e：① 对话框名字 `用 AI 创建 Agent` 与「将由「General Agent」在新对话中完成」、空格不算提示词（出口禁用）、示例填词且 `aria-pressed` 标出来源（第一次编辑摘掉）、折叠里是「草稿 + 空行 + 固定尾巴」且复制按钮把同一段放进剪贴板、出口原样送进 `/chat/new` 输入框且没有 `/tasks` 请求、原封不动离开后再开新对话是空的、取消不写任何东西；② 手打到一半的草稿在应用内离开后停成侧栏的草稿行（`草稿 1` 下那一条），拼好的提示词占用当前草稿槽，点回草稿行原样接回手打的那段 | **反证（两处，各重建一次 web、只跑对应用例）**：`ai-create-modal.tsx` 的出口 `text: composeAiPrompt(value, tail)` 改成 `text: value` → 用例①**红**（输入框只剩草稿、少了尾巴，`toHaveValue(composed)` 15 s 超时）；还原后把 `ai-bridge.ts` 的 `parkActiveDraft(...)` 注释掉 → 用例②**红**（侧栏找不到「我自己的草稿：先别丢」）；两处还原（与留底 `diff` 一致）、重建 → **2 passed（5.9 s）** · 相邻回归（同一进程）：`draft-park` 1 + `draft` 1 **passed**，同轮 4 passed（18.0 s）· 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **232 文件 / 3334 通过 + 6 跳过** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（含两份 changelog）、`git diff --check` 干净 · **真看一眼（独立数据根 `/root/adelie-fork-data/r399-look`，8994 起服务、8995 起仓库自带 mock 模型，普通用户 `r399probe`）**：四个面截图肉眼看过 —— 对话框（示例两列、五个示例、折叠收起、出口禁用）、展开折叠后（示例被选中、折叠里草稿 + 尾巴、复制按钮在框角）、新对话输入框（尾巴末句与 `General Agent` 芯片）、停放后（侧栏 `草稿 1` 下「我自己的草稿：先别丢」、当前输入框仍是拼好的提示词）；探针另外断言 `composedStartsWithDraft` / `composedHasTail` / `composerEqualsComposed` / `sidebarParked` 全为 `true`；`pageerror` **0 条**，console 唯一一条是普通用户的 `/machines` 403（第七十九 / 八十二 / 八十三 / 八十四轮记过）· 端口只用 8992 / 8993 / 8994 / 8995（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r399` 与 `r399-look`，探针、截图与改前源码留底在 scratchpad 的 `r397/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `359a5ff7d` |
 | 2026-12-04 | 7.263 | **模型库页的「用 AI 创建」对话框进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：模型库页头那一对「用 AI 创建」/「手动创建」里，AI 那条路交给共用套件的是**这一页自己的**标题、引言行、占位符、四条模型示例与一条按 `projectId` 拼的 `penguin-config` 尾巴（`penguin config model add` 逐模型一次、末句 `penguin config model list`）；套件有单测、Agent 页那一趟有浏览器用例，可这一页的按钮此前没被按过 —— 页面回落到套件那套 Agent 形状的默认值、尾巴算成另一个项目的 id、出口不再拼尾巴，都不会有东西变红；这一页还有一条自己的门：模型表读不出来时只把「手动创建」置灰（它要的表没有）、把 AI 那一半留着（它交出去的对话往往正是修好这份配置的地方），也没有用例。两条新 e2e：① `/models` 页头那一对都可用，点 wand → 对话框 `让 AI 添加模型分组`：这一页自己的引言行、`将由「General Agent」在新对话中完成`、占位符「粘贴模型列表页的 URL…」；空框与只有空格时出口禁用；四条模型示例都在而 Agent 页的 `随记智能体` 一条都不在；点「本机 Ollama」填词并 `aria-pressed=true`、手改一次变 `false`；`完整提示词` 里是「草稿 + 空行 + 尾巴」，尾巴带 `--project-id <本项目 id>`、`penguin config model add --provider <分组名>` 与末句 `penguin config model list --project-id <本项目 id>`，且不含 `agent-initialization`；`复制提示词` 进剪贴板；出口把它原样送进 `/chat/new` 的输入框且**一个非 GET 请求都没有**。② 用 `page.route` 把模型表的读拒成 500 `models_store_closed` → `手动创建` 禁用、`用 AI 创建` 可用，它照旧打开对话框、照旧拼出带本项目 id 的提示词、照旧把文字放进输入框；`unroute` 后两半各开自己的对话框（手的是 `新增分组`、wand 的是 `让 AI 添加模型分组`） | **反证（两处，各重建一次 web）**：把 `AiCreateModal` 的 `title`/`placeholder`/`examples` 换成 `S.agent.aiCreateTitle`/`aiCreatePlaceholder`/`aiExamples`（改前留底 `r400/orig/`，sha256 `7ab732fe…`）、`pnpm --filter @adelie/web build` → **2 failed**（两条都停在按 `让 AI 添加模型分组` 找不到对话框）；还原、重建 → **2 passed（4.9 s）**；删掉 `manualDisabled={rows === null}` 一行、重建 → 第二条 **红**在 `expect(manual).toBeDisabled()`（`unexpected value "enabled"`）、第一条仍绿；还原、重建 → 全绿 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · server **232 文件 / 3334 通过 + 6 跳过** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（含两份 changelog；spec 先被 prettier 折过一处行，改完重跑）、`git diff --check` 干净 · 相邻回归（真浏览器，一个进程）：`models-.*\.spec\.mjs` 一整套 **30 passed（1.7m）**（本笔 2 条 + 既有 28 条）· **真看一眼（独立数据根 `/root/adelie-fork-data/r400`，8996 起服务、8997 起仓库自带 mock 模型，用户 `modelaiadd`）**：`01-models.png`（页头那一对）、`02-dialog.png`（标题 / 引言行 / 空框占位符 / 四条示例两列 / 出口置灰）、`03-fold.png`（示例描边、折叠里草稿 + 尾巴，尾巴带 `--project-id modelaiadd-default_project`）、`04-draft.png`（`/chat/new` 输入框里就是那段、`General Agent` 芯片）、`05-read-failed.png`（四行骨架 + 服务端原话 `models store is closed`，`用 AI 创建` 仍是主色、`手动创建` 置灰）都肉眼看过，两列示例对齐、折叠框自带滚动、无溢出或裁切；探针另外打印 `foldStartsWithExample` / `foldNamesProject` / `composerEqualsFold` 全 `true`、`manualDisabled: true` / `aiEnabled: true`；`pageerror` **0 条**，console 的 error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过）与探针自己拦出来的两条 `GET …/models` **500** · 端口只用 8996 / 8997（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r400`，探针、截图与改前源码留底在 scratchpad 的 `r400/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `dccfd7452` |
+| 2026-12-04 | 7.264 | **保险柜页「用 AI 创建」的对话框进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：保险柜交给共用套件的是所有界面里最多的 —— 自己的标题、一条警示语（提示词里的密钥值会发给服务商、进 Trace、出现在智能体执行的命令里；表单里填的值留在数据根）、自己的占位符、三条「只建键名」的示例，以及一条由**两个** id 拼的尾巴（保险柜的主人 + 项目）；套件有单测、Agent 页与模型库页各有浏览器用例，可这一页的按钮此前没被按过 —— 尾巴若被喂成**执行**那个智能体（`default_agent`，预置提示词靠它带的技能）的 id 而不是保险柜的主人，每条 `penguin config vault set` 都会写进另一个智能体的保险柜，而不会有东西变红。两条新 e2e：① 在用户自己的**第二个**智能体（`vaultkeeper`）上走对话框 —— 标题「让 AI 添加密钥」、警示语以 `data-tone="warning"` 画出且逐字相同、`将由「General Agent」在新对话中完成`、占位符「让它检查这个智能体需要哪些 API key…」、空框与只有空格时出口禁用、三条示例都在而 Agent 页 / 模型库页的一条都不在、点「盘点这个智能体需要的 key」填词并 `aria-pressed=true`、手改一次变 `false`、关掉再开是空框、手动那一半打开「添加环境变量」表单（两个输入框）、`完整提示词` 里是「草稿 + 空行 + 尾巴」且尾巴点名 `vaultkeeper` 与本项目 id、带 `penguin config vault set --key <键名> --value <值> --agent-id vaultkeeper --project-id <本项目>`、`vault list` 与 `--root`，**不含 `default_agent`**、也不含 `model add` 与 `agent-initialization`；`复制提示词` 进剪贴板；出口把它原样送进 `/chat/new` 的输入框且**一个非 GET 请求都没有**。② 成员（经接口加进本项目并登录）看同一个标签页：表读得到（预置的 `PROBE_MEMBER_KEY` 那一行在），但`用 AI 创建` / `手动创建` 与「删除」按钮**一个都没有** | **反证（两处，各重建一次 web）**：把尾巴改写成 `S.vault.aiAddTail("default_agent", projectId)`（改前留底 `r401/orig/vault-tab.tsx`，sha256 `6f6505bf…`）、`pnpm --filter @adelie/web build` → 第一条 **红**在尾巴那句（收到的字符串里写着「写进智能体 default_agent 的保险柜（项目 vaultaiadd-default_project）」，正是这条用例要挡的错），第二条仍绿；还原（sha256 与留底逐字节一致）、重建 → 两条全绿。删掉那一对按钮外面的 `isOwner &&` （改成 `entries !== null &&`）、重建 → 第二条 **红**在 `expect(ai).toHaveCount(0)`（`Received: 1`）、第一条仍绿；还原、重建 → 全绿 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**232 文件 / 3334 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（spec 先被 prettier 折过两处换行，改完重跑）、`git diff --check` 干净 · 相邻回归（真浏览器，一个进程）：`ai-create-to-draft` + `vault-delete-refusal` + 本笔 **6 passed（15.0s）**，`models-ai-add` 另跑 **2 passed（5.9s）** · **真看一眼（独立数据根 `/root/adelie-fork-data/r401-probe`，8952 起服务、8953 起仓库自带 mock 模型，用户 `vaultprobe`）**：`01-vault.png`（空表 + 那一对按钮 + 「从用户密钥分配」，位置与说明行正常）、`02-dialog.png`（警示带是警示色、引言行、空框占位符、三条示例两列、折叠收起、出口初始置灰）、`03-fold.png`（折叠里草稿 + 尾巴，尾巴点名 `vaultkeeper 的保险柜（项目 vaultprobe-default_project）`，`pre` 自带 `max-h-48` 滚动、无裁切）、`04-draft.png`（`/chat/new` 输入框里就是那段）都肉眼看过；探针另打印 `warningTone: "warning"`、`tailNamesAgent: true`、`tailNamesProject: true`、`tailMentionsDefaultAgent: false`、`composerEqualsFold: true`，`pageerror` **0 条**，console 的 error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过）· 端口只用 8950–8953（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r401` 与 `r401-probe`，探针、截图、改前源码留底与两个跑法脚本都在 scratchpad 的 `r401/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `18c763319` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -39043,3 +39061,81 @@ git merge --ff-only origin/main` 报 Already up to date，没切分支、没碰 
 ### 提交
 
 - 新 e2e 与一对 changelog **`dccfd7452`**；台账（条目 7.263、上表那一行、本节）随本文件另起一笔。
+
+## 第三百九十九轮：保险柜页「用 AI 创建」那张对话框进了浏览器套件（2026-12-04，条目 7.264）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `58d79b3a5`（第三百九十八轮）；`git fetch origin &&
+git merge --ff-only origin/main` 报 Already up to date，没切分支、没碰 `legacy/main`、没推 upstream。
+
+**为什么是这一条**：待办上最靠前的未勾选项仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10，卡点与第三百八十八至
+三百九十八轮相同（2.2c 剩下的全在桌面壳 / 部署单元、3.5 要拍板、3.6 要模型 key、4.x 明令不动、5.6 要先把促销
+搬进 Project 配置、5.10 要新依赖 `mermaid`），第 7 节到 7.263 全勾。上一轮「没做 / 留着」点名的第一个界面是
+**Agent 设置 › 保险柜页的「让 AI 添加密钥」** —— 同一套 `features/ai-create/` 的第三个入口，也是交给套件的
+东西最多的一个：除了自己的标题、引言行、占位符与三条示例，它的尾巴由**两个** id 拼成（保险柜的主人 +
+项目），而干活的是项目的默认智能体。尾巴若被喂成**执行**那个智能体（`default_agent`）的 id，每条
+`penguin config vault set` 都会写进另一个智能体的保险柜；这一页还有一条自己的门：那一对按钮只在 owner
+且表读出来之后才画。
+
+**做了什么**（1 个新 e2e / 一对 changelog，**只有测试**）：
+
+- `packages/web/e2e/vault-ai-add.spec.mjs`（新，两条用例）：用户、项目的模型（`custom` 指向仓库自带的 mock）、
+  第二个智能体 `vaultkeeper` 与预置的密钥都经接口准备，其余全部走界面。
+  1. `/agents/vaultkeeper?tab=vault` 的那一对都在且可用，点 wand 那颗 → 对话框 `让 AI 添加密钥`：标题与
+     `data-tone="warning"` 的警示语逐字相同（那句话正是这一页为什么劝人只建键名）、引言行
+     `将由「General Agent」在新对话中完成`（干活的是默认智能体，**不是**这个保险柜的主人）、占位符是
+     「让它检查这个智能体需要哪些 API key…」；空框与只有空格时出口禁用；三条示例都在，Agent 页的
+     `随记智能体` 与模型库页的 `本机 Ollama` 一条都不在；点「盘点这个智能体需要的 key」填词、
+     `aria-pressed=true`，再手改一次 → `false`；取消再开 → 空框（草稿不跨开合）；`手动创建` 开的是
+     「添加环境变量」表单（两个输入框），两半不串；`完整提示词`：`pre` 以「草稿 + 空行」开头，含
+     `请使用 penguin-config 技能，把上面的密钥写进智能体 vaultkeeper 的保险柜（项目 <本项目 id>）：`、
+     `penguin config vault set --key <键名> --value <值>`、`--agent-id vaultkeeper --project-id <本项目 id>`、
+     `penguin config vault list --agent-id vaultkeeper`、`--root <数据根目录>`，且**不含** `default_agent`、
+     `penguin config model add`、`agent-initialization`；`复制提示词` → 剪贴板就是这段；出口 → `/chat/new`、
+     输入框的值**整段等于**折叠里那段，且**一个非 GET 请求都没有**。
+  2. 成员（经接口加进本项目，再以他的身份登录）看同一个标签页：预置的 `PROBE_MEMBER_KEY` 那一行读得到，
+     但 `用 AI 创建` / `手动创建` 与「删除」按钮一个都没有 —— 那条提示词最终会经 CLI 写这个保险柜，而那
+     正是成员没有的能力。
+- `changelog/unreleased/2026-12-04-vault-ai-add{,.zh}.md`。
+
+### 验证（本轮自己重跑，不抄上一轮的读数）
+
+- **反证一（尾巴喂成执行智能体的 id）**：把 `vault-tab.tsx` 的 `tail={S.vault.aiAddTail(agentId, projectId)}`
+  改成 `aiAddTail("default_agent", projectId)`（改前源码留底 `r401/orig/vault-tab.tsx`，sha256
+  `6f6505bf…`）、`pnpm --filter @adelie/web build` 重建 → 第一条**红**在尾巴那句，收到的字符串里写着
+  「写进智能体 **default_agent** 的保险柜（项目 vaultaiadd-default_project）」；还原（sha256 与留底逐字节
+  一致）、重建 → 两条全过。
+- **反证二（去掉 owner 门）**：把那一对按钮外面的 `isOwner &&` 删掉、重建 → 第二条**红**在
+  `expect(ai).toHaveCount(0)`（`Received: 1`），第一条仍绿（说明两条各自钉自己的事）。还原、重建 → 全绿。
+- 六包 `typecheck`（`@adelie/core` / `server` / `web` / `ui` / `cli` / `hmr`）**`EXIT=0`**（六个 `Done`；
+  `gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** ·
+  web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）
+  **232 文件 / 3334 通过 + 6 跳过**。
+- 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（spec 先被 prettier 折过两处换行，改完重跑过一次）、
+  `git diff --check` 干净。
+- **相邻回归（真浏览器，一个进程）**：`ai-create-to-draft` + `vault-delete-refusal` + 本笔 **6 passed（15.0s）**；
+  同一套件的 `models-ai-add` 另跑 **2 passed（5.9s）**。
+- **真看一眼（`/root/adelie-fork-data/r401-probe`，8952 起服务、8953 起仓库自带的 mock 模型，用户
+  `vaultprobe`）**：`r401/shots/01-vault.png`（空表 + 那一对按钮 + 「从用户密钥分配」）、`02-dialog.png`
+  （警示带是警示色、引言行、空框占位符、三条示例两列、折叠收起、出口初始置灰）、`03-fold.png`（折叠里
+  草稿 + 尾巴，尾巴点名 `vaultkeeper 的保险柜（项目 vaultprobe-default_project）`，`pre` 自带滚动、无裁切）、
+  `04-draft.png`（`/chat/new` 输入框里就是那段）都肉眼看过；探针另打印 `warningTone: "warning"` /
+  `tailNamesAgent: true` / `tailNamesProject: true` / `tailMentionsDefaultAgent: false` /
+  `composerEqualsFold: true`；`pageerror` **0 条**，console 的 error 只有普通用户读不到的 `GET …/machines`
+  **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过）。
+- 端口只用 8950–8953（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie`
+  里写；数据只落 `/root/adelie-fork-data/r401` 与 `r401-probe`，探针（`r401/probe.mjs`）、截图（`r401/shots/`）、
+  改前源码留底（`r401/orig/`）与两个跑法脚本（`r401/run-spec.sh` / `r401/run-probe.sh`）都在 scratchpad；
+  `packages/*/dist` 与 `test-results/` 是产物，未 `git add`。
+
+### 没做 / 留着
+
+- 同一套 kit 还剩两个入口没量过：定时任务的两个入口（Agent 设置里的「定时任务」页与对话旁的排程面板，一个
+  进新对话、一个进当前对话的输入框 —— 后者是 `byLine` 的另一副样子），以及账号菜单里的更新入口。
+- 保险柜页「从用户密钥分配」那条路（打开时另读全局表、整段拷贝）与这一对的交界（两条按钮相邻、都受
+  `busy` 管）本轮只按了「用 AI 创建」/「手动创建」，没有走分配。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+
+### 提交
+
+- 新 e2e 与一对 changelog **`18c763319`**；台账（条目 7.264、上表那一行、本节）随本文件另起一笔。
