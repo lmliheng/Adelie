@@ -4485,6 +4485,25 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       照样是绑定本对话那一版。1 新 e2e / 一对 changelog，**没有源码改动、不碰接口与文案、无新
       依赖**。见「第四百零一轮」一节。
 
+- [x] **7.267 账号菜单里的更新入口进了浏览器套件：一个状态一条 —— 找到的版本带亮点、下载带
+      百分比与转圈、跑完换成重启、装不了时说装不了**（**2026-12-04 第四百零二轮**落地，提交见
+      「已完成的轮次」）：这一行是更新流程在弹窗之外唯一说话的地方，也是读者决定要不要打开弹窗
+      之前盯着的那个位置；此前它只有纯模型上的单测（`updateRowModel`，vitest 在这里是 node-only
+      所以渲染面测不到），而围绕这条流程的三条既有用例（`update-check-refusal` /
+      `update-request-refusal` / `version-line`）全都只在「有新版本」这一种状态下按那一行。
+      **东西动过之后**读者才会去用的那几种状态 —— 后台在下载、下载完了等重启、这台机器根本装
+      不了 —— 从没被画进浏览器；而那正是这一行会「不说话」的地方（下载停在某个百分比、跑完了
+      却不提重启、装不了却还说自己在检查）。三条用例现在钉住：① 找到的版本在行上写着
+      `新版本 v9.9.9 可用`、右边是运行中的版本、左边一个亮点、没有转圈；点开它进弹窗且
+      **不再发一次 `force` 查询**（`opensWithCheck` 在「有新版本」时返回 false —— 被拒的复查会
+      把「有新版本」换成什么都没有）；② 后台跑着的下载写着安装器报的 `正在下载 v9.9.9 42%`、
+      带转圈不带亮点，跑完（同一个页面的轮询看到 done）那一行换成 `重启以更新到 v9.9.9`、亮点
+      回来、转圈消失，结果落在流程自己收尾时发通知的地方（`v9.9.9 已就绪，可重启更新`）；
+      ③ 没有百分比的下载写 `正在下载 v9.9.9…`（**绝不写 0%**），后端做不了的那种跑完落在
+      `无法在线更新` 上（无亮点、无转圈），点开仍是那个弹窗、里面是「当前服务不是通过 penguin
+      web 或 penguin server 启动的，无法从这里更新」。1 新 e2e / 一对 changelog，**没有源码
+      改动、不碰接口与文案、无新依赖**。见「第四百零二轮」一节。
+
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
@@ -7782,6 +7801,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-04 | 7.264 | **保险柜页「用 AI 创建」的对话框进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：保险柜交给共用套件的是所有界面里最多的 —— 自己的标题、一条警示语（提示词里的密钥值会发给服务商、进 Trace、出现在智能体执行的命令里；表单里填的值留在数据根）、自己的占位符、三条「只建键名」的示例，以及一条由**两个** id 拼的尾巴（保险柜的主人 + 项目）；套件有单测、Agent 页与模型库页各有浏览器用例，可这一页的按钮此前没被按过 —— 尾巴若被喂成**执行**那个智能体（`default_agent`，预置提示词靠它带的技能）的 id 而不是保险柜的主人，每条 `penguin config vault set` 都会写进另一个智能体的保险柜，而不会有东西变红。两条新 e2e：① 在用户自己的**第二个**智能体（`vaultkeeper`）上走对话框 —— 标题「让 AI 添加密钥」、警示语以 `data-tone="warning"` 画出且逐字相同、`将由「General Agent」在新对话中完成`、占位符「让它检查这个智能体需要哪些 API key…」、空框与只有空格时出口禁用、三条示例都在而 Agent 页 / 模型库页的一条都不在、点「盘点这个智能体需要的 key」填词并 `aria-pressed=true`、手改一次变 `false`、关掉再开是空框、手动那一半打开「添加环境变量」表单（两个输入框）、`完整提示词` 里是「草稿 + 空行 + 尾巴」且尾巴点名 `vaultkeeper` 与本项目 id、带 `penguin config vault set --key <键名> --value <值> --agent-id vaultkeeper --project-id <本项目>`、`vault list` 与 `--root`，**不含 `default_agent`**、也不含 `model add` 与 `agent-initialization`；`复制提示词` 进剪贴板；出口把它原样送进 `/chat/new` 的输入框且**一个非 GET 请求都没有**。② 成员（经接口加进本项目并登录）看同一个标签页：表读得到（预置的 `PROBE_MEMBER_KEY` 那一行在），但`用 AI 创建` / `手动创建` 与「删除」按钮**一个都没有** | **反证（两处，各重建一次 web）**：把尾巴改写成 `S.vault.aiAddTail("default_agent", projectId)`（改前留底 `r401/orig/vault-tab.tsx`，sha256 `6f6505bf…`）、`pnpm --filter @adelie/web build` → 第一条 **红**在尾巴那句（收到的字符串里写着「写进智能体 default_agent 的保险柜（项目 vaultaiadd-default_project）」，正是这条用例要挡的错），第二条仍绿；还原（sha256 与留底逐字节一致）、重建 → 两条全绿。删掉那一对按钮外面的 `isOwner &&` （改成 `entries !== null &&`）、重建 → 第二条 **红**在 `expect(ai).toHaveCount(0)`（`Received: 1`）、第一条仍绿；还原、重建 → 全绿 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**232 文件 / 3334 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（spec 先被 prettier 折过两处换行，改完重跑）、`git diff --check` 干净 · 相邻回归（真浏览器，一个进程）：`ai-create-to-draft` + `vault-delete-refusal` + 本笔 **6 passed（15.0s）**，`models-ai-add` 另跑 **2 passed（5.9s）** · **真看一眼（独立数据根 `/root/adelie-fork-data/r401-probe`，8952 起服务、8953 起仓库自带 mock 模型，用户 `vaultprobe`）**：`01-vault.png`（空表 + 那一对按钮 + 「从用户密钥分配」，位置与说明行正常）、`02-dialog.png`（警示带是警示色、引言行、空框占位符、三条示例两列、折叠收起、出口初始置灰）、`03-fold.png`（折叠里草稿 + 尾巴，尾巴点名 `vaultkeeper 的保险柜（项目 vaultprobe-default_project）`，`pre` 自带 `max-h-48` 滚动、无裁切）、`04-draft.png`（`/chat/new` 输入框里就是那段）都肉眼看过；探针另打印 `warningTone: "warning"`、`tailNamesAgent: true`、`tailNamesProject: true`、`tailMentionsDefaultAgent: false`、`composerEqualsFold: true`，`pageerror` **0 条**，console 的 error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过）· 端口只用 8950–8953（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r401` 与 `r401-probe`，探针、截图、改前源码留底与两个跑法脚本都在 scratchpad 的 `r401/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `18c763319` |
 | 2026-12-04 | 7.265 | **定时任务页「用 AI 创建」的对话框进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：这一页交给共用套件的是自己的标题与说明、四条日常安排**对智能体说的**那一种措辞（对话旁的排程面板用的是「这段对话」那一版），以及一条 `penguin schedule add … --agent-id <这个智能体>` 的尾巴 —— 而干活的是本项目默认智能体、在新对话里；尾巴少了 `--agent-id`，任务就会落到运行那段对话的智能体身上而不会有东西变红。两条新 e2e：① 在用户自己的**第二个**智能体（`schedkeeper`）上走对话框 —— 空表「尚未配置定时任务」与它下面的「建议」四条、标题「用 AI 创建定时任务」、说明「描述要安排的事，智能体会在新对话里为该 Agent 创建它，并确认设定的时间。」、`将由「General Agent」在新对话中完成`、没有「执行的智能体」选择器、占位符是套件默认那句、空框与只有空格时出口禁用、四条示例都在而 Agent 页 / 模型库页 / 保险柜页的一条都不在、点「每日简报」填进去的是 agent 措辞（「…生成一份简报：昨天的进展与今天的待办」，不是「这段对话里的进展」）并 `aria-pressed=true`、手改一次变 `false`、关掉再开是空框、手动那一半打开「新建定时任务」表单、点空表下的「每日简报」建议行把 agent 措辞带进对话框且示例已选中、`完整提示词` 里是「草稿 + 空行 + 尾巴」，尾巴带 `请为 Agent「schedkeeper」创建这个定时任务。`、`penguin schedule add <名称> --agent-id schedkeeper`、`--period <30m | 12h | 7d>`、`--end-at <ISO 8601>` 与 `agent_state/schedule/`，**不含 `default_agent`**、也不含「绑定到本对话」与另两个页面的尾巴；`复制提示词` 进剪贴板；出口把它原样送进 `/chat/new` 的输入框且**一个非 GET 请求都没有**。② 成员（经接口加进本项目并登录）看同一个标签页：`member_probe` 那一行读得到，但行上没有启用 / 停用 / 编辑 / 删除，`用 AI 创建` 在且可用而 `手动创建` 不在，点开对话框交出去的提示词照样点名 `schedkeeper` | **反证（两处，各重建一次 web）**：把尾巴改写成 `S.schedule.aiCreateTail("default_agent")`（改前留底 `r402/orig/schedules-tab.tsx`，sha256 `5399f1ff…`）、`pnpm --filter @adelie/web build` → 第一条 **红**在 `请为 Agent「schedkeeper」创建这个定时任务。`那一句（收到的字符串点名的是 default_agent，正是这条用例要挡的错），第二条仍绿；还原（sha256 与留底逐字节一致）、重建 → 全绿。把 `AiCreateButtons` 的 `onManual` 外面的 `isOwner` 条件删掉（成员也拿到手动那一半）、重建 → 第二条 **红**在 `expect(manual).toHaveCount(0)`（`Received: 1`）、第一条仍绿；还原（sha256 与留底一致）、重建 → 全绿 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**232 文件 / 3334 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 相邻回归（真浏览器，一个进程）：`agent-schedule-toggle-refusal` 2 + `schedule-settled` 1 + `ai-create-to-draft` 2 + 本笔 2 **7 passed（59.1s）**（同一数据根上把本笔又跑了一遍，成员那条的预置任务先删再建，可重复） · **真看一眼（独立数据根 `/root/adelie-fork-data/r402-probe`，8970 起服务、8971 起仓库自带 mock 模型，用户 `schedprobe`）**：`01-empty.png`（开关卡、「用 AI 创建」/「手动创建」、空表、四条建议与「定时任务提示词」折叠）、`02-dialog.png`（说明行、引言行、填好 agent 措辞的框、四条示例两列、折叠收起、出口可用）、`03-fold.png`（折叠里草稿 + 尾巴，尾巴点名 `schedkeeper`）、`04-draft.png`（`/chat/new` 输入框里就是那段、`General Agent` 芯片）都肉眼看过，示例两列对齐、折叠框自带滚动、无溢出或裁切；探针另打印 `leadLine` / `description` / 四条示例 / `filled`、`tailNamesAgent: true`、`tailFlagNamesAgent: true`、`tailMentionsDefaultAgent: false`、`tailMentionsSessionBinding: false`、`composerEqualsFold: true`，`pageerror` **0 条**，console 的 error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过）· 端口只用 8970 / 8971（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r402` 与 `r402-probe`，探针、截图、改前源码留底与两个跑法脚本都在 scratchpad 的 `r402/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `f34996d32` |
 | 2026-12-04 | 7.266 | **对话旁排程面板「用 AI 创建」的对话框进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：这是同一套件最后一个没被按过的入口，也是唯一把提示词送进**屏幕上这段对话**的一处 —— 说明说「在这段对话里创建」、引言行 `在本对话中完成`、出口标签 `在本对话中编辑`、示例是「昨天这段对话里的进展」那一版措辞，尾巴要的是一个绑定本对话的任务（`session_id` 取这段对话的 id），与定时任务页那条 `penguin schedule add … --agent-id` 的尾巴互不相干；喂错成页签那条，任务就落到某个智能体的新对话里而不会有东西变红，出口若走套件的「在新对话中编辑」，地址换页而草稿留在原处。两条新 e2e：① 用户的一段真对话上开右侧停靠栏的定时任务面板 —— 面板标题 / 说明 / 那一对按钮 / 空表「这段对话还没有定时任务」/ 建议行；先在输入框里打半截草稿，再点「用 AI 创建」：对话框说明是「在这段对话里」那一版、引言行 `将由「General Agent」在本对话中完成`、没有智能体选择器、占位符是套件默认那句、空框与只有空格时出口禁用、四条示例都在而 Agent 页 / 模型库页 / 保险柜页的一条都不在、点「每日简报」填进去的是 session 措辞（「昨天这段对话里的进展」）并 `aria-pressed=true`、手改一次变 `false`、关掉再开是空框、手动那一半打开钉死在本对话的「新建定时任务」表单、点面板上的「每日简报」建议行把同一句带进对话框且示例已选中、`完整提示词` 里是「草稿 + 空行 + 尾巴」且尾巴带 `绑定到本对话`、`` `session_id` 取本对话的 Session ID ``、`agent_state/schedule/`、`` `start_at` ``、`` `period` ``、`` `end_at` ``，**不含 `--agent-id` / `请为 Agent` / `penguin schedule add` / `penguin config vault set` / `agent-initialization`**，`复制提示词` 进剪贴板；出口把地址留在同一段对话上、把那段文字原样填进它的输入框（**连打了一半的草稿也被替换**），且**一个非 GET 请求都没有**。② 成员（经接口加进本项目并登录）打开同一段对话的面板：`member_probe` 那一行读得到，但行上没有启用 / 停用 / 编辑 / 删除，`用 AI 创建` 在且可用而 `手动创建` 不在，它交出去的提示词照样是绑定本对话那一版，出口照样填进屏上这段的输入框且无写请求 | **反证（两处，各重建一次 web）**：把 `schedule-ai-modal.tsx` 的尾巴换成页签那条 `S.schedule.aiCreateTail(agentId)`（改前留底 `r403/orig/schedule-ai-modal.tsx`，sha256 `30ae11dd…`）、`pnpm --filter @adelie/web build` → 第一条 **红**在 `请把上面的请求创建为绑定到本对话的定时任务：`（收到的是 `请为 Agent「default_agent」创建这个定时任务。…`，正是这条用例要挡的错），第二条也红（它也断言尾巴那一句）；还原（sha256 与留底逐字节一致）、重建后全绿。把 `schedule-panel.tsx` 里 `AiCreateButtons` 手动的 `{...(isOwner ? { onManual: … } : {})}` 改成无条件 `onManual=…`、重建 → 第二条 **红**在 `expect(manual).toHaveCount(0)`（`Received: 1`，33 次解析到 1 个元素）、第一条仍绿；还原（sha256 `fb1259bc…` 与留底一致）、重建 → 两条全绿；同一数据根上再跑一遍仍两条绿（夹具可重复） · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**232 文件 / 3334 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 相邻回归（真浏览器，一个进程）：`ai-create-to-draft` 2 + `schedule-ai-add` 2 + 本笔 2 + `schedule-settled` 1 **7 passed（58.8s）** · **真看一眼（独立数据根 `/root/adelie-fork-data/r403-probe`，8982 起服务、8983 起仓库自带 mock 模型，用户 `schedpanelprobe`）**：`01-panel.png`（停靠栏里的「定时任务」标题、说明、`用 AI 创建`/`手动创建` 一对、搜索框与三档筛选、空表、四条建议）、`02-dialog.png`（说明行、`在本对话中完成` 引言行、填好 session 措辞的框、四条示例两列、折叠收起、`在本对话中编辑` 出口）、`03-fold.png`（折叠展开：草稿 + 空隙 + 绑定本对话的尾巴，框内自带滚动、无裁切；按钮行没被句子挤出对话框）、`04-composer.png`（地址仍是同一段对话，输入框里就是整段提示词）都肉眼看过；探针另打印 `urlEndsWithSession: true`、`exitLabel: "在本对话中编辑"`、`composerEqualsFold: true`、`tailBindsSession: true`、`tailMentionsSessionId: true`、`tailMentionsAgentFlag: false`、`tailMentionsAgentTail: false`、`tailMentionsNewSession: false`，`pageerror` **0 条**，console 的 error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过）· 端口只用 8980–8983（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r403` 与 `r403-probe`，探针、截图、改前源码留底与两个跑法脚本都在 scratchpad 的 `r403/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `01de73d89` |
+| 2026-12-04 | 7.267 | **账号菜单里的更新入口进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：这一行是更新流程在弹窗之外唯一说话的地方，此前只有纯模型（`updateRowModel`）上的单测，而三条既有更新用例（`update-check-refusal` / `update-request-refusal` / `version-line`）全都只在「有新版本」这一种状态下按那一行 —— 东西动过之后读者才会去用的那几种状态（后台在下载、下载完了等重启、这台机器根本装不了）从没被画进浏览器，而那正是这一行会「不说话」的地方。三条新用例：① 找到的版本在行上写 `新版本 v9.9.9 可用`、右边是运行中的版本、左边一个亮点、没有转圈，点开进弹窗且**不再发一次 `force` 查询**（`opensWithCheck` 在「有新版本」时返回 false，一次被拒的复查会把「有新版本」换成什么都没有）；② 后台跑着的下载写 `正在下载 v9.9.9 42%`、带转圈不带亮点，跑完（同一页面的轮询看到 `done`）换成 `重启以更新到 v9.9.9`、亮点回来、转圈消失，结果落在流程收尾时发通知的地方（`v9.9.9 已就绪，可重启更新`）；③ 没有百分比的下载写 `正在下载 v9.9.9…`（**绝不写 0%**），后端装不了的那种跑完落在 `无法在线更新`（无亮点、无转圈），点开仍是那个弹窗、里面是「当前服务不是通过 penguin web 或 penguin server 启动的，无法从这里更新」 | **反证（两处，各重建一次 web）**：把 `update-row.tsx` 的下载行改成 `rowDownloading(flow.version, null)`（改前留底 `r404/orig/update-row.tsx`，sha256 `22cc962a…`）、`pnpm --filter @adelie/web build` → 第二条 **红**在 `正在下载 v9.9.9 42%`（`element(s) not found`，33 次解析都没命中），第一、三条仍绿；还原（sha256 与留底逐字节一致）后改为给 `update-flow.ts` 的 `opensWithCheck` 加上 `flow.kind === "available"`（留底 `r404/orig/update-flow.ts`，sha256 `dd114701…`）、重建 → 第一条 **红**在 `expect(checks).not.toContain("forced")`（收到 `["passive","forced"]`，正是这条用例要挡的那件事），第二、三条仍绿；还原（`diff -q` 与留底相同）、重建 → 三条全绿 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**232 文件 / 3334 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（写入后按仓库格式跑过一次 `--write`，再 `--check` 通过）、`git diff --check` 干净 · 相邻回归（真浏览器，一个进程）：`update-check-refusal` 2 + `update-request-refusal` 2 + 本笔 3 + `version-line` 1 **8 passed（44.1s）** · **真看一眼（独立数据根 `/root/adelie-fork-data/r404-probe2`，8985 起服务）**：`01-offered.png`（行上「新版本 v9.9.9 可用」+ 亮点 + 右侧 `v0.9.3`，页面版本行同时写「最新版本 v9.9.9 有新版本可用」）、`02-downloading.png`（「正在下载 v9.9.9 42%」+ 转圈 + `v0.9.3`，无亮点；版本行同步写「正在下载更新」）、`03-ready.png`（「重启以更新到 v9.9.9」+ 亮点）、`04-unsupported.png`（「无法在线更新」+ `v0.9.3`，无亮点无转圈）、`05-modal.png`（弹窗里那句原因）都肉眼看过，无裁切、无换行、无溢出；探针另打印五种状态的 `{text, dot, spinner}` —— `offered {dot:1,spinner:0}` / `downloading {dot:0,spinner:1}` / `ready {dot:1,spinner:0}` / `resolving {dot:0,spinner:1}` / `unsupported {dot:0,spinner:0}`，`pageerror` **0 条**、console error **0 条**（admin 这次也没有 `/api/machines` 的 403）· 端口只用 8984 / 8985（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r404` 与 `r404-probe2`，探针（`r404/probe.mjs`）、截图（`r404/shots/`）、改前源码留底（`r404/orig/`）与两个跑法脚本（`r404/run-spec.sh` / `r404/run-probe.sh`）都在 scratchpad；`packages/*/dist` 与 `test-results/` 是产物，未 `git add` · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `640166ab9` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -39349,3 +39369,95 @@ git merge --ff-only origin/main` 报 Already up to date，没切分支、没碰 
 ### 提交
 
 - 新 e2e 与一对 changelog **`01de73d89`**；台账（条目 7.266、上表那一行、本节）随本文件另起一笔。
+
+## 第四百零二轮：账号菜单里的更新入口进了浏览器套件，一个状态一条（2026-12-04，条目 7.267）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `66a3708b7`（第四百零一轮的台账补记）；
+`git fetch origin && git merge --ff-only origin/main` 报 Already up to date。没切分支、没碰
+`legacy/main`、没推 upstream。
+
+**为什么是这一条**：待办上最靠前的未勾选项仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10，卡点与
+第三百八十八至第四百零一轮相同（2.2c 剩下的全在桌面壳 / 部署单元、3.5 要拍板、3.6 要模型 key、
+4.x 明令不动、5.6 要先把促销搬进 Project 配置、5.10 要新依赖 `mermaid`），第 7 节到 7.266 全勾。
+上一轮「没做 / 留着」点名的第一件事是**账号菜单里的更新入口**：「它不是这套 kit 的入口，下一轮
+另起一条来看它有没有浏览器用例。」
+
+**先回答那个问题：有，但只覆盖了一种状态。** 三条既有用例（`update-check-refusal` /
+`update-request-refusal` / `version-line`）都从这一行进弹窗，可三条都是「有新版本」那一种；
+`updateRowModel`（行怎么说是哪一个标签、带不带转圈与亮点）只有纯模型上的单测 —— 那一层
+vitest 是 node-only，所以渲染面一个像素都没被验过。**东西动过之后**读者才会去用的那几种状态
+（后台在下载、下载完了等重启、这台机器根本装不了）从来没画进过浏览器，而那正是这一行会「不
+说话」的地方：下载停在某个百分比、跑完了却不提重启、装不了却还说自己在检查。
+
+**做了什么**（1 个新 e2e / 一对 changelog，**只有测试**）：
+
+- `packages/web/e2e/update-row-states.spec.mjs`（新，三条用例）：用户、项目的模型（`custom` 指向
+  不存在的地址）、版本查询与自更新任务的状态读取都当作桩，其余全是真应用。用的桩只有两处：release
+  查询（`**/api/version/update-check*`，页面加载时那一次 `passive` 与弹窗的 `force` 分开记账）与
+  自更新任务的状态读取（`GET **/api/version/update`；`POST` 一律落回真服务端 —— 这一条本身
+  就是「没有从这里开始任何更新」的证据）。
+  1. **找到的版本**：行上是 `新版本 v9.9.9 可用`、右边跟着运行中的版本号、左边一个亮点、没有
+     转圈；点开它进「软件更新」弹窗，并且**只发过 `passive`、一次 `force` 都没有** ——
+     `opensWithCheck` 在「有新版本」时返回 false，一次被拒的复查会把「有新版本」换成什么都没有。
+  2. **后台在下载 → 等重启**：同一页面里先给 `running` + `percent: 42`，行上是
+     `正在下载 v9.9.9 42%`、一个转圈、没有亮点（忙而不等人）；轮询看到 `done` + `updated` 之后
+     行换成 `重启以更新到 v9.9.9`、亮点回来、转圈消失，并且落一条 `v9.9.9 已就绪，可重启更新`
+     —— 这是流程在弹窗关着时自己收尾的通知。
+  3. **没有百分比 / 装不了**：先给 `running` + `percent: null`（阶段 `resolving`），行上是
+     `正在下载 v9.9.9…`（**绝不写 0%**）；跑完是 `unsupported` / `not_launched_via_cli` 时行上
+     是 `无法在线更新`、没有亮点也没有转圈，点开仍然是那个弹窗、里面写着「当前服务不是通过
+     penguin web 或 penguin server 启动的，无法从这里更新」—— 这正是它不肯自己动手的原因。
+- `changelog/unreleased/2026-12-04-update-row-states{,.zh}.md`。
+
+### 验证（本轮自己重跑，不抄上一轮的读数）
+
+- **反证一（下载行丢掉百分比）**：把 `update-row.tsx` 的下载分支改成
+  `S.update.rowDownloading(flow.version, null)`（改前源码留底 `r404/orig/update-row.tsx`，
+  sha256 `22cc962a…`）、`pnpm --filter @adelie/web build` → 第二条 **红**在
+  `正在下载 v9.9.9 42%`（`element(s) not found`，15 秒里 33 次解析都没命中），第一、三条仍绿；
+  还原（sha256 与留底逐字节一致）、重建 → 全绿。
+- **反证二（打开「有新版本」时又查一次）**：给 `update-flow.ts` 的 `opensWithCheck` 加上
+  `flow.kind === "available"`（留底 `r404/orig/update-flow.ts`，sha256 `dd114701…`）、重建 →
+  第一条 **红**在 `expect(checks).not.toContain("forced")`（收到 `["passive","forced"]`），第二、
+  三条仍绿（它们各自钉自己的事）；还原（`diff -q` 与留底相同）、重建 → 全绿。
+- 首跑即绿；之后按仓库格式 `prettier --write` 过一次、`--check` 通过，再跑一遍仍三条绿（同一数据根，
+  夹具可重复）。
+- 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，
+  217 接口 / 654 类型）。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** ·
+  cli **40 / 575** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server
+  （`--maxWorkers=3`）**232 文件 / 3334 通过 + 6 跳过**。
+- 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净。
+- **相邻回归（真浏览器，一个进程）**：`update-check-refusal` 2 + `update-request-refusal` 2 +
+  本笔 3 + `version-line` 1 **8 passed（44.1s）**。
+- **真看一眼（`/root/adelie-fork-data/r404-probe2`，8985 起服务，admin 登录）**：
+  `01-offered.png`（行上「新版本 v9.9.9 可用」+ 亮点 + 右侧 `v0.9.3`；页面版本行同时写着
+  「最新版本 v9.9.9 有新版本可用」）、`02-downloading.png`（「正在下载 v9.9.9 42%」+ 转圈 +
+  `v0.9.3`，没有亮点；版本行同步写「正在下载更新」）、`03-ready.png`（「重启以更新到 v9.9.9」+
+  亮点）、`04-unsupported.png`（「无法在线更新」+ `v0.9.3`，无亮点无转圈）、`05-modal.png`（弹窗里
+  那句原因）都肉眼看过，行内文字不换行、不裁切、不挤压右侧版本号；探针另打印五种状态的
+  `{text, dot, spinner}` —— `offered {dot:1,spinner:0}` / `downloading {dot:0,spinner:1}` /
+  `ready {dot:1,spinner:0}` / `resolving {dot:0,spinner:1}` / `unsupported {dot:0,spinner:0}`；
+  `pageerror` **0 条**，console error **0 条**。
+- 端口只用 8984 / 8985（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往
+  `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r404` 与 `r404-probe2`，探针
+  （`r404/probe.mjs`）、截图（`r404/shots/`）、改前源码留底（`r404/orig/`）与两个跑法脚本
+  （`r404/run-spec.sh` / `r404/run-probe.sh`）都在 scratchpad；`packages/*/dist` 与
+  `test-results/` 是产物，未 `git add`。
+
+### 没做 / 留着
+
+- **「检查中…」那种忙碌态在浏览器里够不着**：它只在弹窗自己那次复查在途时出现，而弹窗一开账号
+  菜单就关了、菜单开着时又没有复查的入口 —— 所以这一行上的「检查中…」只由纯模型单测钉着，
+  本轮没为它造用例（要造的话得给这一行一个自己的复查入口，那是功能改动，不在这一条里）。
+- **一处措辞不一致，照原样留着**：行上写「无法在线更新」，随它一起到的通知写「当前安装方式不支持
+  在线更新」。两者意思一致但不是同一句话；合不合、合成哪一句，等用户定（改文案是要拍板的那一类）。
+- 「有新版本」这一状态下**版本行**与**行上的亮点**都指向弹窗，这两处的联动本轮只顺带看了一眼
+  （截图 01），没有单独断言 —— `version-line` 那一条钉的是版本行本身。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+
+### 提交
+
+- 新 e2e 与一对 changelog **`640166ab9`**；台账（条目 7.267、上表那一行、本节）随本文件另起一笔。
