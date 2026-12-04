@@ -4504,6 +4504,21 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       web 或 penguin server 启动的，无法从这里更新」。1 新 e2e / 一对 changelog，**没有源码
       改动、不碰接口与文案、无新依赖**。见「第四百零二轮」一节。
 
+- [x] **7.268 删除 Agent 之后跟着文件移除走的那张卡进了浏览器套件：统计中只报找到多少项、移除中
+      是已删 / 总数、删完标题换成结果并按满格画、半途停下停在最后一次读数上且不自己离开**
+      （**2026-12-05 第四百零三轮**落地，提交见「已完成的轮次」）：删除的答复只说明「它已从每张
+      列表上消失」，文件夹本身在后台移除，而这张卡是它运行期间唯一说话的地方 —— 也正是「东西
+      动过之后」读者才会去用的那一行（进度条与两个数字，还是没总量时的「统计中」）。四种样子
+      此前只有纯跟随函数与卡片 store 上的单测（`agent-deletion-progress.test.ts`，node-only），
+      渲染面一个像素都没被验过：统计中若给了一个份额、删完若不换标题、停下了若当作正常完成，
+      都不会有东西变红。两条用例现在钉住：① 计数时只报「已找到 N 项」、条形没有 `aria-valuenow`
+      （没有总量就没有份额），然后换成「已删除 1,200 / 9,000 项」、条形 `aria-valuenow` /
+      `aria-valuemax` 跟上且是强调色，删完标题换成「已删除 Agent「…」」、说明是「共删除 9,000
+      项」、条形按满格画（不管最后一次读数），几秒后卡片自己离开，之后读数停止；② 半途停下时
+      标题换成「…有文件未能删除」、原因与「其余文件会在服务端下次启动时再删除」都在、条形停在
+      500 / 800 上且是危险色、5 秒后仍在，按下卡片上的叉号后消失且不再读取。1 新 e2e / 一对
+      changelog，**没有源码改动、不碰接口与文案、无新依赖**。见「第四百零三轮」一节。
+
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
@@ -7802,6 +7817,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-04 | 7.265 | **定时任务页「用 AI 创建」的对话框进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：这一页交给共用套件的是自己的标题与说明、四条日常安排**对智能体说的**那一种措辞（对话旁的排程面板用的是「这段对话」那一版），以及一条 `penguin schedule add … --agent-id <这个智能体>` 的尾巴 —— 而干活的是本项目默认智能体、在新对话里；尾巴少了 `--agent-id`，任务就会落到运行那段对话的智能体身上而不会有东西变红。两条新 e2e：① 在用户自己的**第二个**智能体（`schedkeeper`）上走对话框 —— 空表「尚未配置定时任务」与它下面的「建议」四条、标题「用 AI 创建定时任务」、说明「描述要安排的事，智能体会在新对话里为该 Agent 创建它，并确认设定的时间。」、`将由「General Agent」在新对话中完成`、没有「执行的智能体」选择器、占位符是套件默认那句、空框与只有空格时出口禁用、四条示例都在而 Agent 页 / 模型库页 / 保险柜页的一条都不在、点「每日简报」填进去的是 agent 措辞（「…生成一份简报：昨天的进展与今天的待办」，不是「这段对话里的进展」）并 `aria-pressed=true`、手改一次变 `false`、关掉再开是空框、手动那一半打开「新建定时任务」表单、点空表下的「每日简报」建议行把 agent 措辞带进对话框且示例已选中、`完整提示词` 里是「草稿 + 空行 + 尾巴」，尾巴带 `请为 Agent「schedkeeper」创建这个定时任务。`、`penguin schedule add <名称> --agent-id schedkeeper`、`--period <30m | 12h | 7d>`、`--end-at <ISO 8601>` 与 `agent_state/schedule/`，**不含 `default_agent`**、也不含「绑定到本对话」与另两个页面的尾巴；`复制提示词` 进剪贴板；出口把它原样送进 `/chat/new` 的输入框且**一个非 GET 请求都没有**。② 成员（经接口加进本项目并登录）看同一个标签页：`member_probe` 那一行读得到，但行上没有启用 / 停用 / 编辑 / 删除，`用 AI 创建` 在且可用而 `手动创建` 不在，点开对话框交出去的提示词照样点名 `schedkeeper` | **反证（两处，各重建一次 web）**：把尾巴改写成 `S.schedule.aiCreateTail("default_agent")`（改前留底 `r402/orig/schedules-tab.tsx`，sha256 `5399f1ff…`）、`pnpm --filter @adelie/web build` → 第一条 **红**在 `请为 Agent「schedkeeper」创建这个定时任务。`那一句（收到的字符串点名的是 default_agent，正是这条用例要挡的错），第二条仍绿；还原（sha256 与留底逐字节一致）、重建 → 全绿。把 `AiCreateButtons` 的 `onManual` 外面的 `isOwner` 条件删掉（成员也拿到手动那一半）、重建 → 第二条 **红**在 `expect(manual).toHaveCount(0)`（`Received: 1`）、第一条仍绿；还原（sha256 与留底一致）、重建 → 全绿 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**232 文件 / 3334 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 相邻回归（真浏览器，一个进程）：`agent-schedule-toggle-refusal` 2 + `schedule-settled` 1 + `ai-create-to-draft` 2 + 本笔 2 **7 passed（59.1s）**（同一数据根上把本笔又跑了一遍，成员那条的预置任务先删再建，可重复） · **真看一眼（独立数据根 `/root/adelie-fork-data/r402-probe`，8970 起服务、8971 起仓库自带 mock 模型，用户 `schedprobe`）**：`01-empty.png`（开关卡、「用 AI 创建」/「手动创建」、空表、四条建议与「定时任务提示词」折叠）、`02-dialog.png`（说明行、引言行、填好 agent 措辞的框、四条示例两列、折叠收起、出口可用）、`03-fold.png`（折叠里草稿 + 尾巴，尾巴点名 `schedkeeper`）、`04-draft.png`（`/chat/new` 输入框里就是那段、`General Agent` 芯片）都肉眼看过，示例两列对齐、折叠框自带滚动、无溢出或裁切；探针另打印 `leadLine` / `description` / 四条示例 / `filled`、`tailNamesAgent: true`、`tailFlagNamesAgent: true`、`tailMentionsDefaultAgent: false`、`tailMentionsSessionBinding: false`、`composerEqualsFold: true`，`pageerror` **0 条**，console 的 error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过）· 端口只用 8970 / 8971（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r402` 与 `r402-probe`，探针、截图、改前源码留底与两个跑法脚本都在 scratchpad 的 `r402/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `f34996d32` |
 | 2026-12-04 | 7.266 | **对话旁排程面板「用 AI 创建」的对话框进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：这是同一套件最后一个没被按过的入口，也是唯一把提示词送进**屏幕上这段对话**的一处 —— 说明说「在这段对话里创建」、引言行 `在本对话中完成`、出口标签 `在本对话中编辑`、示例是「昨天这段对话里的进展」那一版措辞，尾巴要的是一个绑定本对话的任务（`session_id` 取这段对话的 id），与定时任务页那条 `penguin schedule add … --agent-id` 的尾巴互不相干；喂错成页签那条，任务就落到某个智能体的新对话里而不会有东西变红，出口若走套件的「在新对话中编辑」，地址换页而草稿留在原处。两条新 e2e：① 用户的一段真对话上开右侧停靠栏的定时任务面板 —— 面板标题 / 说明 / 那一对按钮 / 空表「这段对话还没有定时任务」/ 建议行；先在输入框里打半截草稿，再点「用 AI 创建」：对话框说明是「在这段对话里」那一版、引言行 `将由「General Agent」在本对话中完成`、没有智能体选择器、占位符是套件默认那句、空框与只有空格时出口禁用、四条示例都在而 Agent 页 / 模型库页 / 保险柜页的一条都不在、点「每日简报」填进去的是 session 措辞（「昨天这段对话里的进展」）并 `aria-pressed=true`、手改一次变 `false`、关掉再开是空框、手动那一半打开钉死在本对话的「新建定时任务」表单、点面板上的「每日简报」建议行把同一句带进对话框且示例已选中、`完整提示词` 里是「草稿 + 空行 + 尾巴」且尾巴带 `绑定到本对话`、`` `session_id` 取本对话的 Session ID ``、`agent_state/schedule/`、`` `start_at` ``、`` `period` ``、`` `end_at` ``，**不含 `--agent-id` / `请为 Agent` / `penguin schedule add` / `penguin config vault set` / `agent-initialization`**，`复制提示词` 进剪贴板；出口把地址留在同一段对话上、把那段文字原样填进它的输入框（**连打了一半的草稿也被替换**），且**一个非 GET 请求都没有**。② 成员（经接口加进本项目并登录）打开同一段对话的面板：`member_probe` 那一行读得到，但行上没有启用 / 停用 / 编辑 / 删除，`用 AI 创建` 在且可用而 `手动创建` 不在，它交出去的提示词照样是绑定本对话那一版，出口照样填进屏上这段的输入框且无写请求 | **反证（两处，各重建一次 web）**：把 `schedule-ai-modal.tsx` 的尾巴换成页签那条 `S.schedule.aiCreateTail(agentId)`（改前留底 `r403/orig/schedule-ai-modal.tsx`，sha256 `30ae11dd…`）、`pnpm --filter @adelie/web build` → 第一条 **红**在 `请把上面的请求创建为绑定到本对话的定时任务：`（收到的是 `请为 Agent「default_agent」创建这个定时任务。…`，正是这条用例要挡的错），第二条也红（它也断言尾巴那一句）；还原（sha256 与留底逐字节一致）、重建后全绿。把 `schedule-panel.tsx` 里 `AiCreateButtons` 手动的 `{...(isOwner ? { onManual: … } : {})}` 改成无条件 `onManual=…`、重建 → 第二条 **红**在 `expect(manual).toHaveCount(0)`（`Received: 1`，33 次解析到 1 个元素）、第一条仍绿；还原（sha256 `fb1259bc…` 与留底一致）、重建 → 两条全绿；同一数据根上再跑一遍仍两条绿（夹具可重复） · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**232 文件 / 3334 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 相邻回归（真浏览器，一个进程）：`ai-create-to-draft` 2 + `schedule-ai-add` 2 + 本笔 2 + `schedule-settled` 1 **7 passed（58.8s）** · **真看一眼（独立数据根 `/root/adelie-fork-data/r403-probe`，8982 起服务、8983 起仓库自带 mock 模型，用户 `schedpanelprobe`）**：`01-panel.png`（停靠栏里的「定时任务」标题、说明、`用 AI 创建`/`手动创建` 一对、搜索框与三档筛选、空表、四条建议）、`02-dialog.png`（说明行、`在本对话中完成` 引言行、填好 session 措辞的框、四条示例两列、折叠收起、`在本对话中编辑` 出口）、`03-fold.png`（折叠展开：草稿 + 空隙 + 绑定本对话的尾巴，框内自带滚动、无裁切；按钮行没被句子挤出对话框）、`04-composer.png`（地址仍是同一段对话，输入框里就是整段提示词）都肉眼看过；探针另打印 `urlEndsWithSession: true`、`exitLabel: "在本对话中编辑"`、`composerEqualsFold: true`、`tailBindsSession: true`、`tailMentionsSessionId: true`、`tailMentionsAgentFlag: false`、`tailMentionsAgentTail: false`、`tailMentionsNewSession: false`，`pageerror` **0 条**，console 的 error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过）· 端口只用 8980–8983（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r403` 与 `r403-probe`，探针、截图、改前源码留底与两个跑法脚本都在 scratchpad 的 `r403/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `01de73d89` |
 | 2026-12-04 | 7.267 | **账号菜单里的更新入口进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：这一行是更新流程在弹窗之外唯一说话的地方，此前只有纯模型（`updateRowModel`）上的单测，而三条既有更新用例（`update-check-refusal` / `update-request-refusal` / `version-line`）全都只在「有新版本」这一种状态下按那一行 —— 东西动过之后读者才会去用的那几种状态（后台在下载、下载完了等重启、这台机器根本装不了）从没被画进浏览器，而那正是这一行会「不说话」的地方。三条新用例：① 找到的版本在行上写 `新版本 v9.9.9 可用`、右边是运行中的版本、左边一个亮点、没有转圈，点开进弹窗且**不再发一次 `force` 查询**（`opensWithCheck` 在「有新版本」时返回 false，一次被拒的复查会把「有新版本」换成什么都没有）；② 后台跑着的下载写 `正在下载 v9.9.9 42%`、带转圈不带亮点，跑完（同一页面的轮询看到 `done`）换成 `重启以更新到 v9.9.9`、亮点回来、转圈消失，结果落在流程收尾时发通知的地方（`v9.9.9 已就绪，可重启更新`）；③ 没有百分比的下载写 `正在下载 v9.9.9…`（**绝不写 0%**），后端装不了的那种跑完落在 `无法在线更新`（无亮点、无转圈），点开仍是那个弹窗、里面是「当前服务不是通过 penguin web 或 penguin server 启动的，无法从这里更新」 | **反证（两处，各重建一次 web）**：把 `update-row.tsx` 的下载行改成 `rowDownloading(flow.version, null)`（改前留底 `r404/orig/update-row.tsx`，sha256 `22cc962a…`）、`pnpm --filter @adelie/web build` → 第二条 **红**在 `正在下载 v9.9.9 42%`（`element(s) not found`，33 次解析都没命中），第一、三条仍绿；还原（sha256 与留底逐字节一致）后改为给 `update-flow.ts` 的 `opensWithCheck` 加上 `flow.kind === "available"`（留底 `r404/orig/update-flow.ts`，sha256 `dd114701…`）、重建 → 第一条 **红**在 `expect(checks).not.toContain("forced")`（收到 `["passive","forced"]`，正是这条用例要挡的那件事），第二、三条仍绿；还原（`diff -q` 与留底相同）、重建 → 三条全绿 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**232 文件 / 3334 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（写入后按仓库格式跑过一次 `--write`，再 `--check` 通过）、`git diff --check` 干净 · 相邻回归（真浏览器，一个进程）：`update-check-refusal` 2 + `update-request-refusal` 2 + 本笔 3 + `version-line` 1 **8 passed（44.1s）** · **真看一眼（独立数据根 `/root/adelie-fork-data/r404-probe2`，8985 起服务）**：`01-offered.png`（行上「新版本 v9.9.9 可用」+ 亮点 + 右侧 `v0.9.3`，页面版本行同时写「最新版本 v9.9.9 有新版本可用」）、`02-downloading.png`（「正在下载 v9.9.9 42%」+ 转圈 + `v0.9.3`，无亮点；版本行同步写「正在下载更新」）、`03-ready.png`（「重启以更新到 v9.9.9」+ 亮点）、`04-unsupported.png`（「无法在线更新」+ `v0.9.3`，无亮点无转圈）、`05-modal.png`（弹窗里那句原因）都肉眼看过，无裁切、无换行、无溢出；探针另打印五种状态的 `{text, dot, spinner}` —— `offered {dot:1,spinner:0}` / `downloading {dot:0,spinner:1}` / `ready {dot:1,spinner:0}` / `resolving {dot:0,spinner:1}` / `unsupported {dot:0,spinner:0}`，`pageerror` **0 条**、console error **0 条**（admin 这次也没有 `/api/machines` 的 403）· 端口只用 8984 / 8985（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r404` 与 `r404-probe2`，探针（`r404/probe.mjs`）、截图（`r404/shots/`）、改前源码留底（`r404/orig/`）与两个跑法脚本（`r404/run-spec.sh` / `r404/run-probe.sh`）都在 scratchpad；`packages/*/dist` 与 `test-results/` 是产物，未 `git add` · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `640166ab9` |
+| 2026-12-05 | 7.268 | **删除 Agent 之后跟着文件移除走的那张卡进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：删除的答复只说明「它已从每张列表上消失」，文件夹在后台移除，这张卡是它运行期间唯一说话的地方，也正是「东西动过之后」读者才会去用的那一行 —— 此前只有纯跟随函数与卡片 store 上的单测（`agent-deletion-progress.test.ts`，node-only），渲染面没被验过：统计中若给了一个份额、删完若不换标题、停下了若当作正常完成都不会有东西变红。两条新用例：① 计数时只报「已找到 N 项」、条形没有 `aria-valuenow`，随后换成「已删除 1,200 / 9,000 项」、`aria-valuenow` / `aria-valuemax` 跟上且是强调色，删完标题换成「已删除 Agent「…」」、说明「共删除 9,000 项」、条形按满格画（不管最后一次读数），几秒后卡片自己离开且读数停止；② 半途停下时标题换成「…有文件未能删除」、原因与「其余文件会在服务端下次启动时再删除」都在、条形停在 500 / 800 且是危险色、5 秒后仍在，按下叉号后消失且不再读取 | **反证（两处，各重建一次 web）**：把 `agent-deletion-progress.ts` 的 `reading()` 在 counting 分支也给出 `value: d.removed, max: d.total`（改前留底 `r405/orig/agent-deletion-progress.ts`，sha256 `a91053571dad…`）、`pnpm --filter @adelie/web build` → 第一条 **红**在 `expect(bar).not.toHaveAttribute("aria-valuenow")`（收到 `aria-valuenow="0"`，正是这条用例要挡的「没有总量却画了份额」），第二条仍绿；还原（sha256 与留底逐字节一致）后把 `failed` 分支的 `failed: true` 去掉（留底同文件）、重建 → 第二条 **红**在 `aria-valuenow` 期望 `500` 收到 `800`（当作正常完成会把条形画满、颜色也随之变绿），第一条仍绿；还原（sha256 `a91053571dad…` 与留底相同）、重建 → 两条全绿 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**232 文件 / 3334 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（写入后跑过一次 `--write`，再 `--check` 通过）、`git diff --check` 干净 · 相邻回归（真浏览器，一个进程）：`agent-create-skills` 1 + 本笔 2 + `attachment-upload-progress` 3 **6 passed（39.0s）** · **真看一眼（独立数据根 `/root/adelie-fork-data/r405-probe3`，8964 起服务，admin 登录）**：`01-counting.png`（「正在删除 Agent「Probe Delete」」+ 1/3 段脉动的无读数条形 + 「正在统计，已找到 0 项」）、`02-removing.png`（强调色条约 13% = 1200/9000 + 「已删除 1,200 / 9,000 项」）、`03-done.png`（「已删除 Agent「Probe Delete」」+ 满格成功色 + 「共删除 9,000 项」）、`04-failed.png`（「Agent「Probe Halfway」有文件未能删除」+ 危险色条约 62.5% = 500/800 + 换行完整的原因句）都肉眼看过，无裁切、无溢出；探针另打印四态的 `{title, detail, valuenow, valuemax, fill}` （counting `valuenow:null`、`ui-live w-1/3`；done `9000/9000` `bg-tone-success-emphasis`；failed `500/800` `bg-tone-danger-emphasis`），`pageerror` **0 条**、console error **0 条** · 端口只用 8960 / 8961（spec）与 8962–8964（探针），跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r405`、`r405-probe` / `r405-probe2` / `r405-probe3`，探针（`r405/probe.mjs`）、截图（`r405/shots/`）、改前源码留底（`r405/orig/`）与两个跑法脚本在 scratchpad；`packages/*/dist` 与 `test-results/` 是产物，未 `git add` · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `f81b08247` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -39461,3 +39477,99 @@ vitest 是 node-only，所以渲染面一个像素都没被验过。**东西动�
 ### 提交
 
 - 新 e2e 与一对 changelog **`640166ab9`**；台账（条目 7.267、上表那一行、本节）随本文件另起一笔。
+
+## 第四百零三轮：删除 Agent 之后那张移除进度卡进了浏览器套件（2026-12-05，条目 7.268）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `714f228cc`（第四百零二轮的台账补记）；
+`git fetch origin && git merge --ff-only origin/main` 报 Already up to date。没切分支、没碰
+`legacy/main`、没推 upstream。
+
+**为什么是这一条**：待办上最靠前的未勾选项仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10，卡点与
+第三百八十八至第四百零二轮相同（2.2c 剩下的全在桌面壳 / 部署单元、3.5 要拍板、3.6 要模型 key、
+4.x 明令不动、5.6 要先把促销搬进 Project 配置、5.10 要新依赖 `mermaid`），第 7 节到 7.267 全勾。
+上一轮「没做 / 留着」的第一件是**更新行上的「检查中…」在浏览器里够不着** —— 它只在弹窗自己那次
+复查在途时出现，而弹窗一开账号菜单就关，要造用例得先给那一行一个自己的复查入口，那是功能改动。
+main 的 CI 也是绿的（`47363174449`，`714f228cc` success），没有红可修。于是照上一轮的路子，去
+`packages/web/test` 里找**同类**：有纯逻辑单测、渲染面却没进过浏览器的地方。第一个命中的就是
+`agent-deletion-progress.test.ts` —— 它把跟随函数与 ui 包的卡片 store 都钉住了（跟着读数走、
+404 当作删完、半途失败停住、关掉卡就停读），可那张卡本身在一个真浏览器里从没被画过。
+
+**为什么那张卡值得画**：删除的答复只说明「它已从每张列表上消失」，文件夹本身是在后台移除的，
+这张卡是它运行期间唯一说话的地方。它说的正是「东西动过之后」读者才会去看的那几行：统计中只有
+一个计数（还没有总量，条形不能有份额）、移除中是已删 / 总数、删完标题换成结果而条形按满格画
+（不管最后一次读数是 1,200 还是别的）、半途停下则停在最后一次读数与危险色上、带着操作系统给的
+原因、**不自己离开**（它的字还需要被读）。这四种里任何一种画错——统计中先给了份额、删完不换标题、
+停下了被当作正常完成——都不会有东西变红。
+
+**做了什么**（1 个新 e2e / 一对 changelog，**只有测试**）：
+
+- `packages/web/e2e/agent-delete-progress.spec.mjs`（新，两条用例）：用户、项目的模型（`custom`
+  指向不存在的地址）、一个自己建的 Agent，其余全是真应用。删除的答复与移除进度的读取是桩 ——
+  本机删一个测试目录是一个瞬间，卡片 600ms 的显现都等不到，所以由夹具交出真实大目录会产生的那些
+  读数（第一条读数故意慢 1.5s，让「统计中」那一版留得住）。删除是**从卡片上那个按钮走确认框**
+  做的，因此页面自己的交接也在这条用例里。
+  1. **一趟走完**：统计中卡片标题是「正在删除 Agent「…」」、说明「正在统计，已找到 0 项」、
+     条形没有 `aria-valuenow`（indeterminate，1/3 段脉动）；找到总数后是「正在统计，已找到 3,000
+     项」而仍无读数；移除中是「已删除 1,200 / 9,000 项」、`aria-valuenow` / `aria-valuemax` 跟上
+     且填充是强调色；删完标题换成「已删除 Agent「…」」、说明「共删除 9,000 项」、条形按满格画，
+     几秒后卡片自己离开，**离开之后读数也停了**（计数快照 + 等 1.5s 再比）。
+  2. **半途停下**：先是「已删除 500 / 800 项」与读数 500；随后标题换成「Agent「…」有文件未能
+     删除」、原因「EACCES: permission denied, rmdir '…'。其余文件会在服务端下次启动时再删除。」
+     在、条形停在 500 / 800 且填充是危险色；5 秒后卡片仍在；按下卡片上的叉号后消失，**之后不再
+     读取**（同样快照比对）。关闭按钮按卡片容器定位 —— 页面上还有别的「关闭」（顶栏那条初始密码
+     提示），不限定会命中两个。
+- `changelog/unreleased/2026-12-05-agent-delete-progress{,.zh}.md`。
+
+### 验证（本轮自己重跑，不抄上一轮的读数）
+
+- **反证一（统计中也画份额）**：把 `agent-deletion-progress.ts` 的 `reading()` 在 counting 分支
+  改成同时给出 `value: d.removed, max: d.total`（改前留底 `r405/orig/agent-deletion-progress.ts`，
+  sha256 `a91053571dad…`）、`pnpm --filter @adelie/web build` → 第一条 **红**在
+  `expect(bar).not.toHaveAttribute("aria-valuenow")`（收到的元素连着 `aria-valuenow="0"` /
+  `"0"` / `"1200"`，正是「没有总量却画了份额」这件事），第二条仍绿；还原（sha256 与留底逐字节
+  一致）、重建 → 全绿。
+- **反证二（半途停下被当作正常完成）**：把 `failed` 分支里的 `failed: true` 去掉（同文件留底）、
+  重建 → 第二条 **红**在 `expect(failed).toHaveAttribute("aria-valuenow", "500")`（收到 `"800"`：
+  正常完成会把条形按满格画，颜色也由危险色变成功色），第一条仍绿；还原（sha256 `a91053571dad…`
+  与留底一致）、重建 → 全绿。
+- 首跑两条即绿；之后按仓库格式 `prettier --write` 过一次、`--check` 通过，再跑一遍仍两条绿。
+- 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，
+  217 接口 / 654 类型）。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** ·
+  cli **40 / 575** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server
+  （`--maxWorkers=3`）**232 文件 / 3334 通过 + 6 跳过**。
+- 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净。
+- **相邻回归（真浏览器，一个进程）**：`agent-create-skills` 1（同一页的创建流程）+ 本笔 2 +
+  `attachment-upload-progress` 3（另一处用同一张卡的调用方）**6 passed（39.0s）**。
+- **真看一眼（独立数据根 `/root/adelie-fork-data/r405-probe3`，8964 起服务，admin 登录）**：
+  `01-counting.png`（「正在删除 Agent「Probe Delete」」+ 1/3 段脉动的无读数条形 + 「正在统计，已
+  找到 0 项」）、`02-removing.png`（强调色条约 13%（1200/9000）+ 「已删除 1,200 / 9,000 项」）、
+  `03-done.png`（「已删除 Agent「Probe Delete」」+ 满格成功色 + 「共删除 9,000 项」）、
+  `04-failed.png`（「Agent「Probe Halfway」有文件未能删除」+ 危险色条约 62.5%（500/800）+ 换行
+  完整的原因句）都肉眼看过，卡片在右下角，不裁切、不溢出、行内文字不挤压；探针另打印四态的
+  `{title, detail, valuenow, valuemax, fill}` —— counting `valuenow:null` / `ui-live w-1/3
+  animate-pulse`，done `9000/9000` / `bg-tone-success-emphasis`，failed `500/800` /
+  `bg-tone-danger-emphasis`；`pageerror` **0 条**，console error **0 条**。
+- 端口只用 8960 / 8961（spec）与 8962–8964（探针，含前两次试跑），跑完都已停；3003 / 3004 /
+  4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落
+  `/root/adelie-fork-data/r405`、`r405-probe` / `r405-probe2` / `r405-probe3`，探针
+  （`r405/probe.mjs`）、截图（`r405/shots/`）、改前源码留底（`r405/orig/`）与两个跑法脚本
+  （`r405/run-spec.sh` / `r405/run-probe.sh`）都在 scratchpad；`packages/*/dist` 与
+  `test-results/` 是产物，未 `git add`。
+
+### 没做 / 留着
+
+- **404（服务端不再认识这次删除）没有单独的浏览器用例**：它只把标题换成「已删除 Agent「…」」而
+  没有下面的说明，与完成态只差一行 detail；单测已经钉着「404 当作删完」，本轮没有再为它造一条。
+- **连续读取失败 20 次后的静默收场没有造**：要 20 次失败、约 10 秒，收益低于成本，单测覆盖着。
+- **「换个页面卡片仍在」没测**：卡片挂在应用根上，跨页面留存是它的设计（`followAgentDeletion`
+  的注释写明「所以用户去哪它都还在」），但本轮只在 Agent 页上走完，没有造导航那一步。
+- 一处**已知的设计选择照原样留着**：半途停下时卡片不自己离开（要靠读者关），这与「成功的有 4
+  秒停留」不同 —— 本轮把它当作意图钉住（5 秒后仍在），没有去改它。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰（`/root/penguin-harness` 这个路径现在已不存在，`upstream` remote 因此拉不到东西）。
+
+### 提交
+
+- 新 e2e 与一对 changelog **`f81b08247`**；台账（条目 7.268、上表那一行、本节）随本文件另起一笔。
