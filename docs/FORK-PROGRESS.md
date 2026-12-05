@@ -4519,6 +4519,19 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       500 / 800 上且是危险色、5 秒后仍在，按下卡片上的叉号后消失且不再读取。1 新 e2e / 一对
       changelog，**没有源码改动、不碰接口与文案、无新依赖**。见「第四百零三轮」一节。
 
+- [x] **7.269 用户插件「导出插件」被拒时，原因留在发起的那张卡片上，进了浏览器套件：拒绝句逐字
+      落在卡上、不是通知、七秒后仍在；重试走同一颗按钮，真实压缩包回来，且只有这次新尝试才清掉
+      那句原因**（**2026-12-05 第四百零四轮**落地，提交见「已完成的轮次」）：三处导出口共用一份
+      档案下载（`agents/archive-download.ts`），也就同样地失败 —— 服务端什么都不写、前端状态也不动，
+      所以被拒之后卡片、插件与同一颗按钮都还在原处，原因就该在那一处。技能页（7.101）与钩子页
+      （7.103）的同一族行已有浏览器用例，只有插件卡这一处的句子一直只有纯构造函数的单测
+      （`plugin-export-refusal.test.ts`，node-only），渲染面从没被画过：句子若丢插件名、若透出英文
+      线文、若多改了一张卡上的别处、若只活成六秒的通知、若重试后还不清，都不会有东西变红。两条
+      用例现在钉住这些：① 拒绝句逐字落在卡片里（`role="alert"` 槽），不是通知，七秒后仍在，卡片
+      其余各行与尝试前逐行相同；② 重试是同一颗按钮，真实的 `…-v<版本>.zip` 回到浏览器，只有这次
+      新的尝试才清掉那句原因。1 新 e2e / 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**。
+      见「第四百零四轮」一节。
+
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
@@ -7818,6 +7831,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-04 | 7.266 | **对话旁排程面板「用 AI 创建」的对话框进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：这是同一套件最后一个没被按过的入口，也是唯一把提示词送进**屏幕上这段对话**的一处 —— 说明说「在这段对话里创建」、引言行 `在本对话中完成`、出口标签 `在本对话中编辑`、示例是「昨天这段对话里的进展」那一版措辞，尾巴要的是一个绑定本对话的任务（`session_id` 取这段对话的 id），与定时任务页那条 `penguin schedule add … --agent-id` 的尾巴互不相干；喂错成页签那条，任务就落到某个智能体的新对话里而不会有东西变红，出口若走套件的「在新对话中编辑」，地址换页而草稿留在原处。两条新 e2e：① 用户的一段真对话上开右侧停靠栏的定时任务面板 —— 面板标题 / 说明 / 那一对按钮 / 空表「这段对话还没有定时任务」/ 建议行；先在输入框里打半截草稿，再点「用 AI 创建」：对话框说明是「在这段对话里」那一版、引言行 `将由「General Agent」在本对话中完成`、没有智能体选择器、占位符是套件默认那句、空框与只有空格时出口禁用、四条示例都在而 Agent 页 / 模型库页 / 保险柜页的一条都不在、点「每日简报」填进去的是 session 措辞（「昨天这段对话里的进展」）并 `aria-pressed=true`、手改一次变 `false`、关掉再开是空框、手动那一半打开钉死在本对话的「新建定时任务」表单、点面板上的「每日简报」建议行把同一句带进对话框且示例已选中、`完整提示词` 里是「草稿 + 空行 + 尾巴」且尾巴带 `绑定到本对话`、`` `session_id` 取本对话的 Session ID ``、`agent_state/schedule/`、`` `start_at` ``、`` `period` ``、`` `end_at` ``，**不含 `--agent-id` / `请为 Agent` / `penguin schedule add` / `penguin config vault set` / `agent-initialization`**，`复制提示词` 进剪贴板；出口把地址留在同一段对话上、把那段文字原样填进它的输入框（**连打了一半的草稿也被替换**），且**一个非 GET 请求都没有**。② 成员（经接口加进本项目并登录）打开同一段对话的面板：`member_probe` 那一行读得到，但行上没有启用 / 停用 / 编辑 / 删除，`用 AI 创建` 在且可用而 `手动创建` 不在，它交出去的提示词照样是绑定本对话那一版，出口照样填进屏上这段的输入框且无写请求 | **反证（两处，各重建一次 web）**：把 `schedule-ai-modal.tsx` 的尾巴换成页签那条 `S.schedule.aiCreateTail(agentId)`（改前留底 `r403/orig/schedule-ai-modal.tsx`，sha256 `30ae11dd…`）、`pnpm --filter @adelie/web build` → 第一条 **红**在 `请把上面的请求创建为绑定到本对话的定时任务：`（收到的是 `请为 Agent「default_agent」创建这个定时任务。…`，正是这条用例要挡的错），第二条也红（它也断言尾巴那一句）；还原（sha256 与留底逐字节一致）、重建后全绿。把 `schedule-panel.tsx` 里 `AiCreateButtons` 手动的 `{...(isOwner ? { onManual: … } : {})}` 改成无条件 `onManual=…`、重建 → 第二条 **红**在 `expect(manual).toHaveCount(0)`（`Received: 1`，33 次解析到 1 个元素）、第一条仍绿；还原（sha256 `fb1259bc…` 与留底一致）、重建 → 两条全绿；同一数据根上再跑一遍仍两条绿（夹具可重复） · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**232 文件 / 3334 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 相邻回归（真浏览器，一个进程）：`ai-create-to-draft` 2 + `schedule-ai-add` 2 + 本笔 2 + `schedule-settled` 1 **7 passed（58.8s）** · **真看一眼（独立数据根 `/root/adelie-fork-data/r403-probe`，8982 起服务、8983 起仓库自带 mock 模型，用户 `schedpanelprobe`）**：`01-panel.png`（停靠栏里的「定时任务」标题、说明、`用 AI 创建`/`手动创建` 一对、搜索框与三档筛选、空表、四条建议）、`02-dialog.png`（说明行、`在本对话中完成` 引言行、填好 session 措辞的框、四条示例两列、折叠收起、`在本对话中编辑` 出口）、`03-fold.png`（折叠展开：草稿 + 空隙 + 绑定本对话的尾巴，框内自带滚动、无裁切；按钮行没被句子挤出对话框）、`04-composer.png`（地址仍是同一段对话，输入框里就是整段提示词）都肉眼看过；探针另打印 `urlEndsWithSession: true`、`exitLabel: "在本对话中编辑"`、`composerEqualsFold: true`、`tailBindsSession: true`、`tailMentionsSessionId: true`、`tailMentionsAgentFlag: false`、`tailMentionsAgentTail: false`、`tailMentionsNewSession: false`，`pageerror` **0 条**，console 的 error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过）· 端口只用 8980–8983（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r403` 与 `r403-probe`，探针、截图、改前源码留底与两个跑法脚本都在 scratchpad 的 `r403/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `01de73d89` |
 | 2026-12-04 | 7.267 | **账号菜单里的更新入口进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：这一行是更新流程在弹窗之外唯一说话的地方，此前只有纯模型（`updateRowModel`）上的单测，而三条既有更新用例（`update-check-refusal` / `update-request-refusal` / `version-line`）全都只在「有新版本」这一种状态下按那一行 —— 东西动过之后读者才会去用的那几种状态（后台在下载、下载完了等重启、这台机器根本装不了）从没被画进浏览器，而那正是这一行会「不说话」的地方。三条新用例：① 找到的版本在行上写 `新版本 v9.9.9 可用`、右边是运行中的版本、左边一个亮点、没有转圈，点开进弹窗且**不再发一次 `force` 查询**（`opensWithCheck` 在「有新版本」时返回 false，一次被拒的复查会把「有新版本」换成什么都没有）；② 后台跑着的下载写 `正在下载 v9.9.9 42%`、带转圈不带亮点，跑完（同一页面的轮询看到 `done`）换成 `重启以更新到 v9.9.9`、亮点回来、转圈消失，结果落在流程收尾时发通知的地方（`v9.9.9 已就绪，可重启更新`）；③ 没有百分比的下载写 `正在下载 v9.9.9…`（**绝不写 0%**），后端装不了的那种跑完落在 `无法在线更新`（无亮点、无转圈），点开仍是那个弹窗、里面是「当前服务不是通过 penguin web 或 penguin server 启动的，无法从这里更新」 | **反证（两处，各重建一次 web）**：把 `update-row.tsx` 的下载行改成 `rowDownloading(flow.version, null)`（改前留底 `r404/orig/update-row.tsx`，sha256 `22cc962a…`）、`pnpm --filter @adelie/web build` → 第二条 **红**在 `正在下载 v9.9.9 42%`（`element(s) not found`，33 次解析都没命中），第一、三条仍绿；还原（sha256 与留底逐字节一致）后改为给 `update-flow.ts` 的 `opensWithCheck` 加上 `flow.kind === "available"`（留底 `r404/orig/update-flow.ts`，sha256 `dd114701…`）、重建 → 第一条 **红**在 `expect(checks).not.toContain("forced")`（收到 `["passive","forced"]`，正是这条用例要挡的那件事），第二、三条仍绿；还原（`diff -q` 与留底相同）、重建 → 三条全绿 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**232 文件 / 3334 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（写入后按仓库格式跑过一次 `--write`，再 `--check` 通过）、`git diff --check` 干净 · 相邻回归（真浏览器，一个进程）：`update-check-refusal` 2 + `update-request-refusal` 2 + 本笔 3 + `version-line` 1 **8 passed（44.1s）** · **真看一眼（独立数据根 `/root/adelie-fork-data/r404-probe2`，8985 起服务）**：`01-offered.png`（行上「新版本 v9.9.9 可用」+ 亮点 + 右侧 `v0.9.3`，页面版本行同时写「最新版本 v9.9.9 有新版本可用」）、`02-downloading.png`（「正在下载 v9.9.9 42%」+ 转圈 + `v0.9.3`，无亮点；版本行同步写「正在下载更新」）、`03-ready.png`（「重启以更新到 v9.9.9」+ 亮点）、`04-unsupported.png`（「无法在线更新」+ `v0.9.3`，无亮点无转圈）、`05-modal.png`（弹窗里那句原因）都肉眼看过，无裁切、无换行、无溢出；探针另打印五种状态的 `{text, dot, spinner}` —— `offered {dot:1,spinner:0}` / `downloading {dot:0,spinner:1}` / `ready {dot:1,spinner:0}` / `resolving {dot:0,spinner:1}` / `unsupported {dot:0,spinner:0}`，`pageerror` **0 条**、console error **0 条**（admin 这次也没有 `/api/machines` 的 403）· 端口只用 8984 / 8985（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r404` 与 `r404-probe2`，探针（`r404/probe.mjs`）、截图（`r404/shots/`）、改前源码留底（`r404/orig/`）与两个跑法脚本（`r404/run-spec.sh` / `r404/run-probe.sh`）都在 scratchpad；`packages/*/dist` 与 `test-results/` 是产物，未 `git add` · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `640166ab9` |
 | 2026-12-05 | 7.268 | **删除 Agent 之后跟着文件移除走的那张卡进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：删除的答复只说明「它已从每张列表上消失」，文件夹在后台移除，这张卡是它运行期间唯一说话的地方，也正是「东西动过之后」读者才会去用的那一行 —— 此前只有纯跟随函数与卡片 store 上的单测（`agent-deletion-progress.test.ts`，node-only），渲染面没被验过：统计中若给了一个份额、删完若不换标题、停下了若当作正常完成都不会有东西变红。两条新用例：① 计数时只报「已找到 N 项」、条形没有 `aria-valuenow`，随后换成「已删除 1,200 / 9,000 项」、`aria-valuenow` / `aria-valuemax` 跟上且是强调色，删完标题换成「已删除 Agent「…」」、说明「共删除 9,000 项」、条形按满格画（不管最后一次读数），几秒后卡片自己离开且读数停止；② 半途停下时标题换成「…有文件未能删除」、原因与「其余文件会在服务端下次启动时再删除」都在、条形停在 500 / 800 且是危险色、5 秒后仍在，按下叉号后消失且不再读取 | **反证（两处，各重建一次 web）**：把 `agent-deletion-progress.ts` 的 `reading()` 在 counting 分支也给出 `value: d.removed, max: d.total`（改前留底 `r405/orig/agent-deletion-progress.ts`，sha256 `a91053571dad…`）、`pnpm --filter @adelie/web build` → 第一条 **红**在 `expect(bar).not.toHaveAttribute("aria-valuenow")`（收到 `aria-valuenow="0"`，正是这条用例要挡的「没有总量却画了份额」），第二条仍绿；还原（sha256 与留底逐字节一致）后把 `failed` 分支的 `failed: true` 去掉（留底同文件）、重建 → 第二条 **红**在 `aria-valuenow` 期望 `500` 收到 `800`（当作正常完成会把条形画满、颜色也随之变绿），第一条仍绿；还原（sha256 `a91053571dad…` 与留底相同）、重建 → 两条全绿 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**232 文件 / 3334 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（写入后跑过一次 `--write`，再 `--check` 通过）、`git diff --check` 干净 · 相邻回归（真浏览器，一个进程）：`agent-create-skills` 1 + 本笔 2 + `attachment-upload-progress` 3 **6 passed（39.0s）** · **真看一眼（独立数据根 `/root/adelie-fork-data/r405-probe3`，8964 起服务，admin 登录）**：`01-counting.png`（「正在删除 Agent「Probe Delete」」+ 1/3 段脉动的无读数条形 + 「正在统计，已找到 0 项」）、`02-removing.png`（强调色条约 13% = 1200/9000 + 「已删除 1,200 / 9,000 项」）、`03-done.png`（「已删除 Agent「Probe Delete」」+ 满格成功色 + 「共删除 9,000 项」）、`04-failed.png`（「Agent「Probe Halfway」有文件未能删除」+ 危险色条约 62.5% = 500/800 + 换行完整的原因句）都肉眼看过，无裁切、无溢出；探针另打印四态的 `{title, detail, valuenow, valuemax, fill}` （counting `valuenow:null`、`ui-live w-1/3`；done `9000/9000` `bg-tone-success-emphasis`；failed `500/800` `bg-tone-danger-emphasis`），`pageerror` **0 条**、console error **0 条** · 端口只用 8960 / 8961（spec）与 8962–8964（探针），跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r405`、`r405-probe` / `r405-probe2` / `r405-probe3`，探针（`r405/probe.mjs`）、截图（`r405/shots/`）、改前源码留底（`r405/orig/`）与两个跑法脚本在 scratchpad；`packages/*/dist` 与 `test-results/` 是产物，未 `git add` · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `f81b08247` |
+| 2026-12-05 | 7.269 | **用户插件「导出插件」被拒时的原因进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：三处导出口共用同一份档案下载（`agents/archive-download.ts`），失败起来也一样 —— 导出只是一次对插件目录的读取，服务端什么都不写、前端状态也不动，所以被拒之后卡片、插件与同一颗按钮都还在原处，原因就该在那一处；它此前只出现在一条六秒后自己消失的通知里，卡片上那句话只有纯构造函数的单测（`plugin-export-refusal.test.ts`，node-only），渲染面从没在浏览器里画过。这是同一族的第三处，技能（7.101）与钩子（7.103）的行都已有浏览器用例。两条新 e2e：① 在服务的数据根里写一个真的用户插件目录（`<数据根>/plugins`，服务端每次请求现读，用完删掉），库列表、卡片、用户徽标都是真应用的；被拒的那次下载走 `page.route`，答复是服务端错误码自己的形状 —— 断言句子逐字落在发起的那张卡上（`[data-testid="export-refusal"]`、`role="alert"`，点名 `probe-export-plugin`、「导出只是读取」、用 `internal` 码的中文句子而不是英文线文）、通知区没有可关闭的按钮（不是那个旧通知）、卡片其余各行与尝试前逐行相同、只有这一张卡长了句子、七秒后仍在、按钮与卡片还在；② 重试走同一颗按钮，`refuse` 翻掉后由真实路由现做压缩包，浏览器真收到 `probe-export-plugin-v2026.12.05.1.zip`，且只有这次新的尝试清掉那句原因 | **反证（两处，各重建一次 web）**：把 `plugins-page.tsx` 的 `exportThis` 改成失败也弹通知、不写卡片状态（改前留底 `r406/orig/plugins-page.tsx`，sha256 `d6bc8ccc…`）、`pnpm --filter @adelie/web build` → 第一条 **红**在 `expect(refusalLine(page)).toHaveCount(1)`（卡片上 0 个），第二条也红（它同样等这一行）；还原（sha256 与留底逐字节一致）、重建 → 全绿。把 `exportThis` 开头的 `setExportRefusal(null)` 去掉（同文件留底）、重建 → 第二条 **红**在重试后 `toHaveCount(0)`（旧的拒绝句留在卡上），第一条仍绿；还原（sha256 与留底一致）、重建 → 全绿 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**232 文件 / 3334 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 相邻回归（真浏览器，一个进程、同一数据根）：`plugin-card-refusal` 3 + 本笔 2 + `plugin-library-add-refusal` 2 **7 passed（25.7s）**（上一轮同一组还带 `plugins-read-refusal` 1，**8 passed（35.1s）**） · **真看一眼（独立数据根 `/root/adelie-fork-data/r406-probe`，8967 起服务，admin 登录；探针不需要模型）**：`01-card.png`（搜索后的用户插件卡：`probe-export-plugin`、一个技能、`未安装`、按钮行）、`02-refused.png`（红色拒绝句整行落在按钮行下方，卡片其余不变，无裁切无溢出）、`03-retried.png`（重试后句子归零、卡片仍在）都肉眼看过；探针另打印句子原文与「七秒后仍在」、`pageerror` **0 条**，console 的 error 只有那条故意造的 500 · 端口只用 8965 / 8966（spec）与 8967（探针），跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r406` 与 `r406-probe`，探针、截图、改前源码留底与两个跑法脚本都在 scratchpad 的 `r406/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `d6436b3c8` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -39573,3 +39587,83 @@ main 的 CI 也是绿的（`47363174449`，`714f228cc` success），没有红可
 ### 提交
 
 - 新 e2e 与一对 changelog **`f81b08247`**；台账（条目 7.268、上表那一行、本节）随本文件另起一笔。
+
+## 第四百零四轮：插件「导出插件」被拒时的原因进了浏览器套件（2026-12-05，条目 7.269）
+
+**开工**：`git status --short` **不干净** —— 三个未跟踪文件
+（`packages/web/e2e/plugin-export-refusal.spec.mjs` 与一对 `changelog/unreleased/2026-12-05-plugin-export-refusal{,.zh}.md`，
+mtime 07:07–07:08）。判形态：`.git/index` 停在 07:09:55、`git log` 停在 `c5c2d545d`（03:15），
+上一轮的 trace（`session-2026-12-05-07-00-25-1d882d49`）最后一条是 `abort` `user_abort`，abort 前它
+已跑完两态 e2e、六包 typecheck、core / ui / cli / web 单测，正在跑 server 单测时被打断 —— 是
+「活儿已验完、只差提交与台账」的在途改动；`ps` 里没有任何 `packages/server/dist/index.js` 或
+playwright 进程，另一条线不在这棵树上。按第三百四十七轮的共存口径（问过一轮没答复就接手）与
+「无别的线 → 直接接手补验证收尾」，本轮接手它，自己重跑验证后落地。`git fetch origin &&
+git merge --ff-only origin/main` 报 Already up to date（`c5c2d545d`），没切分支、没碰 `legacy/main`、
+没推 upstream。
+
+**为什么是这一条**：待办上最靠前的未勾选项仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10，卡点与
+第四百零二 / 四百零三轮相同（2.2c 剩下的全在桌面壳与部署单元、3.5 要拍板、3.6 要模型 key、4.x
+明令不动、5.6 要先把促销搬进 Project 配置、5.10 要新依赖 `mermaid`），第 7 节到 7.268 全勾。
+上一轮已经选定这一条并做完了：三处导出口共用 `agents/archive-download.ts`，技能（7.101）与钩子
+（7.103）的同一族行都有浏览器用例，只有插件卡这一处一直只有纯构造函数的单测
+（`plugin-export-refusal.test.ts`，node-only）。它值得画：导出只是一次读取，被拒之后卡片、插件与
+同一颗按钮都还在原处，原因就该在那一处 —— 它此前只活在一条六秒后自己消失的通知里。
+
+**做了什么**（1 个新 e2e / 一对 changelog，**只有测试、没有源码改动**）：
+
+- `packages/web/e2e/plugin-export-refusal.spec.mjs`（新，两条用例）：在服务的数据根里写一个真的
+  用户插件目录（`<数据根>/plugins`，core 的 `userPluginsDir`，服务端每次请求现读），用完删掉 ——
+  所以库列表、卡片、用户徽标与重试拿到的压缩包都是真应用的，只有被拒的那次下载走 `page.route`。
+  1. **拒绝句落在卡上**：句子逐字是 `插件 probe-export-plugin 没有导出成 zip，导出只是读取，它的
+     文件没有被改动：服务器内部错误，请稍后重试。`（服务端 `internal` 码自己的中文句子，不是英文
+     线文 `the archive could not be read`）、在 `[data-testid="export-refusal"]` 且 `role="alert"`、
+     通知区没有可关闭的按钮（不是旧通知）、卡片其余各行与尝试前逐行相同（按非空行比）、只有这一张
+     卡长了句子、七秒后仍在、按钮仍在。
+  2. **重试**：同一颗按钮，`refuse` 翻掉后由真实路由现做压缩包，浏览器真收到
+     `probe-export-plugin-v2026.12.05.1.zip`；只有这次新的尝试才清掉那句原因（尝试开始就清）。
+- `changelog/unreleased/2026-12-05-plugin-export-refusal{,.zh}.md`。
+
+### 验证（本轮自己重跑，不抄上一轮的读数）
+
+- **反证一（失败只弹通知、不写卡片）**：把 `plugins-page.tsx` 的 `exportThis` 改成
+  `if (!outcome.ok) toastError(outcome.reason);`（改前留底 `r406/orig/plugins-page.tsx`，sha256
+  `d6bc8ccc…`）、`pnpm --filter @adelie/web build` → **两条都红**，第一条红在
+  `expect(refusalLine(page)).toHaveCount(1)`（`getByTestId('export-refusal')` 解析到 0 个元素），
+  第二条同；还原（sha256 `d6bc8ccc…` 与留底逐字节一致）、重建 → 全绿。
+- **反证二（新的尝试不清旧句子）**：把 `exportThis` 开头的 `setExportRefusal(null)` 去掉（同文件
+  留底）、重建 → 第二条 **红**在 `expect(refusalLine(page)).toHaveCount(0)`（收到 1 个：旧的拒绝句
+  留在卡上），第一条仍绿；还原（sha256 与留底一致）、重建 → 全绿。
+- 上一轮写入后按仓库格式 `prettier --write` 过一次；本轮 `--check` 通过，两条仍绿。
+- 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217
+  接口 / 654 类型）。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** ·
+  cli **40 / 575** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server
+  （`--maxWorkers=3`）**232 文件 / 3334 通过 + 6 跳过**。
+- 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净。
+- **相邻回归（真浏览器，一个进程、同一数据根）**：`plugin-card-refusal` 3 + 本笔 2 +
+  `plugin-library-add-refusal` 2 **7 passed（25.7s）**；上一轮同一组还带 `plugins-read-refusal` 1，
+  **8 passed（35.1s）**。
+- **真看一眼（独立数据根 `/root/adelie-fork-data/r406-probe`，8967 起服务，admin 登录；探针不需要
+  模型）**：`01-card.png`（搜索后的用户插件卡：`probe-export-plugin`、一个技能、`未安装`、按钮行）、
+  `02-refused.png`（红色拒绝句整行落在按钮行下方、卡片其余不变、无裁切无溢出）、`03-retried.png`
+  （重试后句子归零、卡片仍在）都肉眼看过；`pageerror` **0 条**，console 的 error 只有那条故意造的
+  500。
+- 端口只用 8965 / 8966（spec）与 8967（探针），跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个
+  没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r406` 与
+  `r406-probe`，探针（`r406/probe.mjs`）、截图（`r406/shots/`）、改前源码留底（`r406/orig/`）与两个
+  跑法脚本（`r406/run-spec.sh` / `r406/run-probe.sh`）都在上一轮的 scratchpad 里；`packages/*/dist`
+  与 `test-results/` 是产物，未 `git add`。
+
+### 没做 / 留着
+
+- **「导出被拒之后卡片仍可安装 / 可删除」没测**：那几条按钮走的是别的拒绝通道（7.x 已有用例），
+  本条只钉住导出这一处。
+- **英文界面那一句没在浏览器里跑**：`pluginExportRefused` 的英文句子仍由 node-only 单测钉着；
+  造一条英文用例要另切 `lang` 并把整个库重读，收益低于成本。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+
+### 提交
+
+- 新 e2e 与一对 changelog **`d6436b3c8`**；台账（条目 7.269、上表那一行、本节）随本文件另起一笔。
