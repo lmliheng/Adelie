@@ -33,6 +33,7 @@ export type SettingsSectionKey =
   | "shortcuts"
   | "account"
   | "credits"
+  | "about"
   | "proxy"
   | "uploads"
   | "speech"
@@ -80,6 +81,10 @@ const SECTION_RULES: ReadonlyArray<SettingsSection & { visible(viewer: SettingsV
     // The bundled fonts and their licences. Every session, the desktop shell's own window
     // included: MiSans's licence asks the app to credit it wherever it runs.
     { key: "credits", group: "personal", visible: () => true },
+    // Which build answers this window — the version, the describe line and the commit. Every
+    // session: the app's own window and a browser signed into a server each describe the
+    // process they are talking to, and telling two same-numbered builds apart is the point.
+    { key: "about", group: "personal", visible: () => true },
     { key: "proxy", group: "server", visible: (v) => v.isAdmin },
     { key: "uploads", group: "server", visible: (v) => v.isAdmin },
     // Speech input: the key the server transcribes with is one per deployment, so this is the

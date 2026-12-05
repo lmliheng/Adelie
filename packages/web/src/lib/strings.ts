@@ -602,6 +602,27 @@ export const zh = {
     creditsThemeLibrary: "主题",
     creditsThemeLibraryInfo:
       "应用自带三套主题（通用、白领、极客），随 Adelie 一起提供。外观页「主题库」里的四套——赛博朋克、手绘涂鸦、陶光、拟物化——由 lmliheng 维护，按需取用。七套都是 Apache-2.0，与 Adelie 同一个许可；一份主题只含颜色与尺寸这类取值，不含代码。",
+    /**
+     * The About page: which build answers this window. The rows are the report's own fields —
+     * nothing shortened, because telling two builds at the same version number apart is the
+     * page's whole job.
+     */
+    aboutTitle: "应用信息",
+    aboutVersion: "版本",
+    aboutBuild: "构建",
+    aboutBuildHint:
+      "源码构建写成 v0.9.3-33-g0b601aaab：v0.9.3 之后第 33 个提交、提交号 0b601aaab；发布版只写 v0.9.3。两边版本号相同、又想确认是不是同一个包时，看这一行。",
+    aboutChannel: "渠道",
+    aboutChannelRelease: "发布版",
+    aboutChannelSource: "源码构建",
+    aboutBuiltAt: "构建时间",
+    aboutCommit: "提交",
+    aboutDirty: "有未提交改动",
+    aboutRuntime: "运行时",
+    aboutHarness: "已推送的构建",
+    aboutHarnessHint: "热更新推到这个数据根的版本，服务器重启后仍在。没推送过时这一行不出现。",
+    aboutLoading: "正在读版本信息…",
+    aboutFailed: "读不到版本信息：这台服务器没有回答 /api/version。",
     /** Settings › Server › Agent API: the admin's switch over every Agent's public API, and the question before it goes off. */
     agentApiTitle: "Agent API",
     agentApiToggle: "允许 Agent API",

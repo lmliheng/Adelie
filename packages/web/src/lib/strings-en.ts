@@ -518,6 +518,23 @@ export const en: Strings = {
     creditsThemeLibrary: "Themes",
     creditsThemeLibraryInfo:
       "The app ships three themes of its own (Primer, Frost, Console). The four in the theme library on the Appearance page — Cyberpunk, Doodle, Clay Glow and Skeuo — are maintained by lmliheng and fetched on request. All seven are Apache-2.0, the licence Adelie itself carries, and a theme file holds colour and size values only, never code.",
+    aboutTitle: "About",
+    aboutVersion: "Version",
+    aboutBuild: "Build",
+    aboutBuildHint:
+      "A source build reads v0.9.3-33-g0b601aaab: the 33rd commit after v0.9.3, at 0b601aaab; a release reads just v0.9.3. When two installs show the same version number and you need to know whether they are the same package, this line answers it.",
+    aboutChannel: "Channel",
+    aboutChannelRelease: "Release",
+    aboutChannelSource: "Source build",
+    aboutBuiltAt: "Built",
+    aboutCommit: "Commit",
+    aboutDirty: "uncommitted changes",
+    aboutRuntime: "Runtime",
+    aboutHarness: "Pushed build",
+    aboutHarnessHint:
+      "The hot-updated version committed to this data root, which survives a restart. The row is absent when nothing was ever pushed.",
+    aboutLoading: "Reading the build's identity…",
+    aboutFailed: "Could not read the build's identity: this server did not answer /api/version.",
     agentApiTitle: "Agent API",
     agentApiToggle: "Allow the Agent API",
     agentApiHint:

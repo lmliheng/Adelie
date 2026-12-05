@@ -54,6 +54,7 @@ describe("visibleSettingsSections", () => {
       "shortcuts",
       "account",
       "credits",
+      "about",
       "proxy",
       "uploads",
       "speech",
@@ -81,6 +82,7 @@ describe("visibleSettingsSections", () => {
       "shortcuts",
       "account",
       "credits",
+      "about",
     ]);
   });
 
@@ -97,6 +99,7 @@ describe("visibleSettingsSections", () => {
       "network",
       "shortcuts",
       "credits",
+      "about",
       "proxy",
       "uploads",
       "speech",
@@ -119,6 +122,7 @@ describe("visibleSettingsSections", () => {
       "shortcuts",
       "account",
       "credits",
+      "about",
       "proxy",
       "uploads",
       "speech",

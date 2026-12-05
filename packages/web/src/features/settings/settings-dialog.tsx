@@ -36,6 +36,7 @@ import { StorageSection } from "./storage-section";
 import { AdminUsersSection } from "../admin/admin-users-page";
 import { AdminNotificationsSection } from "../admin/admin-notifications-section";
 import { CreditsSection } from "./credits-section";
+import { AboutSection } from "./about-section";
 
 /** Rail glyphs, on the shared 24x24 stroke grid (see NAV_ICONS' conventions). */
 const SECTION_ICONS: Record<SettingsSectionKey, string> = {
@@ -55,6 +56,8 @@ const SECTION_ICONS: Record<SettingsSectionKey, string> = {
   account: "M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10z",
   /** Circled C: credits and licences. */
   credits: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15 9.5a3.5 3.5 0 1 0 0 5",
+  /** Circled i: which build answers this window. */
+  about: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01",
   /** Globe: outbound traffic. */
   proxy:
     "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3.6 9h16.8M3.6 15h16.8M12 3a15 15 0 0 0 0 18M12 3a15 15 0 0 1 0 18",
@@ -127,6 +130,7 @@ export function SettingsDialog({
     shortcuts: S.settings.shortcutsTitle,
     account: S.settings.accountTitle,
     credits: S.settings.creditsTitle,
+    about: S.settings.aboutTitle,
     proxy: S.settings.proxyTitle,
     uploads: S.settings.uploadLimitsTitle,
     speech: S.settings.speechTitle,
@@ -198,6 +202,7 @@ export function SettingsDialog({
       {current === "shortcuts" && <ShortcutsSection />}
       {current === "account" && <AccountSection />}
       {current === "credits" && <CreditsSection />}
+      {current === "about" && <AboutSection />}
       {current === "proxy" && <ProxySection />}
       {current === "uploads" && <UploadsSection />}
       {current === "speech" && <AsrSection />}
