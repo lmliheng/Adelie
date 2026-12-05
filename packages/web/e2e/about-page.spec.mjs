@@ -74,9 +74,7 @@ async function openAbout(page, accountName) {
  * locator it is given is page-level: a dialog-level one would match nothing under a row.
  */
 function row(page, settings, label) {
-  return settings
-    .locator(".ui-field")
-    .filter({ has: page.getByText(label, { exact: true }) });
+  return settings.locator(".ui-field").filter({ has: page.getByText(label, { exact: true }) });
 }
 
 test("names the running build: version, describe line, channel and commit", async ({ page }) => {
