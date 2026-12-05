@@ -1646,30 +1646,90 @@ describe("machines API", () => {
     const post = (body: Record<string, unknown>) =>
       admin.post("/api/projects/default_project/machines/ssh-hosts", body);
 
-    it("appends the block, and the list names the new host at once", async () => {
+    it.each([2222, "2222", " 2222 "])(
+      "appends the block with SSH port %j, and the list names the new host at once",
+      async (port) => {
+        const written: string[] = [];
+        const aliases = ["build-box", "nas"];
+        await boot({
+          listAliases: () => aliases,
+          appendHost: (block) => {
+            written.push(block);
+            aliases.push("orchid-2");
+          },
+        });
+        const res = await post({ alias: "orchid-2", hostName: "10.0.0.9", user: "k", port });
+        expect(res.status).toBe(201);
+        expect(written).toEqual([
+          [
+            "# Added by Adelie on 2026-08-24T12:00:00.000Z",
+            "Host orchid-2",
+            "  HostName 10.0.0.9",
+            "  User k",
+            "  Port 2222",
+            "",
+          ].join("\n"),
+        ]);
+        const body = (await res.json()) as MachinesResponse;
+        expect(body.machines.some((m) => m.id === "ssh:orchid-2")).toBe(true);
+      },
+    );
+
+    it.each([
+      0,
+      -1,
+      65536,
+      99999,
+      22.5,
+      false,
+      "22abc",
+      "22.5",
+      "0",
+      "65536",
+      "0x16",
+      "2e2",
+      "+22",
+      {},
+      null,
+    ])("rejects SSH port %j with a range message and writes nothing", async (port) => {
       const written: string[] = [];
-      const aliases = ["build-box", "nas"];
-      await boot({
-        listAliases: () => aliases,
-        appendHost: (block) => {
-          written.push(block);
-          aliases.push("orchid-2");
+      await boot({ appendHost: (block) => void written.push(block) });
+      const res = await post({ alias: "orchid-2", hostName: "10.0.0.9", port });
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({
+        error: {
+          code: "ssh_host_invalid",
+          message: "port: must be an integer between 1 and 65535",
         },
       });
-      const res = await post({ alias: "orchid-2", hostName: "10.0.0.9", user: "k", port: "2222" });
+      expect(written).toEqual([]);
+    });
+
+    it.each([
+      { alias: "-dash", hostName: "10.0.0.9" },
+      { alias: "build:box", hostName: "10.0.0.9" },
+      { alias: "orchid-2", hostName: "host%h" },
+      { alias: "orchid-2", hostName: "10.0.0.9", user: "-oProxyCommand=id" },
+    ])("refuses a field ssh could read as an option (%j), writing nothing", async (body) => {
+      const written: string[] = [];
+      await boot({ appendHost: (block) => void written.push(block) });
+      const res = await post(body);
+      expect(res.status).toBe(400);
+      expect(((await res.json()) as { error: { code: string } }).error.code).toBe(
+        "ssh_host_invalid",
+      );
+      expect(written).toEqual([]);
+    });
+
+    it("accepts an alias that is a single word with a plus sign", async () => {
+      const written: string[] = [];
+      await boot({
+        listAliases: () => [],
+        appendHost: (block) => void written.push(block),
+      });
+      const res = await post({ alias: "build+lab", hostName: "10.0.0.9" });
       expect(res.status).toBe(201);
-      expect(written).toEqual([
-        [
-          "# Added by Adelie on 2026-08-24T12:00:00.000Z",
-          "Host orchid-2",
-          "  HostName 10.0.0.9",
-          "  User k",
-          "  Port 2222",
-          "",
-        ].join("\n"),
-      ]);
-      const body = (await res.json()) as MachinesResponse;
-      expect(body.machines.some((m) => m.id === "ssh:orchid-2")).toBe(true);
+      expect(written[0]).toContain("Host build+lab\n");
     });
 
     it("refuses an alias the config already declares, writing nothing", async () => {

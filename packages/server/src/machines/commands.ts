@@ -124,18 +124,23 @@ export function remotePenguin(platform: RemotePlatform, layout: RemoteLayout): s
   );
 }
 
-/** `ssh <options> <alias> <remote command>`. */
+/**
+ * `ssh <options> -- <alias> <remote command>`. The `--` ends option parsing, so an alias that
+ * slipped past the SSH page's checks (it is also read from `~/.ssh/config` by hand) cannot be
+ * taken as an option such as `-oProxyCommand=…`.
+ */
 export function sshArgs(target: RemoteTarget, remoteCommand: string): string[] {
-  return [...connectionOptions(target), target.alias, remoteCommand];
+  return [...connectionOptions(target), "--", target.alias, remoteCommand];
 }
 
 /**
- * `scp <options> <files…> <alias>:<dir>`. The remote path is NOT quoted: current OpenSSH
- * transfers over SFTP, where the path is taken literally and quotes would become part of the
- * name. Scratch directories are chosen without quotes or shell metacharacters for that reason.
+ * `scp <options> -- <files…> <alias>:<dir>`. The `--` answers the same injection as ssh's;
+ * the remote path is NOT quoted: current OpenSSH transfers over SFTP, where the path is taken
+ * literally and quotes would become part of the name. Scratch directories are chosen without
+ * quotes or shell metacharacters for that reason.
  */
 export function scpArgs(target: RemoteTarget, localFiles: string[], remoteDir: string): string[] {
-  return [...connectionOptions(target), ...localFiles, `${target.alias}:${remoteDir}`];
+  return [...connectionOptions(target), "--", ...localFiles, `${target.alias}:${remoteDir}`];
 }
 
 /**
@@ -253,13 +258,14 @@ export function serverLogTail(layout: RemoteLayout): string {
 // --- tunnelling to that server ---------------------------------------------------------------
 
 /**
- * `ssh -T -D 127.0.0.1:<port> <alias> sh` — the ONE connection to a machine (transport/
+ * `ssh -T -D 127.0.0.1:<port> -- <alias> sh` — the ONE connection to a machine (transport/
  * ssh-session.ts). `-T` because it is a command channel, not a terminal; `sh` rather than a
  * login shell, so a profile's banner cannot land in the first command's output; `-D` so the
  * session doubles as a SOCKS server on a loopback port of ours, through which every TCP
  * connection to the machine is a channel inside this same session. ExitOnForwardFailure turns
  * "local port taken" into an exit instead of a session that silently cannot dial, and the
- * keepalives surface a dead link within a minute.
+ * keepalives surface a dead link within a minute. The `--` ends option parsing before the
+ * alias, as in `sshArgs`.
  */
 export function sessionArgs(target: RemoteTarget, socksPort: number): string[] {
   if (!Number.isInteger(socksPort) || socksPort < 1 || socksPort > 65535) {
@@ -276,6 +282,7 @@ export function sessionArgs(target: RemoteTarget, socksPort: number): string[] {
     "ServerAliveCountMax=4",
     "-D",
     `127.0.0.1:${socksPort}`,
+    "--",
     target.alias,
     "sh",
   ];

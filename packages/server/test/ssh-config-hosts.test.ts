@@ -5,6 +5,7 @@
  * change what ssh reads.
  */
 import { describe, expect, it } from "vitest";
+import { scpArgs, sessionArgs, sshArgs } from "../src/machines/commands.js";
 import {
   findHostBlock,
   renderHostBlock,
@@ -166,5 +167,74 @@ describe("replaceHostBlock", () => {
       hostName: "10.0.0.10",
       port: 22,
     });
+  });
+});
+
+describe("validateHostEntry: values ssh would read as an option or split", () => {
+  const host = { alias: "build-box", hostName: "build-box.example.net", user: "build-user" };
+
+  it("accepts what ssh itself accepts: plus signs, non-ASCII, IPv6, domain users, expandable paths", () => {
+    for (const override of [
+      { alias: "build+lab" },
+      { alias: "café" },
+      { alias: "cafe\u0301" },
+      { alias: "किरण" },
+      { hostName: "::1" },
+      { hostName: "2001:db8::1" },
+      { user: "team@build-box" },
+      { user: "DOMAIN\\alice" },
+      { identityFile: "~/.ssh/id_ed25519" },
+      { identityFile: "${HOME}/.ssh/id_ed25519" },
+      { identityFile: "C:\\Users\\alice\\.ssh\\id_ed25519" },
+    ]) {
+      expect(validateHostEntry({ ...host, ...override }), JSON.stringify(override)).toBeNull();
+    }
+  });
+
+  it("refuses leading dashes, percent expansion, colons in aliases, and shell metacharacters", () => {
+    const cases: Array<[keyof typeof host | "identityFile", string[]]> = [
+      ["alias", ["=", "team@build-box", "foo/bar", "build:box", "-dash"]],
+      [
+        "hostName",
+        [
+          "*",
+          "{a,b}",
+          "fe80::1%eth0",
+          "host%h",
+          "host%%",
+          "-dash",
+          "build\\box",
+          'a"b',
+          "a;b",
+          "a$b",
+        ],
+      ],
+      ["user", ["*", "{a,b}", "-dash", "-oProxyCommand=id", "alice;id", "\\alice", "a'b", "a`b"]],
+      [
+        "identityFile",
+        ["=key", "key file", "key\nfile", "key\0file", "key#file", 'key"file', "key'file"],
+      ],
+    ];
+    for (const [field, values] of cases) {
+      for (const value of values) {
+        expect(
+          validateHostEntry({ ...host, [field]: value }),
+          `${field}=${JSON.stringify(value)}`,
+        ).toEqual({ field, why: "invalid" });
+      }
+    }
+  });
+});
+
+describe("ssh/scp/session arguments", () => {
+  it("ends option parsing with -- before the destination", () => {
+    const target = { alias: "build-box", user: "build-user" };
+    expect(sshArgs(target, "true").slice(-3)).toEqual(["--", "build-box", "true"]);
+    expect(scpArgs(target, ["/tmp/local"], "/tmp/remote").slice(-3)).toEqual([
+      "--",
+      "/tmp/local",
+      "build-box:/tmp/remote",
+    ]);
+    expect(sessionArgs(target, 49152).slice(-3)).toEqual(["--", "build-box", "sh"]);
   });
 });
