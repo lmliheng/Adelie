@@ -4591,6 +4591,19 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       Apache-2.0 与 lmliheng、项目链接都在。3 新 e2e / 一对 changelog，**没有源码改动、不碰接口与
       文案、无新依赖**。见「第四百一十轮」一节。
 
+- [x] **7.276 设置里的「快捷键」页进了浏览器套件：按键录下新组合、Escape 取消录制、Backspace
+      解除绑定、两条命令撞车在两边都写着，以及「全部恢复默认」**（**2026-12-06 第四百一十二轮**
+      落地，提交见「已完成的轮次」）：这一页是每条可改命令按下新组合就被记下来的地方，规则都有
+      node-only 单测（录制器状态机、撞车、存储、静态标记），三条拒绝用例覆盖读 / 写被拒时页面上
+      说什么；它们都看不到这一页**被操作**的样子 —— 这个包的 vitest 没有 DOM：录制器的窗口监听
+      收不到按键、Escape 之后预览还留着、取消绑定却把旧组合写回去、撞车提示根本不画、重置不按
+      自己数出来的条数问一句，都不会变红。三条用例现在钉住：① 改一条当场生效（行、镜像
+      `Mod+Alt+KeyK`、账号 prefs 三处一致）、刷新后仍是它，新组合真的打开命令面板而旧的不再打开；
+      ② Escape 取消录制且不关设置对话框，单独一个字母被拒并给出原因，单独 Backspace 即「未设置」、
+      这条刷新后仍在，直到行自己的「恢复默认」删掉覆盖项；③ 两条命令共用同一组合时两行都用告警色
+      写明，「全部恢复默认」在只有一条覆盖时直接重置、有两条时先问「将 2 条快捷键恢复为默认值？」
+      且取消保留两条。3 新 e2e / 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**。
+      见「第四百一十二轮」一节。
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
@@ -7895,6 +7908,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-05 | 7.271 | **设置里的「外观」页进了浏览器套件：主题卡片与明暗 / 字号落到 `<html>` 上且刷新从存下的值开始、显式「浅色」压过说深色的系统、悬浮球开关与对话页那颗球是同一个偏好**（1 新 e2e / 一对 changelog，**没有源码改动**）：这一页什么都不存到服务端，每一行写一份浏览器偏好、当场改 `<html>`，下一次加载由 `index.html` 的预绘脚本在 React 起来之前照着存下的值画 ——规则有 node-only 单测（`theme-prefs.ts` / `dock-launcher-state.ts`），页面本身从没进过浏览器：分段选了没到 provider、效果没写属性、预绘脚本与 provider 不一致、开关写一个 store 而远处读另一个，都不会有东西变红。两条用例：① 三张主题卡在、默认主题是**没有** `data-theme`；显式「浅色」压过 `prefers-color-scheme: dark`（`page.emulateMedia` 把系统设成深色，这是把「显式选」与「跟随系统」分开的唯一办法）且刷新仍在；「白领」写下 `data-theme="modern"`、`aria-checked` 跟着换、刷新仍在；回到「通用」属性被摘掉；「大」让根字号成 18px、刷新仍在；② 开关把对话页那颗球当场摘掉（不刷新）、刷新后仍不在；同一颗开关放回来；球自己的「隐藏悬浮球」反过来让开关变关、刷新后仍不在；浏览器里不画桌面壳的三行（托盘图标 / 开机自启动 / 桌面宠物）| **反证两处（各重建一次 web）**：删掉 `theme.tsx` 里那条 `applyThemeAttributes(document.documentElement, { themeId })` 效果（留底 `r408/orig/theme.tsx`，sha256 `8196d66f…`）、`pnpm --filter @adelie/web build` → 用例①**红**在 `toMatchObject({ theme: "modern", storedTheme: "modern" })`（存进去了、页面没换），用例②仍绿；还原（sha256 与留底逐字节一致）、重建。删掉 `dock-launcher.tsx` 里 DockLauncher 的 `useSyncExternalStore(subscribeLauncherHidden, launcherHiddenVersion)`（留底同目录，sha256 `042fd072…`）、重建 → 用例②**红**在 `await expect(ball).toHaveCount(0)`（收到 1：写了存储、球不重新渲染），用例①仍绿；还原（sha256 与留底一致）、重建 → 两条全绿（prettier `--write` 后再跑仍 2 passed） · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型） · 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4190 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 相邻回归（真浏览器，同一进程换数据根）：`theme-import-refusal` 4 **passed（29.5s）**（同一页上的主题导入链） · **真看一眼（独立数据根 `/root/adelie-fork-data/r408-e2e`，8951 起服务、8952 起仓库自带的 mock 模型）**：`01-chat-ball.png`（对话页右缘那颗「快捷方式」球）、`02-appearance.png`（三张主题卡、明暗 / 强调色 / 字号 / 字体 / 终端主题、悬浮球开关开）、`03-dark-modern-large.png`（深色 + 白领选中 + 字号变大）、`04-chat-hidden.png` 与 `05-reloaded.png`（右缘没有球）都肉眼看过，无裁切无溢出；探针打印 `{before dark:false → chosen dark:true, theme:"modern", 18px} / storedHidden:1 / ballsAfterSwitch:0 / ballsAfterReload:0`，`pageerror` **0 条**，console error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过） · 端口只用 8951 / 8952，跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r408-*`，探针（`r408/probe.mjs`）、截图（`r408/shots/`）、改前源码留底（`r408/orig/`）与跑法脚本都在 scratchpad（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `167efa088` |
 | 2026-12-05 | 7.272 | **设置里的「通用」页进了浏览器套件：语言与币种从存下的选择开始、切到 English 当场换字典并把 `<html lang>` 改成 `en`；通知开关只在平台真的授予之后才写存储，被拒 / 提示被关掉 / 没有通知 API 三态各自说明原因且都不写存储**（1 新 e2e / 一对 changelog，**没有源码改动**）：这一页是每个人的落点，也是唯一一页同时管着语言（`LocaleScope` 按 locale 重挂载整棵界面树，文档根的 `lang` 跟着换）与任务完成通知的开关（当场向系统申请权限，被拒后系统不再问第二次）。规则有 node-only 单测（`notification-pref.test.ts` / `locale.test.ts`），页面本身从没进过浏览器：开关先写存储再申请、被拒之后那句原因没画出来、语言分段只写存储没换字典、币种刷新回到默认，都不会有东西变红。五条用例：① 两行分段开在默认值（中文 / 人民币），币种切到美元刷新仍在；切到 English 当场换字典与 `<html lang>`、设置对话框随重挂载而关掉、下一次加载仍是英文，「跟随系统」在 zh-CN 设备上回到中文；② 平台真的授予（`grantPermissions`，完整 Chromium）时开关只在授权后写存储、刷新仍是开，关掉它不再问平台；③ 拒绝时那句原因点之前就在屏上，点了开关与存储都仍是关；④ 提示被关掉、没有答复时只有点过才出现解释、重复申请落在同一处且什么都不存；⑤ 没有通知 API 时开关禁用、旁边写着原因。**这一个 spec 指定 `channel: "chromium"`**：默认的 headless shell 对通知权限一律答 `denied`（`grantPermissions` 实测不生效），「授予」这一态在那里到不了；拒绝与提示被关掉两态按 Web API 契约交给页面（文件头写明原因）。| **首跑（shell）红在 granted 那条的 `Notification.permission` 读成 `denied`** → 探针确认 shell 里 grant / CDP 都不生效、完整 Chromium 里都生效，加 `test.use({ channel: "chromium" })` 后 **5 passed （15.1s）** · **反证两处（各重建一次 web）**：`general-section.tsx` 的 `onChange` 改成先 `writeNotificationsEnabled(true)` 再申请（留底 `r409/orig/`，sha256 `2ca791df…`）→ denied / dismissed 两条**红**在 `aria-checked` 收到 `true`（2 failed / 3 passed，48.1s）；还原（sha256 逐字节一致）、重建。删掉 `locale.tsx` 里 `applyDocumentLang(document, locale)`（留底，sha256 `9bf2c8f5…`）→ 语言那条**红**在 `Expected: "en" / Received: "zh-CN"`（1 failed / 4 passed，29.7s）；还原（sha256 一致）、重建 → 5 条全绿 · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型） · 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4190 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过** · **相邻回归（真浏览器）**：`appearance-page` 2 **passed（12.7s）**（同一个设置对话框、同一类浏览器偏好） · **真看一眼（独立数据根 `/root/adelie-fork-data/r409-shots*`，8963 起服务）**：`01-general-zh` / `02-currency-usd` / `03-general-en` / `04-notifications-denied` / `05-notifications-dismissed` / `06-notifications-unsupported` / `07-notifications-granted` 七张都肉眼看过，无裁切无溢出；探针打印 granted 态 `notifications:"1" permission:"granted"`、其余三态 `notifications:null`，`pageerror` **0 条**，console error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过） · 端口只用 8961 / 8962 / 8963，跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r409-*`，探针、截图、改前源码留底与跑法脚本都在 scratchpad（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `fe5229f8b` |
 | 2026-12-06 | 7.275 | **设置里的「版权信息」页进了浏览器套件：六款字体的许可逐条在列、只有一款写着「没有主题默认使用」、许可全文是披露式控件且点开后在限高里滚动**（1 新 e2e / 一对 changelog，**没有源码改动**）：这一页是应用兑现字体许可的地方（MiSans 的许可要求使用它的软件在运行处标注它），逐条画出随包发布的六款字体——默认主题、许可、类型自己的项目页与打包来源，全文折叠在每条下面。规则有静态标记的单测（`credits-section.test.ts`，node-only），页面本身从没进过浏览器：折叠是否真的只合上、展开按钮是否真按钮、正文会不会把下一款字体推到屏外、普通账号会不会看到管理员才有的东西，都不会变红。三条用例：① 非管理员看到六款、顺序与元数据一致；每行有许可，只有 IBM Plex Sans Condensed 写「没有主题默认使用」、MiSans 是它自己那份许可标题；「来源」链到类型自己的项目页，「打包来源」只在两者不同时出现；② 六条全文都是披露式控件（真按钮、`aria-expanded` / `aria-controls`、面板留在 DOM 且初始不显示），点开原位展开、正文是那份许可、面板限高 ≤ 256 px 且 `scrollHeight > clientHeight`、其余五条仍合着、再点收起；③ 主题库说明、Apache-2.0 / lmliheng 与项目链接都在 | 反证三处（各重建一次 web）：去掉 `max-h-64` → 用例②红在 `expect(box.height).toBeLessThanOrEqual(256)`；`hidden={!open}` 改成 `hidden={false}` → 用例②红在初始 `toBeHidden`（收到 visible）；`FONT_CREDITS.map` 改成 `slice(0, -1).map` → 用例①②红在 `toHaveCount(6)`（收到 5）。三次还原后 sha256 与留底逐字节一致（`bccec4fd…`）、重建 → 3 全绿 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型） · 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **381 文件 / 4196 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（写入后 `--write` 过一次）、`git diff --check` 干净 · 相邻回归（真浏览器，同一进程与数据根）：`about-page` 1 + 本笔 3 **4 passed（9.4s）** · **真看一眼（独立数据根 `/root/adelie-fork-data/r410-probe`，8981 起服务）**：`01-folded-top.png`（六款字体逐条、折叠态）、`02-misans-open.png`（MiSans 许可展开、面板限高内部滚动）、`03-misans-scrolled.png`（面板滚到底）、`04-theme-library.png`（主题库说明与链接）都肉眼看过，无裁切无溢出；探针打印六行 `{family, themes, license, packaged, folded}`（MiSans `packaged:null`、Condensed `没有主题默认使用`）与展开态 `{height:256, scrollHeight:4156, clientHeight:256}`；`pageerror` **0 条**，console 的 error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过） · 端口只用 8971–8984，跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r410-*`，探针、截图、改前源码留底与两个跑法脚本都在 scratchpad 的 `r410/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `df20e5ed8` |
+| 2026-12-06 | 7.276 | **设置里的「快捷键」页进了浏览器套件：按键录下新组合、Escape 取消录制、Backspace 解除绑定、两条命令撞车在两边都写着，以及「全部恢复默认」**（1 新 e2e / 一对 changelog，**没有源码改动**）：规则都有 node-only 单测（录制器状态机 / 撞车 / 存储 / 静态标记），三条拒绝用例覆盖读、写被拒时说什么，却没有一条看到这一页**被操作**的样子：录制器收不到按键、Escape 后预览还在、取消绑定把旧组合写回、撞车提示不画、重置不按条数问一句，都不会红。三条用例：① 改一条当场生效（行 / 镜像 `Mod+Alt+KeyK` / 账号 prefs 三处）、刷新后仍在，新组合真的打开命令面板而旧的打不开；② Escape 取消录制且不关对话框、单独字母被拒并给出原因、Backspace 即「未设置」且刷新仍在，行自己的「恢复默认」删掉覆盖项；③ 两条命令同组合时两行都用告警色写明，「全部恢复默认」一条覆盖直接重置、两条先问「将 2 条快捷键恢复为默认值？」且取消保留 | 反证三处（各重建一次 web，留底 sha256 `1aea401d…` / `46d51eda…`）：去掉 Escape 的取消 → 用例②红在 `aria-pressed` 仍为 true；确认阈值 `> 1` 改成 `> 0` → 用例③红在只有一条覆盖时也弹出「全部恢复默认」对话框；压掉同组合提示 → 用例③红在提示找不到；三次还原后 sha256 与留底逐字节一致、重建 → 3 全绿 · 新 spec **3 passed（10.6 s / 10.4 s）**（真服务端 9012 + 真浏览器 + 独立数据根 `/root/adelie-fork-data/r411`）· 相邻回归（真浏览器，同一进程与数据根）：`shortcut-load-refusal` + `shortcut-save-refusal` + 本笔 **5 passed（28.8 s）** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（`--write` 一次）、`git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **381 文件 / 4196 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过** · **真看一眼（独立数据根 `/root/adelie-fork-data/r411-probe`，9022 起服务）**：`01-list.png`（十个命令按四组排列、默认组合）、`02-recording.png`（「按下新的快捷键…」与 `Esc 取消 · Backspace 清除`）、`03-rebound.png`（命令面板改为 Ctrl+Alt+K、左侧出现恢复箭头）、`04-conflict.png`（两行都写「与「…」使用同一个快捷键，只有排在前面的生效」、告警色）、`05-reset-all-card.png`（「将 3 条快捷键恢复为默认值？」与取消 / 全部恢复默认）都肉眼看过，无裁切无溢出；探针打印默认组合 `Ctrl+Alt+P / Ctrl+Alt+S / Ctrl+Alt+N`、录制态 `true 按下新的快捷键…`、镜像 `{"v":1,"linux":{"palette.toggle":"Mod+Alt+KeyK","sessions.search":"Mod+Alt+KeyK","chat.new":"Mod+Alt+KeyJ"}}`；console 的 error 只有普通用户读不到的 `GET …/machines` **403**，pageerror **0 条** · 端口只用 9011 / 9012（spec）、9021 / 9022（探针），跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r411{,-probe}`，探针 / 截图 / 改前源码留底 / 跑法脚本都在 scratchpad 的 `r411/` 下（`packages/web/dist`、`test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `faaa70b79` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -40088,3 +40102,98 @@ vitest 没有 DOM：折叠是不是真的只合上、展开按钮是不是真按
 ### 提交
 
 - 新 e2e 与一对 changelog **`df20e5ed8`**；台账（条目 7.275、上表那一行、本节）随本文件另起一笔。
+
+## 第四百一十二轮：设置里的「快捷键」页进了浏览器套件（2026-12-06，条目 7.276）
+
+**开工**：`git status --short` 干净，分支 `main`；`git fetch origin && git merge --ff-only origin/main`
+报 Already up to date（`e97f61cf8`），没切分支、没碰 `legacy/main`、没推 upstream。
+
+**空号留给未入台账的提交**：第四百一十一轮留给 03:36 的发版提交 `e97f61cf8`（0.9.4，按台账口径
+由发版那条线补记）；`765f5f90c` 是第四百零九轮那份应用信息 spec 的排版修订，算在 409 名下。本轮
+记 **第四百一十二轮 / 7.276**。
+
+**为什么是这一条**：待办上最靠前的未勾选项仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10，卡点与
+前几轮相同（2.2c 剩下的全在桌面壳与部署单元、3.5 要拍板、3.6 要模型 key、4.x 明令不动、5.6 要
+先把促销搬进 Project 配置、5.10 要新依赖 `mermaid`）。本轮又把 2.2c 的「还差什么」对着树核了
+一遍（非桌面壳的 `PENGUIN_*` 只剩兼容别名、钉兼容的测试夹具、`machines/commands.ts` 那条两个都写
+的远端命令与上游的 `PENGUIN_GO*`），没有一处还动得了。第 7 节的浏览器套件已勾到 7.275，设置页里
+只剩「快捷键」与「网络记录」：前者要靠**真的按键**才走得到（录制器、冲突提示、重置确认），后者
+只是浏览器偏好存储，因此先做前者。
+
+**为什么那一页值得画**：每条可改命令的规则都有 node-only 单测（`shortcuts-recorder.test.ts`、
+`shortcuts-conflicts.test.ts`、`shortcuts-store.test.ts`、`shortcuts-section.test.ts` 的静态标记），
+读 / 写被拒的两条句子也有浏览器用例（`shortcut-load-refusal` / `shortcut-save-refusal`）；而这一页
+**被操作**的那一半从没有东西变红：录制器的窗口监听若收不到按键、Escape 之后预览还留着、取消绑定
+却把旧组合写回去、冲突提示不画、或者「全部恢复默认」不按自己数出来的条数问一句，单测与拒绝用例
+都不会说话。
+
+**做了什么**（1 个新 e2e / 一对 changelog，**只有测试、没有源码改动**）：
+
+- `packages/web/e2e/shortcuts-page.spec.mjs`（新，三条用例）：账号按轮次唯一、项目先改名（自动建
+  的那个名字与账号行相同）并经接口配上模型，按读者的方式从账号菜单进 `设置 › 快捷键`。
+  ① 命令面板的默认组合是 `Ctrl+Alt+P`、没有「恢复默认」；点开录制显示「按下新的快捷键…」与
+  `Esc 取消 · Backspace 清除`，按下 `Control+Alt+KeyK` 后行上是 `Ctrl+Alt+K`、出现恢复箭头；
+  浏览器镜像与账号 prefs（`GET /api/me/prefs`）都存成 `Mod+Alt+KeyK`；刷新后新组合真的打开
+  命令面板（再按旧组合打不开）；重新打开设置仍是它。
+  ② Escape 取消录制、设置对话框不关、镜像仍为空；单独按 `a` 被拒并给出那句原因、录制仍开着；
+  Backspace 让它变成「未设置」、镜像与账号都是 `null`；刷新后仍是「未设置」，行自己的「恢复默认」
+  把默认拿回来且覆盖项被删掉（镜像里的 `linux` 整段消失）。
+  ③ 把搜索会话绑到命令面板的默认组合上：两行都写着「与「…」使用同一个快捷键，只有排在前面的
+  生效」的告警句，而命令面板自己没有覆盖项；只有一条覆盖时「全部恢复默认」直接重置（不弹卡）；
+  再有第二条覆盖时这一按钮弹出「将 2 条快捷键恢复为默认值？」、取消保留两条、确认后全部回到默认
+  且按钮重新禁用、镜像里的 `linux` 消失。
+
+### 验证（本轮自己跑，不抄任何一轮的读数）
+
+- 首跑两处踩到选择器与格式：行的 `filter({ has })` 取不到（改成从命令名向上找 `justify-between`
+  那一层，探针实测 10 行），组合的文本在 `Kbd` 里按每个键一个 `<kbd>` 渲染、`innerText` 带换行
+  （改成去掉空白再比）。修正后 **3 passed（10.5 s）**，`prettier --write` 后复跑仍 **3 passed**。
+- **反证三处（各重建一次 web，改前留底 `r411/orig/`，sha256 `1aea401d…` / `46d51eda…`）**：
+
+| 改坏的地方 | 结果 |
+| --- | --- |
+| `recorder.ts` 里 Escape 返回原状态 | 用例②**红**在 `aria-pressed` 仍是 `true`（弹出 20 s） |
+| `shortcuts-section.tsx` 的确认阈值 `overriddenCount > 1` 改成 `> 0` | 用例③**红**在只有一条覆盖时点一次也出现「全部恢复默认」对话框（`toHaveCount(0)` 收到 1） |
+| `rowHint` 里 `same !== undefined` 加上 `&& false` | 用例③**红**在「与「搜索会话」使用同一个快捷键…」找不到 |
+
+  三次还原后源码 sha256 与留底逐字节一致，并重建；随后 3 条全绿。
+- 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（写入后 `--write` 过一次）、
+  `git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217
+  接口 / 654 类型）。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui
+  **133 / 1119** · cli **41 / 576** · web **381 文件 / 4196 通过 + 2 跳过**（新 e2e 不在 vitest
+  范围）· server（`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过**。
+- **相邻回归（真浏览器，一个进程、同一数据根）**：`shortcut-load-refusal` +
+  `shortcut-save-refusal` + 本笔 **5 passed（28.8 s）** —— 同一页面的拒绝槽与记录器互不搅乱。
+- **真看一眼（独立数据根 `/root/adelie-fork-data/r411-probe`，9022 起服务）**：
+  `01-list.png`（十个命令按四组排列、默认组合）、`02-recording.png`（「按下新的快捷键…」与
+  `Esc 取消 · Backspace 清除`）、`03-rebound.png`（命令面板改为 Ctrl+Alt+K、左侧恢复箭头）、
+  `04-conflict.png`（两行都是告警色的撞车句）、`05-reset-all-card.png`（「将 3 条快捷键恢复为
+  默认值？」与取消 / 全部恢复默认）都肉眼看过，无裁切、无溢出；探针打印默认组合
+  `Ctrl+Alt+P / Ctrl+Alt+S / Ctrl+Alt+N`、录制态 `true 按下新的快捷键…`、镜像
+  `{"v":1,"linux":{"palette.toggle":"Mod+Alt+KeyK","sessions.search":"Mod+Alt+KeyK","chat.new":"Mod+Alt+KeyJ"}}`；
+  `pageerror` **0 条**，console 的 error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 /
+  八十二 / 八十三 / 八十四轮记过）。
+- 端口只用 9011 / 9012（spec 的服务端与 mock）与 9021 / 9022（探针），跑完都已停；3003 / 3004 /
+  4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落
+  `/root/adelie-fork-data/r411{,-probe}`，探针（`r411/probe.mjs`、`dom-probe*.mjs`）、截图
+  （`r411/shots/`）、改前源码留底（`r411/orig/`）与跑法脚本（`r411/run-spec.sh` /
+  `r411/run-probe.sh`）都在本轮 scratchpad 里；`packages/*/dist` 与 `test-results/` 是产物，
+  未 `git add`。
+
+### 没做 / 留着
+
+- **网络记录页仍未进浏览器套件**：它的几行都是浏览器偏好（容量、正文、请求行、慢高亮）与两项
+  记录操作（导出、清空），比录制器便宜，留着下一轮。
+- **英文界面没跑**：重置卡片与提示都在两份词典里，切语言会重挂载整棵界面树，收益低于成本。
+- **窄屏（移动端）没跑**：设置对话框在窄屏是另一套排布，另起一条线。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- **汇报邮件没发出去**：见本轮答复与 scratchpad 的 `r411/report-body.txt`（链路故障与 2026-12-04 /
+  12-05 / 12-06 早些时候记的相同）。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+
+### 提交
+
+- 新 e2e 与一对 changelog **`faaa70b79`**；台账（条目 7.276、上表那一行、本节）随本文件另起一笔。
