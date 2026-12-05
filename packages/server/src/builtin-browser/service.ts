@@ -349,6 +349,14 @@ export class BuiltinBrowser {
 
   // --- availability and tabs ------------------------------------------------
 
+  /**
+   * Whether THIS server hosts the browser — the shell's port is live here. False on a machine
+   * (whose browser lives on the hub) and on a server the desktop window attached to.
+   */
+  hasShell(): boolean {
+    return this.connected !== null;
+  }
+
   /** GET /status: never an error — an unavailable browser says why. Retries a failed handshake. */
   async status(sessionId?: string): Promise<BuiltinBrowserStatus> {
     const reason = await this.unavailability(true);

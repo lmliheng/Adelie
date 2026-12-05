@@ -45,13 +45,7 @@ import type { CSSProperties } from "react";
 import type { BuiltinBrowserLoadWarning } from "@adelie/server/api";
 import { DOCK_FULLSCREEN_Z, toastAttention } from "@adelie/ui";
 import { toneInk } from "../../lib/tone";
-import {
-  currentDockScope,
-  dockVersion,
-  isTabShown,
-  openPanel,
-  subscribeDock,
-} from "../dock/dock-state";
+import { dockVersion, isTabShown, openPanel, subscribeDock } from "../dock/dock-state";
 import { isBlankUrl } from "./address";
 import {
   claimGuest,
@@ -317,7 +311,9 @@ function LayerHost() {
     const revealed = new Set<string>();
     const offEvents = subscribeBuiltinBrowserEvents((event) => {
       dispatchBrowser({ type: "event", event });
-      const conversation = currentDockScope();
+      // The scope, not the raw conversation: the events of a conversation on a machine name
+      // its machine-qualified scope, which is what browserScope() computes.
+      const conversation = browserScope();
       const onScreen = { conversation, browserShown: isTabShown(BROWSER_TAB) };
       if (shouldReveal(event, onScreen, revealed)) {
         revealed.add(conversation);

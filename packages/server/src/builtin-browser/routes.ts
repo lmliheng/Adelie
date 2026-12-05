@@ -37,6 +37,15 @@ import { requireHuman } from "../auth/middleware.js";
 import type { AppEnv } from "../auth/middleware.js";
 import { HttpError } from "../http/errors.js";
 import { badRequest } from "../http/validate.js";
+import { HubLink } from "./hub-link.js";
+import {
+  HUB_POLL_HOLD_MS,
+  HUB_POLL_WAIT_MAX_MS,
+  HUB_QUEUE_PATH,
+  HUB_RESULTS_PATH,
+  type HubBrowserRequest,
+  type HubBrowserResponse,
+} from "./hub-protocol.js";
 import { BrowserUnavailableError } from "./service.js";
 import type { BuiltinBrowser } from "./service.js";
 
@@ -113,7 +122,23 @@ function scoped(c: Context<AppEnv>, body: Body = {}): string | undefined {
 
 const STORAGES = new Set(["cookies", "cache", "storage"]);
 
-export function builtinBrowserRoutes(browser: BuiltinBrowser): Hono<AppEnv> {
+/** One answer the hub left in /hub/results, as far as this server needs to trust it. */
+const isHubResponse = (value: unknown): value is HubBrowserResponse => {
+  if (typeof value !== "object" || value === null) return false;
+  const answer = value as Record<string, unknown>;
+  if (
+    typeof answer.id !== "string" ||
+    typeof answer.status !== "number" ||
+    typeof answer.body !== "string"
+  ) {
+    return false;
+  }
+  const headers = answer.headers;
+  if (typeof headers !== "object" || headers === null || Array.isArray(headers)) return false;
+  return Object.values(headers).every((header) => typeof header === "string");
+};
+
+export function builtinBrowserRoutes(browser: BuiltinBrowser, hub?: HubLink): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
 
   // The reason travels beside the code; every other error goes to the App's own handler.
@@ -130,6 +155,45 @@ export function builtinBrowserRoutes(browser: BuiltinBrowser): Hono<AppEnv> {
     }
     await next();
   });
+
+  // The hub's channel (hub-link.ts): a server with no browser of its own — one running on a
+  // machine — hands every request to the hub instead of answering, and the hub answers here
+  // with the result. The channel's own two routes are below, and are not forwarded (they are
+  // how a request gets taken, not one).
+  if (hub !== undefined) {
+    app.use("*", async (c, next) => {
+      const path = new URL(c.req.url).pathname;
+      if (path === HUB_QUEUE_PATH || path === HUB_RESULTS_PATH) return next();
+      if (!browser.hasShell()) {
+        const answer = await hub.forward(c.req.raw);
+        if (answer !== null) return answer;
+      }
+      await next();
+    });
+
+    app.get("/hub/queue", async (c) => {
+      if (browser.hasShell()) {
+        throw new HttpError(
+          409,
+          "browser_local",
+          "This server hosts its own browser; a hub does not relay to it.",
+        );
+      }
+      const asked = Number(c.req.query("wait") ?? HUB_POLL_HOLD_MS);
+      const wait = Number.isFinite(asked)
+        ? Math.max(0, Math.min(asked, HUB_POLL_WAIT_MAX_MS))
+        : HUB_POLL_HOLD_MS;
+      const requests = await hub.poll(wait, c.req.raw.signal);
+      return c.json({ requests } satisfies { requests: HubBrowserRequest[] });
+    });
+
+    app.post("/hub/results", async (c) => {
+      const body = await jsonBody(c);
+      if (!Array.isArray(body.responses)) throw badRequest("responses must be a list.");
+      hub.submit(body.responses.filter(isHubResponse));
+      return c.body(null, 204);
+    });
+  }
 
   app.get("/status", async (c) =>
     c.json((await browser.status(scoped(c))) satisfies BuiltinBrowserStatus),

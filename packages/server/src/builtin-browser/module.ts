@@ -17,8 +17,12 @@ import type { Hono } from "hono";
 import type { AppEnv } from "../auth/middleware.js";
 import type { Channels, Desktop, Log, Paths } from "../hmr/capabilities.js";
 import { userChannelKey } from "../http/routes/events.js";
+import type { Machines } from "../machines/service.js";
 import type { Users } from "../mechanisms/identity.js";
 import { shellPortOf } from "../services/desktop-update-port.js";
+import { HubLink } from "./hub-link.js";
+import { MachineBrowserRelays } from "./machine-relay.js";
+import { machineBrowserApp } from "./relay.js";
 import { builtinBrowserRoutes } from "./routes.js";
 import { BuiltinBrowser } from "./service.js";
 import type { BrowserShellPort } from "./shell-link.js";
@@ -56,6 +60,7 @@ export class BuiltinBrowserRoutes {
   @Use() private readonly users!: Users;
   @Use() private readonly paths!: Paths;
   @Use() private readonly log!: Log;
+  @Use() private readonly machines!: Machines;
   @Bind("BuiltinBrowserRoutes.routes") routes!: Hono<AppEnv>;
 
   setup({ effect }: ClassCtx) {
@@ -82,8 +87,24 @@ export class BuiltinBrowserRoutes {
       },
       log: (line) => log.line(line),
     });
-    this.routes = builtinBrowserRoutes(browser);
-    effect(() => browser.dispose());
+    // A machine's conversations queue their browser requests here (hub-link.ts) for THIS
+    // server to execute, when this server is the one with the person's browser.
+    const hub = new HubLink();
+    this.routes = builtinBrowserRoutes(browser, hub);
+    const relays = browser.hasShell()
+      ? new MachineBrowserRelays({
+          browser,
+          machines: this.machines,
+          log: (line) => log.line(line),
+          app: machineBrowserApp(browser),
+        })
+      : null;
+    relays?.start();
+    effect(() => {
+      relays?.stop();
+      hub.detach();
+      browser.dispose();
+    });
   }
 }
 

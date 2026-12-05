@@ -470,6 +470,20 @@ export class MachinesService {
   }
 
   /**
+   * The machines whose connection is held right now, by their own id. What a hub needs to
+   * offer those machines its browser (builtin-browser/machine-relay.ts): a machine merely
+   * installed on has no channel for the offer to travel back through, so it is not here.
+   */
+  connectedMachines(): string[] {
+    const ids = new Set<string>();
+    for (const row of this.repo.all()) {
+      if (row.machineId === null) continue;
+      if (this.#liveSession(row.address) !== null) ids.add(row.machineId);
+    }
+    return [...ids];
+  }
+
+  /**
    * What the proxy needs to forward a request to a machine addressed by its OWN id: a dial
    * through the connection, the port its server is on over there, and a session there. Null
    * when the machine is not connected.
@@ -1589,6 +1603,7 @@ export abstract class Machines extends Interface<
     | "start"
     | "syncModelsEverywhere"
     | "proxyTarget"
+    | "connectedMachines"
     | "jobs"
     | "startUse"
     | "stopUsing"

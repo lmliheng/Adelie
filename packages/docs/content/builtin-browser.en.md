@@ -12,7 +12,7 @@ The **Browser** panel is a web browser built into the desktop app's dock. You br
 
 ## Before you begin
 
-The browser is part of the desktop app on macOS, Windows and Linux. It is not available in a browser window signed in to a server (`penguin web`), in Docker, or on a remote machine: the Web App hides the panel there, and `penguin browser` answers `browser_unavailable`. An agent that needs a browser has to run on the desktop app's own server, which is the default for conversations started in the app.
+The browser is part of the desktop app on macOS, Windows and Linux. It is not available in a browser window signed in to a server (`penguin web`) or in Docker: the Web App hides the panel there, and `penguin browser` answers `browser_unavailable`. A conversation can run on a machine reached over SSH, and its agent uses this window's browser — see [Conversations on a machine](#conversations-on-a-machine).
 
 ## Open the Browser panel
 
@@ -21,6 +21,14 @@ Open the panel from the top right of the chat toolbar: select **Right sidebar** 
 Each conversation has its own browser: its own tabs and its own sign-ins. The panel shows the tabs of the conversation you are in, and switching conversations switches the tabs with it. Two conversations can use the browser at once without seeing or disturbing each other's pages.
 
 When an agent opens a page from a conversation you are looking at, the dock switches to the Browser panel by itself, so you can watch.
+
+## Conversations on a machine
+
+A conversation can run on another machine: Adelie is installed there, the desktop app holds an SSH connection to it, and the agent's session lives over there. Its browser is still here — pages open in the desktop app's browser, kept apart per conversation as local ones are. Commands the agent gives with `penguin browser` travel from that machine back over the same SSH connection, run in the same panel, and the pages you see there are the pages it is reading.
+
+Those conversations' pages use their own profile partition (`machine-<machine id>-<session id>`), so two machines whose conversation ids happen to match still never share a sign-in.
+
+With the desktop app closed, or the machine disconnected, `penguin browser` over there answers `browser_unavailable`. A server used through a browser window (`penguin web`) or in Docker still has no browser — and no desktop app to relay to.
 
 ## Browse
 
@@ -146,7 +154,7 @@ Every tab is a whole web page with memory of its own: a busy shopping or news si
 
 | Limit | Value |
 | --- | --- |
-| Where it works | The desktop app only |
+| Where it works | The desktop app; a conversation on a connected machine uses this window's browser |
 | Tabs | 20 at most; a new tab beyond them is refused (`too_many_tabs`) |
 | Load warning | Over 1.5 GB of memory in the tabs, under 10% of this computer's memory free, or over 12 tabs |
 | `scan` body | 35,000 characters by default (`--max-chars`); a third of that with `--text` |
