@@ -800,6 +800,7 @@ describe("model-catalog", () => {
       ["glm-5.3", 1000000, false],
       ["glm-5.3-flash", 1000000, true],
       ["glm-5.3-flashx", 1000000, true],
+      ["glm-5.4", 1000000, true],
       ["hy4-preview", 1024000, false],
       ["kimi-k3", 1048576, true],
       ["kimi-k3.1-pro", 1000000, true],
@@ -898,6 +899,7 @@ describe("model-catalog", () => {
     const plain: Array<[string, [number, number, number]]> = [
       ["dots-3-note-preview", [0, 0, 0]],
       ["glm-5.3-flashx", [2, 7, 0.57]],
+      ["glm-5.4", [8, 28, 2]],
       ["hy4-preview", [6, 18, 0.3]],
       ["kimi-k3", [20, 100, 1.6]],
       ["kimi-k3.1-pro", [13, 68, 1.3]],

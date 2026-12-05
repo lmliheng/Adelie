@@ -1959,6 +1959,18 @@ export const MODEL_CATALOG: ModelCatalogEntry[] = [
     baseUrl: TOKENDANCE_BASE_URL,
   },
   {
+    // TokenDance's 2026-11-25 listing: text and image input, Chat Completions only, list price
+    // with no promotion.
+    modelId: "glm-5.4",
+    displayName: "GLM-5.4",
+    provider: "tokendance",
+    contextWindow: 1000000,
+    pricing: cny(2, 8, 28),
+    supportsVision: true,
+    clientType: "openai-chat",
+    baseUrl: TOKENDANCE_BASE_URL,
+  },
+  {
     // The same upstream model as the OpenRouter `tencent/hy4-preview` row above, reached
     // through a second seller: each row records what its own seller charges, so the two must
     // not be made to agree (the qwen3.8-flash pair below states the same rule). TokenDance
