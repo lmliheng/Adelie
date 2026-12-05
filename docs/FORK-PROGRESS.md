@@ -4546,6 +4546,21 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       用界面自己的 `internal` 句子说原因、同一颗按钮重试即落地。1 新 e2e / 一对 changelog，**没有
       源码改动、不碰接口与文案、无新依赖**。见「第四百零五轮」一节。
 
+- [x] **7.271 设置里的「外观」页进了浏览器套件：主题卡片与明暗 / 字号落到 `<html>` 上且刷新
+      从存下的值开始、显式「浅色」压过说深色的系统、悬浮球开关与对话页那颗球是同一个偏好**
+      （**2026-12-05 第四百零六轮**落地，提交见「已完成的轮次」）：这一页与别的设置页不同 ——
+      什么都不存到服务端，每一行写一份浏览器偏好、当场改 `<html>`，下一次加载由 `index.html` 里的
+      预绘脚本在 React 起来之前就照着存下的值画。规则本身有 node-only 单测（`theme-prefs.ts`、
+      `dock-launcher-state.ts`），页面本身没有：这个包的 vitest 没有 DOM，所以分段选了却没到
+      provider、效果没写属性、预绘脚本与 provider 不再一致、开关写了一个 store 而远处那块读另
+      一个，都不会有东西变红。两条用例现在钉住：① 三张主题卡在、默认主题是**没有** `data-theme`
+      属性；显式「浅色」压过 `prefers-color-scheme: dark`（这才把「显式选」与「跟随系统」分开）
+      且刷新仍在；卡片「白领」写下 `data-theme="modern"`、`aria-checked` 跟着换、刷新仍在；回到
+      「通用」属性被摘掉；字号「大」是根字号 18px，刷新仍在；② 开关把对话页那颗球当场摘掉、刷新
+      后仍不在；同一颗开关把它放回来；球自己的最后一项「隐藏悬浮球」反过来也让开关变成关、刷新
+      后仍不在；浏览器里**不画**桌面壳的三行（托盘图标 / 开机自启动 / 桌面宠物）。1 新 e2e /
+      一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**。见「第四百零六轮」一节。
+
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
@@ -7847,6 +7862,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-05 | 7.268 | **删除 Agent 之后跟着文件移除走的那张卡进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：删除的答复只说明「它已从每张列表上消失」，文件夹在后台移除，这张卡是它运行期间唯一说话的地方，也正是「东西动过之后」读者才会去用的那一行 —— 此前只有纯跟随函数与卡片 store 上的单测（`agent-deletion-progress.test.ts`，node-only），渲染面没被验过：统计中若给了一个份额、删完若不换标题、停下了若当作正常完成都不会有东西变红。两条新用例：① 计数时只报「已找到 N 项」、条形没有 `aria-valuenow`，随后换成「已删除 1,200 / 9,000 项」、`aria-valuenow` / `aria-valuemax` 跟上且是强调色，删完标题换成「已删除 Agent「…」」、说明「共删除 9,000 项」、条形按满格画（不管最后一次读数），几秒后卡片自己离开且读数停止；② 半途停下时标题换成「…有文件未能删除」、原因与「其余文件会在服务端下次启动时再删除」都在、条形停在 500 / 800 且是危险色、5 秒后仍在，按下叉号后消失且不再读取 | **反证（两处，各重建一次 web）**：把 `agent-deletion-progress.ts` 的 `reading()` 在 counting 分支也给出 `value: d.removed, max: d.total`（改前留底 `r405/orig/agent-deletion-progress.ts`，sha256 `a91053571dad…`）、`pnpm --filter @adelie/web build` → 第一条 **红**在 `expect(bar).not.toHaveAttribute("aria-valuenow")`（收到 `aria-valuenow="0"`，正是这条用例要挡的「没有总量却画了份额」），第二条仍绿；还原（sha256 与留底逐字节一致）后把 `failed` 分支的 `failed: true` 去掉（留底同文件）、重建 → 第二条 **红**在 `aria-valuenow` 期望 `500` 收到 `800`（当作正常完成会把条形画满、颜色也随之变绿），第一条仍绿；还原（sha256 `a91053571dad…` 与留底相同）、重建 → 两条全绿 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**232 文件 / 3334 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（写入后跑过一次 `--write`，再 `--check` 通过）、`git diff --check` 干净 · 相邻回归（真浏览器，一个进程）：`agent-create-skills` 1 + 本笔 2 + `attachment-upload-progress` 3 **6 passed（39.0s）** · **真看一眼（独立数据根 `/root/adelie-fork-data/r405-probe3`，8964 起服务，admin 登录）**：`01-counting.png`（「正在删除 Agent「Probe Delete」」+ 1/3 段脉动的无读数条形 + 「正在统计，已找到 0 项」）、`02-removing.png`（强调色条约 13% = 1200/9000 + 「已删除 1,200 / 9,000 项」）、`03-done.png`（「已删除 Agent「Probe Delete」」+ 满格成功色 + 「共删除 9,000 项」）、`04-failed.png`（「Agent「Probe Halfway」有文件未能删除」+ 危险色条约 62.5% = 500/800 + 换行完整的原因句）都肉眼看过，无裁切、无溢出；探针另打印四态的 `{title, detail, valuenow, valuemax, fill}` （counting `valuenow:null`、`ui-live w-1/3`；done `9000/9000` `bg-tone-success-emphasis`；failed `500/800` `bg-tone-danger-emphasis`），`pageerror` **0 条**、console error **0 条** · 端口只用 8960 / 8961（spec）与 8962–8964（探针），跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r405`、`r405-probe` / `r405-probe2` / `r405-probe3`，探针（`r405/probe.mjs`）、截图（`r405/shots/`）、改前源码留底（`r405/orig/`）与两个跑法脚本在 scratchpad；`packages/*/dist` 与 `test-results/` 是产物，未 `git add` · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `f81b08247` |
 | 2026-12-05 | 7.269 | **用户插件「导出插件」被拒时的原因进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：三处导出口共用同一份档案下载（`agents/archive-download.ts`），失败起来也一样 —— 导出只是一次对插件目录的读取，服务端什么都不写、前端状态也不动，所以被拒之后卡片、插件与同一颗按钮都还在原处，原因就该在那一处；它此前只出现在一条六秒后自己消失的通知里，卡片上那句话只有纯构造函数的单测（`plugin-export-refusal.test.ts`，node-only），渲染面从没在浏览器里画过。这是同一族的第三处，技能（7.101）与钩子（7.103）的行都已有浏览器用例。两条新 e2e：① 在服务的数据根里写一个真的用户插件目录（`<数据根>/plugins`，服务端每次请求现读，用完删掉），库列表、卡片、用户徽标都是真应用的；被拒的那次下载走 `page.route`，答复是服务端错误码自己的形状 —— 断言句子逐字落在发起的那张卡上（`[data-testid="export-refusal"]`、`role="alert"`，点名 `probe-export-plugin`、「导出只是读取」、用 `internal` 码的中文句子而不是英文线文）、通知区没有可关闭的按钮（不是那个旧通知）、卡片其余各行与尝试前逐行相同、只有这一张卡长了句子、七秒后仍在、按钮与卡片还在；② 重试走同一颗按钮，`refuse` 翻掉后由真实路由现做压缩包，浏览器真收到 `probe-export-plugin-v2026.12.05.1.zip`，且只有这次新的尝试清掉那句原因 | **反证（两处，各重建一次 web）**：把 `plugins-page.tsx` 的 `exportThis` 改成失败也弹通知、不写卡片状态（改前留底 `r406/orig/plugins-page.tsx`，sha256 `d6bc8ccc…`）、`pnpm --filter @adelie/web build` → 第一条 **红**在 `expect(refusalLine(page)).toHaveCount(1)`（卡片上 0 个），第二条也红（它同样等这一行）；还原（sha256 与留底逐字节一致）、重建 → 全绿。把 `exportThis` 开头的 `setExportRefusal(null)` 去掉（同文件留底）、重建 → 第二条 **红**在重试后 `toHaveCount(0)`（旧的拒绝句留在卡上），第一条仍绿；还原（sha256 与留底一致）、重建 → 全绿 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**232 文件 / 3334 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 相邻回归（真浏览器，一个进程、同一数据根）：`plugin-card-refusal` 3 + 本笔 2 + `plugin-library-add-refusal` 2 **7 passed（25.7s）**（上一轮同一组还带 `plugins-read-refusal` 1，**8 passed（35.1s）**） · **真看一眼（独立数据根 `/root/adelie-fork-data/r406-probe`，8967 起服务，admin 登录；探针不需要模型）**：`01-card.png`（搜索后的用户插件卡：`probe-export-plugin`、一个技能、`未安装`、按钮行）、`02-refused.png`（红色拒绝句整行落在按钮行下方，卡片其余不变，无裁切无溢出）、`03-retried.png`（重试后句子归零、卡片仍在）都肉眼看过；探针另打印句子原文与「七秒后仍在」、`pageerror` **0 条**，console 的 error 只有那条故意造的 500 · 端口只用 8965 / 8966（spec）与 8967（探针），跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r406` 与 `r406-probe`，探针、截图、改前源码留底与两个跑法脚本都在 scratchpad 的 `r406/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `d6436b3c8` |
 | 2026-12-05 | 7.270 | **设置里的「个人资料」页进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：这一页是账号说自己是谁的唯一一处（头像与昵称被别的每一处画出来），每个会话里都在、桌面壳自己的窗口也在。它此前只有 `profile-form.test.ts` 的纯逻辑单测（node-only），那份文件头自己写着够不到的那一半 —— 选了图片立即生效是选文件处理函数里的 React 效果，而那个包的 vitest 没有 DOM；渲染面因此从没进过浏览器。三条用例：① 昵称的保存按钮在「框里会存另一个值」之前是死的（两边的空白不算编辑）、存的是去空白后的文本、清空即清除（侧栏回落到用户名）、恢复默认写回默认；② 选文件这个动作自己发出写入、补丁里只有 `avatar` 一个字段（不把正在打的昵称一起推上去）、页面与侧栏都画存下的 data URL、刷新后还在、恢复默认换回标志；③ 被拒的保存留着输入的文字与已存的值、在两行下面用 `internal` 码自己的中文句子说原因、同一颗按钮重试即落地 | 反证三处（各重建一次 web）：把 `canSaveNickname` 改成恒 `true` → 用例①红在「保存应禁用、收到可用」；头像的 `send({ avatar })` 改成连 `displayName` 一起发 → 用例②红在 `Object.keys` 多出 `displayName`；失败分支的 `setError(apiErrorText(e))` 改成 `setError(null)` → 用例③红在找不到那句 `服务器内部错误，请稍后重试。`。三次还原后 sha256 与留底逐字节一致、重建 → 3 全绿 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4190 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（写入后 `--write` 过一次）、`git diff --check` 干净 · 相邻回归（真浏览器，一个进程、同一数据根）：本笔 3 + `vault-delete-refusal` 2 **5 passed（12.6s）** · **真看一眼（独立数据根 `/root/adelie-fork-data/r407-probe`，8992 起服务、8993 起仓库自带的 mock 模型）**：`01-empty.png`（标志头像、占位符「留空则显示用户名」、两颗按钮都灰）、`02-nickname.png`（「Probe Nick」已存、保存转灰、恢复默认可点）、`03-avatar.png`（圆形预览与侧栏都是存下的图、两颗恢复都可点）、`04-refused.png`（拒绝句在两行下面、框里是 `Refused Name`、侧栏仍是 Probe Nick）都肉眼看过，无裁切无溢出；探针打印四态读数（`saveDisabled` true→false→true、`previews` 0→1、`sidebarAvatars` 0→1）与 `stored {displayName:"Refused Name", avatar:"data:image/png;base64,…"}`；console 的 error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过）与那条故意造的 500 · 端口只用 8990 / 8991（spec）与 8992 / 8993（探针），跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r407-profile` 与 `r407-probe`，探针、截图、改前源码留底与两个跑法脚本都在 scratchpad 的 `r407/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `915b8c861` |
+| 2026-12-05 | 7.271 | **设置里的「外观」页进了浏览器套件：主题卡片与明暗 / 字号落到 `<html>` 上且刷新从存下的值开始、显式「浅色」压过说深色的系统、悬浮球开关与对话页那颗球是同一个偏好**（1 新 e2e / 一对 changelog，**没有源码改动**）：这一页什么都不存到服务端，每一行写一份浏览器偏好、当场改 `<html>`，下一次加载由 `index.html` 的预绘脚本在 React 起来之前照着存下的值画 ——规则有 node-only 单测（`theme-prefs.ts` / `dock-launcher-state.ts`），页面本身从没进过浏览器：分段选了没到 provider、效果没写属性、预绘脚本与 provider 不一致、开关写一个 store 而远处读另一个，都不会有东西变红。两条用例：① 三张主题卡在、默认主题是**没有** `data-theme`；显式「浅色」压过 `prefers-color-scheme: dark`（`page.emulateMedia` 把系统设成深色，这是把「显式选」与「跟随系统」分开的唯一办法）且刷新仍在；「白领」写下 `data-theme="modern"`、`aria-checked` 跟着换、刷新仍在；回到「通用」属性被摘掉；「大」让根字号成 18px、刷新仍在；② 开关把对话页那颗球当场摘掉（不刷新）、刷新后仍不在；同一颗开关放回来；球自己的「隐藏悬浮球」反过来让开关变关、刷新后仍不在；浏览器里不画桌面壳的三行（托盘图标 / 开机自启动 / 桌面宠物）| **反证两处（各重建一次 web）**：删掉 `theme.tsx` 里那条 `applyThemeAttributes(document.documentElement, { themeId })` 效果（留底 `r408/orig/theme.tsx`，sha256 `8196d66f…`）、`pnpm --filter @adelie/web build` → 用例①**红**在 `toMatchObject({ theme: "modern", storedTheme: "modern" })`（存进去了、页面没换），用例②仍绿；还原（sha256 与留底逐字节一致）、重建。删掉 `dock-launcher.tsx` 里 DockLauncher 的 `useSyncExternalStore(subscribeLauncherHidden, launcherHiddenVersion)`（留底同目录，sha256 `042fd072…`）、重建 → 用例②**红**在 `await expect(ball).toHaveCount(0)`（收到 1：写了存储、球不重新渲染），用例①仍绿；还原（sha256 与留底一致）、重建 → 两条全绿（prettier `--write` 后再跑仍 2 passed） · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型） · 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4190 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 相邻回归（真浏览器，同一进程换数据根）：`theme-import-refusal` 4 **passed（29.5s）**（同一页上的主题导入链） · **真看一眼（独立数据根 `/root/adelie-fork-data/r408-e2e`，8951 起服务、8952 起仓库自带的 mock 模型）**：`01-chat-ball.png`（对话页右缘那颗「快捷方式」球）、`02-appearance.png`（三张主题卡、明暗 / 强调色 / 字号 / 字体 / 终端主题、悬浮球开关开）、`03-dark-modern-large.png`（深色 + 白领选中 + 字号变大）、`04-chat-hidden.png` 与 `05-reloaded.png`（右缘没有球）都肉眼看过，无裁切无溢出；探针打印 `{before dark:false → chosen dark:true, theme:"modern", 18px} / storedHidden:1 / ballsAfterSwitch:0 / ballsAfterReload:0`，`pageerror` **0 条**，console error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过） · 端口只用 8951 / 8952，跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r408-*`，探针（`r408/probe.mjs`）、截图（`r408/shots/`）、改前源码留底（`r408/orig/`）与跑法脚本都在 scratchpad（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `167efa088` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -39776,3 +39792,88 @@ key、4.x 明令不动、5.6 要先把促销搬进 Project 配置、5.10 要新�
 ### 提交
 
 - 新 e2e 与一对 changelog **`915b8c861`**；台账（条目 7.270、上表那一行、本节）随本文件另起一笔。
+
+## 第四百零六轮：设置里的「外观」页进了浏览器套件（2026-12-05，条目 7.271）
+
+**开工**：`git status --short` 干净，分支 `main`；`git fetch origin && git merge --ff-only origin/main`
+报 Already up to date（`75782f547`），没切分支、没碰 `legacy/main`、没推 upstream。
+
+**为什么是这一条**：待办上最靠前的未勾选项仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10，卡点与
+前几轮相同（2.2c 剩下的全在桌面壳与部署单元、3.5 要拍板、3.6 要模型 key、4.x 明令不动、5.6 要
+先把促销搬进 Project 配置、5.10 要新依赖 `mermaid`），第 7 节到 7.270 全勾。本轮又把 2.2c 的
+「还差什么」逐条对着树核了一遍（非桌面壳的 `PENGUIN_*` 只剩兼容别名、钉兼容的测试夹具与
+`machines/commands.ts` 那条两个都写的远端命令，`PENGUIN_GO*` 是上游服务、`PENGUIN_INSTALL_DIR`
+属发布协议），**没有一处还动得了**。于是照前几轮的路子找「有纯逻辑单测、渲染面却没进过浏览器」
+的地方：`appearance-section.tsx` 整页一条都没有 —— 而它正是每一处外观偏好的入口。
+
+**为什么那一页值得画**：它和别的设置页不一样 —— 什么都不存到服务端，每一行写一份浏览器偏好、
+当场改 `<html>`；下一次加载由 `index.html` 里的预绘脚本（`BOOT_SCRIPT`）在 React 起来之前照着
+存下的值画。规则本身有 node-only 单测（`theme-prefs.ts`、`dock-launcher-state.ts`），页面没有：
+分段选了却没到 provider、效果没写属性、预绘脚本与 provider 不再一致、开关写了一个 store 而远处
+那块读另一个 —— 这几种都不会有东西变红。`chat.spec` 只在一条长叙事里顺带点过强调色与字号，
+从不刷新，也没有主题卡片与明暗；悬浮球本身此前**一条浏览器用例都没有**。
+
+**做了什么**（1 个新 e2e / 一对 changelog，**只有测试、没有源码改动**）：
+
+- `packages/web/e2e/appearance-page.spec.mjs`（新，两条用例）：账号按本轮唯一（`look_<base36>`）、
+  它的 Project 经接口配上模型并把显示名改成 `Probe Project`，再开会话落到 `/chat/<id>` ——
+  对话页的落地状态没有正文，球只在有会话时存在（第一版按 `/chat` 写就撞在这里）。
+  ① 主题卡片与明暗 / 字号：先用 `page.emulateMedia({colorScheme:"dark"})` 把系统设成深色（默认
+  是「跟随系统」，于是「显式浅色」与「跟随系统」能分开），再依次钉住 —— 默认主题**没有**
+  `data-theme`、三张卡都在；「浅色」压过系统、刷新仍在；「白领」写下 `data-theme="modern"`、
+  `aria-checked` 跟着换、刷新仍在；「通用」把属性摘掉；「大」让根字号成 18px、刷新仍在。
+  ② 悬浮球开关与对话页那颗球：开关把它当场摘掉（不刷新）、刷新后仍不在；同一颗开关放回来；
+  球自己的「隐藏悬浮球」反过来让开关变成关、刷新后仍不在；顺带钉住浏览器里**不画**桌面壳的
+  三行（托盘图标 / 开机自启动 / 桌面宠物）。
+- `changelog/unreleased/2026-12-05-appearance-page{,.zh}.md`。
+
+### 验证（本轮自己跑，不抄任何一轮的读数）
+
+- **反证一（主题不落到 `<html>`）**：删掉 `src/state/theme.tsx` 里那条
+  `applyThemeAttributes(document.documentElement, { themeId })` 效果（改前留底
+  `r408/orig/theme.tsx`，sha256 `8196d66f…`）、`pnpm --filter @adelie/web build` → 用例①**红**在
+  `toMatchObject({ theme: "modern", storedTheme: "modern" })`（值存进去了、页面没换），用例②
+  仍绿；还原（sha256 与留底逐字节一致）、重建 → 全绿。
+- **反证二（球不跟存储走）**：删掉 `src/features/dock/dock-launcher.tsx` 里 DockLauncher 的
+  `useSyncExternalStore(subscribeLauncherHidden, launcherHiddenVersion)`（留底同目录，sha256
+  `042fd072…`）、重建 → 用例②**红**在 `await expect(ball).toHaveCount(0)`（收到 1：偏好写进
+  存储了，球没有重新渲染），用例①仍绿；还原（sha256 与留底一致）、重建 → 全绿。
+- 写入后按仓库格式 `prettier --write` 过一次，再 `--check` 通过；两条仍绿（`2 passed 12.5s`）。
+- 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217
+  接口 / 654 类型）。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** ·
+  cli **40 / 575** · web **380 文件 / 4190 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server
+  （`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过**。
+- 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净。
+- **相邻回归（真浏览器）**：`theme-import-refusal` 4 **passed（29.5s）** —— 同一页上的主题库与
+  导入链，确认这条用例不搅乱同一张数据根。
+- **真看一眼（独立数据根 `/root/adelie-fork-data/r408-e2e`，8951 起服务、8952 起仓库自带的
+  mock 模型；探针不需要模型）**：`01-chat-ball.png`（对话页右缘那颗「快捷方式」球）、
+  `02-appearance.png`（三张主题卡、「通用」选中、明暗 / 强调色 / 字号 / 字体 / 终端主题、悬浮球
+  开关开）、`03-dark-modern-large.png`（深色 + 白领选中打勾 + 字号变大）、`04-chat-hidden.png`
+  与 `05-reloaded.png`（右缘没有球、深色与字号仍在）都肉眼看过，无裁切、无溢出；探针打印
+  `{before dark:false → chosen dark:true, theme:"modern", 18px} / storedHidden:"1" /
+  ballsAfterSwitch:0 / ballsAfterReload:0`；`pageerror` **0 条**，console 的 error 只有普通用户
+  读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过）。
+- 端口只用 8951 / 8952，跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往
+  `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r408-*`，探针
+  （`r408/probe.mjs`）、截图（`r408/shots/`）、改前源码留底（`r408/orig/`）与跑法脚本
+  （`r408/run-spec.sh` / `r408/run-probe.sh`）都在本轮 scratchpad 里；`packages/*/dist` 与
+  `test-results/` 是产物，未 `git add`。
+
+### 没做 / 留着
+
+- **强调色、字体、终端主题三行没进这一轮的用例**：强调色与字号在 `chat.spec` 里已经点到过
+  （不刷新），字体与终端主题要另找一条能看见效果的会话；收益低于成本，留着。
+- **导入主题卡与主题库两节**：已有 `theme-import-refusal` 四条单测覆盖；本轮不重复。
+- **窄屏（移动端）没跑**：设置对话框在窄屏是另一套排布，另起一条线。
+- **汇报邮件没发出去**（2026-12-05 实测仍是同一种故障）：`mail.py send` 到 CSU 的 smtp 超时，
+  与 2026-12-04 记的链路不通一致；汇报正文留在本轮 scratchpad 的 `r408/report-body.txt`，
+  本会话答复里也写了一遍。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+
+### 提交
+
+- 新 e2e 与一对 changelog **`167efa088`**；台账（条目 7.271、上表那一行、本节）随本文件另起一笔。
