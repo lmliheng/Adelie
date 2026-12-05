@@ -88,11 +88,10 @@ function connectionOptions(target: RemoteTarget): string[] {
  * including for the build that introduces reaching machines at all.
  *
  * `dist/penguin-hmr.js` is the entry that loads the CLI out of that machine's own hmr store
- * (packages/cli/src/penguin-hmr.ts), which is the CLI this server pushed there. It has
- * shipped in the archive since long before any of this, so a machine installed by any
- * release can run the current CLI. What it cannot do is run one that was never pushed: a
- * machine with an empty store answers `no CLI pushed to <root>`, and the remedy is to
- * install — which replicates the store on its way through (install-server.ts).
+ * (packages/cli/src/penguin-hmr.ts), which is the CLI this server pushed there; a store
+ * nothing was ever pushed to runs the CLI that install carries, so any machine answers.
+ * (That fallback is why this side can manage machines installed from a packaged desktop,
+ * which has no pushed build to replicate there.)
  *
  * Invoked through the bundled runtime rather than the launcher, because there is no
  * launcher for this entry. Machines installed from here always carry that runtime: the

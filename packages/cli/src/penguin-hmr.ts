@@ -1,6 +1,7 @@
 /**
  * `penguin-hmr`: the CLI currently pushed to this machine's HMR store, instead of the
- * one built into this binary. Use `penguin` when nothing is pushed.
+ * one built into this binary. A root nothing was ever pushed to runs the built-in one,
+ * so this entry answers for every install — pushed or not.
  */
 // First import on purpose, as in penguin.ts: the pushed CLI bundle this entry loads
 // reaches node:sqlite the same way (see warnings.ts).
@@ -9,12 +10,18 @@ import "dotenv/config";
 import { pathToFileURL } from "node:url";
 import { resolveRoot } from "@adelie/core";
 import { readPushedCli } from "@adelie/server/hmr/manifest";
+import { cli } from "./index.js";
 
 export async function loadPushedCli(root: string): Promise<(argv: string[]) => Promise<number>> {
   const pushed = await readPushedCli(root);
-  // A root that pushed no CLI and a root whose record names one it cannot produce are
-  // different problems, and only one of them is fixed by running `penguin` instead.
-  if (pushed.kind === "none") throw new Error(`no CLI pushed to ${root}; use \`penguin\` instead`);
+  // A root that pushed no CLI is an install that was never hot-updated — the ordinary
+  // packaged machine. Its own CLI is what runs there, so that is what answers. Throwing
+  // here made such a machine unreadable to the side that manages it: the machines page
+  // could install it and then never probe, start or connect it (`server status` came back
+  // as "no CLI pushed"), which is every machine installed from a packaged desktop.
+  if (pushed.kind === "none") return cli;
+  // A record naming a bundle that cannot be produced is a different problem, and running
+  // the packaged CLI would hide it rather than fix it.
   if (pushed.kind === "broken")
     throw new Error(`the CLI pushed to ${root} is unusable: ${pushed.reason}`);
   const bundlePath = pushed.file;
