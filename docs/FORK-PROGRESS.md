@@ -4576,6 +4576,21 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       出现解释，重复申请落在同一处；⑤ 没有通知 API 时开关禁用、旁边写着原因。5 新 e2e / 一对
       changelog，**没有源码改动、不碰接口与文案、无新依赖**。见「第四百零七轮」一节。
 
+- [x] **7.275 设置里的「版权信息」页进了浏览器套件：六款字体的许可逐条在列、只有一款写着
+      「没有主题默认使用」、许可全文是披露式控件且点开后在限高里滚动**（**2026-12-06 第四百一十轮**
+      落地，提交见「已完成的轮次」）：这一页是应用兑现字体许可的地方 —— MiSans 的许可要求使用它的
+      软件在运行处标注它 —— 而页面逐条画出随包发布的六款字体（默认主题、许可、类型自己的项目页与
+      打包来源），许可全文折叠在每一条下面。规则只有 `credits-section.test.ts` 的静态标记单测，这个
+      包的 vitest 没有 DOM：折叠是不是真的只合上、展开按钮是不是真按钮、点开后的正文会不会把下一款
+      字体推到屏外、普通账号会不会看到管理员才有的东西，都不会变红。三条用例现在钉住：① 普通账号
+      （不是管理员）看到的就是六款、顺序与元数据一致，每一条写着许可，只有 IBM Plex Sans Condensed
+      写「没有主题默认使用」、MiSans 是它自己那份许可标题，「来源」链到类型自己的项目页、「打包
+      来源」只在两者不同时出现；② 六条许可全文都是披露式控件（真按钮、`aria-expanded` /
+      `aria-controls`、面板留在 DOM 里且初始不显示），点开一条在原位展开、正文是那份许可、面板限高
+      ≤ 256 px 且 `scrollHeight > clientHeight`、其余五条仍合着，再点收起；③ 最下面的主题库说明、
+      Apache-2.0 与 lmliheng、项目链接都在。3 新 e2e / 一对 changelog，**没有源码改动、不碰接口与
+      文案、无新依赖**。见「第四百一十轮」一节。
+
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
@@ -7879,6 +7894,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-05 | 7.270 | **设置里的「个人资料」页进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：这一页是账号说自己是谁的唯一一处（头像与昵称被别的每一处画出来），每个会话里都在、桌面壳自己的窗口也在。它此前只有 `profile-form.test.ts` 的纯逻辑单测（node-only），那份文件头自己写着够不到的那一半 —— 选了图片立即生效是选文件处理函数里的 React 效果，而那个包的 vitest 没有 DOM；渲染面因此从没进过浏览器。三条用例：① 昵称的保存按钮在「框里会存另一个值」之前是死的（两边的空白不算编辑）、存的是去空白后的文本、清空即清除（侧栏回落到用户名）、恢复默认写回默认；② 选文件这个动作自己发出写入、补丁里只有 `avatar` 一个字段（不把正在打的昵称一起推上去）、页面与侧栏都画存下的 data URL、刷新后还在、恢复默认换回标志；③ 被拒的保存留着输入的文字与已存的值、在两行下面用 `internal` 码自己的中文句子说原因、同一颗按钮重试即落地 | 反证三处（各重建一次 web）：把 `canSaveNickname` 改成恒 `true` → 用例①红在「保存应禁用、收到可用」；头像的 `send({ avatar })` 改成连 `displayName` 一起发 → 用例②红在 `Object.keys` 多出 `displayName`；失败分支的 `setError(apiErrorText(e))` 改成 `setError(null)` → 用例③红在找不到那句 `服务器内部错误，请稍后重试。`。三次还原后 sha256 与留底逐字节一致、重建 → 3 全绿 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4190 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（写入后 `--write` 过一次）、`git diff --check` 干净 · 相邻回归（真浏览器，一个进程、同一数据根）：本笔 3 + `vault-delete-refusal` 2 **5 passed（12.6s）** · **真看一眼（独立数据根 `/root/adelie-fork-data/r407-probe`，8992 起服务、8993 起仓库自带的 mock 模型）**：`01-empty.png`（标志头像、占位符「留空则显示用户名」、两颗按钮都灰）、`02-nickname.png`（「Probe Nick」已存、保存转灰、恢复默认可点）、`03-avatar.png`（圆形预览与侧栏都是存下的图、两颗恢复都可点）、`04-refused.png`（拒绝句在两行下面、框里是 `Refused Name`、侧栏仍是 Probe Nick）都肉眼看过，无裁切无溢出；探针打印四态读数（`saveDisabled` true→false→true、`previews` 0→1、`sidebarAvatars` 0→1）与 `stored {displayName:"Refused Name", avatar:"data:image/png;base64,…"}`；console 的 error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过）与那条故意造的 500 · 端口只用 8990 / 8991（spec）与 8992 / 8993（探针），跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r407-profile` 与 `r407-probe`，探针、截图、改前源码留底与两个跑法脚本都在 scratchpad 的 `r407/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `915b8c861` |
 | 2026-12-05 | 7.271 | **设置里的「外观」页进了浏览器套件：主题卡片与明暗 / 字号落到 `<html>` 上且刷新从存下的值开始、显式「浅色」压过说深色的系统、悬浮球开关与对话页那颗球是同一个偏好**（1 新 e2e / 一对 changelog，**没有源码改动**）：这一页什么都不存到服务端，每一行写一份浏览器偏好、当场改 `<html>`，下一次加载由 `index.html` 的预绘脚本在 React 起来之前照着存下的值画 ——规则有 node-only 单测（`theme-prefs.ts` / `dock-launcher-state.ts`），页面本身从没进过浏览器：分段选了没到 provider、效果没写属性、预绘脚本与 provider 不一致、开关写一个 store 而远处读另一个，都不会有东西变红。两条用例：① 三张主题卡在、默认主题是**没有** `data-theme`；显式「浅色」压过 `prefers-color-scheme: dark`（`page.emulateMedia` 把系统设成深色，这是把「显式选」与「跟随系统」分开的唯一办法）且刷新仍在；「白领」写下 `data-theme="modern"`、`aria-checked` 跟着换、刷新仍在；回到「通用」属性被摘掉；「大」让根字号成 18px、刷新仍在；② 开关把对话页那颗球当场摘掉（不刷新）、刷新后仍不在；同一颗开关放回来；球自己的「隐藏悬浮球」反过来让开关变关、刷新后仍不在；浏览器里不画桌面壳的三行（托盘图标 / 开机自启动 / 桌面宠物）| **反证两处（各重建一次 web）**：删掉 `theme.tsx` 里那条 `applyThemeAttributes(document.documentElement, { themeId })` 效果（留底 `r408/orig/theme.tsx`，sha256 `8196d66f…`）、`pnpm --filter @adelie/web build` → 用例①**红**在 `toMatchObject({ theme: "modern", storedTheme: "modern" })`（存进去了、页面没换），用例②仍绿；还原（sha256 与留底逐字节一致）、重建。删掉 `dock-launcher.tsx` 里 DockLauncher 的 `useSyncExternalStore(subscribeLauncherHidden, launcherHiddenVersion)`（留底同目录，sha256 `042fd072…`）、重建 → 用例②**红**在 `await expect(ball).toHaveCount(0)`（收到 1：写了存储、球不重新渲染），用例①仍绿；还原（sha256 与留底一致）、重建 → 两条全绿（prettier `--write` 后再跑仍 2 passed） · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型） · 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4190 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 相邻回归（真浏览器，同一进程换数据根）：`theme-import-refusal` 4 **passed（29.5s）**（同一页上的主题导入链） · **真看一眼（独立数据根 `/root/adelie-fork-data/r408-e2e`，8951 起服务、8952 起仓库自带的 mock 模型）**：`01-chat-ball.png`（对话页右缘那颗「快捷方式」球）、`02-appearance.png`（三张主题卡、明暗 / 强调色 / 字号 / 字体 / 终端主题、悬浮球开关开）、`03-dark-modern-large.png`（深色 + 白领选中 + 字号变大）、`04-chat-hidden.png` 与 `05-reloaded.png`（右缘没有球）都肉眼看过，无裁切无溢出；探针打印 `{before dark:false → chosen dark:true, theme:"modern", 18px} / storedHidden:1 / ballsAfterSwitch:0 / ballsAfterReload:0`，`pageerror` **0 条**，console error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过） · 端口只用 8951 / 8952，跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r408-*`，探针（`r408/probe.mjs`）、截图（`r408/shots/`）、改前源码留底（`r408/orig/`）与跑法脚本都在 scratchpad（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `167efa088` |
 | 2026-12-05 | 7.272 | **设置里的「通用」页进了浏览器套件：语言与币种从存下的选择开始、切到 English 当场换字典并把 `<html lang>` 改成 `en`；通知开关只在平台真的授予之后才写存储，被拒 / 提示被关掉 / 没有通知 API 三态各自说明原因且都不写存储**（1 新 e2e / 一对 changelog，**没有源码改动**）：这一页是每个人的落点，也是唯一一页同时管着语言（`LocaleScope` 按 locale 重挂载整棵界面树，文档根的 `lang` 跟着换）与任务完成通知的开关（当场向系统申请权限，被拒后系统不再问第二次）。规则有 node-only 单测（`notification-pref.test.ts` / `locale.test.ts`），页面本身从没进过浏览器：开关先写存储再申请、被拒之后那句原因没画出来、语言分段只写存储没换字典、币种刷新回到默认，都不会有东西变红。五条用例：① 两行分段开在默认值（中文 / 人民币），币种切到美元刷新仍在；切到 English 当场换字典与 `<html lang>`、设置对话框随重挂载而关掉、下一次加载仍是英文，「跟随系统」在 zh-CN 设备上回到中文；② 平台真的授予（`grantPermissions`，完整 Chromium）时开关只在授权后写存储、刷新仍是开，关掉它不再问平台；③ 拒绝时那句原因点之前就在屏上，点了开关与存储都仍是关；④ 提示被关掉、没有答复时只有点过才出现解释、重复申请落在同一处且什么都不存；⑤ 没有通知 API 时开关禁用、旁边写着原因。**这一个 spec 指定 `channel: "chromium"`**：默认的 headless shell 对通知权限一律答 `denied`（`grantPermissions` 实测不生效），「授予」这一态在那里到不了；拒绝与提示被关掉两态按 Web API 契约交给页面（文件头写明原因）。| **首跑（shell）红在 granted 那条的 `Notification.permission` 读成 `denied`** → 探针确认 shell 里 grant / CDP 都不生效、完整 Chromium 里都生效，加 `test.use({ channel: "chromium" })` 后 **5 passed （15.1s）** · **反证两处（各重建一次 web）**：`general-section.tsx` 的 `onChange` 改成先 `writeNotificationsEnabled(true)` 再申请（留底 `r409/orig/`，sha256 `2ca791df…`）→ denied / dismissed 两条**红**在 `aria-checked` 收到 `true`（2 failed / 3 passed，48.1s）；还原（sha256 逐字节一致）、重建。删掉 `locale.tsx` 里 `applyDocumentLang(document, locale)`（留底，sha256 `9bf2c8f5…`）→ 语言那条**红**在 `Expected: "en" / Received: "zh-CN"`（1 failed / 4 passed，29.7s）；还原（sha256 一致）、重建 → 5 条全绿 · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型） · 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4190 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过** · **相邻回归（真浏览器）**：`appearance-page` 2 **passed（12.7s）**（同一个设置对话框、同一类浏览器偏好） · **真看一眼（独立数据根 `/root/adelie-fork-data/r409-shots*`，8963 起服务）**：`01-general-zh` / `02-currency-usd` / `03-general-en` / `04-notifications-denied` / `05-notifications-dismissed` / `06-notifications-unsupported` / `07-notifications-granted` 七张都肉眼看过，无裁切无溢出；探针打印 granted 态 `notifications:"1" permission:"granted"`、其余三态 `notifications:null`，`pageerror` **0 条**，console error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过） · 端口只用 8961 / 8962 / 8963，跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r409-*`，探针、截图、改前源码留底与跑法脚本都在 scratchpad（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `fe5229f8b` |
+| 2026-12-06 | 7.275 | **设置里的「版权信息」页进了浏览器套件：六款字体的许可逐条在列、只有一款写着「没有主题默认使用」、许可全文是披露式控件且点开后在限高里滚动**（1 新 e2e / 一对 changelog，**没有源码改动**）：这一页是应用兑现字体许可的地方（MiSans 的许可要求使用它的软件在运行处标注它），逐条画出随包发布的六款字体——默认主题、许可、类型自己的项目页与打包来源，全文折叠在每条下面。规则有静态标记的单测（`credits-section.test.ts`，node-only），页面本身从没进过浏览器：折叠是否真的只合上、展开按钮是否真按钮、正文会不会把下一款字体推到屏外、普通账号会不会看到管理员才有的东西，都不会变红。三条用例：① 非管理员看到六款、顺序与元数据一致；每行有许可，只有 IBM Plex Sans Condensed 写「没有主题默认使用」、MiSans 是它自己那份许可标题；「来源」链到类型自己的项目页，「打包来源」只在两者不同时出现；② 六条全文都是披露式控件（真按钮、`aria-expanded` / `aria-controls`、面板留在 DOM 且初始不显示），点开原位展开、正文是那份许可、面板限高 ≤ 256 px 且 `scrollHeight > clientHeight`、其余五条仍合着、再点收起；③ 主题库说明、Apache-2.0 / lmliheng 与项目链接都在 | 反证三处（各重建一次 web）：去掉 `max-h-64` → 用例②红在 `expect(box.height).toBeLessThanOrEqual(256)`；`hidden={!open}` 改成 `hidden={false}` → 用例②红在初始 `toBeHidden`（收到 visible）；`FONT_CREDITS.map` 改成 `slice(0, -1).map` → 用例①②红在 `toHaveCount(6)`（收到 5）。三次还原后 sha256 与留底逐字节一致（`bccec4fd…`）、重建 → 3 全绿 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型） · 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **381 文件 / 4196 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（写入后 `--write` 过一次）、`git diff --check` 干净 · 相邻回归（真浏览器，同一进程与数据根）：`about-page` 1 + 本笔 3 **4 passed（9.4s）** · **真看一眼（独立数据根 `/root/adelie-fork-data/r410-probe`，8981 起服务）**：`01-folded-top.png`（六款字体逐条、折叠态）、`02-misans-open.png`（MiSans 许可展开、面板限高内部滚动）、`03-misans-scrolled.png`（面板滚到底）、`04-theme-library.png`（主题库说明与链接）都肉眼看过，无裁切无溢出；探针打印六行 `{family, themes, license, packaged, folded}`（MiSans `packaged:null`、Condensed `没有主题默认使用`）与展开态 `{height:256, scrollHeight:4156, clientHeight:256}`；`pageerror` **0 条**，console 的 error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过） · 端口只用 8971–8984，跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r410-*`，探针、截图、改前源码留底与两个跑法脚本都在 scratchpad 的 `r410/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `df20e5ed8` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -39982,3 +39998,89 @@ locale 重挂载，文档根的 `lang` 跟着换，下一次加载从存下的�
 ### 提交
 
 - 新 e2e 与一对 changelog **`fe5229f8b`**；台账（条目 7.272、上表那一行、本节）随本文件另起一笔。
+
+## 第四百一十轮：设置里的「版权信息」页进了浏览器套件（2026-12-06，条目 7.275）
+
+**开工**：`git status --short` 干净，分支 `main`；`git fetch origin && git merge --ff-only origin/main`
+报 Already up to date（`d293d37f2`），没切分支、没碰 `legacy/main`、没推 upstream。
+
+**空号留给开工时已在上面的两笔未入台账的提交**：第四百零七轮之后，HEAD 又多了 `0b601aaab`
+（机器没被热推送过时用安装自带的 CLI）与 `d293d37f2`（设置里加「应用信息」页），两笔都没有本台账
+的记录、也没有 changelog。按「一笔一轮」的保守口径，第四百零八 / 第四百零九轮与条目 7.273 / 7.274
+留空给它们补记；本轮记 **第四百一十轮 / 7.275**（若那两笔实为一轮，多空的一个号无害）。
+
+**为什么是这一条**：待办上最靠前的未勾选项仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10，卡点与
+前几轮相同（2.2c 剩下的全在桌面壳与部署单元、3.5 要拍板、3.6 要模型 key、4.x 明令不动、5.6 要
+先把促销搬进 Project 配置、5.10 要新依赖 `mermaid`），第 7 节已勾到 7.272。本轮又把 2.2c 的
+「还差什么」对着树核了一遍（非桌面壳的 `PENGUIN_*` 只剩兼容别名、钉兼容的测试夹具、
+`machines/commands.ts` 那条两个都写的远端命令与上游的 `PENGUIN_GO*`），没有一处还动得了。于是照
+前几轮的路子找「有纯逻辑单测、渲染面却没进过浏览器」的地方 —— 第四百零七轮末尾点名「最便宜」的
+版权信息页正是它。
+
+**为什么那一页值得画**：它是应用兑现字体许可的地方 —— MiSans 的许可要求使用它的软件在运行处标注
+它 —— 而页面逐条画出随包发布的六款字体：谁默认用它、按哪个许可发、类型自己的项目页与打进安装包的
+来源，许可全文折叠在每一条下面。规则只有 `credits-section.test.ts` 的静态标记单测，这个包的
+vitest 没有 DOM：折叠是不是真的只合上、展开按钮是不是真按钮、点开后的正文会不会把下一款字体推到
+屏外、普通账号会不会看到管理员才有的东西，都不会变红。
+
+**做了什么**（1 个新 e2e / 一对 changelog，**只有测试、没有源码改动**）：
+
+- `packages/web/e2e/credits-page.spec.mjs`（新，三条用例）：账号按轮次唯一、不是管理员（这一页每个
+  会话都能读），项目经接口配上模型以免引导层盖住应用壳，按读者的方式从账号菜单进 `设置 › 版权信息`。
+  ① 六款与顺序按 `FONT_CREDITS` 写死（字体增删时这一条要红），每行有许可；只有 IBM Plex Sans
+  Condensed 写「没有主题默认使用」，MiSans 是它自己那份许可标题；「来源」链到类型自己的项目页，
+  「打包来源」只在两处不同时出现（MiSans 没有）。② 六条许可全文都是披露式控件：真按钮、
+  `aria-expanded` / `aria-controls`，面板留在 DOM 里、初始不显示；点开一条在原位展开、正文是那份
+  许可、面板限高 ≤ 256 px 且 `scrollHeight > clientHeight`、其余五条仍合着；再点收起。③ 最下面的
+  主题库说明（Apache-2.0、由 lmliheng 维护、七套主题）与项目链接都在。
+- `changelog/unreleased/2026-12-06-credits-page{,.zh}.md`。
+
+### 验证（本轮自己跑，不抄任何一轮的读数）
+
+- **首跑即绿**（同一张数据根，`3 passed`，7.9s）；格式化后再跑仍 `3 passed`（7.6s）。
+- **反证三处（各重建一次 web，改前留底 `r410/orig/credits-section.tsx`，sha256 `bccec4fd…`）**：
+
+| 改坏的地方 | 结果 |
+| --- | --- |
+| 去掉许可面板的 `max-h-64` | 用例②**红**在 `expect(box.height).toBeLessThanOrEqual(256)`（收到 4156 的整段高度） |
+| `hidden={!open}` 改成 `hidden={false}` | 用例②**红**在初始 `toBeHidden()`（收到 visible） |
+| `FONT_CREDITS.map` 改成 `FONT_CREDITS.slice(0, -1).map` | 用例①②**红**在 `toHaveCount(6)`（收到 5） |
+
+  三次还原后源码 sha256 与留底逐字节一致，并重建；随后 3 条全绿。
+- 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（写入后 `--write` 过一次）、
+  `git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217
+  接口 / 654 类型）。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui
+  **133 / 1119** · cli **41 / 576** · web **381 文件 / 4196 通过 + 2 跳过**（新 e2e 不在 vitest
+  范围）· server（`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过**。
+- **相邻回归（真浏览器，一个进程、同一数据根）**：`about-page` 1 + 本笔 3 **4 passed（9.4s）**
+  —— 同一个设置对话框，确认这条用例不搅乱同一张数据根。
+- **真看一眼（独立数据根 `/root/adelie-fork-data/r410-probe`，8981 起服务）**：
+  `01-folded-top.png`（六款字体逐条、折叠态，无裁切）、`02-misans-open.png`（MiSans 许可在原来的
+  位置展开、面板限高并在内部滚动）、`03-misans-scrolled.png`（面板滚到底）、`04-theme-library.png`
+  （主题库说明与项目链接）都肉眼看过，无裁切、无溢出；探针打印六行
+  `{family, themes, license, packaged, folded}`（MiSans `packaged:null`、Condensed
+  `没有主题默认使用`、六条 `folded:true`）与展开态 `{height:256, scrollHeight:4156,
+  clientHeight:256}`；`pageerror` **0 条**，console 的 error 只有普通用户读不到的
+  `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过）。
+- 端口只用 8971–8984，跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往
+  `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r410-*`，探针
+  （`r410/probe.mjs`）、截图（`r410/shots/`）、改前源码留底（`r410/orig/`）与四个跑法脚本
+  （`r410/run-spec.sh` / `r410/run-probe.sh`）都在本轮 scratchpad 里；`packages/*/dist` 与
+  `test-results/` 是产物，未 `git add`。
+
+### 没做 / 留着
+
+- **英文界面那一份没跑**：要另切 `lang` 并重开整个设置对话框，这一页的文案一半在字典里；收益低于
+  成本，留着。
+- **窄屏（移动端）没跑**：设置对话框在窄屏是另一套排布，另起一条线。
+- **快捷键页、网络记录页**仍未进浏览器套件（版权与「应用信息」本轮补上）；网络记录页的状态在
+  provider 里、快捷键页要按键重绑，都比这一页贵。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+
+### 提交
+
+- 新 e2e 与一对 changelog **`df20e5ed8`**；台账（条目 7.275、上表那一行、本节）随本文件另起一笔。
