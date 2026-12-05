@@ -4561,6 +4561,21 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       后仍不在；浏览器里**不画**桌面壳的三行（托盘图标 / 开机自启动 / 桌面宠物）。1 新 e2e /
       一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**。见「第四百零六轮」一节。
 
+- [x] **7.272 设置里的「通用」页进了浏览器套件：语言与币种从存下的选择开始、切到 English 当场
+      换字典并把 `<html lang>` 改成 `en`；通知开关只在平台真的授予之后才写存储，被拒、提示被关掉、
+      没有通知 API 三态各自说明原因且都不写存储**（**2026-12-05 第四百零七轮**落地，提交见
+      「已完成的轮次」）：这一页是每个人的落点，也是唯一一页同时管着语言（切换时整棵界面树按
+      locale 重挂载，文档根的 `lang` 跟着换）与任务完成通知的开关（当场向系统申请权限，被拒之后
+      系统不再问第二次）。规则本身有 node-only 单测（`notification-pref.test.ts`、
+      `locale.test.ts`），页面本身没有 —— 这个包的 vitest 没有 DOM：开关先写存储再申请、被拒之后
+      那句原因从没画出来、语言分段只写了存储没换字典、币种刷新之后回到默认，都不会有东西变红。
+      五条用例现在钉住：① 两行分段开在默认值，币种切到美元刷新仍在；切到 English 当场换字典与
+      `<html lang>`、设置对话框随重挂载而关掉、下一次加载仍是英文，「跟随系统」在 zh-CN 设备上
+      回到中文；② 平台真的授予时，开关只在授权之后写存储、刷新仍是开，关掉它不再问平台；③ 平台
+      拒绝时那句原因点之前就在屏上，点了开关与存储都仍是关；④ 提示被关掉、没有答复时只有点过才
+      出现解释，重复申请落在同一处；⑤ 没有通知 API 时开关禁用、旁边写着原因。5 新 e2e / 一对
+      changelog，**没有源码改动、不碰接口与文案、无新依赖**。见「第四百零七轮」一节。
+
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
@@ -7863,6 +7878,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-05 | 7.269 | **用户插件「导出插件」被拒时的原因进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：三处导出口共用同一份档案下载（`agents/archive-download.ts`），失败起来也一样 —— 导出只是一次对插件目录的读取，服务端什么都不写、前端状态也不动，所以被拒之后卡片、插件与同一颗按钮都还在原处，原因就该在那一处；它此前只出现在一条六秒后自己消失的通知里，卡片上那句话只有纯构造函数的单测（`plugin-export-refusal.test.ts`，node-only），渲染面从没在浏览器里画过。这是同一族的第三处，技能（7.101）与钩子（7.103）的行都已有浏览器用例。两条新 e2e：① 在服务的数据根里写一个真的用户插件目录（`<数据根>/plugins`，服务端每次请求现读，用完删掉），库列表、卡片、用户徽标都是真应用的；被拒的那次下载走 `page.route`，答复是服务端错误码自己的形状 —— 断言句子逐字落在发起的那张卡上（`[data-testid="export-refusal"]`、`role="alert"`，点名 `probe-export-plugin`、「导出只是读取」、用 `internal` 码的中文句子而不是英文线文）、通知区没有可关闭的按钮（不是那个旧通知）、卡片其余各行与尝试前逐行相同、只有这一张卡长了句子、七秒后仍在、按钮与卡片还在；② 重试走同一颗按钮，`refuse` 翻掉后由真实路由现做压缩包，浏览器真收到 `probe-export-plugin-v2026.12.05.1.zip`，且只有这次新的尝试清掉那句原因 | **反证（两处，各重建一次 web）**：把 `plugins-page.tsx` 的 `exportThis` 改成失败也弹通知、不写卡片状态（改前留底 `r406/orig/plugins-page.tsx`，sha256 `d6bc8ccc…`）、`pnpm --filter @adelie/web build` → 第一条 **红**在 `expect(refusalLine(page)).toHaveCount(1)`（卡片上 0 个），第二条也红（它同样等这一行）；还原（sha256 与留底逐字节一致）、重建 → 全绿。把 `exportThis` 开头的 `setExportRefusal(null)` 去掉（同文件留底）、重建 → 第二条 **红**在重试后 `toHaveCount(0)`（旧的拒绝句留在卡上），第一条仍绿；还原（sha256 与留底一致）、重建 → 全绿 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4188 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**232 文件 / 3334 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 相邻回归（真浏览器，一个进程、同一数据根）：`plugin-card-refusal` 3 + 本笔 2 + `plugin-library-add-refusal` 2 **7 passed（25.7s）**（上一轮同一组还带 `plugins-read-refusal` 1，**8 passed（35.1s）**） · **真看一眼（独立数据根 `/root/adelie-fork-data/r406-probe`，8967 起服务，admin 登录；探针不需要模型）**：`01-card.png`（搜索后的用户插件卡：`probe-export-plugin`、一个技能、`未安装`、按钮行）、`02-refused.png`（红色拒绝句整行落在按钮行下方，卡片其余不变，无裁切无溢出）、`03-retried.png`（重试后句子归零、卡片仍在）都肉眼看过；探针另打印句子原文与「七秒后仍在」、`pageerror` **0 条**，console 的 error 只有那条故意造的 500 · 端口只用 8965 / 8966（spec）与 8967（探针），跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r406` 与 `r406-probe`，探针、截图、改前源码留底与两个跑法脚本都在 scratchpad 的 `r406/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `d6436b3c8` |
 | 2026-12-05 | 7.270 | **设置里的「个人资料」页进了浏览器套件**（1 新 e2e / 一对 changelog，**没有源码改动**）：这一页是账号说自己是谁的唯一一处（头像与昵称被别的每一处画出来），每个会话里都在、桌面壳自己的窗口也在。它此前只有 `profile-form.test.ts` 的纯逻辑单测（node-only），那份文件头自己写着够不到的那一半 —— 选了图片立即生效是选文件处理函数里的 React 效果，而那个包的 vitest 没有 DOM；渲染面因此从没进过浏览器。三条用例：① 昵称的保存按钮在「框里会存另一个值」之前是死的（两边的空白不算编辑）、存的是去空白后的文本、清空即清除（侧栏回落到用户名）、恢复默认写回默认；② 选文件这个动作自己发出写入、补丁里只有 `avatar` 一个字段（不把正在打的昵称一起推上去）、页面与侧栏都画存下的 data URL、刷新后还在、恢复默认换回标志；③ 被拒的保存留着输入的文字与已存的值、在两行下面用 `internal` 码自己的中文句子说原因、同一颗按钮重试即落地 | 反证三处（各重建一次 web）：把 `canSaveNickname` 改成恒 `true` → 用例①红在「保存应禁用、收到可用」；头像的 `send({ avatar })` 改成连 `displayName` 一起发 → 用例②红在 `Object.keys` 多出 `displayName`；失败分支的 `setError(apiErrorText(e))` 改成 `setError(null)` → 用例③红在找不到那句 `服务器内部错误，请稍后重试。`。三次还原后 sha256 与留底逐字节一致、重建 → 3 全绿 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4190 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（写入后 `--write` 过一次）、`git diff --check` 干净 · 相邻回归（真浏览器，一个进程、同一数据根）：本笔 3 + `vault-delete-refusal` 2 **5 passed（12.6s）** · **真看一眼（独立数据根 `/root/adelie-fork-data/r407-probe`，8992 起服务、8993 起仓库自带的 mock 模型）**：`01-empty.png`（标志头像、占位符「留空则显示用户名」、两颗按钮都灰）、`02-nickname.png`（「Probe Nick」已存、保存转灰、恢复默认可点）、`03-avatar.png`（圆形预览与侧栏都是存下的图、两颗恢复都可点）、`04-refused.png`（拒绝句在两行下面、框里是 `Refused Name`、侧栏仍是 Probe Nick）都肉眼看过，无裁切无溢出；探针打印四态读数（`saveDisabled` true→false→true、`previews` 0→1、`sidebarAvatars` 0→1）与 `stored {displayName:"Refused Name", avatar:"data:image/png;base64,…"}`；console 的 error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过）与那条故意造的 500 · 端口只用 8990 / 8991（spec）与 8992 / 8993（探针），跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r407-profile` 与 `r407-probe`，探针、截图、改前源码留底与两个跑法脚本都在 scratchpad 的 `r407/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `915b8c861` |
 | 2026-12-05 | 7.271 | **设置里的「外观」页进了浏览器套件：主题卡片与明暗 / 字号落到 `<html>` 上且刷新从存下的值开始、显式「浅色」压过说深色的系统、悬浮球开关与对话页那颗球是同一个偏好**（1 新 e2e / 一对 changelog，**没有源码改动**）：这一页什么都不存到服务端，每一行写一份浏览器偏好、当场改 `<html>`，下一次加载由 `index.html` 的预绘脚本在 React 起来之前照着存下的值画 ——规则有 node-only 单测（`theme-prefs.ts` / `dock-launcher-state.ts`），页面本身从没进过浏览器：分段选了没到 provider、效果没写属性、预绘脚本与 provider 不一致、开关写一个 store 而远处读另一个，都不会有东西变红。两条用例：① 三张主题卡在、默认主题是**没有** `data-theme`；显式「浅色」压过 `prefers-color-scheme: dark`（`page.emulateMedia` 把系统设成深色，这是把「显式选」与「跟随系统」分开的唯一办法）且刷新仍在；「白领」写下 `data-theme="modern"`、`aria-checked` 跟着换、刷新仍在；回到「通用」属性被摘掉；「大」让根字号成 18px、刷新仍在；② 开关把对话页那颗球当场摘掉（不刷新）、刷新后仍不在；同一颗开关放回来；球自己的「隐藏悬浮球」反过来让开关变关、刷新后仍不在；浏览器里不画桌面壳的三行（托盘图标 / 开机自启动 / 桌面宠物）| **反证两处（各重建一次 web）**：删掉 `theme.tsx` 里那条 `applyThemeAttributes(document.documentElement, { themeId })` 效果（留底 `r408/orig/theme.tsx`，sha256 `8196d66f…`）、`pnpm --filter @adelie/web build` → 用例①**红**在 `toMatchObject({ theme: "modern", storedTheme: "modern" })`（存进去了、页面没换），用例②仍绿；还原（sha256 与留底逐字节一致）、重建。删掉 `dock-launcher.tsx` 里 DockLauncher 的 `useSyncExternalStore(subscribeLauncherHidden, launcherHiddenVersion)`（留底同目录，sha256 `042fd072…`）、重建 → 用例②**红**在 `await expect(ball).toHaveCount(0)`（收到 1：写了存储、球不重新渲染），用例①仍绿；还原（sha256 与留底一致）、重建 → 两条全绿（prettier `--write` 后再跑仍 2 passed） · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型） · 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4190 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 相邻回归（真浏览器，同一进程换数据根）：`theme-import-refusal` 4 **passed（29.5s）**（同一页上的主题导入链） · **真看一眼（独立数据根 `/root/adelie-fork-data/r408-e2e`，8951 起服务、8952 起仓库自带的 mock 模型）**：`01-chat-ball.png`（对话页右缘那颗「快捷方式」球）、`02-appearance.png`（三张主题卡、明暗 / 强调色 / 字号 / 字体 / 终端主题、悬浮球开关开）、`03-dark-modern-large.png`（深色 + 白领选中 + 字号变大）、`04-chat-hidden.png` 与 `05-reloaded.png`（右缘没有球）都肉眼看过，无裁切无溢出；探针打印 `{before dark:false → chosen dark:true, theme:"modern", 18px} / storedHidden:1 / ballsAfterSwitch:0 / ballsAfterReload:0`，`pageerror` **0 条**，console error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过） · 端口只用 8951 / 8952，跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r408-*`，探针（`r408/probe.mjs`）、截图（`r408/shots/`）、改前源码留底（`r408/orig/`）与跑法脚本都在 scratchpad（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `167efa088` |
+| 2026-12-05 | 7.272 | **设置里的「通用」页进了浏览器套件：语言与币种从存下的选择开始、切到 English 当场换字典并把 `<html lang>` 改成 `en`；通知开关只在平台真的授予之后才写存储，被拒 / 提示被关掉 / 没有通知 API 三态各自说明原因且都不写存储**（1 新 e2e / 一对 changelog，**没有源码改动**）：这一页是每个人的落点，也是唯一一页同时管着语言（`LocaleScope` 按 locale 重挂载整棵界面树，文档根的 `lang` 跟着换）与任务完成通知的开关（当场向系统申请权限，被拒后系统不再问第二次）。规则有 node-only 单测（`notification-pref.test.ts` / `locale.test.ts`），页面本身从没进过浏览器：开关先写存储再申请、被拒之后那句原因没画出来、语言分段只写存储没换字典、币种刷新回到默认，都不会有东西变红。五条用例：① 两行分段开在默认值（中文 / 人民币），币种切到美元刷新仍在；切到 English 当场换字典与 `<html lang>`、设置对话框随重挂载而关掉、下一次加载仍是英文，「跟随系统」在 zh-CN 设备上回到中文；② 平台真的授予（`grantPermissions`，完整 Chromium）时开关只在授权后写存储、刷新仍是开，关掉它不再问平台；③ 拒绝时那句原因点之前就在屏上，点了开关与存储都仍是关；④ 提示被关掉、没有答复时只有点过才出现解释、重复申请落在同一处且什么都不存；⑤ 没有通知 API 时开关禁用、旁边写着原因。**这一个 spec 指定 `channel: "chromium"`**：默认的 headless shell 对通知权限一律答 `denied`（`grantPermissions` 实测不生效），「授予」这一态在那里到不了；拒绝与提示被关掉两态按 Web API 契约交给页面（文件头写明原因）。| **首跑（shell）红在 granted 那条的 `Notification.permission` 读成 `denied`** → 探针确认 shell 里 grant / CDP 都不生效、完整 Chromium 里都生效，加 `test.use({ channel: "chromium" })` 后 **5 passed （15.1s）** · **反证两处（各重建一次 web）**：`general-section.tsx` 的 `onChange` 改成先 `writeNotificationsEnabled(true)` 再申请（留底 `r409/orig/`，sha256 `2ca791df…`）→ denied / dismissed 两条**红**在 `aria-checked` 收到 `true`（2 failed / 3 passed，48.1s）；还原（sha256 逐字节一致）、重建。删掉 `locale.tsx` 里 `applyDocumentLang(document, locale)`（留底，sha256 `9bf2c8f5…`）→ 语言那条**红**在 `Expected: "en" / Received: "zh-CN"`（1 failed / 4 passed，29.7s）；还原（sha256 一致）、重建 → 5 条全绿 · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型） · 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4190 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过** · **相邻回归（真浏览器）**：`appearance-page` 2 **passed（12.7s）**（同一个设置对话框、同一类浏览器偏好） · **真看一眼（独立数据根 `/root/adelie-fork-data/r409-shots*`，8963 起服务）**：`01-general-zh` / `02-currency-usd` / `03-general-en` / `04-notifications-denied` / `05-notifications-dismissed` / `06-notifications-unsupported` / `07-notifications-granted` 七张都肉眼看过，无裁切无溢出；探针打印 granted 态 `notifications:"1" permission:"granted"`、其余三态 `notifications:null`，`pageerror` **0 条**，console error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过） · 端口只用 8961 / 8962 / 8963，跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r409-*`，探针、截图、改前源码留底与跑法脚本都在 scratchpad（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `fe5229f8b` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -39877,3 +39893,89 @@ key、4.x 明令不动、5.6 要先把促销搬进 Project 配置、5.10 要新�
 ### 提交
 
 - 新 e2e 与一对 changelog **`167efa088`**；台账（条目 7.271、上表那一行、本节）随本文件另起一笔。
+
+## 第四百零七轮：设置里的「通用」页进了浏览器套件（2026-12-05，条目 7.272）
+
+**开工**：`git status --short` 干净，分支 `main`；`git fetch origin && git merge --ff-only origin/main`
+报 Already up to date（`52310a32e`），没切分支、没碰 `legacy/main`、没推 upstream。
+
+**为什么是这一条**：待办上最靠前的未勾选项仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10，卡点与前几轮
+相同（2.2c 剩下的全在桌面壳与部署单元、3.5 要拍板、3.6 要模型 key、4.x 明令不动、5.6 要先把促销
+搬进 Project 配置、5.10 要新依赖 `mermaid`），第 7 节到 7.271 全勾。于是照前几轮的路子找「有纯逻辑
+单测、渲染面却没进过浏览器」的地方：设置里还剩几页没被画过，「通用」是第一页 —— 每个人的落点。
+
+**为什么那一页值得画**：它同时管着两件「浏览器记得、别处看不见」的事 —— 语言（切换时整棵界面树按
+locale 重挂载，文档根的 `lang` 跟着换，下一次加载从存下的值开始）与任务完成通知的开关（这一颗开关
+会当场向系统申请权限，而被拒之后系统不再问第二次）。规则本身有 node-only 单测
+（`notification-pref.test.ts`、`locale.test.ts`），页面没有 —— 这个包的 vitest 没有 DOM：开关先写
+存储再申请、被拒之后那句原因从没画出来、语言分段只写了存储没换字典、币种刷新之后回到默认，都不会
+有东西变红。`layout.spec` 只点过登录页的语言按钮，`chat.spec` 从不刷新，通知开关与币种分段此前
+一条浏览器用例都没有。
+
+**做了什么**（1 个新 e2e / 一对 changelog，**只有测试、没有源码改动**）：
+
+- `packages/web/e2e/general-page.spec.mjs`（新，五条用例）：账号按轮次唯一、项目经接口配上模型，
+  按读者的方式从账号菜单进 `设置 › 通用`。① 语言与币种：两行分段开在默认值（中文、人民币），
+  币种切到美元刷新仍是美元；切到 English 当场换字典并把 `<html lang>` 改成 `en`，设置对话框随整棵
+  界面树重挂载而关掉，下一次加载仍是英文；「跟随系统」在 zh-CN 的设备上回到中文。② 平台真的授予
+  （`grantPermissions`，完整 Chromium）：开关只在授权之后写存储、刷新仍是开，关掉它不再问平台。
+  ③ 拒绝：那句原因点之前就在屏上，点了开关与存储都仍是关。④ 提示被关掉、没有答复：只有点过才
+  出现解释，重复申请落在同一处、什么都不存。⑤ 没有通知 API：开关禁用、旁边写着原因。
+- `changelog/unreleased/2026-12-05-general-page{,.zh}.md`。
+- **这一个 spec 指定 `channel: "chromium"`**：Playwright 默认的 headless shell 对通知权限一律答
+  `denied`（`grantPermissions` 也实测不生效），「平台授予」这一态在那里到不了；完整 Chromium
+  能真的授予（实测 `Notification.permission` 由 `default` 变 `granted`）。其余 spec 仍跑默认的
+  shell。「拒绝」与「提示被关掉」两态无法由本环境的浏览器产生（完整 Chromium 只要授予就一直是
+  `granted`，CDP 的 `Browser.setPermission` 也改不动它），按 Web API 的契约交给页面，文件头写明了
+  原因。
+
+### 验证（本轮自己跑，不抄任何一轮的读数）
+
+- **首跑的不顺**：五条里「granted」那条先红在 `Notification.permission` 读成 `denied` —— 默认
+  headless shell 不给通知权限。探针确认 `grantPermissions` 与 CDP 在 shell 里都不生效、在完整
+  Chromium 里都生效，于是给该文件加 `test.use({ channel: "chromium" })`；随后 5 条全绿。
+- **反证一（开关先写存储再申请）**：把 `general-section.tsx` 的 `onChange` 改成先
+  `writeNotificationsEnabled(true)` 再 `enableNotifications()`（留底 `r409/orig/`，sha256
+  `2ca791df…`）、`pnpm --filter @adelie/web build` → 「denied」「dismissed」两条**红**在
+  `aria-checked` 收到 `true`（2 failed / 3 passed，48.1s），granted / unsupported / 语言三条仍绿；
+  还原（sha256 与留底逐字节一致）、重建。
+- **反证二（语言不落到文档根）**：删掉 `locale.tsx` 里
+  `if (typeof document !== "undefined") applyDocumentLang(document, locale);`（留底同目录，sha256
+  `9bf2c8f5…`）、重建 → 「语言与币种」那条**红**在 `Expected: "en" / Received: "zh-CN"`（1 failed /
+  4 passed，29.7s）；还原（sha256 与留底一致）、重建 → 5 条全绿（`5 passed`，15.1s）。
+- 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217
+  接口 / 654 类型）。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** ·
+  cli **40 / 575** · web **380 文件 / 4190 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server
+  （`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过**。
+- **相邻回归（真浏览器）**：`appearance-page` 2 **passed（12.7s）** —— 同一个设置对话框、同一类
+  浏览器偏好，确认这条用例不搅乱同一张数据根。
+- **真看一眼（独立数据根 `/root/adelie-fork-data/r409-shots*`，8963 起服务）**：
+  `01-general-zh.png`（中文：语言 / 币种两行分段、通知开关关、导入 Trace；公司模式行按服务器总
+  开关关着而不画）、`02-currency-usd.png`（美元 $ 选中）、`03-general-en.png`（整页英文、`System`
+  选项）、`04-notifications-denied.png` 与 `05-notifications-dismissed.png`（两句原因各就各位，
+  开关都仍是关）、`06-notifications-unsupported.png`（提示「当前浏览器不支持系统通知。」）、
+  `07-notifications-granted.png`（开关开、没有提示）都肉眼看过，无裁切、无溢出；探针打印
+  `granted: notifications:"1" permission:"granted"`，其余三态 `notifications:null`；`pageerror`
+  **0 条**，console 的 error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 /
+  八十三 / 八十四轮记过）。
+- 端口只用 8961（服务）/ 8962（mock）/ 8963（探针），跑完都已停；3003 / 3004 / 4000 / 7364 /
+  7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r409-*`，
+  探针（`r409/probe.mjs`）、截图（`r409/shots/`）、改前源码留底（`r409/orig/`）与跑法脚本
+  （`r409/run-spec.sh` / `r409/run-probe.sh`）都在本轮 scratchpad 里；`packages/*/dist` 与
+  `test-results/` 是产物，未 `git add`。
+
+### 没做 / 留着
+
+- **切语言会把设置对话框关掉**：这是整棵界面树按 locale 重挂载的现状（`LocaleScope` 的 `key`），
+  用例只把它钉住，没有改。若希望切换后对话框还开着，得把对话框提到重挂载边界之外，属另一条线。
+- **强调色 / 字体 / 终端主题**（外观页）与**快捷键页、网络记录页、版权信息页**仍未进浏览器套件；
+  按收益排，版权信息页（静态列表 + 折叠许可全文）最便宜，留着下一轮。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+
+### 提交
+
+- 新 e2e 与一对 changelog **`fe5229f8b`**；台账（条目 7.272、上表那一行、本节）随本文件另起一笔。
