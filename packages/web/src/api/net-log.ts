@@ -162,7 +162,11 @@ export function setNetLogPrefs(patch: Partial<NetLogPrefs>): void {
   } catch {
     // Private-mode storage failures only cost persistence.
   }
-  for (const listener of [...listeners]) listener();
+  // Through notify(), not straight to the listeners: every reader subscribes on the version
+  // counter (useSyncExternalStore), and a snapshot that never moves leaves the page drawing the
+  // preference it had before — a switch snapped back under the finger, ring size unchanged.
+  // Persisting the value is not the redraw; the counter is what React compares.
+  notify();
 }
 
 // ---------------------------------------------------------------------------------- state

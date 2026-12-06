@@ -22,11 +22,13 @@ import {
   maskUrlQuery,
   netLogEntries,
   netLogPaused,
+  netLogVersion,
   sessionIdForPath,
   sessionTurn,
   setNetLogPaused,
   setNetLogPrefs,
   startNetRequest,
+  subscribeNetLog,
 } from "../src/api/net-log";
 import type { NetRequest } from "../src/api/net-log";
 import { bodyFileBase, bodyLooksLikeJson, netLogJson } from "../src/features/network/net-export";
@@ -286,6 +288,21 @@ describe("the recorder store", () => {
     const kept = netLogEntries();
     expect(kept).toHaveLength(20);
     expect(kept[kept.length - 1]!.path).toBe("/api/x/24");
+  });
+
+  it("a preference change moves the version the page subscribes on", () => {
+    // The settings page and the panel read the store through useSyncExternalStore on this
+    // counter: a write that notifies without bumping it leaves React drawing the old value.
+    const before = netLogVersion();
+    let notified = 0;
+    const unsubscribe = subscribeNetLog(() => {
+      notified += 1;
+    });
+    setNetLogPrefs({ recordBody: false });
+    unsubscribe();
+    expect(notified).toBe(1);
+    expect(netLogVersion()).toBe(before + 1);
+    setNetLogPrefs({ recordBody: true });
   });
 
   it("records nothing while paused, and again once resumed", () => {
