@@ -4668,6 +4668,22 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       原话画在密钥下面；③ `ftp://` 站点被服务端拒绝：那句话只落在这个字段下、只有它 `aria-invalid`、
       没有整段句子、零 toast、什么都没写，改正后的站点是下一次落地的 PUT。见「第四百一十六轮」一节。
 
+- [x] **7.281 设置里的「实时语音」页进了浏览器套件：字段打开在服务端存着的一组、密钥框空着而
+      「已保存密钥」说明原因、没有改动时保存不发请求、一次改动的保存不带 `apiKey` 并跟着自检一次、
+      连通性检查探屏幕上那组字段、编辑清掉结论、被服务端拒绝的站点只落在那个字段下面；顺带补上
+      五个实时语音错误码的中英词典条目**（**2026-12-07 第四百一十七轮**落地，提交见「已完成的轮次」）：
+      这一页（只有管理员能进、服务端全局）是设置桌宠通话的站点、模型、音色与密钥的地方；密钥只写，
+      读接口只回 `hasKey`。规则有 node-only 单测（`realtime-save-refusal` 的落点），但从没有东西看着
+      这一页**被操作**的样子 —— 这个包的 vitest 没有 DOM：字段显示编译进来的默认值、密钥框被存着的
+      密钥填满、保存把空 `apiKey` 发出去、没有改动的保存仍然写了、检查探存着的那组、结论在编辑之后
+      还留着，都不会变红。三条用例钉住：① 字段开在存着的三值，密钥框为空、「已保存密钥」在下面；
+      未改动时保存零请求并说明；改音色是一次不带 `apiKey` 的 PUT，随后一次针对刚存下那组的检查，
+      重新挂载从新的一组开始；② 检查探屏幕上的字段：敲进去的三值直接进请求体、零个 PUT，编辑清掉
+      结论，不接受的服务商原话画在密钥下面；③ `ftp://` 站点被服务端拒绝：那句话只落在这个字段下、
+      只有它 `aria-invalid`、没有整段句子、零 toast、什么都没写、也不跑检查，改正后的站点是下一次
+      落地的 PUT。写用例时发现四个 `invalid_realtime_*` 码与 `realtime_not_configured` 不在界面词典里
+      （中文对话框里落的是服务端英文原话），五个码的中英句子一起补上。见「第四百一十七轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -7976,6 +7992,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-06 | 7.278 | **设置里的「账户」页与「修改密码」对话框进了浏览器套件**（1 新 e2e（4 条）/ 一对 changelog，**没有源码改动**）：这一页是这个产品里唯一改动账号登录密码的地方，对话上方的初始密码横幅是「管理员交给你的密码还没改」的提醒。可见性谓词有三个 node-only 单测（`account-menu.test.ts`），服务端拥有两个拒绝码与 `passwordIsInitial`，但对话框**被操作**的样子从没进过浏览器：保存没发请求、必填标记落错字段、两个错误码装反、取消后输入还在、密码换了横幅还挂着，都不会变红。四条用例：① 横幅打开对话框（密码登录的会话三个字段都在）、取消之后横幅与密码都不动、横幅的叉写成账号偏好并在刷新后仍生效（`/api/me` 的 `passwordIsInitial` 仍是 true）、再经设置进同一张对话框；② 空提交三条「此项必填」、确认写错只有确认那条、改正即消失、取消丢掉输入（重开为空），全程零请求；③ 当前密码错 → 那句落在「当前密码」下，新密码太短 → 落在「新密码」下，输入保留、同一个保存重试到成功，三次请求体逐条比对；④ 从横幅发起的一次成功改密：对话框关、横幅消失、刷新不掉登录、旧密码 401、新密码 200 且 `passwordIsInitial` 为 false | 反证三处（各重建一次 web，留底 sha256 `81d6adad…`）：两个错误码的落点对调 → 用例③红在「当前密码」没有 `aria-invalid`；去掉成功后的 `refresh()` → 用例④红在横幅仍是 1 个；去掉两次新密码一致性的校验 → 用例②红在 `getByRole("alert")` 收到 0。三次还原后源码 sha256 与留底逐字节一致、重建 → 4 全绿 · 新 spec **4 passed（11.5 s / 11.3 s）**（真服务端 9050 + 真浏览器 + 数据根 `/root/adelie-fork-data/r414`）· 相邻回归（真浏览器，同一进程与数据根）：`admin-users-reset-login` 1 + 本笔 4 **5 passed（17.7 s）** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **381 文件 / 4197 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过** · **真看一眼（同一数据根 `/root/adelie-fork-data/r414`，9050 起服务、9051 起仓库自带的 mock 模型）**：`01-banner.png`（对话上方那条琥珀色横幅与「去修改」）、`02-account-page.png`（设置 › 账户，只有「修改密码」一行）、`04-empty-errors.png`（三条「此项必填」各自落在自己的框下）、`07-short-new.png`（「密码至少 8 位。」落在「新密码」下、只有那个框是红的）、`08-after-success.png`（对话框已关、横幅已消失、设置对话框留着）都肉眼看过，无裁切无溢出；探针打印 `passwordIsInitial:true → false`、`prefs` 写前 `{credentialGuideSeen:true}`、三次请求体 `[{old:wrong-1,new:changed-pass-1},{old:password123,new:short},{old:password123,new:changed-pass-1}]`、旧密码登录 **401** / 新密码 **200**；`pageerror` **0 条**，console 的 error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过）与两次拒绝各自的 **400**（用例③要的两态） · 端口只用 9050 / 9051，跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 写；数据只落 `/root/adelie-fork-data/r414`，探针 / 截图 / 改前源码留底都在 scratchpad 的 `r414/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `615736d55` |
 | 2026-12-06 | 7.279 | **设置里的「上传限制」页进了浏览器套件**（1 新 e2e（3 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：这一页（管理员、服务端全局）设置单文件与单条消息合计两个附件上限，输入区按它们在任何读取之前拦下过大的文件；规则有 node-only 单测、读 / 写被拒时说什么也有三条用例，但从没有东西看着它**被操作**的样子 —— 这个包的 vitest 没有 DOM：字段显示编译进来的默认值、保存只写进两个数字里的一个、清空的字段变成请求体里的 `NaN`、保存后没调 `refresh()` 让输入区继续按旧上限拒文件，都不会变红。三条用例现在钉住：① 字段打开就是存着的 40 / 60（不是默认的 100 / 120）、下面各一行服务端自己的取值范围；没有改动时保存一个请求都不发并说明原因；另一个管理员用 API 改成 7 / 9 时字段不自己跟着（这一页从不轮询），离开再回来（重新挂载）才采纳；② 1MB 上限下 1.5MB 的 `whale.log` 在输入卡上方被拒、没有卡片，经对话框抬到 5 / 10 保存后同一个文件落成一张卡，`/api/me` 带着新的一对，重新加载仍从它开始；③ 两个字段清空 → 那句话只画一次、两个框都 `aria-invalid`、零请求；合计填回 60、单个填 `2.5` → 只有单个是红的；改成 6 之后只发一次 PUT，请求体逐字段等于 `{attachmentMaxMb: 6, attachmentTotalMb: 60}`，存下来的也是这一对。开工时工作区是上一轮被 `user_abort` 中止留下的反证版（保存后的 `refresh()` 被拿掉）—— 本轮先还原源码（sha256 与留底一致）再接手，**产物也是那份源码打的**，所以第一次跑正好红在第二条，重建后即绿 | 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 **`src/ifaces.json unchanged`**，217 接口 / 654 类型 —— 本笔只加一份 spec）· `oxlint` 新 spec **0 警告 0 错误** · `prettier --check` 新 spec、changelog 一对与台账干净 · `git diff --check` 干净 · 逐包 test **`EXIT=0`、0 失败**：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **382 文件 / 4206 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**234 文件 / 3374 通过 + 6 跳过** · hmr 无测试文件 · **新 spec 3 passed（9.8 s，复跑 9.5 s）**（真服务端 8980 + mock 8981 + 真浏览器，数据根 `/root/adelie-fork-data/r415`）· **反证两处（各重建一次 web）**：去掉保存后的 `refresh()` → 只有第二条红（文件卡片 0 个，17.8 s）；读成功时去掉 `adopt()` → 两个字段一直禁用、三条全红；还原源码（sha256 `95f483f8…` 与留底逐字节一致）并重建后三条全绿 · **真看一眼**（同一套服务端另起 8983 / mock 8984、数据根 `/root/adelie-fork-data/r415vis`，`01-fields.png` / `02-saved.png` / `03-refusal.png` / `04-composer.png`）：两框是 40 与 60、下面「取值 1–200 MB」两行；被拒时那句红字压在第一个框下面、只有第一个框红、布局未被挤压；输入区卡片是 `whale.log 1.5 MB`、没有拒绝句；console **0 error / 0 warning**、`pageerror` **0 条** · 端口只用 8980 / 8981 / 8983 / 8984（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r415` 与 `r415vis`，探针 / 截图 / 留底 / 运行脚本都在本轮 scratchpad 的 `r415/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `6fff75595` |
 | 2026-12-07 | 7.280 | **设置里的「语音输入」页进了浏览器套件**（1 新 e2e（3 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：这一页（管理员、服务端全局）设置服务商站点、模型与密钥，聊天输入框的麦克风用它；密钥只写，读接口只回 `hasKey`。规则有 node-only 单测（`asr-save-refusal` 的落点），`asr-refusal-once` 也覆盖了读 / 写被拒时它说什么；但从没有东西看着它**被操作**的样子 —— 这个包的 vitest 没有 DOM：字段显示编译进来的默认值、密钥框被存着的密钥填满、保存把空 `apiKey` 发出去、没有改动的保存仍然写了、检查探存着的那对、结论在编辑之后还留着，都不会变红。三条用例现在钉住：① 字段开在存着的站点与模型、密钥框为空、「已保存密钥」在下面；未改动时保存零请求并说明；改模型是一次不带 `apiKey` 的 PUT，随后一次针对刚存下那对的检查，重新挂载从新的一对开始；② 检查探屏幕上的字段：敲进去的站点与模型直接进请求体、零个 PUT，编辑清掉结论，不接受的服务商原话画在密钥下面；③ `ftp://` 站点被服务端拒绝：那句话只落在这个字段下、只有它 `aria-invalid`、没有整段句子、零 toast、什么都没写，改正后的站点是下一次落地的 PUT | 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 **`src/ifaces.json unchanged`**，217 接口 / 654 类型 —— 本笔只加一份 spec）· `oxlint` 新 spec **0 警告 0 错误** · `prettier --check` 新 spec 与 changelog 一对干净 · `git diff --check` 干净 · 逐包 test **`EXIT=0`、0 失败**：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **382 文件 / 4206 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**234 文件 / 3374 通过 + 6 跳过** · hmr 无测试文件 · **新 spec 3 passed（7.9 s，复跑 7.6 s）**（真服务端 8990 + mock 8991 + 真浏览器，数据根 `/root/adelie-fork-data/r416`）· **反证三处（各重建一次 web）**：去掉「没有改动」的短路 → 第一条红（发出一个 PUT、没有那条提示）；检查改探存着的那一对 → 第一、二条红（记录下来的请求体是存着的值）；拒绝一律落到 section → 第三条红（那个字段没有 `aria-invalid`）；还原源码（sha256 `ba0b266a…` 与留底逐字节一致）并重建后三条全绿 · **相邻回归**（同一进程与数据根）：`asr-refusal-once` 3 + 本笔 3 **6 passed（26.5 s）** · **真看一眼**（另一套服务端与数据根 `/root/adelie-fork-data/r416vis`，8992 起服务、8993 起 mock）：`01-opened.png`（两框是存着的站点与模型、密钥框空、下面「留空表示沿用已保存的密钥」与「已保存密钥」）、`02-check-ok.png`（「连通正常，用的是 wss://…」画在密钥状态下面）、`03-saved.png`、`04-refused.png`（红字只压在服务站点框下面、只有那个框红、布局未被挤压）都肉眼看过，无裁切无溢出；探针打印 `opened {baseUrl, model, apiKey:"", storedLine:1}`、`refused {invalid:"true", alerts:1}`；console 只有那条**故意造的 400**（拒绝的站点），`pageerror` **0 条** · 端口只用 8990 / 8991（spec）与 8992 / 8993（探针），跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r416` 与 `r416vis`，探针 / 截图 / 留底都在本轮 scratchpad 的 `r416/` 下（`packages/*/dist`、`test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `7de04a618` |
+| 2026-12-07 | 7.281 | **设置里的「实时语音」页进了浏览器套件，并补上五个实时语音错误码的界面文案**（1 新 e2e（3 条）/ 5 条中英词典条目 / 1 新单测 / 一对 changelog）：这一页（管理员、服务端全局）设置桌宠通话的站点、模型、音色与密钥；密钥只写，读接口只回 `hasKey`。规则有 node-only 单测（`realtime-save-refusal` 的落点），但从没有东西看着它**被操作**的样子 —— 这个包的 vitest 没有 DOM：字段显示编译进来的默认值、密钥框被存着的密钥填满、保存把空 `apiKey` 发出去、没有改动的保存仍然写了、检查探存着的那组、结论在编辑之后还留着，都不会变红。三条用例钉住：① 字段开在存着的三值，密钥框为空、「已保存密钥」在下面；未改动时保存零请求并说明；改音色是一次不带 `apiKey` 的 PUT，随后一次针对刚存下那组的检查，重新挂载从新的一组开始；② 检查探屏幕上的字段：敲进去的三值直接进请求体、零个 PUT，编辑清掉结论，不接受的服务商原话画在密钥下面；③ `ftp://` 站点被服务端拒绝：那句话只落在这个字段下、只有它 `aria-invalid`、没有整段句子、零 toast、什么都没写、也不跑检查，改正后的站点是下一次落地的 PUT。写用例时发现四个 `invalid_realtime_*` 码与 `realtime_not_configured` 不在界面词典里（中文对话框落服务端英文原话），五个码的中英句子一起补上 | 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 **`src/ifaces.json unchanged`**，217 接口 / 654 类型 —— 本笔不动服务契约）· `oxlint` 四个改动文件 **0 警告 0 错误** · `prettier --check` 改动文件与 changelog 一对干净 · `git diff --check` 干净 · 逐包 test **`EXIT=0`、0 失败**：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **383 文件 / 4211 通过 + 2 跳过**（本笔 +5 条新单测；新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**234 文件 / 3374 通过 + 6 跳过** · hmr 无测试文件 · **新 spec 3 passed（8.4 s，复跑 7.8 s）**（真服务端 9060 + mock 9061 + 真浏览器，数据根 `/root/adelie-fork-data/r417-e2e`）· **反证三处（各重建一次 web，留底 sha256 `51245b16…`）**：去掉「没有改动」的短路 → 第一条红（`NO_CHANGES` 那条提示等不到）；检查改探存着的那一组 → 第一、二条红（记录下来的请求体是存着的值）；拒绝一律落到 section → 第三条红（那个字段没有 `aria-invalid`）；三次还原后 sha256 与留底逐字节一致、重建 → 3 全绿 · **相邻回归**（同一进程与数据根）：`asr-page` 3 + `asr-refusal-once` 3 + 本笔 3 **9 passed（32.8 s）** · **真看一眼**（同一数据根，9060 起服务、9061 起 mock，另写探针）：`01-opened.png`（字段是存着的 `https://dashscope.aliyuncs.com` / `qwen3.8-omni-flash-realtime` / `Tina`，密钥框空、「留空表示沿用已保存的密钥」与「已保存密钥」）、`02-check-failed.png`（服务商原话「连不通，用的是 ws://…：The API key is invalid.」画在密钥状态下面）、`03-refused.png`（红字只压在服务地址框下、只有那个框红、没有整段句子）都肉眼看过，无裁切无溢出；探针打印 `opened {site,model,voice,key:"",storedLine:1,hint:1}`、`check {alerts:1}`、`refused {invalid:"true",alerts:1,sectionSentence:0}`；console 唯一的 error 与 badHttp 都是那条**故意造的 400**（拒绝的站点），`pageerror` **0 条** · 端口只用 9060 / 9061（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r417-e2e`，探针 / 截图 / 留底都在本轮 scratchpad 的 `r417/` 下（`packages/*/dist`、`test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `d8e47742f` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -40604,3 +40621,92 @@ Project 配置、5.10 要新依赖 `mermaid`）；第 7 节上一轮勾到 7.279
 ### 提交
 
 - 新 e2e 与一对 changelog **`7de04a618`**；台账（条目 7.280、上表那一行、本节）随本文件另起一笔。
+
+## 第四百一十七轮：设置里的「实时语音」页进了浏览器套件，并补上五个错误码的界面文案（2026-12-07，条目 7.281）
+
+**开工**：`git status --short` 干净，分支 `main`；`git fetch origin && git merge --ff-only origin/main`
+报 Already up to date（`23066d310`），没切分支、没碰 `legacy/main`、没推 upstream。
+
+**为什么是这一条**：待办上最靠前的未勾选项仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10，卡点与前几轮
+相同（2.2c 剩下的全在桌面壳与部署单元、3.5 要拍板、3.6 要模型 key、4.x 明令不动、5.6 要先把促销搬进
+Project 配置、5.10 要新依赖 `mermaid`）。上一轮的「没做 / 留着」写明下一轮的第一顺位是服务器组里紧接着
+的「实时语音」页（`realtime-section.tsx`；`ls packages/web/e2e | grep realtime` 为空）：它整页一条
+浏览器用例都没有，与语音输入页同形 —— 模型 / 音色 / 密钥只写、保存跟着自检、打桩才不用真开一条通话。
+这一轮做它。
+
+**为什么那一页值得画**：这是桌宠「打电话」所用站点、模型、音色与密钥的唯一入口。密钥只写，读接口只回
+`hasKey`，所以「已保存密钥」那一行是页面上唯一能证明密钥还在的东西。规则有 node-only 单测
+（`realtime-save-refusal` 的落点），但这一页**被操作**的样子没有东西看着。
+
+### 做了什么（1 新 e2e / 5 条中英词典条目 / 1 新单测 / 一对 changelog）
+
+- `packages/web/e2e/realtime-page.spec.mjs`（新，三条用例）：
+  ① 字段开在服务端存着的站点 / 模型 / 音色（不是编译进来的默认值），密钥框为空、「已保存密钥」在
+  下面、提示写着「留空表示沿用已保存的密钥」；没有任何改动时点保存零个 PUT、零个检查，只来一条说明；
+  改音色就是一次**不带 `apiKey`** 的 PUT（不发空值，即不会把存着的密钥抹掉），保存跟着自己做一次针对
+  刚存下那组的检查，重新挂载从新的一组开始；
+  ② 连通性检查探屏幕上的字段而不是存着的：敲进去的站点 / 模型 / 音色直接进 `POST /api/realtime/test`
+  的请求体、零个 PUT；编辑清掉它关于的那个结论；不接受这组字段的服务商把它的原话画在密钥下面；
+  ③ `ftp://` 站点被服务端拒绝（`invalid_realtime_base_url`）：那句话只落在这个字段下面、只有它
+  `aria-invalid`、没有整段句子、零 toast、什么都不写、也不跑保存后的检查；改正后的站点是下一次落地
+  的 PUT。
+- `packages/web/src/lib/strings.ts` / `strings-en.ts`：各补五条 `errors.byCode` ——
+  `invalid_realtime_base_url` / `_model` / `_voice` / `_api_key` 与 `realtime_not_configured`。
+  它们此前不在词典里，`apiErrorText` 会回落到服务端的英文原话，中文对话框里就落一句英文；措辞对齐
+  旁边的语音输入那几条。
+- `packages/web/test/realtime-save-refusal.test.ts`（新）：四个字段码各自落在自己的框下、
+  `realtime_not_configured` 落在整段、不是接口错误的失败保留它自己的话、每个句子都跟着当前词典。
+- 一对 changelog（`2026-12-07-realtime-voice-page.{md,zh.md}`）。
+
+### 验证（本轮自己跑，不抄任何一轮的读数）
+
+- 新 spec **3 passed（8.4 s）**，复跑 **3 passed（7.8 s）**（真服务端 9060 + mock 9061 + 真浏览器，
+  数据根 `/root/adelie-fork-data/r417-e2e`）。
+- **反证三处（各重建一次 web，改前留底 `r417/orig-realtime-section.tsx`，sha256
+  `51245b165f6501033ae94d6f1217430510b11e87084864141a417fdfad0f0ca9`）**：
+
+| 改坏的地方 | 结果 |
+| --- | --- |
+| 去掉保存里「没有改动」的短路 | 第一条**红**：那条提示等不到，PUT 发出去了 |
+| 检查改探 `stored` 那一组而不是 `fields()` | 第一、二条**红**：记录下来的请求体是存着的值 |
+| `showRefusal` 一律落到 section | 第三条**红**：那个字段没有 `aria-invalid` |
+
+  三次还原后 sha256 与留底逐字节一致、重建后三条全绿。
+- **相邻回归（真浏览器，同一进程与数据根）**：`asr-page` 3 + `asr-refusal-once` 3 + 本笔 3
+  **9 passed（32.8 s）**。
+- 四个改动文件 `oxlint` **0 警告 0 错误**、`prettier --check` 改动文件与 changelog 一对干净
+  （`strings.ts` 一处折行按它 `--write` 后重排）、`git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 /
+  654 类型）。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui
+  **133 / 1119** · cli **41 / 576** · web **383 文件 / 4211 通过 + 2 跳过**（本笔 +5 条新单测；
+  新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**234 文件 / 3374 通过 + 6 跳过** ·
+  hmr 无测试文件。
+- **真看一眼（同一数据根，9060 起服务、9061 起 mock，探针 `r417/probe.mjs`）**：`01-opened.png`
+  （字段是存着的 `https://dashscope.aliyuncs.com` / `qwen3.8-omni-flash-realtime` / `Tina`，密钥框
+  空，下面「留空表示沿用已保存的密钥」与「已保存密钥」）、`02-check-failed.png`（服务商原话
+  「连不通，用的是 ws://…：The API key is invalid.」画在密钥状态下面）、`03-refused.png`（红字只压在
+  服务地址框下面、只有那个框红、没有整段句子）都肉眼看过，无裁切、无溢出；探针打印
+  `opened {site,model,voice,key:"",storedLine:1,hint:1}`、`check {alerts:1}`、
+  `refused {invalid:"true",alerts:1,sectionSentence:0}`；console 唯一的 error 与 badHttp 都是那条
+  **故意造的 400**（拒绝的站点），`pageerror` **0 条**。
+- 端口只用 9060 / 9061，跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` /
+  `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r417-e2e`，探针 / 截图 / 留底都在本轮 scratchpad
+  的 `r417/` 下（`packages/*/dist`、`test-results/` 是产物，未 `git add`）。
+
+### 没做 / 留着
+
+- **实时语音页的英文界面与窄屏排布**：与前面几页一样，另起一条线。
+- **桌宠通话本身（`/api/realtime` 那条 WebSocket）的浏览器用例**：这一页只验到「配置写得进、连得上」；
+  真开一条通话要麦克风与供应商，属另一条线。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- **汇报邮件**：按第 6 步试 `csu-mail`，链路自 2026-12-04 起就不通（`202.197.64.*` 的 465 / 25 / 993
+  全超时）；飞书兜底也没有可用绑定。汇报正文留在本轮 scratchpad 的 `r417/report-body.txt`，同样内容
+  留在会话答复里。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+
+### 提交
+
+- 新 e2e / 新单测 / 五个词典条目 / 一对 changelog **`d8e47742f`**；台账（条目 7.281、上表那一行、
+  本节）随本文件另起一笔。
