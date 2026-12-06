@@ -4605,6 +4605,23 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       且取消保留两条。3 新 e2e / 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**。
       见「第四百一十二轮」一节。
 
+- [x] **7.277 设置里的「网络记录」页进了浏览器套件 —— 并修好「拨了开关页面不动」**（**2026-12-06
+      第四百一十三轮**落地，提交见「已完成的轮次」）：这一页是调整对话「网络」面板保留什么、怎么读，
+      以及导出 / 清空整份记录的地方。脱敏、环形缓冲与导出文档都有 node-only 单测
+      （`network-panel.test.ts`），但这一页**被操作**的样子没有东西看着 —— 这个包的 vitest 没有 DOM：
+      分段控件写了存储却没通知记录器、开关只动自己的手柄、汇总不数下一个请求、导出文件与屏幕上的条数
+      对不上、清空之后按钮还亮着，都不会变红。**首跑就抓到一个真缺陷**：`setNetLogPrefs` 把新偏好写进
+      `localStorage["penguin.netLog"]` 后**直接**调监听者，`useSyncExternalStore` 依赖的
+      `netLogVersion` 一步没走，React 比到同一个快照就跳过渲染 —— 开关在手指下弹回、
+      「保留条数」停在 300，而存储其实已经变了。修法是改走 `notify()`（同时推进版本号），并补一条
+      单测钉住「改一次偏好 = 版本号加一」。三条用例现在钉住：① 打开时的默认值（300 选中、三个开关全开、
+      这一页只有这三个开关 —— 脱敏规则是列出来的事实不是开关、告警横幅在）、改动后成为下一次加载的
+      起点（存储整份比对）；② 「本次记录」数出这一页真发过的请求、「导出 JSON」写出的文件与屏幕上的
+      条数逐条一致、「清空」之后记录归零且两个动作变灰，再打开「应用信息」（每次挂载读一次
+      `GET /api/version`）回到本页时那个请求又落进汇总；③ 关掉「响应体」后下一个请求不存正文
+      （`responseBody` 为 null、`responseBytes` 为 0），重新打开又存 —— 都从导出的文档里读，那是
+      面板画的同一份记录。见「第四百一十三轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -7909,6 +7926,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-05 | 7.272 | **设置里的「通用」页进了浏览器套件：语言与币种从存下的选择开始、切到 English 当场换字典并把 `<html lang>` 改成 `en`；通知开关只在平台真的授予之后才写存储，被拒 / 提示被关掉 / 没有通知 API 三态各自说明原因且都不写存储**（1 新 e2e / 一对 changelog，**没有源码改动**）：这一页是每个人的落点，也是唯一一页同时管着语言（`LocaleScope` 按 locale 重挂载整棵界面树，文档根的 `lang` 跟着换）与任务完成通知的开关（当场向系统申请权限，被拒后系统不再问第二次）。规则有 node-only 单测（`notification-pref.test.ts` / `locale.test.ts`），页面本身从没进过浏览器：开关先写存储再申请、被拒之后那句原因没画出来、语言分段只写存储没换字典、币种刷新回到默认，都不会有东西变红。五条用例：① 两行分段开在默认值（中文 / 人民币），币种切到美元刷新仍在；切到 English 当场换字典与 `<html lang>`、设置对话框随重挂载而关掉、下一次加载仍是英文，「跟随系统」在 zh-CN 设备上回到中文；② 平台真的授予（`grantPermissions`，完整 Chromium）时开关只在授权后写存储、刷新仍是开，关掉它不再问平台；③ 拒绝时那句原因点之前就在屏上，点了开关与存储都仍是关；④ 提示被关掉、没有答复时只有点过才出现解释、重复申请落在同一处且什么都不存；⑤ 没有通知 API 时开关禁用、旁边写着原因。**这一个 spec 指定 `channel: "chromium"`**：默认的 headless shell 对通知权限一律答 `denied`（`grantPermissions` 实测不生效），「授予」这一态在那里到不了；拒绝与提示被关掉两态按 Web API 契约交给页面（文件头写明原因）。| **首跑（shell）红在 granted 那条的 `Notification.permission` 读成 `denied`** → 探针确认 shell 里 grant / CDP 都不生效、完整 Chromium 里都生效，加 `test.use({ channel: "chromium" })` 后 **5 passed （15.1s）** · **反证两处（各重建一次 web）**：`general-section.tsx` 的 `onChange` 改成先 `writeNotificationsEnabled(true)` 再申请（留底 `r409/orig/`，sha256 `2ca791df…`）→ denied / dismissed 两条**红**在 `aria-checked` 收到 `true`（2 failed / 3 passed，48.1s）；还原（sha256 逐字节一致）、重建。删掉 `locale.tsx` 里 `applyDocumentLang(document, locale)`（留底，sha256 `9bf2c8f5…`）→ 语言那条**红**在 `Expected: "en" / Received: "zh-CN"`（1 failed / 4 passed，29.7s）；还原（sha256 一致）、重建 → 5 条全绿 · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型） · 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **40 / 575** · web **380 文件 / 4190 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过** · **相邻回归（真浏览器）**：`appearance-page` 2 **passed（12.7s）**（同一个设置对话框、同一类浏览器偏好） · **真看一眼（独立数据根 `/root/adelie-fork-data/r409-shots*`，8963 起服务）**：`01-general-zh` / `02-currency-usd` / `03-general-en` / `04-notifications-denied` / `05-notifications-dismissed` / `06-notifications-unsupported` / `07-notifications-granted` 七张都肉眼看过，无裁切无溢出；探针打印 granted 态 `notifications:"1" permission:"granted"`、其余三态 `notifications:null`，`pageerror` **0 条**，console error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过） · 端口只用 8961 / 8962 / 8963，跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r409-*`，探针、截图、改前源码留底与跑法脚本都在 scratchpad（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `fe5229f8b` |
 | 2026-12-06 | 7.275 | **设置里的「版权信息」页进了浏览器套件：六款字体的许可逐条在列、只有一款写着「没有主题默认使用」、许可全文是披露式控件且点开后在限高里滚动**（1 新 e2e / 一对 changelog，**没有源码改动**）：这一页是应用兑现字体许可的地方（MiSans 的许可要求使用它的软件在运行处标注它），逐条画出随包发布的六款字体——默认主题、许可、类型自己的项目页与打包来源，全文折叠在每条下面。规则有静态标记的单测（`credits-section.test.ts`，node-only），页面本身从没进过浏览器：折叠是否真的只合上、展开按钮是否真按钮、正文会不会把下一款字体推到屏外、普通账号会不会看到管理员才有的东西，都不会变红。三条用例：① 非管理员看到六款、顺序与元数据一致；每行有许可，只有 IBM Plex Sans Condensed 写「没有主题默认使用」、MiSans 是它自己那份许可标题；「来源」链到类型自己的项目页，「打包来源」只在两者不同时出现；② 六条全文都是披露式控件（真按钮、`aria-expanded` / `aria-controls`、面板留在 DOM 且初始不显示），点开原位展开、正文是那份许可、面板限高 ≤ 256 px 且 `scrollHeight > clientHeight`、其余五条仍合着、再点收起；③ 主题库说明、Apache-2.0 / lmliheng 与项目链接都在 | 反证三处（各重建一次 web）：去掉 `max-h-64` → 用例②红在 `expect(box.height).toBeLessThanOrEqual(256)`；`hidden={!open}` 改成 `hidden={false}` → 用例②红在初始 `toBeHidden`（收到 visible）；`FONT_CREDITS.map` 改成 `slice(0, -1).map` → 用例①②红在 `toHaveCount(6)`（收到 5）。三次还原后 sha256 与留底逐字节一致（`bccec4fd…`）、重建 → 3 全绿 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型） · 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **381 文件 / 4196 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（写入后 `--write` 过一次）、`git diff --check` 干净 · 相邻回归（真浏览器，同一进程与数据根）：`about-page` 1 + 本笔 3 **4 passed（9.4s）** · **真看一眼（独立数据根 `/root/adelie-fork-data/r410-probe`，8981 起服务）**：`01-folded-top.png`（六款字体逐条、折叠态）、`02-misans-open.png`（MiSans 许可展开、面板限高内部滚动）、`03-misans-scrolled.png`（面板滚到底）、`04-theme-library.png`（主题库说明与链接）都肉眼看过，无裁切无溢出；探针打印六行 `{family, themes, license, packaged, folded}`（MiSans `packaged:null`、Condensed `没有主题默认使用`）与展开态 `{height:256, scrollHeight:4156, clientHeight:256}`；`pageerror` **0 条**，console 的 error 只有普通用户读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过） · 端口只用 8971–8984，跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `/root/adelie-fork-data/r410-*`，探针、截图、改前源码留底与两个跑法脚本都在 scratchpad 的 `r410/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `df20e5ed8` |
 | 2026-12-06 | 7.276 | **设置里的「快捷键」页进了浏览器套件：按键录下新组合、Escape 取消录制、Backspace 解除绑定、两条命令撞车在两边都写着，以及「全部恢复默认」**（1 新 e2e / 一对 changelog，**没有源码改动**）：规则都有 node-only 单测（录制器状态机 / 撞车 / 存储 / 静态标记），三条拒绝用例覆盖读、写被拒时说什么，却没有一条看到这一页**被操作**的样子：录制器收不到按键、Escape 后预览还在、取消绑定把旧组合写回、撞车提示不画、重置不按条数问一句，都不会红。三条用例：① 改一条当场生效（行 / 镜像 `Mod+Alt+KeyK` / 账号 prefs 三处）、刷新后仍在，新组合真的打开命令面板而旧的打不开；② Escape 取消录制且不关对话框、单独字母被拒并给出原因、Backspace 即「未设置」且刷新仍在，行自己的「恢复默认」删掉覆盖项；③ 两条命令同组合时两行都用告警色写明，「全部恢复默认」一条覆盖直接重置、两条先问「将 2 条快捷键恢复为默认值？」且取消保留 | 反证三处（各重建一次 web，留底 sha256 `1aea401d…` / `46d51eda…`）：去掉 Escape 的取消 → 用例②红在 `aria-pressed` 仍为 true；确认阈值 `> 1` 改成 `> 0` → 用例③红在只有一条覆盖时也弹出「全部恢复默认」对话框；压掉同组合提示 → 用例③红在提示找不到；三次还原后 sha256 与留底逐字节一致、重建 → 3 全绿 · 新 spec **3 passed（10.6 s / 10.4 s）**（真服务端 9012 + 真浏览器 + 独立数据根 `/root/adelie-fork-data/r411`）· 相邻回归（真浏览器，同一进程与数据根）：`shortcut-load-refusal` + `shortcut-save-refusal` + 本笔 **5 passed（28.8 s）** · 新 spec `oxlint` **0 警告 0 错误**、`prettier --check` 干净（`--write` 一次）、`git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **381 文件 / 4196 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过** · **真看一眼（独立数据根 `/root/adelie-fork-data/r411-probe`，9022 起服务）**：`01-list.png`（十个命令按四组排列、默认组合）、`02-recording.png`（「按下新的快捷键…」与 `Esc 取消 · Backspace 清除`）、`03-rebound.png`（命令面板改为 Ctrl+Alt+K、左侧出现恢复箭头）、`04-conflict.png`（两行都写「与「…」使用同一个快捷键，只有排在前面的生效」、告警色）、`05-reset-all-card.png`（「将 3 条快捷键恢复为默认值？」与取消 / 全部恢复默认）都肉眼看过，无裁切无溢出；探针打印默认组合 `Ctrl+Alt+P / Ctrl+Alt+S / Ctrl+Alt+N`、录制态 `true 按下新的快捷键…`、镜像 `{"v":1,"linux":{"palette.toggle":"Mod+Alt+KeyK","sessions.search":"Mod+Alt+KeyK","chat.new":"Mod+Alt+KeyJ"}}`；console 的 error 只有普通用户读不到的 `GET …/machines` **403**，pageerror **0 条** · 端口只用 9011 / 9012（spec）、9021 / 9022（探针），跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r411{,-probe}`，探针 / 截图 / 改前源码留底 / 跑法脚本都在 scratchpad 的 `r411/` 下（`packages/web/dist`、`test-results/` 是产物，未 `git add`） · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `faaa70b79` |
+| 2026-12-06 | 7.277 | **设置里的「网络记录」页进了浏览器套件 —— 首跑抓到「拨了开关页面不动」并修好**（1 新 e2e（3 条）/ 1 处源码修复 / 1 条单测 / 一对 changelog）：脱敏、环形缓冲与导出文档都有 node-only 单测，但这一页被操作的样子没人看着。首跑两条红：点「100」与「响应体」后 `aria-pressed` / `aria-checked` 不动；探针显示 `localStorage["penguin.netLog"]` 已经写进去 —— `setNetLogPrefs` 直接调监听者，`useSyncExternalStore` 依赖的 `netLogVersion` 没变，React 比到同一快照跳过渲染。改走 `notify()`（推进版本号），补一条单测「改一次偏好 = 版本号加一」。三条用例：① 默认值（300、三个开关全开、这一页仅有的三个开关、告警横幅）与改动成为下一次加载的起点（存储整份比对）；② 本次记录数出真发过的请求、导出文件的条目与屏幕条数一致、清空后归零且两键变灰、再走一趟「应用信息」（`GET /api/version`）后请求又落进汇总；③ 响应体关掉时下一个请求不存正文（null / 0 字节）、打开时存 —— 从导出文档里读 | 首跑 **2 failed / 1 passed**（选择器与 aria 未变，48.6 s）→ 定位后修复 → **3 passed（9.4 s）**、格式化后复跑 **3 passed（9.0 s）** · 反证：把旧监听循环放回、重建 → **2 failed / 1 passed**（导出/清空那条不碰偏好，照旧绿），恢复后源码 sha256 `b0a80412…` 与留底逐字节一致、重建 → 3 全绿 · `network-panel.test.ts` + `model-exchange-record.test.ts` **29 passed**（25 + 4）· 相邻回归（同一进程与数据根）`network-panel.spec.mjs` **9 passed（24.0 s）** · `oxlint` **0 警告 0 错误**（2852 文件）· 改动文件 `prettier --check` 干净（新 spec `--write` 一次）· `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 654 类型）· 逐包 test **`EXIT=0`、0 失败**：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **381 文件 / 4197 通过 + 2 跳过**（+1 即本笔新单测；新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过** · **真看一眼（独立数据根 `/root/adelie-fork-data/r413-probe`，9042 起服务）**：`01-defaults.png`（300 选中、三个开关全开、脱敏 chips 与遮罩样例）、`02-changed.png`（100 选中、响应体与慢请求高亮关掉、文档刷新后仍是它）、`03-cleared.png`（「0 请求 · 0 模型调用 · 0B」、导出 JSON / 清空都变灰）、`05-one-more.png` 都肉眼看过；探针打印默认 `29 请求 · 0 模型调用 · 77.7KB` → 改动后存储 `{capacity:100,inlineRow:true,slowHighlight:false,recordBody:false}` 且行上同步 → 清空后 `0 请求 · 0 模型调用 · 0B` → 应用信息往返后 `1 请求`；console 的 error 只有普通用户读不到的 `GET …/machines` **403**，pageerror **0 条** · 端口只用 9031 / 9032（spec）、9041 / 9042（探针），跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 写；数据只落 `/root/adelie-fork-data/r413{,-probe}`，探针 / 截图 / 改前源码留底 / 跑法脚本都在 scratchpad 的 `r413/` 下；没有切版本号、没发 npm、没发安装包、没发发布汇总 | `7d14417f7` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -40197,3 +40215,82 @@ vitest 没有 DOM：折叠是不是真的只合上、展开按钮是不是真按
 ### 提交
 
 - 新 e2e 与一对 changelog **`faaa70b79`**；台账（条目 7.276、上表那一行、本节）随本文件另起一笔。
+
+## 第四百一十三轮：设置里的「网络记录」页进了浏览器套件 —— 首跑抓到「拨了开关页面不动」（2026-12-06，条目 7.277）
+
+**开工**：`git status --short` 干净，分支 `main`；`git fetch origin && git merge --ff-only origin/main`
+报 Already up to date（`b6e83dc13`），没切分支、没碰 `legacy/main`、没推 upstream。
+
+**为什么是这一条**：待办上最靠前的未勾选项仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10，卡点与
+前几轮相同（2.2c 剩下的全在桌面壳与部署单元、3.5 要拍板、3.6 要模型 key、4.x 明令不动、5.6 要
+先把促销搬进 Project 配置、5.10 要新依赖 `mermaid`）。本轮又把 2.2c 的「还差什么」对着树核了
+一遍（非桌面壳的 `PENGUIN_*` 只剩兼容别名、钉兼容的测试夹具、`machines/commands.ts` 那条两个都写
+的远端命令与上游的 `PENGUIN_GO*`），没有一处还动得了。第 7 节的浏览器套件已勾到 7.276，设置页里
+只剩「网络记录」（上一轮记下的「留着下一轮」）；外观页里的强调色 / 字体 / 终端主题与窄屏排布属
+另一条线，所以这一轮做它。
+
+**为什么那一页值得画**：它是调整对话「网络」面板保留什么、怎么读，以及导出 / 清空整份记录的地方。
+脱敏、环形缓冲与导出文档都有 node-only 单测（`network-panel.test.ts`），但这一页**被操作**的样子
+没有东西看着 —— 这个包的 vitest 没有 DOM：分段控件写了存储却没告诉记录器、开关只动了自己的手柄、
+汇总不数下一个请求、导出文件与屏幕上的条数对不上、清空之后两个按钮还亮着，都不会变红。
+
+### 做了什么
+
+- `packages/web/e2e/network-record-page.spec.mjs`（新，三条用例）：账号按轮次唯一、项目先配上模型，
+  按读者的方式从账号菜单进 `设置 › 网络记录`。① 默认值（300 选中、三个开关全开、这一页只有这三个
+  开关 —— 脱敏规则与遮罩样例是列出来的事实不是开关、告警横幅在），改保留条数与三个开关后成为下一次
+  加载的起点（`localStorage["penguin.netLog"]` 整份比对）；② 「本次记录」数出这一页真发过的请求、
+  「导出 JSON」写出的文件条目与屏幕上的条数一致、「清空」之后归零且两个动作变灰，再打开「应用信息」
+  （每次挂载读一次 `GET /api/version`）回到本页时那个请求又落进汇总；③ 关掉「响应体」后下一个请求
+  不存正文（`responseBody` 为 null、`responseBytes` 为 0），重新打开又存 —— 都从导出的文档里读。
+- `packages/web/src/api/net-log.ts`：**首跑抓到的真缺陷**。`setNetLogPrefs` 把新偏好写进存储后
+  **直接**调监听者，而这一页与面板订阅的是 `useSyncExternalStore(subscribeNetLog, netLogVersion)`
+  —— 版本号一步没走，React 比到同一快照就跳过渲染：开关在手指下弹回、保留条数停在 300，存储其实
+  早就变了。写入口改走 `notify()`（它同时推进版本号），注释写明「写进存储不是那次重绘」。
+- `packages/web/test/network-panel.test.ts`：新增一条单测 —— 改一次偏好通知一次、版本号加一。
+- 一对 changelog（`2026-12-06-network-record-page.{md,zh.md}`）。
+
+### 验证（本轮自己跑，不抄任何一轮的读数）
+
+- **首跑红**：用例①③ 红在点「100」与「响应体」之后 `aria-pressed` / `aria-checked` 不动
+  （2 failed / 1 passed，48.6 s；导出 / 清空那条不碰偏好，照旧绿）。探针确认
+  `localStorage["penguin.netLog"]` 已经写进去、`aria` 没变，据此定位到 `setNetLogPrefs`。
+- 修复后 **3 passed（9.4 s）**，`prettier --write` 后复跑仍 **3 passed（9.0 s）**。
+- **反证**：把 `notify()` 换回旧的监听循环、重建 web → 同样用例①③红（2 failed / 1 passed，48.6 s）；
+  恢复后源码 sha256 `b0a80412…` 与留底逐字节一致、重建 → 3 全绿。
+- `network-panel.test.ts` + `model-exchange-record.test.ts` **29 passed**（25 + 4，后者是相邻的
+  记录路径）。
+- **相邻回归（真浏览器，同一进程与数据根）**：`network-panel.spec.mjs` **9 passed（24.0 s）** ——
+  面板的请求行、模型行、正文导出、范围切换与详情都不受这次重绘修复影响。
+- `oxlint` **0 警告 0 错误**（2852 文件）；改动文件 `prettier --check` 干净；`git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217
+  接口 / 654 类型）。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui
+  **133 / 1119** · cli **41 / 576** · web **381 文件 / 4197 通过 + 2 跳过**（+1 即本笔新单测；
+  新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**233 文件 / 3364 通过 + 6 跳过**。
+- **真看一眼（独立数据根 `/root/adelie-fork-data/r413-probe`，9042 起服务）**：
+  `01-defaults.png`（300 选中、三个开关全开、脱敏 chips 与遮罩样例）、`02-changed.png`（100 选中、
+  响应体与慢请求高亮关掉）、`03-cleared.png`（「0 请求 · 0 模型调用 · 0B」、导出 JSON / 清空都变灰）、
+  `05-one-more.png`（应用信息往返后回到本页）都肉眼看过，无裁切、无溢出；探针打印默认
+  `29 请求 · 0 模型调用 · 77.7KB` → 改动后存储 `{capacity:100,inlineRow:true,slowHighlight:false,recordBody:false}`
+  且行上同步（修复前这里就是那份「存储变了、`aria` 没变」的现场）→ 清空后 `0 请求 · 0 模型调用 · 0B`
+  → 应用信息往返后 `1 请求 · 0 模型调用 · 0B`；`pageerror` **0 条**，console 的 error 只有普通用户
+  读不到的 `GET …/machines` **403**（第七十九 / 八十二 / 八十三 / 八十四轮记过）。
+- 端口只用 9031 / 9032（spec）与 9041 / 9042（探针），跑完都已停；3003 / 3004 / 4000 / 7364 / 7369
+  一个没碰；没往 `~/.penguin` / `~/.adelie` 写；数据只落 `/root/adelie-fork-data/r413{,-probe}`，
+  探针（`r413/probe.mjs`）、截图（`r413/shots/`）、改前源码留底（`r413/orig/net-log.ts`）与跑法
+  脚本（`r413/run-spec.sh` / `r413/run-probe.sh`）都在本轮 scratchpad 里；`packages/*/dist` 与
+  `test-results/` 是产物，未 `git add`。
+
+### 没做 / 留着
+
+- **强调色 / 字体 / 终端主题**（外观页内部）与设置页的**窄屏（移动端）排布**仍未进浏览器套件；
+  它们不是独立页，另起一条线。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+
+### 提交
+
+- 源码修复 + 单测 + 新 e2e + 一对 changelog **`7d14417f7`**；台账（条目 7.277、上表那一行、本节）
+  随本文件另起一笔。
