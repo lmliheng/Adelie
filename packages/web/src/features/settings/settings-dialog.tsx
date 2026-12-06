@@ -93,6 +93,7 @@ export function SettingsDialog({
   onClose,
   section,
   pluginFocus,
+  pluginMachine = null,
 }: {
   open: boolean;
   onClose: () => void;
@@ -100,6 +101,8 @@ export function SettingsDialog({
   section?: SettingsSectionKey;
   /** On the Plugins page: the card an opening scrolls to (e.g. `sandbox`). */
   pluginFocus?: string;
+  /** On the Plugins page: the machine whose settings it opens on (null, the default: this server). */
+  pluginMachine?: string | null;
 }) {
   // uploadLimits feeds the Upload limits page's "?" (sectionInfo below); the rest pick pages.
   const { user, desktopMode, sessionVia, uploadLimits } = useAuth();
@@ -210,7 +213,10 @@ export function SettingsDialog({
       {current === "company" && <CompanySection />}
       {current === "agentApi" && <AgentApiSection />}
       {current === "plugins" && (
-        <PluginsSection {...(pluginFocus !== undefined ? { focus: pluginFocus } : {})} />
+        <PluginsSection
+          {...(pluginFocus !== undefined ? { focus: pluginFocus } : {})}
+          machine={pluginMachine}
+        />
       )}
       {current === "storage" && <StorageSection />}
       {current === "users" && <AdminUsersSection />}

@@ -635,6 +635,7 @@ export function ChatInput({
   video,
   approvalMode,
   approvalModes,
+  machineId,
   sandbox,
   onChangePermission,
   modeSaving,
@@ -874,7 +875,7 @@ export function ChatInput({
    * that says so gets the clip inline (and the composer says which it is — see videosAsPathHint).
    */
   video: boolean;
-  approvalMode: ApprovalMode;
+  approvalMode: ApprovalMode | null;
   /**
    * The approval modes the permission button may offer, in order (`approvalModeChoices`): all
    * four, except that an organization's Session leaves out `always-ask` unless it is the current
@@ -882,6 +883,8 @@ export function ChatInput({
    * current preset. The button's level and title follow `approvalMode` whatever the list holds.
    */
   approvalModes: readonly ApprovalMode[];
+  /** The machine whose Sandbox settings More… opens (null = this server). */
+  machineId: string | null;
   /** The Session's own sandbox policy (the draft's pick before there is a Session). */
   sandbox: SessionSandbox;
   /** Saves a preset's approval mode and sandbox together; a returned promise keeps the permission button's pick on screen until the save settles. */
@@ -2954,6 +2957,7 @@ export function ChatInput({
               approvalMode={approvalMode}
               approvalModes={approvalModes}
               sandbox={sandbox}
+              machineId={machineId}
               onChange={onChangePermission}
               disabled={modeSaving}
               direction={models && onChangeModel ? "down" : "up"}

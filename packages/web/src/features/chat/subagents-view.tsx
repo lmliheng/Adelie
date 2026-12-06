@@ -74,6 +74,7 @@ import {
 } from "./subagent-panel-selection";
 import { useSessionDraft } from "./use-session-draft";
 import type { ComposerReference } from "../../lib/workspace-tree";
+import { machineForSession } from "../../lib/session-machines";
 
 interface Selection {
   sessionId: string;
@@ -623,6 +624,7 @@ function SubagentComposer({
           approvalMode={approvalMode}
           approvalModes={approvalModes}
           sandbox={sandbox}
+          machineId={machineForSession(sessionId)}
           onChangePermission={onChangePermission}
           modeSaving={modeSaving}
           agents={[]}

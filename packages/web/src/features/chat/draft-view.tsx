@@ -96,6 +96,7 @@ import {
   type ChatDefaultsChangedDetail,
 } from "./chat-defaults-event";
 import { newChatAgentId } from "./new-chat";
+import { requestedApproval, shownApproval, useTargetDefaults } from "./draft-permission";
 import { onPluginConfigSaved } from "../../lib/plugin-config-event";
 import { effectiveThinkingLevel } from "./thinking-level";
 import { WorkspaceSelect, pillClass } from "./workspace-select";
@@ -211,8 +212,12 @@ export function DraftView({
     setDockCwd(workspace || null, workspaceMachine);
     onWorkspaceChange?.(workspace, workspaceMachine);
   }, [workspace, workspaceMachine, onWorkspaceChange]);
-  const [approvalMode, setApprovalMode] = useState<ApprovalMode>(
-    cached.approvalMode ?? "allow-all",
+  /**
+   * The approval mode the person picked, here or in an earlier visit; null while nobody has, and
+   * the Project's pin or the target server's default preset decides (draft-permission.ts).
+   */
+  const [approvalPick, setApprovalPick] = useState<ApprovalMode | null>(
+    cached.approvalMode ?? null,
   );
   // Only what the person picked: the rest follows the server's sandbox settings, which the
   // chat-defaults response carries, so the button shows what the Session would start with.
@@ -262,6 +267,14 @@ export function DraftView({
     };
   }, [projectId]);
 
+  // The permission defaults come from the server the Session will run on, this one included:
+  // its Sandbox switch, presets and default preset are its own (draft-permission.ts).
+  const { defaults: target, reload: reloadTarget } = useTargetDefaults(
+    projectId,
+    workspaceMachine,
+    workspaceMachine === null || remoteAgentsState !== "unreachable",
+  );
+
   /**
    * Fields the user already touched this mount: the project defaults arrive async (after
    * mount), and an explicit pick made in the meantime must never be clobbered by them.
@@ -269,7 +282,7 @@ export function DraftView({
    * refs cover the window between mount and the defaults resolving. The Agent needs no flag:
    * the resolution below never replaces a valid selection.
    */
-  const touchedRef = useRef({ workspace: false, approval: false });
+  const touchedRef = useRef({ workspace: false });
 
   // Unified resolution of the Agent selection (a single effect, single writer):
   // explicit route state > current valid value (from cache / panel selection) > the
@@ -378,12 +391,11 @@ export function DraftView({
     ) {
       setWorkspace(chatDefaults.workspace);
     }
-    // The Project's own default wins; else the Sandbox card's default preset, while it is on.
-    const seeded = chatDefaults.approvalMode ?? chatDefaults.sandbox?.defaultApprovalMode;
-    if (seeded !== undefined && cached.approvalMode === undefined && !touchedRef.current.approval) {
-      setApprovalMode(seeded);
-    }
-  }, [chatDefaults, stateWorkspace, cached.workspace, cached.approvalMode]);
+  }, [chatDefaults, stateWorkspace, cached.workspace]);
+  // What the permission button shows, and the approval mode the create request names.
+  const localPin = chatDefaults?.approvalMode;
+  const shownMode = shownApproval(approvalPick, target, localPin);
+  const sendApproval = requestedApproval(approvalPick, target, localPin);
 
   // Model fallback: once config is ready, if nothing is selected or the selection is no longer valid, fall back to the project default → the first model (always as a paired reference).
   useEffect(() => {
@@ -416,9 +428,11 @@ export function DraftView({
         const d = detail.defaults;
         defaultsFromEventRef.current = true;
         setChatDefaults(d);
-        touchedRef.current = { workspace: false, approval: false };
+        touchedRef.current = { workspace: false };
         setWorkspace(d.workspace ?? "");
-        setApprovalMode(d.approvalMode ?? d.sandbox?.defaultApprovalMode ?? "allow-all");
+        // The new pin, or this server's default preset, decides from here, as on a fresh mount.
+        setApprovalPick(null);
+        reloadTarget();
         // The Agent a fresh mount would now start on (the new block's default while it names
         // an Agent, then default_agent, then the first).
         setAgentId(newChatAgentId(agents, d));
@@ -433,25 +447,9 @@ export function DraftView({
   /** Latest-closure mirror for the window listener (same convention as persistRef). */
   const onDefaultsChangedRef = useRef(onDefaultsChanged);
   onDefaultsChangedRef.current = onDefaultsChanged;
-  // The Sandbox card was saved (from the composer's More…, say): the permission menu reads the
-  // sandbox view again, and an approval mode nobody picked follows the new default preset.
-  useEffect(
-    () =>
-      onPluginConfigSaved("sandbox", () => {
-        void api.getChatDefaults(projectId).then(
-          (res) => {
-            setChatDefaults((prev) => ({
-              ...(prev ?? {}),
-              ...(res.sandbox !== undefined ? { sandbox: res.sandbox } : {}),
-            }));
-            const seeded = res.approvalMode ?? res.sandbox?.defaultApprovalMode;
-            if (seeded !== undefined && !touchedRef.current.approval) setApprovalMode(seeded);
-          },
-          () => undefined,
-        );
-      }),
-    [projectId],
-  );
+  // The Sandbox card was saved (from the composer's More…, say): the target server's sandbox
+  // view is read again, and an approval mode nobody picked follows its new default preset.
+  useEffect(() => onPluginConfigSaved("sandbox", reloadTarget), [reloadTarget]);
   useEffect(() => {
     const onEvent = (e: Event) => {
       const detail = chatDefaultsChangedDetail(e, projectId);
@@ -570,7 +568,9 @@ export function DraftView({
   const persistNow = useCallback(() => {
     cancelPendingSave();
     if (!userId) return;
-    const data: DraftCache = { text: textRef.current, workspace, approvalMode };
+    const data: DraftCache = { text: textRef.current, workspace };
+    // Only a pick is kept: a default written here would come back as a choice next visit.
+    if (approvalPick !== null) data.approvalMode = approvalPick;
     if (Object.keys(sandboxPick).length > 0) data.sandbox = sandboxPick;
     // Saved with the path: a draft restored without its machine would create the Session
     // here, against a path that only exists somewhere else.
@@ -592,7 +592,7 @@ export function DraftView({
     agentId,
     workspace,
     workspaceMachine,
-    approvalMode,
+    approvalPick,
     sandboxPick,
     modelRef,
   ]);
@@ -748,8 +748,7 @@ export function DraftView({
   // A preset sets both halves of the draft's level at once, as it does on a Session; an
   // approval-mode pick (switch off) leaves the sandbox half unpicked, so the settings decide it.
   const changePermission = useCallback((pick: PermissionPick) => {
-    touchedRef.current.approval = true;
-    setApprovalMode(pick.approvalMode);
+    setApprovalPick(pick.approvalMode);
     setSandboxPick((prev) => draftSandboxAfter(prev, pick));
   }, []);
 
@@ -794,7 +793,10 @@ export function DraftView({
       const dockScope = currentDockScope();
       let createdId: string | null = null;
       try {
-        const body: SessionCreateRequest = { approvalMode };
+        const body: SessionCreateRequest = {};
+        // Only a choice: without one, the server creating the Session starts it from its own
+        // default preset (draft-permission.ts).
+        if (sendApproval !== undefined) body.approvalMode = sendApproval;
         if (Object.keys(sandboxPick).length > 0) body.sandbox = sandboxPick;
         // Model reference is submitted as a pair (provider + modelId; falls back to the Project default when not set).
         if (modelRef) {
@@ -865,10 +867,11 @@ export function DraftView({
     [
       projectId,
       agentId,
-      approvalMode,
+      sendApproval,
       sandboxPick,
       modelRef,
       workspace,
+      workspaceMachine,
       add,
       discardDraft,
       navigate,
@@ -955,7 +958,8 @@ export function DraftView({
           contextNow={0}
           vision={vision}
           video={video}
-          approvalMode={approvalMode}
+          approvalMode={shownMode}
+          machineId={workspaceMachine}
           // A draft becomes an ordinary conversation, never an organization's: every mode.
           approvalModes={APPROVAL_MODES}
           sandbox={{ ...(chatDefaults?.sandbox ?? UNCONFINED), ...sandboxPick }}

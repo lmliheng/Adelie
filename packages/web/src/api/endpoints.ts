@@ -608,8 +608,10 @@ export const removeMember = (projectId: string, username: string) =>
   );
 
 /** New-chat defaults ([default_chat]): member-readable prefill for the draft page. */
-export const getChatDefaults = (projectId: string) =>
-  apiFetch<ChatDefaultsDto>(`/api/projects/${encodeURIComponent(projectId)}/chat-defaults`);
+export const getChatDefaults = (projectId: string, server: string | null = null) =>
+  apiFetch<ChatDefaultsDto>(`/api/projects/${encodeURIComponent(projectId)}/chat-defaults`, {
+    server,
+  });
 
 /** Whole-block replace (owner): an omitted key clears it; returns the stored block. */
 export const putChatDefaults = (projectId: string, body: ChatDefaultsDto) =>

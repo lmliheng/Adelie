@@ -2470,6 +2470,7 @@ export function ChatPage() {
       vision={vision}
       video={video}
       approvalMode={selected.approvalMode}
+      machineId={machineForSession(selected.sessionId)}
       // An organization's Session is not offered always-ask: nobody is there to be asked.
       approvalModes={approvalModeChoices(selected.client, selected.approvalMode)}
       sandbox={selected.sandbox}

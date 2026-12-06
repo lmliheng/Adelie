@@ -94,7 +94,10 @@ function FocusCard({ focus, ready }: { focus: string | undefined; ready: boolean
   return <span ref={anchor} hidden />;
 }
 
-export function PluginsSection({ focus }: { focus?: string } = {}) {
+export function PluginsSection({
+  focus,
+  machine: initialMachine = null,
+}: { focus?: string; machine?: string | null } = {}) {
   const { locale } = useLocale();
   const localized = (en: string | undefined, zhText: string | undefined) =>
     en === undefined ? undefined : localizedText(locale, en, zhText);
@@ -128,8 +131,11 @@ export function PluginsSection({ focus }: { focus?: string } = {}) {
    */
   const [actionRefusal, setActionRefusal] = useState<string | null>(null);
   const { machineIds, machineLabels } = useSessions();
-  /** The machine whose settings the page shows and saves: null for this server. */
-  const [machine, setMachine] = useState<string | null>(null);
+  /**
+   * The machine whose settings the page shows and saves: null for this server. Opened from a
+   * conversation's More…, it starts on that conversation's machine.
+   */
+  const [machine, setMachine] = useState<string | null>(initialMachine);
   /**
    * Why the settings on screen could not be read, null when the read landed. Two reads can fail:
    * the one on mount leaves the page empty under this sentence (nothing to draw), and the one
