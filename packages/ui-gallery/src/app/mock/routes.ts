@@ -3147,6 +3147,7 @@ router
   }))
   .post("/api/builtin-browser/tabs", browserUnavailable)
   .post("/api/builtin-browser/tabs/claim", browserUnavailable)
+  .post("/api/builtin-browser/tabs/session", browserUnavailable)
   .post("/api/builtin-browser/tabs/on-screen", browserUnavailable)
   .post("/api/builtin-browser/tabs/:tab/activate", browserUnavailable)
   .delete("/api/builtin-browser/tabs/:tab", browserUnavailable)
