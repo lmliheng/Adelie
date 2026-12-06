@@ -79,6 +79,7 @@ import {
 import type { ComposerFile } from "./message-upload-progress";
 import { APPROVAL_MODES } from "./approval-mode";
 import { adoptDockScope, currentDockScope } from "../dock/dock-state";
+import { draftBrowserScope, machineBrowserScope } from "../builtin-browser/scope";
 import { setDockCwd } from "../dock/dock-terminal";
 import { ShortcutsFolder } from "./shortcuts-folder";
 import { clearDraft, draftKey, loadDraft, saveDraft } from "./draft-cache";
@@ -828,6 +829,18 @@ export function DraftView({
         // list does not contain.
         add(fresh?.session ?? { ...created.session, sessionId: res.sessionId });
         discardDraft();
+        // The draft's own browser pages follow it: the Session it just became gets the same
+        // pages, re-opened in its own scope (the machine-qualified one when it runs there).
+        // Best-effort — a failure leaves the conversation with no pages rather than failing a
+        // send that already wrote its message.
+        const browserFrom = draftBrowserScope(dockScope);
+        if (browserFrom !== "") {
+          const browserTo =
+            workspaceMachine === null
+              ? res.sessionId
+              : machineBrowserScope(workspaceMachine, res.sessionId);
+          void api.adoptBuiltinBrowserTabs(browserFrom, browserTo).catch(() => undefined);
+        }
         // The draft now has an id of its own, so its docks move with it: anything left
         // behind under the draft's scope would surface in the NEXT new conversation
         // instead (dock-state.ts). Only someone still on this draft is taken to the new

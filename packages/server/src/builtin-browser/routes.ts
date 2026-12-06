@@ -106,10 +106,18 @@ function optNumber(body: Body, key: string): number | undefined {
   return value;
 }
 
-/** The session an Agent's CLI names (ADELIE_SESSION_ID), so the window can follow its work. */
+/** The conversation an Agent's CLI names (ADELIE_SESSION_ID), so the window can follow its work. */
 function sessionIdOf(body: Body): string | undefined {
   const id = optString(body, "sessionId");
   return id === undefined || id === "" ? undefined : id.slice(0, 200);
+}
+
+/** A scope as a partition can carry it (partitions.ts's alphabet and bound). */
+const SCOPE_NAME = /^[A-Za-z0-9._-]{1,160}$/;
+
+function scopeName(value: string): string {
+  if (!SCOPE_NAME.test(value)) throw badRequest("The id is not a scope name.");
+  return value;
 }
 
 /**
@@ -212,6 +220,20 @@ export function builtinBrowserRoutes(browser: BuiltinBrowser, hub?: HubLink): Ho
       ...(sessionId !== undefined ? { sessionId } : {}),
     });
     return c.json({ tab } satisfies { tab: BuiltinBrowserTab });
+  });
+
+  /**
+   * POST /tabs/session: the pages a draft opened follow it into the Session its first send
+   * created. Both ids are scopes — `fromSessionId` the draft's own, `sessionId` the Session's,
+   * machine-qualified when it runs on a machine — and a value the partition alphabet cannot
+   * carry is refused before it can reach the shell.
+   */
+  app.post("/tabs/session", async (c) => {
+    const body = await jsonBody(c);
+    const fromSessionId = scopeName(requiredString(body, "fromSessionId"));
+    const sessionId = scopeName(requiredString(body, "sessionId"));
+    await browser.adoptTabs(fromSessionId, sessionId);
+    return c.body(null, 204);
   });
 
   app.post("/tabs/claim", async (c) => {

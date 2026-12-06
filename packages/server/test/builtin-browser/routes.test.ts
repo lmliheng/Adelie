@@ -355,6 +355,57 @@ describe("tabs", () => {
     expect(res.status).toBe(404);
     expect((await errorOf(res)).error.code).toBe("no_tab");
   });
+
+  it("moves a draft's pages into the Session it became, and leaves the draft empty", async () => {
+    const h = mount();
+    h.shell.cdp = page(() => ({}));
+    // The page the person opened while composing: the draft's own scope and partition.
+    h.shell.partition = "persist:penguin-browser:draft-1";
+    h.shell.show(tab(1, { url: "https://example.test/draft", title: "Draft page" }));
+    await until(() => h.browser.registry("draft-1").has(1), "the draft's tab");
+
+    const adopting = h.call("POST", "/tabs/session", {
+      fromSessionId: "draft-1",
+      sessionId: "session-9",
+    });
+    await until(
+      () => h.events.some((e) => e.type === "builtin_browser_open" && e.sessionId === "session-9"),
+      "the open event",
+    );
+    const open = openEvent(h.events);
+    expect(open).toMatchObject({
+      url: "https://example.test/draft",
+      sessionId: "session-9",
+      partition: "persist:penguin-browser:session-9",
+    });
+    // The window creates the page in the Session's partition and claims it.
+    h.shell.partition = "persist:penguin-browser:session-9";
+    h.shell.show(tab(5, { url: "https://example.test/draft", title: "Draft page" }));
+    await h.call("POST", "/tabs/claim", { requestId: open.requestId, tabId: 5 });
+    expect((await adopting).status).toBe(204);
+    // …and the draft's copy closes, so a later draft does not inherit it.
+    await until(
+      () => h.events.some((e) => e.type === "builtin_browser_close" && e.tabId === 1),
+      "the close event",
+    );
+    h.shell.close(1);
+    await until(() => h.browser.registry("draft-1").ids().length === 0, "the draft to empty");
+    expect(h.browser.registry("session-9").ids()).toEqual([5]);
+    expect(h.browser.registry("session-9").activeTabId).toBe(5);
+  });
+
+  it("refuses a hand-over naming something that is not a scope", async () => {
+    const h = mount();
+    for (const body of [
+      { fromSessionId: "draft/1", sessionId: "session-9" },
+      { fromSessionId: "draft-1", sessionId: "x".repeat(200) },
+      { sessionId: "session-9" },
+    ]) {
+      const res = await h.call("POST", "/tabs/session", body);
+      expect(res.status).toBe(400);
+      expect((await errorOf(res)).error.code).toBe("bad_request");
+    }
+  });
 });
 
 describe("agent actions", () => {

@@ -30,13 +30,22 @@ describe("the browser's scope", () => {
     expect(browser.browserScope()).toBe(dock.currentDockScope());
   });
 
-  it("is the default scope for a draft, a parked draft row, or no conversation", () => {
+  it("is a draft's own route id while drafting, and the default scope with no conversation", () => {
+    // A draft keeps pages of its own so the first send can hand them to the Session it creates
+    // (draft-view.tsx), instead of leaving them where the next draft would find them.
     dock.setDockScope("new");
-    expect(browser.browserScope()).toBe("");
+    expect(browser.browserScope()).toBe("new");
+    expect(browser.draftBrowserScope("new")).toBe("new");
     dock.setDockScope("draft-3");
-    expect(browser.browserScope()).toBe("");
+    expect(browser.browserScope()).toBe("draft-3");
+    expect(browser.draftBrowserScope("draft-3")).toBe("draft-3");
+    // No conversation on screen at all (login, settings, the standalone terminal): the default
+    // scope, which is also where a page used before conversations existed lives.
     dock.setDockScope(null);
     expect(browser.browserScope()).toBe("");
+    expect(browser.draftBrowserScope("")).toBe("");
+    // A real Session is not a draft, so nothing is handed over from it.
+    expect(browser.draftBrowserScope("session-2026-01-01-00-00-00-abcdef01")).toBe("");
   });
 
   it("qualifies a conversation that lives on a machine, as the server does", () => {

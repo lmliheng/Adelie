@@ -3070,6 +3070,18 @@ export const claimBuiltinBrowserTab = (requestId: string, tabId: number) =>
     body: { requestId, tabId },
     server: null,
   });
+/**
+ * Hands a draft's pages to the Session its first send created: each page is re-opened in
+ * `toScope` (the Session's own scope, machine-qualified when it runs there) and the draft's
+ * copies close. The pages come back where they were; the login of the draft's partition does
+ * not travel with them — partitions are per conversation.
+ */
+export const adoptBuiltinBrowserTabs = (fromScope: string, toScope: string) =>
+  apiFetch<void>(builtinBrowserPath("/tabs/session"), {
+    method: "POST",
+    body: { fromSessionId: fromScope, sessionId: toScope },
+    server: null,
+  });
 /** The user brought a tab of `scope` to the front: it is also the one an agent's next command acts on. */
 export const activateBuiltinBrowserTab = (tabId: number, scope = "") =>
   apiFetch<{ tab: BuiltinBrowserTab }>(builtinBrowserPath(`/tabs/${tabId}/activate`), {

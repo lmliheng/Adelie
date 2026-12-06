@@ -378,6 +378,37 @@ export class BuiltinBrowser {
   }
 
   /**
+   * POST /tabs/session: a draft's pages follow it into the Session its first send created.
+   *
+   * Each page is opened again in the target scope — the Session's own, or the machine-qualified
+   * one when the Session runs there — and the draft's copies close, so what the person was
+   * looking at while composing is what the conversation starts with. The draft's partition does
+   * not travel with them (partitions.ts: one cookie jar per conversation), so a site the person
+   * logged into while drafting comes back logged out; the pages themselves do not.
+   */
+  async adoptTabs(fromSessionId: string, sessionId: string): Promise<void> {
+    if (fromSessionId === sessionId) return;
+    await this.ready();
+    const { tabs, activeTabId } = await this.listTabs(fromSessionId);
+    if (tabs.length === 0) return;
+    const carried = tabs.filter((tab) => isWebUrl(tab.url));
+    const active = carried.find((tab) => tab.id === activeTabId);
+    try {
+      for (const tab of carried) {
+        // The draft's own active tab stays the one on screen; without it, the last page carried
+        // is — so the conversation shows a page rather than whichever empty tab was left.
+        const activate =
+          active !== undefined ? tab.id === active.id : tab === carried[carried.length - 1];
+        await this.openTab({ url: tab.url, sessionId, activate });
+      }
+    } finally {
+      for (const tab of tabs) {
+        await this.close(String(tab.id), fromSessionId).catch(() => undefined);
+      }
+    }
+  }
+
+  /**
    * POST /tabs: asks the admins' windows for a tab — at the address given, else at the
    * homepage, else blank — waits for one to claim it, and, for a web page, for the page to load.
    * The tab belongs to `sessionId`'s conversation.

@@ -1,11 +1,12 @@
 /**
  * The conversation the built-in browser acts in, as the Web App's own scope.
  *
- * `browserScope()` is a real Session's id while a conversation is on screen, and the default
- * scope `""` everywhere else — a draft (whose Session does not exist yet), a page with no docks
- * (settings, login, the standalone terminal), a window showing no conversation. The panel, the
- * pages and every action read it, so one conversation's tabs, cookies and actions never reach
- * another's; the server keeps each scope's tab set and Chromium partition apart.
+ * `browserScope()` is a real Session's id while a conversation is on screen, a draft's own route
+ * id while composing (`new`, `draft-…` — the pages it opened follow it into the Session its first
+ * send creates), and the default scope `""` everywhere else — a page with no docks (settings,
+ * login, the standalone terminal), a window showing no conversation. The panel, the pages and
+ * every action read it, so one conversation's tabs, cookies and actions never reach another's;
+ * the server keeps each scope's tab set and Chromium partition apart.
  *
  * A conversation that lives on a MACHINE is qualified with that machine's own id
  * (`machine-<machineId>-<sessionId>`). The pages are still this window's — the browser is
@@ -46,7 +47,20 @@ export function machineBrowserScope(machineId: string, sessionId: string): strin
 export function browserScope(): string {
   if (!docksOnScreen()) return "";
   const scope = currentDockScope();
-  if (!scope.startsWith(SESSION_PREFIX)) return "";
+  if (!scope.startsWith(SESSION_PREFIX)) {
+    // A draft keeps pages of its own, under its own route id, so the first send can hand them
+    // to the Session it creates (draft-view.tsx) instead of leaving them where the next draft
+    // — or a page with no docks — would find them. Route ids already fit the partition
+    // alphabet; the folding only guards a shape this file did not foresee.
+    return scope.replace(INVALID_SCOPE, "-").slice(0, MAX_SCOPE);
+  }
   const machine = machineForSession(scope);
   return machine === null ? scope : machineBrowserScope(machine, scope);
+}
+
+/** The scope a draft's pages are in, from the dock scope its page is on (`""` when no docks). */
+export function draftBrowserScope(dockScope: string): string {
+  if (dockScope === "") return "";
+  if (dockScope.startsWith(SESSION_PREFIX)) return "";
+  return dockScope.replace(INVALID_SCOPE, "-").slice(0, MAX_SCOPE);
 }
