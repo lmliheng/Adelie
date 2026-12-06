@@ -10,13 +10,21 @@
  */
 import http from "node:http";
 
+/** One answer from a machine's server, read whole. */
+export interface MachineAnswer {
+  status: number;
+  text: string;
+  /**
+   * The seconds its `retry-after` header asks the caller to wait before asking again, when it
+   * sent one. A server still starting sends it with its 503 (hmr/starting.ts); one whose
+   * platform cannot boot does not, which is how the two are told apart (starting-wait.ts).
+   */
+  retryAfter?: number;
+}
+
 /** The machine's own API, reached through its tunnel as an authenticated caller. */
 export interface MachineApi {
-  request(
-    method: "GET" | "POST" | "PUT",
-    path: string,
-    body?: unknown,
-  ): Promise<{ status: number; text: string }>;
+  request(method: "GET" | "POST" | "PUT", path: string, body?: unknown): Promise<MachineAnswer>;
   /**
    * A POST whose body is bytes rather than JSON, with a deadline of its own. The hot update
    * is megabytes, and the machine unpacks, boots and commits it before answering — a timeout
@@ -27,7 +35,7 @@ export interface MachineApi {
     contentType: string,
     body: Buffer,
     timeoutMs: number,
-  ): Promise<{ status: number; text: string }>;
+  ): Promise<MachineAnswer>;
 }
 
 /** One client per (machine, session): `agent` dials the machine's server through its session, `port` is the server's port over there. */
@@ -39,7 +47,7 @@ export function machineApi(agent: http.Agent, port: number, cookie: string): Mac
     payload: Buffer | null,
     contentType: string,
     timeoutMs: number,
-  ): Promise<{ status: number; text: string }> =>
+  ): Promise<MachineAnswer> =>
     new Promise((resolve, reject) => {
       const req = http.request(
         {
@@ -60,12 +68,14 @@ export function machineApi(agent: http.Agent, port: number, cookie: string): Mac
         (res) => {
           const chunks: Buffer[] = [];
           res.on("data", (chunk: Buffer) => chunks.push(chunk));
-          res.on("end", () =>
+          res.on("end", () => {
+            const retryAfter = retryAfterOf(res.headers["retry-after"]);
             resolve({
               status: res.statusCode ?? 0,
               text: Buffer.concat(chunks).toString("utf8"),
-            }),
-          );
+              ...(retryAfter === null ? {} : { retryAfter }),
+            });
+          });
           // `end` is the only settling event on the happy path. A machine that closes the
           // channel after the headers and before the body — its server restarting under a
           // hot update, the session dropping mid-answer — ends the response without `end`,
@@ -98,4 +108,16 @@ export function machineApi(agent: http.Agent, port: number, cookie: string): Mac
     postBytes: (path, contentType, body, timeoutMs) =>
       send("POST", path, body, contentType, timeoutMs),
   };
+}
+
+/**
+ * The seconds a `retry-after` header asks for. Delay-seconds is the form a PenguinHarness server
+ * sends; an HTTP-date, which none does, still asks for a retry, so it reads as one second rather
+ * than as no header at all.
+ */
+function retryAfterOf(value: string | undefined): number | null {
+  if (value === undefined) return null;
+  const said = value.trim();
+  if (said === "") return null;
+  return /^\d+$/.test(said) ? Number(said) : 1;
 }

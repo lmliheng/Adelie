@@ -1132,6 +1132,127 @@ describe("machines API", () => {
       await t.deps.machines.start();
       expect(heldNow).toEqual([]);
     });
+
+    /**
+     * A machine's server: `starting` answers saying it is starting, then its App. `retryAfter:
+     * false` makes those a no-platform refusal (503, no header), whose reason is `body`.
+     */
+    const machineServer = async (opts: {
+      starting: number;
+      retryAfter?: boolean;
+      body?: string;
+    }) => {
+      let left = opts.starting;
+      const asked: string[] = [];
+      const server = http.createServer((req, res) => {
+        asked.push(`${req.method} ${req.url}`);
+        if (left > 0) {
+          left -= 1;
+          res.writeHead(503, {
+            "content-type": "text/plain; charset=utf-8",
+            ...(opts.retryAfter === false ? {} : { "retry-after": "1" }),
+          });
+          res.end(opts.body ?? "penguin-server is starting");
+          return;
+        }
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(
+          req.url === "/api/projects"
+            ? JSON.stringify({ projects: [{ projectId: PROJECT }] })
+            : req.url?.endsWith("/plugins/installed")
+              ? JSON.stringify({ plugins: [], shipped: [] })
+              : JSON.stringify({ models: [] }),
+        );
+      });
+      const port = await new Promise<number>((resolve) =>
+        server.listen(0, "127.0.0.1", () => resolve((server.address() as AddressInfo).port)),
+      );
+      return { asked, port, close: () => server.close() };
+    };
+
+    it("waits out a server that is still starting, then hands its config over", async () => {
+      // The race: a server binds its port before its App exists, and the probe calls it
+      // running on the port alone. The config sync's first question used to land in that
+      // window and take the 503 for the machine's answer.
+      const remote = await machineServer({ starting: 1 });
+      try {
+        await boot({
+          probe: async () => ({
+            state: { kind: "running" as const, port: remote.port, pid: 4242 },
+            machineId: null,
+          }),
+          loadConfig: async () =>
+            ({
+              models: [{ provider: "deepseek", model_id: "deepseek-v4-flash", api_key: "sk-x" }],
+            }) as never,
+        });
+        installed("9.9.9");
+        machinesRepo.setMembers(PROJECT, ["ssh:nas"]);
+        connected.add("ssh:nas");
+        await admin.post("/api/projects/default_project/machines/ssh:nas/connect");
+        await waitFor(() => t.deps.machines.job()?.running === false, 8_000);
+        expect(t.deps.machines.job()?.result).toEqual({ ok: true, connected: true });
+        expect(t.deps.machines.job()?.log.join(" ")).toContain("Models synced");
+        // The starting answer, and the question asked again after the wait it asked for.
+        expect(remote.asked.filter((a) => a === "GET /api/projects")).toHaveLength(2);
+      } finally {
+        remote.close();
+      }
+    });
+
+    it("says the reason a server gave when it is not starting but refuses", async () => {
+      // A 503 without a retry is a platform that could not boot: it will not end by itself,
+      // so it is asked once and said with the body's own words.
+      const refusal = JSON.stringify({
+        error: { code: "unavailable", message: "penguin-server has no running platform: glibc" },
+      });
+      const remote = await machineServer({ starting: 1, retryAfter: false, body: refusal });
+      try {
+        await boot({
+          probe: async () => ({
+            state: { kind: "running" as const, port: remote.port, pid: 4242 },
+            machineId: null,
+          }),
+          loadConfig: async () =>
+            ({
+              models: [{ provider: "deepseek", model_id: "deepseek-v4-flash", api_key: "sk-x" }],
+            }) as never,
+        });
+        installed("9.9.9");
+        machinesRepo.setMembers(PROJECT, ["ssh:nas"]);
+        connected.add("ssh:nas");
+        await admin.post("/api/projects/default_project/machines/ssh:nas/connect");
+        await waitFor(() => t.deps.machines.job()?.running === false, 8_000);
+        expect(t.deps.machines.job()?.log.join(" ")).toContain(
+          "it answered 503 when asked its projects: penguin-server has no running platform: glibc",
+        );
+        expect(remote.asked.filter((a) => a === "GET /api/projects")).toHaveLength(1);
+      } finally {
+        remote.close();
+      }
+    });
+
+    it("a restart is done when the restarted App answers, not when its port accepts", async () => {
+      const remote = await machineServer({ starting: 1 });
+      try {
+        await boot({
+          probe: async () => ({
+            state: { kind: "running" as const, port: remote.port, pid: 4242 },
+            machineId: null,
+          }),
+        });
+        installed("9.9.9");
+        machinesRepo.patch("ssh:nas", { remotePort: remote.port });
+        await admin.post("/api/projects/default_project/machines/ssh:nas/restart");
+        await waitFor(() => t.deps.machines.job()?.running === false, 8_000);
+        expect(t.deps.machines.job()?.result).toEqual({ ok: true, connected: true });
+        expect(t.deps.machines.job()?.log.join(" ")).toContain(`Restarted on port ${remote.port}.`);
+        // The readiness question itself was asked through the wait: the starting answer, then one.
+        expect(remote.asked.filter((a) => a === "GET /api/version")).toHaveLength(2);
+      } finally {
+        remote.close();
+      }
+    });
   });
 
   describe("syncing models outward", () => {

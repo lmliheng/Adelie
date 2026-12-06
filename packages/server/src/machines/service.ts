@@ -67,6 +67,9 @@ import { syncModelsToMachine } from "./models-sync.js";
 import { syncPluginsToMachine, type WantedPlugin } from "./plugins-sync.js";
 import type { LocalModels } from "./models-sync.js";
 import { machineApi } from "./machine-api.js";
+import type { MachineApi } from "./machine-api.js";
+import { isStarting, waitingOutStarting } from "./starting-wait.js";
+import { answeredWhenAsked } from "./answer-reason.js";
 import { startRemoteServer, stopRemoteServer } from "./server-control.js";
 import type { MachineRow } from "../db/repos/machines.js";
 import { Interface, Bind, Module, Provide, Use } from "@adelie/core/kernel";
@@ -1215,6 +1218,16 @@ export class MachinesService {
 
   // --- work on a machine ---------------------------------------------------------------------
 
+  /**
+   * The API this server's work on a machine asks its server through — the model sync, the
+   * plugin sync, a restart's readiness question. Its questions wait out a server that is still
+   * starting (starting-wait.ts): the readiness a start waits for is a pid and a port that
+   * accepts, and the App behind that port comes up seconds later.
+   */
+  #jobApi(target: RemoteTarget, port: number, cookie: string): MachineApi {
+    return waitingOutStarting(machineApi(this.#effects.agent(target, port), port, cookie));
+  }
+
   /** Hands a machine the Model credentials an Agent over there needs. Failure is reported, never fatal. */
   async #syncModels(
     address: string,
@@ -1233,7 +1246,7 @@ export class MachinesService {
       return;
     }
     const outcome = await syncModelsToMachine({
-      api: machineApi(this.#effects.agent(target, port), port, session.cookie),
+      api: this.#jobApi(target, port, session.cookie),
       loadLocal: (projectId) => this.#localModels(projectId),
       projects,
     });
@@ -1250,7 +1263,7 @@ export class MachinesService {
     // machine that will run its Sessions, and enabling it once per machine by hand is not
     // a path this product has (PRFC-0010).
     const plugins = await syncPluginsToMachine({
-      api: machineApi(this.#effects.agent(target, port), port, session.cookie),
+      api: this.#jobApi(target, port, session.cookie),
       // Asked of THIS machine: its own table joins the shared one, keyed by the id its server
       // minted — null (no server there has reported one) reads the shared table alone.
       loadLocal: (projectId) =>
@@ -1377,6 +1390,9 @@ export class MachinesService {
    * by the process that never died, and the readiness probe — which only asks whether a
    * server answers — reads that as success: the machine then reports a version it is not
    * running, which is the one outcome every guard on this path exists to prevent.
+   *
+   * It is done when the App answers, not when the port does (#untilAnswering): what follows a
+   * restart is a question to that App, and a person told "Restarted" uses the machine at once.
    */
   async #restartServer(
     address: string,
@@ -1405,11 +1421,42 @@ export class MachinesService {
     if (!started.ok) {
       return { ok: false, detail: `its server did not come back up: ${started.detail}` };
     }
+    const answering = await this.#untilAnswering(target, port);
+    if (!answering.ok) {
+      return {
+        ok: false,
+        detail: `its server came back up but did not finish starting: ${answering.detail}`,
+      };
+    }
     // It is a different process now, and possibly one with an identity it did not have a
     // moment ago: a machine mints its id when a server that mints one starts there.
     await this.#refreshStatus(address, target);
     this.repo.patch(address, { remotePort: port });
     return { ok: true, port };
+  }
+
+  /**
+   * Waits for the App behind a port a start has just seen accept, by asking it its version the
+   * way every job's question does (#jobApi). Only a server still starting when that wait is spent
+   * is a failure: any other answer, or none, is for the next question to read and say.
+   */
+  async #untilAnswering(
+    target: RemoteTarget,
+    port: number,
+  ): Promise<{ ok: true } | { ok: false; detail: string }> {
+    const session = await this.#sessionOn(target);
+    if (!("cookie" in session)) return { ok: true };
+    try {
+      const answer = await this.#jobApi(target, port, session.cookie).request(
+        "GET",
+        "/api/version",
+      );
+      return isStarting(answer)
+        ? { ok: false, detail: answeredWhenAsked(answer, "its version") }
+        : { ok: true };
+    } catch {
+      return { ok: true };
+    }
   }
 
   /**

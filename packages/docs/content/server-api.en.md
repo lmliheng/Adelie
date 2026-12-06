@@ -253,7 +253,7 @@ These routes are admin only on a personal server as much as on a multi-user one:
 - `POST …/install` accepts the body `{replaceProgram: true}` to answer a job that came back asking for it: the server installs the program even though its version already matches, and restarts it.
 - `POST …/connect` holds an `ssh -T -D` session that never times out when idle, reconnects on its own if it drops, and is restored after a restart or a hot push. A Windows machine returns `409` `connect_unsupported`, because there is no shell to hold a session on.
 - `POST …/disconnect` leaves the remote server running because it belongs to that machine, and other people may be using it.
-- `POST …/restart` exists as its own action because a machine's files can be updated while it runs, and only a restart makes the process match them.
+- `POST …/restart` exists as its own action because a machine's files can be updated while it runs, and only a restart makes the process match them. The restart is done when the restarted App answers, not when its port accepts.
 - `GET …/dirs` addresses the machine by its own id, like the API proxy below. It returns `404` when the machine is not connected, because a read never opens ssh by itself, and `403 dir_permission_denied` for a directory that machine refuses to list. Its entries are folders only, without `kind` or `mtime`.
 
 ### Machine fields
