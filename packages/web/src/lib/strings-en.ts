@@ -6625,6 +6625,12 @@ export const en: Strings = {
       invalid_asr_base_url: "The service address must be a full http(s) URL.",
       invalid_asr_model: "The model id cannot be empty.",
       invalid_asr_api_key: "The API key cannot be empty.",
+      realtime_not_configured:
+        "No real-time voice model is configured — set one under Settings → Server → Real-time voice.",
+      invalid_realtime_base_url: "The service address must be a full http(s) URL.",
+      invalid_realtime_model: "The realtime model cannot be empty.",
+      invalid_realtime_voice: "The voice cannot be empty.",
+      invalid_realtime_api_key: "The API key cannot be empty.",
       dir_not_absolute: "The directory must be an absolute path.",
       dir_not_found: "That directory does not exist or is inaccessible.",
       dir_permission_denied: "The server is not allowed to access that directory.",
