@@ -122,6 +122,10 @@ import type {
   MachinesUseResponse,
   SshHostRequest,
   SshHostResponse,
+  SshPasswordHostRequest,
+  SshPasswordHostResponse,
+  SshPasswordProbeRequest,
+  SshPasswordProbeResponse,
   ModelsResponse,
   ModelsUpdateRequest,
   ModelTestRequest,
@@ -2438,6 +2442,23 @@ export const addSshHost = (projectId: string, host: SshHostRequest) =>
     method: "POST",
     body: host,
   });
+
+/**
+ * One password sign-in to a machine, read back for the host key it presents. Nothing is
+ * written; the page shows the fingerprint for the person to confirm.
+ */
+export const probeSshPasswordHost = (projectId: string, body: SshPasswordProbeRequest) =>
+  apiFetch<SshPasswordProbeResponse>(
+    `/api/projects/${encodeURIComponent(projectId)}/machines/ssh-hosts/password/probe`,
+    { method: "POST", body },
+  );
+
+/** With the fingerprint confirmed: install a key for that machine, trust its host key, add the host. */
+export const addSshPasswordHost = (projectId: string, body: SshPasswordHostRequest) =>
+  apiFetch<SshPasswordHostResponse>(
+    `/api/projects/${encodeURIComponent(projectId)}/machines/ssh-hosts/password`,
+    { method: "POST", body },
+  );
 
 /** A host's ssh block read back, and whether this app wrote it (only then may it be rewritten). */
 export const getSshHost = (projectId: string, alias: string) =>

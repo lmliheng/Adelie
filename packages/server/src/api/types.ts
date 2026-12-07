@@ -6130,6 +6130,42 @@ export interface SshHostRequest {
 }
 
 /**
+ * `POST /api/projects/:projectId/machines/ssh-hosts/password/probe`: one password sign-in,
+ * read back for the host key the person confirms. Nothing is written and the password is
+ * not kept. `command` is an ssh command line or address (`ssh root@10.0.0.5 -p 2222`).
+ */
+export interface SshPasswordProbeRequest {
+  command: string;
+  password: string;
+}
+
+/** The machine's name this server would file it under, and the host key it presented. */
+export interface SshPasswordProbeResponse {
+  alias: string;
+  host: string;
+  port: number;
+  user: string;
+  /** `SHA256:…`, the form `ssh-keygen -l` prints. */
+  fingerprint: string;
+  keyType: string;
+}
+
+/**
+ * `POST /api/projects/:projectId/machines/ssh-hosts/password`: with `fingerprint` confirmed,
+ * write a key pair for this machine, install its public half with the password, prove the
+ * key works, record the host key and append the host block.
+ */
+export interface SshPasswordHostRequest extends SshPasswordProbeRequest {
+  fingerprint: string;
+}
+
+/** The machines list as it now stands, and the alias the host block was written under. */
+export interface SshPasswordHostResponse extends MachinesResponse {
+  /** The host block's alias; the machine's id in the list is `ssh:<alias>`. */
+  alias: string;
+}
+
+/**
  * `GET /api/projects/:projectId/machines/ssh-hosts/:alias`: a host's block read back, and
  * whether this app wrote it. Only a block this app wrote may be rewritten
  * (`PUT …/ssh-hosts/:alias`, the same fields less the alias): a hand-written one may carry

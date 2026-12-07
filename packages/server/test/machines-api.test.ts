@@ -37,8 +37,10 @@
  *   image), nothing runs.
  */
 import fs from "node:fs";
+import { exec } from "node:child_process";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
+import { Server as SshServer, utils as sshUtils } from "ssh2";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { MachinesUseResponse, MachinesResponse } from "../src/api/types.js";
@@ -1249,6 +1251,155 @@ describe("machines API", () => {
         expect(t.deps.machines.job()?.log.join(" ")).toContain(`Restarted on port ${remote.port}.`);
         // The readiness question itself was asked through the wait: the starting answer, then one.
         expect(remote.asked.filter((a) => a === "GET /api/version")).toHaveLength(2);
+      } finally {
+        remote.close();
+      }
+    });
+  });
+
+  describe("adding a host with a password", () => {
+    /**
+     * A fresh machine: password auth, public keys accepted once installed, and the commands
+     * the bootstrap runs executed under a temporary HOME — which is also this process's HOME
+     * for the case, since the ssh config, the key and known_hosts live there.
+     */
+    const machineFor = async (password: string) => {
+      const home = await makeTempRoot();
+      const hostKey = sshUtils.generateKeyPairSync("ed25519");
+      const commands: string[] = [];
+      const server = new SshServer({ hostKeys: [hostKey.private] }, (client) => {
+        client.on("authentication", (ctx) => {
+          if (ctx.method === "password" && ctx.password === password) {
+            ctx.accept();
+            return;
+          }
+          if (ctx.method === "publickey") {
+            ctx.accept();
+            return;
+          }
+          ctx.reject(["password", "publickey"]);
+        });
+        client.on("ready", () => {
+          client.on("session", (accept) => {
+            const session = accept();
+            session.on("exec", (acceptExec, _reject, info) => {
+              commands.push(info.command);
+              const stream = acceptExec();
+              exec(
+                info.command,
+                { env: { ...process.env, HOME: home, PATH: process.env.PATH ?? "" } },
+                (err, stdout, stderr) => {
+                  stream.write(stdout ?? "");
+                  stream.stderr.write(stderr ?? "");
+                  stream.exit(err === null ? 0 : 1);
+                  stream.end();
+                },
+              );
+            });
+          });
+        });
+      });
+      const port = await new Promise<number>((resolve) =>
+        server.listen(0, "127.0.0.1", () => resolve((server.address() as AddressInfo).port)),
+      );
+      return { home, commands, port, close: () => server.close() };
+    };
+
+    /** Runs `work` with the process's HOME pointing at the machine's — the ssh directory it uses. */
+    const underHome = async <T>(home: string, work: () => Promise<T>): Promise<T> => {
+      const saved = process.env.HOME;
+      process.env.HOME = home;
+      try {
+        return await work();
+      } finally {
+        if (saved === undefined) delete process.env.HOME;
+        else process.env.HOME = saved;
+      }
+    };
+
+    it("probes one password, then trusts the fingerprint, leaves a key and adds the host", async () => {
+      const remote = await machineFor("hunter2");
+      try {
+        await boot();
+        await underHome(remote.home, async () => {
+          const command = `ssh deploy@127.0.0.1 -p ${remote.port}`;
+          const probe = await admin.post(
+            `/api/projects/default_project/machines/ssh-hosts/password/probe`,
+            { command, password: "hunter2" },
+          );
+          expect(probe.status).toBe(200);
+          const fingerprint = ((await probe.json()) as { fingerprint: string; alias: string })
+            .fingerprint;
+          expect(fingerprint.startsWith("SHA256:")).toBe(true);
+
+          const added = await admin.post(
+            `/api/projects/default_project/machines/ssh-hosts/password`,
+            { command, password: "hunter2", fingerprint },
+          );
+          expect(added.status).toBe(201);
+
+          // The host is in the list under its alias, and the ssh config now names it with the
+          // key this server installed — `ssh <alias>` is what every later step spawns.
+          const alias = ((await added.json()) as { alias: string } & MachinesResponse).alias;
+          expect(alias).toMatch(/^127\.0\.0\.1/);
+          const config = fs.readFileSync(path.join(remote.home, ".ssh", "config"), "utf8");
+          expect(config).toContain(`Host ${alias}`);
+          expect(config).toContain(`Port ${remote.port}`);
+          expect(config).toContain("User deploy");
+          expect(config).toContain(`IdentityFile ~/.ssh/adelie-${alias}.key`);
+          // And the machine took the key: one command wrote authorized_keys.
+          expect(remote.commands.some((c) => c.includes("authorized_keys"))).toBe(true);
+        });
+      } finally {
+        remote.close();
+      }
+    });
+
+    it("refuses a fingerprint that does not match, and writes nothing", async () => {
+      const remote = await machineFor("hunter2");
+      try {
+        await boot();
+        await underHome(remote.home, async () => {
+          const res = await admin.post(
+            `/api/projects/default_project/machines/ssh-hosts/password`,
+            {
+              command: `ssh deploy@127.0.0.1 -p ${remote.port}`,
+              password: "hunter2",
+              fingerprint: "SHA256:not-it",
+            },
+          );
+          expect(res.status).toBe(409);
+          expect(((await res.json()) as { error: { code: string } }).error.code).toBe(
+            "ssh_host_key_changed",
+          );
+          expect(fs.existsSync(path.join(remote.home, ".ssh", "config"))).toBe(false);
+        });
+      } finally {
+        remote.close();
+      }
+    });
+
+    it("says a bad command and a bad password in their own words", async () => {
+      await boot();
+      const bad = await admin.post(
+        `/api/projects/default_project/machines/ssh-hosts/password/probe`,
+        { command: "ssh 10.0.0.5 uptime", password: "x" },
+      );
+      expect(bad.status).toBe(400);
+      expect(((await bad.json()) as { error: { code: string } }).error.code).toBe(
+        "ssh_target_invalid",
+      );
+
+      const remote = await machineFor("hunter2");
+      try {
+        const refused = await admin.post(
+          `/api/projects/default_project/machines/ssh-hosts/password/probe`,
+          { command: `ssh deploy@127.0.0.1 -p ${remote.port}`, password: "wrong" },
+        );
+        expect(refused.status).toBe(400);
+        expect(((await refused.json()) as { error: { code: string } }).error.code).toBe(
+          "ssh_login_failed",
+        );
       } finally {
         remote.close();
       }

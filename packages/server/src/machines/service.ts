@@ -57,6 +57,13 @@ import {
 } from "./ssh-config.js";
 import type { SshHostEntry, SshHostProblem } from "./ssh-config.js";
 import { DIR_LIST_MARK, listDirsCommand } from "./commands.js";
+import {
+  aliasFor,
+  bootstrapPasswordHost,
+  parseSshTarget,
+  probeHost,
+} from "./password-bootstrap.js";
+import type { PasswordTarget } from "./password-bootstrap.js";
 import type { RemoteTarget } from "./commands.js";
 import { installOnRemote, resolvePushPlan } from "./install-server.js";
 import { probeServerState } from "./server-state.js";
@@ -109,6 +116,12 @@ type ConnectRefusal = "busy" | "unknown-machine" | "not-installed" | "self" | "u
  * — machines-push.test.ts drives the real installOnRemote against a fake ssh binary — so
  * what is faked here is only the reaching-out, never the logic under test.
  */
+/** The reason an ssh2 failure gives, in the words a job log can hold. */
+function reasonOf(err: unknown): string {
+  const said = err instanceof Error ? err.message : String(err);
+  return said.trim() === "" ? "the machine did not answer" : said.trim();
+}
+
 export interface MachinesEffects {
   listAliases: typeof listHostAliases;
   /** The writes to the ssh config: appending a host block a person composed in the page, and rewriting one this app wrote. */
@@ -915,6 +928,70 @@ export class MachinesService {
       return { ok: false, why: "exists" };
     this.#effects.appendHost(renderHostBlock(entry, this.#effects.now()));
     return { ok: true };
+  }
+
+  /**
+   * One password sign-in, read back for the fingerprint the person confirms
+   * (password-bootstrap.ts). Nothing is written yet, and the password is not kept.
+   */
+  async probePasswordHost(input: { command: string; password: string }): Promise<
+    | {
+        ok: true;
+        alias: string;
+        host: string;
+        port: number;
+        user: string;
+        fingerprint: string;
+        keyType: string;
+      }
+    | { ok: false; why: "invalid"; detail: string }
+    | { ok: false; why: "unreachable"; detail: string }
+  > {
+    const parsed = parseSshTarget(input.command);
+    if (!parsed.ok) return { ok: false, why: "invalid", detail: parsed.why };
+    const target = parsed.target;
+    const alias = aliasFor(target.host, this.#effects.listAliases());
+    try {
+      const probe = await probeHost(target, input.password);
+      return {
+        ok: true,
+        alias,
+        host: target.host,
+        port: target.port,
+        user: target.user,
+        fingerprint: probe.fingerprint,
+        keyType: probe.keyType,
+      };
+    } catch (err) {
+      return { ok: false, why: "unreachable", detail: reasonOf(err) };
+    }
+  }
+
+  /**
+   * Makes a machine reachable with a key after the person confirmed its fingerprint: writes a
+   * key pair for it, signs in with the password once more to install the public half, proves
+   * the key works, records the host key, and appends the host block. From then on every step
+   * is the ordinary key path.
+   */
+  async addPasswordHost(input: { command: string; password: string; fingerprint: string }): Promise<
+    | { ok: true; alias: string }
+    | {
+        ok: false;
+        why: "invalid" | "unreachable" | "fingerprint" | "key" | "config";
+        detail: string;
+      }
+  > {
+    const parsed = parseSshTarget(input.command);
+    if (!parsed.ok) return { ok: false, why: "invalid", detail: parsed.why };
+    const alias = aliasFor(parsed.target.host, this.#effects.listAliases());
+    return bootstrapPasswordHost({
+      command: input.command,
+      password: input.password,
+      fingerprint: input.fingerprint,
+      alias,
+      appendHost: this.#effects.appendHost,
+      at: this.#effects.now(),
+    });
   }
 
   /**

@@ -95,6 +95,30 @@ export const en: Strings = {
       foreign:
         "This block was not written by Adelie and may carry options this form does not know; edit it in ~/.ssh/config.",
     },
+    /** The password sign-in that makes a fresh server reachable with a key. */
+    bootstrap: {
+      verb: "Connect with a password…",
+      title: "Connect to a machine with a password",
+      intro:
+        "Paste the ssh command you would type, and give the password once. Adelie checks the machine's fingerprint and installs a key made for it; the password is used this once and never stored.",
+      command: "ssh command or address",
+      commandHint: "ssh user@host -p port; user@host is enough too.",
+      password: "Password",
+      passwordHint: "Used for this sign-in only.",
+      verify: "Sign in and show the fingerprint",
+      verifying: "Signing in…",
+      trust: "Trust and install",
+      installing: "Installing the key…",
+      back: "Back",
+      fingerprintTitle: "Check this machine's fingerprint",
+      fingerprintIntro: (fingerprint: string, where: string) =>
+        `${where} presents the host key fingerprint ${fingerprint}. Continue only if it is what you see on that server.`,
+      fingerprintHint:
+        "Run ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub on the server to compare.",
+      where: (user: string, host: string, port: number) =>
+        `${user === "" ? "" : `${user}@`}${host}${port === 22 ? "" : `:${port}`}`,
+      done: (alias: string) => `Trusted ${alias}; installing Adelie…`,
+    },
     add: "Add machines…",
     addSelected: (count: number) => `Enable these ${count}`,
     use: "Enable",

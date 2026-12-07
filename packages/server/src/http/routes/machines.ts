@@ -33,6 +33,8 @@ import type {
   MachinesResponse,
   MachinesUseResponse,
   SshHostResponse,
+  SshPasswordHostResponse,
+  SshPasswordProbeResponse,
 } from "../../api/types.js";
 import { HttpError } from "../errors.js";
 import { requireValidId } from "../validate.js";
@@ -129,6 +131,81 @@ export function machinesRoutes(deps: MachinesRouteDeps): Hono<AppEnv> {
           : "must be one word without invalid characters; aliases, host names, and users cannot start with a dash";
     return new HttpError(400, "ssh_host_invalid", `${problem.field}: ${message}`);
   };
+
+  /** The command and password both bootstrap routes take, validated for shape and size. */
+  const passwordFields = (body: Record<string, unknown>) => {
+    const command = typeof body.command === "string" ? body.command.trim() : "";
+    const password = typeof body.password === "string" ? body.password : "";
+    const fingerprint = typeof body.fingerprint === "string" ? body.fingerprint.trim() : "";
+    if (command === "" || command.length > 512) {
+      throw new HttpError(400, "bad_request", "command: an ssh command line is required.");
+    }
+    if (password === "" || password.length > 1024) {
+      throw new HttpError(400, "bad_request", "password: a password is required.");
+    }
+    return { command, password, fingerprint };
+  };
+
+  /** What a refused password sign-in says to the page, in the page's own words. */
+  const passwordFailure: (answer: {
+    why: "invalid" | "unreachable" | "fingerprint" | "key" | "config";
+    detail: string;
+  }) => never = (answer) => {
+    switch (answer.why) {
+      case "invalid":
+        throw new HttpError(
+          400,
+          "ssh_target_invalid",
+          `That is not an ssh command this page can use (${answer.detail}). Write it as: ssh user@host -p port`,
+        );
+      case "unreachable":
+        throw new HttpError(400, "ssh_login_failed", answer.detail);
+      case "fingerprint":
+        throw new HttpError(409, "ssh_host_key_changed", answer.detail);
+      case "key":
+        throw new HttpError(400, "ssh_key_install_failed", answer.detail);
+      case "config":
+        throw new HttpError(
+          400,
+          "ssh_host_write_failed",
+          `The host block could not be written to ~/.ssh/config: ${answer.detail}`,
+        );
+    }
+  };
+
+  /**
+   * One password sign-in, read back for the host key it presents. The password is used for
+   * this request only; nothing is written and nothing is remembered.
+   */
+  app.post("/ssh-hosts/password/probe", async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+    const answer = await deps.machines.probePasswordHost(passwordFields(body));
+    if (!answer.ok) passwordFailure(answer);
+    return c.json({
+      alias: answer.alias,
+      host: answer.host,
+      port: answer.port,
+      user: answer.user,
+      fingerprint: answer.fingerprint,
+      keyType: answer.keyType,
+    } satisfies SshPasswordProbeResponse);
+  });
+
+  /**
+   * With the fingerprint confirmed: write a key for this machine, install it with the
+   * password, record the host key and append the host block. 201 with the list, which now
+   * names `ssh:<alias>`; the page then hands it to the Project (POST /use) as usual.
+   */
+  app.post("/ssh-hosts/password", async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+    const fields = passwordFields(body);
+    if (fields.fingerprint === "" || fields.fingerprint.length > 200) {
+      throw new HttpError(400, "bad_request", "fingerprint: confirm the host key first.");
+    }
+    const answer = await deps.machines.addPasswordHost(fields);
+    if (!answer.ok) passwordFailure(answer);
+    return c.json({ alias: answer.alias, ...state(c) } satisfies SshPasswordHostResponse, 201);
+  });
 
   app.post("/ssh-hosts", async (c) => {
     const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;

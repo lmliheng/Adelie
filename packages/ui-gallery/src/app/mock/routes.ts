@@ -134,6 +134,8 @@ import type {
   SessionsResponse,
   SessionTracesResponse,
   SshHostResponse,
+  SshPasswordHostResponse,
+  SshPasswordProbeResponse,
   StorageApplyResponse,
   StoragePlanEntryView,
   StoragePlanResponse,
@@ -3020,6 +3022,34 @@ router
           .map((machineId) => ({ machineId, why: "no-image" as const }))
       : [];
     return json({ ...machinesResponse(store), refused } satisfies MachinesUseResponse, 202);
+  })
+  .post(
+    "/api/projects/:projectId/machines/ssh-hosts/password/probe",
+    (): SshPasswordProbeResponse => ({
+      alias: "demo-host",
+      host: "203.0.113.5",
+      port: 22,
+      user: "ubuntu",
+      fingerprint: "SHA256:demoFingerprintDemoFingerprintDemoFingerprint00",
+      keyType: "ssh-ed25519",
+    }),
+  )
+  .post("/api/projects/:projectId/machines/ssh-hosts/password", ({ store }): unknown => {
+    store.f.machines.machines.push({
+      id: "ssh:demo-host",
+      alias: "demo-host",
+      installed: null,
+      machineId: null,
+      local: false,
+      connection: null,
+      api: null,
+      status: null,
+      root: `~/.adelie/data`,
+    });
+    return json(
+      { alias: "demo-host", ...machinesResponse(store) } satisfies SshPasswordHostResponse,
+      201,
+    );
   })
   .post("/api/projects/:projectId/machines/ssh-hosts", ({ store, body }): unknown => {
     const { alias, hostName } = record(body);

@@ -50,6 +50,10 @@ export default defineConfig({
   // `noExternal: [/.*/]` gets you. Everything else is bundled by default: tsup externalizes
   // this package's `dependencies`, and the only ones it declares are the data-only plugin
   // packages, which nothing imports.
-  external: ["electron"],
+  // A `.node` require is left for the runtime to try: a bundle cannot carry a native binary, and
+  // the dependencies that reach for one here — ssh2's optional crypto addon, cpu-features —
+  // guard the require and fall back to their pure-JS path when it fails. Without this entry
+  // tsup's native-module plugin aborts the build when the optional addon was never compiled.
+  external: ["electron", /\.node$/],
   define: buildGitDefine(),
 });

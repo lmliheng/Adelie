@@ -107,6 +107,32 @@ export const zh = {
       saved: (alias: string) => `已更新 ${alias} 的 ssh 配置。`,
       foreign: "这一段不是由 Adelie 写入的，可能带有这里不认识的选项；请直接编辑 ~/.ssh/config。",
     },
+    /**
+     * The password sign-in that makes a fresh server reachable with a key
+     * (features/machines/password-bootstrap-dialog.tsx).
+     */
+    bootstrap: {
+      verb: "用密码连接…",
+      title: "用密码连接一台机器",
+      intro:
+        "粘贴一条 ssh 命令，输入一次密码。Adelie 会核对这台机器的指纹，为它装一把专用密钥；密码只用这一次，不会保存。",
+      command: "ssh 命令或地址",
+      commandHint: "ssh 用户@主机 -p 端口；也可以只写 用户@主机。",
+      password: "密码",
+      passwordHint: "只用于这一次登录。",
+      verify: "验证并查看指纹",
+      verifying: "正在登录…",
+      trust: "信任并安装",
+      installing: "正在安装密钥…",
+      back: "返回修改",
+      fingerprintTitle: "核对这台机器的指纹",
+      fingerprintIntro: (fingerprint: string, where: string) =>
+        `${where} 的宿主密钥指纹是 ${fingerprint}。和你服务器上看到的一致才继续。`,
+      fingerprintHint: "在服务器上运行 ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub 可以对照。",
+      where: (user: string, host: string, port: number) =>
+        `${user === "" ? "" : `${user}@`}${host}${port === 22 ? "" : `:${port}`}`,
+      done: (alias: string) => `已信任 ${alias}，正在安装 Adelie…`,
+    },
     /** The verbs. */
     add: "添加机器…",
     addSelected: (count: number) => `启用这 ${count} 台`,

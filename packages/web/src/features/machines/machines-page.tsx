@@ -61,6 +61,7 @@ import {
 import type { MachineReading } from "./machines-view";
 import { MAX_VISIBLE_MACHINES, highlightSegments, matchMachines } from "./machines-match";
 import { probeDelayMs, probeFingerprint } from "./probe-schedule";
+import { PasswordBootstrapDialog } from "./password-bootstrap-dialog";
 import { SshHostDialog } from "./ssh-host-dialog";
 import type { HostFormMode } from "./ssh-host-dialog";
 import { refusalMentionsImage, useRefusalLines } from "./use-refusal";
@@ -165,6 +166,8 @@ export function MachinesPage() {
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   /** The form that adds a host to the ssh config, or configures one; null while closed. */
   const [hostForm, setHostForm] = useState<HostFormMode | null>(null);
+  /** The password sign-in for a machine that has no key of ours yet. */
+  const [bootstrapOpen, setBootstrapOpen] = useState(false);
   /**
    * The card whose ssh record could not be read, with the server's words. The button that
    * asked is still on that card, so the reason belongs there rather than in a toast that
@@ -381,6 +384,15 @@ export function MachinesPage() {
                 {S.machines.updateAll(behind.length)}
               </Button>
             )}
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={state === null}
+              title={S.machines.bootstrap.title}
+              onClick={() => setBootstrapOpen(true)}
+            >
+              {S.machines.bootstrap.verb}
+            </Button>
             <Dropdown
               open={pickerOpen}
               setOpen={setPickerOpen}
@@ -547,6 +559,19 @@ export function MachinesPage() {
           </NoticeStrip>
         )}
       </PageHeader>
+      {projectId !== null && bootstrapOpen && (
+        <PasswordBootstrapDialog
+          projectId={projectId}
+          onClose={() => setBootstrapOpen(false)}
+          onAdded={(alias, next) => {
+            setState(next);
+            setError(null);
+            // The host exists and our key already works: hand it to this Project and install
+            // at once — the pipeline's first question is the only thing left to ask.
+            void use([`ssh:${alias}`]);
+          }}
+        />
+      )}
       {projectId !== null && hostForm !== null && (
         <SshHostDialog
           key={hostForm.kind === "edit" ? hostForm.host.alias : "add"}

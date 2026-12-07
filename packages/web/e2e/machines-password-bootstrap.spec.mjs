@@ -1,0 +1,143 @@
+/**
+ * Connecting a fresh machine with one ssh command and one password, as a person does it.
+ *
+ * The dialog is the whole of the flow's page half (features/machines/password-bootstrap-dialog):
+ * paste the ssh command, give the password once, read the host key's fingerprint, trust it. The
+ * page then hands the new host to the Project and starts the install. The machine is stubbed —
+ * a test box has no server to ssh into — and everything else is the real page and the real
+ * server's routing: the spec asserts the two request bodies as well as what is on screen.
+ */
+import { test, expect } from "@playwright/test";
+import { ADMIN_ID, ADMIN_PASSWORD, login } from "./auth.mjs";
+
+const ALIAS = "demo-host";
+const FINGERPRINT = "SHA256:demoFingerprintDemoFingerprintDemoFingerprint00";
+
+const MACHINE = {
+  id: `ssh:${ALIAS}`,
+  alias: ALIAS,
+  installed: null,
+  machineId: null,
+  local: false,
+  connection: null,
+  api: null,
+  status: null,
+  root: "/home/deploy/.adelie",
+};
+
+// What the Project reports once it has picked the host up: `use` starts the install, and a card
+// only lists machines the Project has installed to (`installed` non-null).
+const INSTALLED = {
+  ...MACHINE,
+  machineId: "demo-machine-0001",
+  installed: { version: "0.9.4", at: "2026-12-07T00:00:00.000Z" },
+};
+
+const fleet = (machines = []) => ({ machines, imageVersion: "0.9.4", job: null, jobs: [] });
+
+const answer = (route, body, status = 200) =>
+  route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+
+/** The list, the two bootstrap steps and the "use" the page sends afterwards. */
+async function stubFleet(page, state) {
+  await page.route("**/api/projects/*/machines", async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    await answer(route, fleet(state.used ? [INSTALLED] : []));
+  });
+  // A glob cannot express both `/password` and `/password/probe` (`*` stops at a slash).
+  await page.route(/\/machines\/ssh-hosts\/password(\/probe)?$/, async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    const body = route.request().postDataJSON();
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith("/probe")) {
+      state.probes.push(body);
+      if (state.refused !== null) {
+        await route.fulfill({
+          status: 400,
+          contentType: "application/json",
+          body: JSON.stringify({ error: { code: "ssh_login_failed", message: state.refused } }),
+        });
+        return;
+      }
+      await answer(route, {
+        alias: ALIAS,
+        host: "203.0.113.5",
+        port: 2222,
+        user: "deploy",
+        fingerprint: FINGERPRINT,
+        keyType: "ssh-ed25519",
+      });
+      return;
+    }
+    state.trusts.push(body);
+    state.used = true;
+    await answer(route, { alias: ALIAS, ...fleet([]) }, 201);
+  });
+  await page.route("**/api/projects/*/machines/use", async (route) => {
+    state.uses.push(route.request().postDataJSON());
+    await answer(route, { ...fleet([INSTALLED]), refused: [] }, 202);
+  });
+}
+
+const notifications = (page) => page.getByRole("region", { name: "通知" });
+
+test("one ssh command and one password: the fingerprint is shown, then the host is added", async ({
+  page,
+}) => {
+  await login(page.request, ADMIN_ID, ADMIN_PASSWORD);
+  const state = { probes: [], trusts: [], uses: [], used: false, refused: null };
+  await stubFleet(page, state);
+
+  await page.goto("/machines");
+  await page.getByRole("button", { name: "用密码连接…" }).click();
+
+  const command = page.getByLabel("ssh 命令或地址");
+  await command.fill("ssh deploy@203.0.113.5 -p 2222");
+  await page.locator('input[type="password"]').fill("hunter2");
+  await page.getByRole("button", { name: "验证并查看指纹" }).click();
+
+  // The fingerprint is the machine's, said in the form `ssh-keygen -l` prints.
+  await expect(page.getByText(FINGERPRINT, { exact: false }).first()).toBeVisible();
+  expect(state.probes).toEqual([
+    { command: "ssh deploy@203.0.113.5 -p 2222", password: "hunter2" },
+  ]);
+
+  await page.getByRole("button", { name: "信任并安装" }).click();
+
+  // The host block is written, the page says so, and the machine is handed to the Project.
+  await expect(notifications(page).getByText(`已信任 ${ALIAS}，正在安装 Adelie…`)).toBeVisible();
+  await expect(page.locator("li").filter({ hasText: ALIAS })).toBeVisible();
+  expect(state.trusts).toEqual([
+    {
+      command: "ssh deploy@203.0.113.5 -p 2222",
+      password: "hunter2",
+      fingerprint: FINGERPRINT,
+    },
+  ]);
+  expect(state.uses).toEqual([{ machines: [`ssh:${ALIAS}`] }]);
+});
+
+test("a refused sign-in says why in the dialog and never shows a fingerprint", async ({ page }) => {
+  await login(page.request, ADMIN_ID, ADMIN_PASSWORD);
+  const state = {
+    probes: [],
+    trusts: [],
+    uses: [],
+    used: false,
+    refused: "All configured authentication methods failed",
+  };
+  await stubFleet(page, state);
+
+  await page.goto("/machines");
+  await page.getByRole("button", { name: "用密码连接…" }).click();
+  await page.getByLabel("ssh 命令或地址").fill("ssh deploy@203.0.113.5 -p 2222");
+  await page.locator('input[type="password"]').fill("wrong-one");
+  await page.getByRole("button", { name: "验证并查看指纹" }).click();
+
+  await expect(page.getByText("All configured authentication methods failed")).toBeVisible();
+  await expect(page.getByText("SHA256:", { exact: false })).toHaveCount(0);
+  // The form is still there to correct, and nothing was written.
+  await expect(page.locator('input[type="password"]')).toBeVisible();
+  expect(state.trusts).toEqual([]);
+  expect(state.uses).toEqual([]);
+});

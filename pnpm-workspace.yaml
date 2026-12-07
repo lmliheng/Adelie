@@ -40,6 +40,13 @@ allowBuilds:
   # node-pty compiles its native pty binding (node-gyp) on install; without this the
   # terminal server has no pty and every session fails to spawn.
   node-pty: true
+  # ssh2 is the machines page's pure-JS SSH client, used once per machine to sign in with a
+  # password and install a key (machines/password-bootstrap.ts). Its install script only tries
+  # to compile cpu-features, a native add-on for CPU feature detection that is optional: without
+  # it ssh2 picks algorithms in software, which is what the desktop packages want (no native
+  # build, nothing to compile on Windows). Both scripts are deliberately skipped.
+  cpu-features: false
+  ssh2: false
 # pnpm 11 withholds freshly published versions by default (supply-chain gate), which
 # would resolve agenthub back to the previous release and lose the fix the bump is for.
 # This package is first-party, so the exemption carries no third-party risk.

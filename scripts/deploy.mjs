@@ -188,6 +188,10 @@ async function compileEntry(entry, outfile) {
     outfile,
     logLevel: "silent",
     banner: { js: ESM_CJS_BANNER },
+    // Same rule as packages/desktop/tsup.config.ts: a native `.node` require stays a runtime
+    // attempt. ssh2's optional crypto addon is compiled only when its build script ran; without
+    // this esbuild fails the push on a dependency that would have fallen back to pure JS.
+    external: ["*.node"],
     alias: {
       "@adelie/core/kernel": require.resolve("@adelie/core/kernel"),
     },

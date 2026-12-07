@@ -51,7 +51,7 @@ export function run(
         resolve({
           code,
           stdout: String(stdout),
-          stderr: String(stderr),
+          stderr: missingBinary(error) ? missingText() : String(stderr),
           timedOut: killed && error !== null,
         });
       },
@@ -111,7 +111,8 @@ export function runWithInput(
     });
     child.on("error", (err) => {
       clearTimeout(timer);
-      resolve({ code: 1, stdout, stderr: `${stderr}${err.message}\n`, timedOut });
+      const said = missingBinary(err) ? missingText() : err.message;
+      resolve({ code: 1, stdout, stderr: `${stderr}${said}\n`, timedOut });
     });
     // A remote that never reads stdin (a refused connection) closes the pipe under us.
     child.stdin.on("error", () => {});
@@ -153,4 +154,18 @@ export function looksLikeAuthFailure(result: ExecResult): boolean {
   return /permission denied|no supported authentication|host key verification failed/i.test(
     result.stderr,
   );
+}
+
+/** True when the local helper is not on this computer at all (ENOENT), not merely refused. */
+function missingBinary(err: unknown): boolean {
+  return (err as NodeJS.ErrnoException | null)?.code === "ENOENT";
+}
+
+/**
+ * On Windows especially, "ssh" may not exist: the OpenSSH Client is an optional feature and a
+ * Git install without its `usr/bin` on PATH does not carry one either. Saying that by name is
+ * the difference between a person installing one feature and a person wondering what broke.
+ */
+function missingText(): string {
+  return "ssh was not found on this computer — install the OpenSSH Client (Windows: Settings › Apps › Optional features) or Git for Windows, then try again.\n";
 }
