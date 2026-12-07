@@ -4738,6 +4738,18 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       了取消却已经写了、写落地之后开关还亮着、再进一次页面仍记着窗口里那一份、或者一个还没读到任何
       值就能按的开关，都不会变红。见「第四百二十三轮」一节。
 
+- [x] **7.288 设置里的「公司模式」总开关进了浏览器套件：拨开是一次只带 `companyMode: true` 的 PUT，
+      随后「通用」页的个人开关出现、关掉对话框后侧栏的 开发 | 公司 开关不重载就已经在那里（仍停在
+      「开发」，把开关找回来不该把人带进公司模式）；拨关是一次只带 `companyMode: false` 的 PUT，
+      工作模式开关随之消失、个人开关也没了、`GET /api/projects/:p/organizations` 答
+      `404 company_mode_off`；被拒的写把开关放回服务端存下的值并把原因写在开关下面那一行**
+      （**2026-12-08 第四百二十四轮**落地，提交见「已完成的轮次」）：写这一下做什么（拨动即保存、
+      单字段、采用服务端的回答、失败退回存下的值）有 node-only 单测（`company-mode-write`），读失败
+      由 `server-switch-read-refusal` 覆盖，但**页面与它周围的外壳**从没有东西看着 —— 写落地了而外壳
+      要重载才画出工作模式开关、写完不重读 `/api/me`、总开关关了而工作模式开关还在（组织路由其实已经
+      404）、拨开总开关把人带进了公司模式、「通用」页的个人开关不跟着总开关走、被拒的写把开关留在服务
+      端并未存下的那一档上，都不会变红。见「第四百二十四轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8052,6 +8064,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-07 | 7.285 | **存储台账页进了浏览器套件，并修掉「执行清理的结果跟着用掉的账单一起消失」**（1 新 e2e（3 条）/ 1 处源码改动 / 一对 changelog，不碰接口与文案、无新依赖）：这一页是应用里唯一会挪动磁盘内容的地方，也是唯一一处真的删除（回收站的「彻底删除」）所在；规则有 node-only 单测、三条失败路径各有浏览器用例，但从没有东西看着它**对着真磁盘被使用** —— 报告显示编译进来的默认值、候选行丢了规则、模式关着时扫描仍可点、账单的选框能挪动不可执行的行、执行清理挪错路径，都不会变红。三条用例：① 模式关时页面只是报告（服务端的数据根、每个类别与数字、每条候选的规则与「扫描时仍被引用」），扫描禁用且写明原因、账单块不存在、回收站仍画出；② 模式开时从数据根上真实的夹具（一个临时工作区、一个孤儿草稿）扫描出一份账单，勾选一行后「执行清理」把目录重命名进 `.trash`（磁盘与页面同时断言），回收站列出条目、「恢复」把目录放回原位并清空回收站；③ 固定让某一行的选框失效、按钮变「取消固定」，取消固定后恢复；再次固定并重新扫描，该路径不在账单里、改列在「已固定」下；清掉固定后又一次扫描重新列为候选。写用例时发现结果（「已移动 N 个条目…」+ 回收站条目编号）画在账单自己的分支里，账单被用掉、页面把它放下时结果随之消失（探针在真页面上撞到），把结果挪到分支外并写明理由 | 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 **`src/ifaces.json unchanged`**，217 接口 / 654 类型 —— 本笔不动服务契约）· `oxlint` 两个改动文件 **0 警告 0 错误** · `prettier --check` 改动文件与 changelog 一对干净 · `git diff --check` 干净 · 逐包 test **`EXIT=0`、0 失败**：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **383 文件 / 4214 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**235 文件 / 3388 通过 + 6 跳过** · hmr 无测试文件 · **新 spec 3 passed（9.7 s，复跑 8.6 s）**（真服务端 9410 + mock 9411 + 真浏览器，数据根 `/root/adelie-fork-data/r421c`）；首跑三条都红在「候选表行与账单行同名」，改成按带选框的行定位后转绿 · **反证四处（各重建一次 web，留底 `r421/orig/`，修复版 sha256 `cb50e306…`）**：候选表的规则列写死 → 第一条红；固定不再把行从可移动集合里去掉 → 第三条红（pin 后选框仍可勾）；恢复之后不重读 → 第二条红（空回收站那条等不到）；把结果移回账单分支里 → 第二条红（「已移动」在账单走掉后不见）；四次还原后 sha256 与留底逐字节一致、重建 → 3 全绿 · **相邻回归**（同一进程与干净数据根 `r421c`）：`storage-page-failure` 3 + 本笔 3 + `storage-settings-refusal` 2 + `storage-trash-refusal` 1 **9 passed（1.1 m）**（脏数据根上 `storage-page-failure` 的「账单数 +1」会被 20 份计划的上限撞红，那是共享根积攒的账单，换干净根即绿）· **真看一眼**（另一套服务端 9412 / mock 9411、数据根 `/root/adelie-fork-data/r421vis2`，探针 `r421/probe.mjs`）：`01-report.png`（模式关、数据根、类别表、候选表含两条夹具与各自规则）、`02-bill.png`（账单 2 个条目、临时工作区一行已勾选）、`03-trash.png`（「已移动 1 个条目，回收 16B」+ 回收站条目编号，画在账单空态之下 —— 修复生效）、`04-restored.png`（恢复后候选表又有该目录、回收站空态）都肉眼看过，无裁切无溢出；探针打印 `opened {scanDisabled:true,billBlocks:0,candidates:1}`、`bill {selection:"已勾选 1 个条目，合计 16B"}`、`applied {result:"已移动 1 个条目，回收 16B",goneFromDisk:true,trashRows:1}`、`restored {result:"已恢复 1 个条目，跳过 0 个",backOnDisk:true,trashEmpty:true}`；console **0 error**、`pageerror` **0 条** · 端口只用 9410–9412（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `r421a` / `r421b` / `r421c` / `r421vis2`，探针 / 截图 / 留底都在本轮 scratchpad 的 `r421/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `bfcbb409d` |
 | 2026-12-07 | 7.286 | **回收站的两条删除进了浏览器套件（1 新 e2e（2 条）/ 1 处 UI 改动 / 一对 changelog，不碰接口与文案、无新依赖）**：这一页装着应用里唯一一处删除（回收站的「彻底删除」），它有两条链 —— 按条删与按保留期整批删。规则有 node-only 单测、被拒绝的写有浏览器用例（`storage-trash-refusal`），但删除**真的发生**的样子从没有东西看着：按了却什么都没删、按条删除带走整个回收站、整批删除连带拿走保留期内的条目、条目没了页面还画着它，都不会变红。两条用例：① 把数据根上真实的临时工作区经页面自己的账单移进回收站，在那一行按「彻底删除」，从三面同时钉住 —— 页面的结果句、磁盘（`.trash` 下该条目的目录没了）、服务端自己的列表；② 两个条目移进回收站，用服务端唯一读的时钟（清单 `createdAtMs`，保留期最短一天）把其中一个变老，按「彻底删除已过保留期的」：过期那条从页面/磁盘/列表一起消失，保留中的那条仍在列表里写作「保留中」、磁盘上的树还在、仍能恢复，批量按钮随提出它的条目一起消失。为第二条看一眼页面时撞到一处缺陷：回收站表格强制 720px 最小宽度，而弹窗最宽时六列只需 540 —— 操作列（唯一删除入口）落在弹窗边缘外、藏在看不出存在的横向滚动条后；去掉该最小宽度后六列与两个按钮都在屏内，更窄的弹窗仍在表内滚动 | 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 **`src/ifaces.json unchanged`**，217 接口 / 654 类型 —— 本笔不动服务契约）· `oxlint` 两个改动文件 **0 警告 0 错误** · `prettier --write` 一次后 `--check` 干净 · `git diff --check` 干净 · 逐包 test **`EXIT=0`、0 失败**：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **383 文件 / 4214 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**235 文件 / 3388 通过 + 6 跳过** · hmr 无测试文件 · **新 spec 2 passed（6.0 s，格式化后复跑 9.8 s）**（真服务端 9510 + mock 9511，数据根 `/root/adelie-fork-data/r422`）；首跑第二条红在「同一秒创建的两个回收站 id 后者带 `-2` 后缀，子串匹配把两行都算进前一条」，改成按 id 整段文本定位其后代行后全绿 · **反证三处（各重建一次 web，留底 `r422/orig/storage-section.tsx` sha256 `cb50e306…`）**：按条删除不带 id 发出 → 第一条红（等不到结果句）；删除之后不重读回收站 → 两条都红（该消失的行还在）；只要有条目就画批量按钮 → 第二条红（按钮没随条目消失）；三次还原后 sha256 与留底逐字节一致、重建 → 2 全绿 · **相邻回归**（同一干净数据根 `r422-reg2`，9521 起服务）：`storage-page-failure` 3 + `storage-page` 3 + `storage-settings-refusal` 2 + 本笔 2 + `storage-trash-refusal` 1 **11 passed（1.1 m）** · **真看一眼**（另一套服务端 9530、数据根 `/root/adelie-fork-data/r422vis`，探针 `r422/probe.mjs`）：`01-named-deleted.png`（回收站空态与「已彻底删除 1 项，共 285B」）、`02-batch-offered.png`（保留中 / 已过保留期两行、六列与两个按钮都在屏内、批量按钮在右下）、`03-batch-done.png`（只剩保留中的一行，「已彻底删除 1 项，共 286B」）、`04-restored.png` 都肉眼看过，无裁切无溢出；探针打印 `namedGone:true`、`offered {oldState:true,keepState:true,batchVisible:true}`、`afterBatch {oldRow:0,keepRow:1,batchCount:0,oldGone:true,keepTree:true}`、`restored:true`；console **0 error**、`pageerror` **0 条** · 端口只用 9510 / 9511 / 9520 / 9521 / 9530（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `r422` / `r422-reg` / `r422-reg2` / `r422vis`，探针 / 截图 / 留底都在本轮 scratchpad 的 `r422/` 下（`packages/*/dist`、`test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `001dca3a2` |
 | 2026-12-08 | 7.287 | **设置里的「Agent API」页进了浏览器套件**（1 新 e2e（3 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：这一页是服务端全局的「允许 Agent API」总闸（只有管理员能进），它的规则有 node-only 单测（`settings-read`），两种失败也各有一条浏览器用例（`server-api-off-refusal` / `server-switch-read-refusal`），但从没有东西看着它**被操作**的样子 —— 这个包的 vitest 没有 DOM：开关显示编译进来的默认值而不是存下的值、拨开发出不止它改的那一个字段、卡还没被回答就先写了、点了取消却已经写了、写落地之后开关还亮着、再进一次页面仍记着窗口里那一份、或者一个还没读到任何值就能按的开关，都不会变红。三条用例：① 服务端存着关，页面开在关；拨开是一次只带 `agentApiEnabled: true` 的 PUT，重新挂载后从服务端读回；② 拨关先问（卡立着时开关不动、零写入）、取消什么都不决定、答「关闭」才写并把服务端留在关、再拨回当场写；③ 按住设置读取时开关是死的，存下的值到达后显示服务端的值 | 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 **`src/ifaces.json unchanged`**，217 接口 / 654 类型 —— 本笔只加一份 spec） · `oxlint` 新 spec **0 警告 0 错误** · `prettier --write` 一次后 `--check` 干净 · `git diff --check` 干净 · 逐包 test **`EXIT=0`、0 失败**：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **383 文件 / 4214 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**235 文件 / 3388 通过 + 6 跳过** · hmr 无测试文件 · **新 spec 3 passed（8.9 s，还原后复跑 8.1 s）**（真服务端 9610 + mock 9611，数据根 `/root/adelie-fork-data/r423`）· **反证三处（各重建一次 web，留底 `r423/orig/agent-api-section.tsx`，原文件 sha256 `304bfa07…`）**：读到的值不交给开关 → 第一条红（打开时是 true）；拨关时不等回答先写 → 第二条红（卡立着时已发出 `{agentApiEnabled:false}`）；读没回来就让开关能按 → 第三条红（读在途时控件已 enabled）；三次还原后 sha256 与留底逐字节一致、重建 → 3 全绿 · **相邻回归**（同一数据根）：`server-api-off-refusal` 1 + `server-switch-read-refusal` 2 + 本笔 3 **6 passed（28.6 s）** · **真看一眼**（另一套服务端 9630、数据根 `/root/adelie-fork-data/r423vis`，探针 `r423/probe.mjs`）：`01-opened-off.png`（开关开在关）、`02-turned-on.png`（拨开）、`03-off-card.png`（关之前的问题卡：一句正文 + 取消 / 关闭，背后开关仍亮）、`04-off-landed.png`（答关闭后开关在关）都肉眼看过，无裁切无溢出；探针打印 `opened {checked:false,disabled:false}`、`turnedOn {checked:true}`、`whileOpen {checked:true}`、`afterOff {checked:false}`；console **0 error**、`pageerror` **0 条** · 端口只用 9610 / 9611 / 9630（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `r423` / `r423vis`，探针 / 截图 / 留底都在本轮 scratchpad 的 `r423/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `ea62cc5de` |
+| 2026-12-08 | 7.288 | **设置里的「公司模式」总开关进了浏览器套件**（1 新 e2e（3 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：这一页是服务端全局的公司模式总闸（只有管理员能进），写这一下做什么有 node-only 单测（`company-mode-write`）、读失败有 `server-switch-read-refusal`，但从没有东西看着**页面与它周围的外壳**：写落地了而外壳要重载才画出工作模式开关、写完不重读 `/api/me`、总开关关了而工作模式开关还在（组织路由其实已经 404）、拨开总开关把人带进公司模式、「通用」页的个人开关不跟着总开关走、被拒的写把开关留在服务端并未存下的那一档上，都不会变红。三条用例：① 服务端存着关，页面开在关（带内测那条线）；拨开是一次只带 `companyMode: true` 的 PUT，「通用」页的个人开关随之出现，关掉对话框后侧栏的 开发 / 公司 开关已经在那里且仍停在「开发」；② 存着开时拨关是一次只带 `companyMode: false` 的 PUT，工作模式开关不重载就消失、个人开关也没了、组织路由答 `404 company_mode_off`；③ 被拒的写（500 `internal`）把开关放回服务端存下的「开」、原因写在开关下面那一行，服务端与外壳都没动 | 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 **`src/ifaces.json unchanged`**，217 接口 / 654 类型 —— 本笔只加一份 spec）· `oxlint` 新 spec **0 警告 0 错误** · `prettier --check` 干净 · `git diff --check` 干净 · 逐包 test **`EXIT=0`、0 失败**：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · server（`pnpm exec vitest run --maxWorkers=3`）**235 文件 / 3388 通过 + 6 跳过** · web **383 文件 / 4214 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· hmr 无测试文件 · **新 spec 3 passed（7.5 s，还原后复跑 7.6 s；改完 `ready` 再复跑 7.1 s）**（真服务端 9700 + mock 9701，数据根 `/root/adelie-fork-data/r424`）· **反证三处（各重建一次 web，留底 `r424/orig/`，原文件 sha256 `882e0cba…`）**：去掉写之后的 `/api/me` 刷新 → 第一、二条红（`工作模式` 开关不出现 / 不消失）；失败后退回 `false` 而不是存下的值 → 第三条红（开关留在关）；拨动时多带 `agentApiEnabled` → 第一、二条红（单字段 PUT 的断言）；三次还原后 sha256 与留底逐字节一致、重建 → 3 全绿 · **相邻回归（同一干净数据根 `r424-reg`，9720 起服务）**：本笔 3 + `company` 1 + `server-switch-read-refusal` 2 + `general-page` 5 **11 passed（1.0 m）** · **真看一眼**（另一套服务端 9710、数据根 `/root/adelie-fork-data/r424vis`，探针 `r424/probe.mjs`）：`01-opened-off.png`（开关在关、内测那条线）、`02-turned-on.png`、`03-shell-switch.png`（侧栏顶部 开发 / 公司 开关，开发选中、公司带内测版角标）、`04-shell-switch-gone.png`（拨关后顶部只剩项目切换器）、`05-write-refused.png`（开关回到开、红字原因在它下面、内测那条线仍在下）都肉眼看过，无裁切无溢出；探针打印 `opened {checked:false,beta:true,groupBefore:0}`、`shellOn {group:true,dev:true,company:false}`、`shellOff {group:0,orgsStatus:404,code:company_mode_off}`、`refused {checked:true,line:true,stored:true}`；console 只有那一条故意造出来的 `500`（被拒的写本身）、`pageerror` **0 条** · 端口只用 9700 / 9701 / 9710 / 9720（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `r424` / `r424vis` / `r424-reg`，探针 / 截图 / 留底都在本轮 scratchpad 的 `r424/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `84751c4aa` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -41199,4 +41212,101 @@ node-only 单测，被拒绝的写有浏览器用例（`storage-trash-refusal`�
 **提交**：
 
 - 新 e2e 与一对 changelog **`ea62cc5de`**；台账（条目 7.287、上表那一行、本节）随本文件另起一笔，
+  与代码一同推 `main`。
+
+## 第四百二十四轮：公司模式总开关页进了浏览器套件 —— 外壳不重载就跟着出现 / 消失（2026-12-08，条目 7.288）
+
+**开工**：`git status --short` 干净，分支 `main`，本地与远端 `main` 都是 **`395b448a3`**；
+`git fetch origin && git merge --ff-only origin/main` → Already up to date。没切分支、没碰 `legacy/main`、
+没推 upstream。定时任务提示里的六包过滤名仍写着 `@prismshadow/penguin-*`，本树的包自 4.1 改名起就叫
+`@adelie/*`，按现在的名字跑门禁（与第四百二十三轮同一处口径）。
+
+**为什么是这一条**：待办里未勾选的仍是 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10，卡点与前几轮相同
+（2.2c 剩下的全在桌面壳与部署单元、3.5 与 5.6 / 5.10 要拍板、3.6 要模型 key、4.x 明令不动）。第 7 节
+从 7.270 起在做「设置里每一页的正向行为进浏览器套件」，已走到 7.287（Agent API）。把设置页各段与
+`e2e/` 的文件再对了一遍：个人资料 / 通用 / 外观 / 网络记录 / 快捷键 / 账户 / 上传限制 / 语音输入 /
+实时语音 / 版权信息 / 应用信息 / 代理选项 / 存储台账 / 回收站 / Agent API 都有正向用例，**只剩两页
+只有拒绝用例 —— 插件与公司模式**。插件那页的正向链要一个真的声明了配置字段的插件（本仓 31 个随包
+插件里没有一个在 `plugin.json` 里声明 `configuration`，拒绝用例是把读取整份打桩的），所以这一轮先做
+公司模式，插件留给下一轮去造夹具。
+
+**缺口是什么**：写这一下做什么有 node-only 单测（`company-mode-write`：拨动即保存、只带那一个字段、
+采用服务端的回答、失败退回存下的值），读失败也有浏览器用例（`server-switch-read-refusal`）。但**页面
+与它周围的外壳**从没有东西看着 —— 这个包的 vitest 没有 DOM，而这个开关的整条价值就在外壳上：写落地
+了而侧栏要重载才画出 开发 / 公司 开关、页面写完不重读 `/api/me`（外壳读的是它，不是这一页）、总开关
+关了而工作模式开关还在（组织路由其实已经 404）、拨开总开关顺手把人带进了公司模式、「通用」页的个人
+开关不跟着总开关走、被拒的写把开关留在服务端并未存下的那一档、原因飘成一条六秒的通知 —— 都不会变红。
+
+**做了什么**（1 个新 e2e（3 条）+ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：
+
+- `packages/web/e2e/company-master-page.spec.mjs`（新，三条用例，真服务端 + 真数据根）：
+  ① 服务端存着关，页面就开在关（读到了才可拨），内测那条线在；拨开是一次只带 `companyMode: true`
+  的 PUT，「通用」页的个人开关随之出现（它只在服务端允许这一模式时才画）；关掉对话框 —— 不是重载
+  —— 侧栏的 开发 / 公司 开关已经在那里，而且仍停在「开发」（把开关找回来不该把任何人带进公司模式），
+  服务端存下的是开。
+  ② 存着开时拨关是一次只带 `companyMode: false` 的 PUT，工作模式开关不重载就消失、个人开关也没了，
+  `GET /api/projects/:p/organizations` 答 `404` 且代码是 `company_mode_off`。
+  ③ 被拒的写（打桩成 500 `internal`）：开关从乐观的关回到服务端存下的开、不留在被拒的那一档，原因
+  「服务器内部错误，请稍后重试。」画在开关下面那一行，服务端与外壳都没动（开关仍在）。
+- 公司模式是服务端全局的、整套用例共用一个数据根：每条用例先用 API 放下它需要的状态，收尾一律把开关
+  放回关（`finally`，失败时也跑）—— 期待它是关的用例（`general-page` 里「个人开关该不存在」那条）仍然
+  看到关。用例里的模型行是**追加**进模型表而不是整表替换（7.196 的教训：共用数据根里整表替换会
+  带走别的 spec 的行）。
+- 拨动的宽度用 `expect.poll` / `waitForFunction` 等状态本身，不用 sleep。
+
+**验证**（本轮自己跑，不抄任何一轮的读数）：
+
+- 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 **`src/ifaces.json unchanged`**，217
+  接口 / 654 类型 —— 本笔只加一份 spec）。
+- `oxlint` 新 spec **0 警告 0 错误**；`prettier --check` 干净；`git diff --check` 干净。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 /
+  1119** · cli **41 / 576** · server（`pnpm exec vitest run --maxWorkers=3`）**235 文件 / 3388 通过 +
+  6 跳过**（首跑用 `pnpm test -- --maxWorkers=3` 多带了一个 `--`，vitest 把它当参数、退出 1；改成直接
+  调 vitest 后 `EXIT=0`）· web **383 文件 / 4214 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· hmr
+  无测试文件。
+- **新 spec 3 passed（7.5 s）**（真服务端 9700 + mock 9701，数据根 `/root/adelie-fork-data/r424`），
+  改完 `ready` 复跑 7.1 s，还原后复跑 7.6 s，三次都是 3 条。
+- **反证三处（各重建一次 web，留底 `r424/orig/company-section.tsx`，原文件 sha256
+  `882e0cba1c9d7fffb521a06c56b69825b9e128288ee2cdf6a8fd0d9d252272a5`）**：
+
+| 改坏的地方 | 结果 |
+| --- | --- |
+| 写完之后不再 `refresh()` 重读 `/api/me` | 第一、二条**红**：侧栏的 `工作模式` 开关不出现 / 不消失 |
+| 失败后归位到 `false`（默认值）而不是存下的值 | 第三条**红**：开关留在关 |
+| 拨动时多带一个 `agentApiEnabled` | 第一、二条**红**：钉的是单字段 PUT |
+
+  三次还原后 sha256 与留底逐字节一致、`git status` 只剩新 spec 与 changelog，重建后 3 条全绿。
+- **相邻回归（同一干净数据根 `r424-reg`，9720 起服务）**：本笔 3 + `company` 1 +
+  `server-switch-read-refusal` 2 + `general-page` 5 **11 passed（1.0 m）**。
+- **真看一眼**（另一套服务端 9710、数据根 `/root/adelie-fork-data/r424vis`，探针 `r424/probe.mjs`）：
+  `01-opened-off.png`（开关在关、内测那条线在它下面）、`02-turned-on.png`、`03-shell-switch.png`
+  （侧栏顶部 开发 / 公司 两颗，「开发」选中，「公司」带「内测版」角标、角标完整没被右边缘裁掉）、
+  `04-shell-switch-gone.png`（拨关后顶部只剩项目切换器）、`05-write-refused.png`（开关回到开、红字
+  原因在它下面、内测那条线仍在下）都肉眼看过，无裁切无溢出；探针打印
+  `opened {checked:false, beta:true, groupBefore:0}`、`turnedOn {checked:true}`、
+  `shellOn {group:true, dev:true, company:false}`、
+  `shellOff {group:0, orgsStatus:404, code:company_mode_off}`、
+  `refused {checked:true, line:true, stored:true}`；console 只有一条 —— 那一次故意造的 `500` 本身
+  （被拒的写），`pageerror` **0 条**。
+- 端口只用 9700 / 9701 / 9710 / 9720（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往
+  `~/.penguin` / `~/.adelie` 里写；数据只落 `r424` / `r424vis` / `r424-reg`，探针 / 截图 / 留底都在
+  本轮 scratchpad 的 `r424/` 下；`packages/*/dist` 与 `test-results/` 是产物，未 `git add`。
+
+**没做 / 留着**：
+
+- **「插件」设置页的正向链**：设置里最后一页只有拒绝用例的。它要一个真的声明了配置字段的插件 —— 本仓
+  随包插件没有一个声明 `configuration`，得先造一份夹具插件（或把某一份的清单补上字段），再验取值、
+  枚举、保存、重载后仍在。下一轮的候选，也是这一串的收尾。
+- **总开关这一页在英文界面下的同一串行为**：与前面几页一样，另起一条线（页面文案有中英两套，用例钉的
+  是中文）。
+- **设置读取在途时开关是死的**：本笔第一条只断言「读到才可拨」，没有按住 GET 单独验在途那一态；Agent
+  API 页有这一条（7.287 的第三条），读**失败**两页都有（`server-switch-read-refusal`），公司模式页的
+  在途态没有单独用例，记在这里。
+- **Agent API 页拨开被拒时开关归位**（7.287 的「没做 / 留着」）：本轮没顺带做，仍留着。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+
+**提交**：
+
+- 新 e2e 与一对 changelog **`84751c4aa`**；台账（条目 7.288、上表那一行、本节）随本文件另起一笔，
   与代码一同推 `main`。
