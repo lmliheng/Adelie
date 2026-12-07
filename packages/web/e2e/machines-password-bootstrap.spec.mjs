@@ -94,10 +94,21 @@ test("one ssh command and one password: the fingerprint is shown, then the host 
   const command = page.getByLabel("ssh 命令或地址");
   await command.fill("ssh deploy@203.0.113.5 -p 2222");
   await page.locator('input[type="password"]').fill("hunter2");
+  // The eye shows the password typed: a long cloud-host hostname and a mistyped password are
+  // exactly when a person needs to read the field back before the one sign-in it is for.
+  await page.getByRole("button", { name: "显示密码" }).click();
+  await expect(page.locator('input[autocomplete="new-password"]')).toHaveAttribute("type", "text");
+  await expect(page.locator('input[autocomplete="new-password"]')).toHaveValue("hunter2");
   await page.getByRole("button", { name: "验证并查看指纹" }).click();
 
   // The fingerprint is the machine's, said in the form `ssh-keygen -l` prints.
   await expect(page.getByText(FINGERPRINT, { exact: false }).first()).toBeVisible();
+  // A SHA256 has no spaces, so the sentence carrying it may push the dialog sideways if it
+  // wraps only at spaces: the paragraph itself must not be wider than the box it sits in.
+  const introOverflows = await page
+    .getByText("的宿主密钥指纹是")
+    .evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+  expect(introOverflows).toBe(false);
   expect(state.probes).toEqual([
     { command: "ssh deploy@203.0.113.5 -p 2222", password: "hunter2" },
   ]);

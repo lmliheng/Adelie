@@ -14,7 +14,7 @@
 import { useState } from "react";
 import type { KeyboardEvent } from "react";
 import type { MachinesResponse, SshPasswordProbeResponse } from "@adelie/server/api";
-import { Button, Input, Modal, NoticeStrip, toastSuccess } from "@adelie/ui";
+import { Button, Input, Modal, NoticeStrip, PasswordInput, toastSuccess } from "@adelie/ui";
 import * as api from "../../api/endpoints";
 import { S } from "../../lib/strings";
 import { apiErrorText } from "../../lib/api-error";
@@ -130,9 +130,8 @@ export function PasswordBootstrapDialog({
               autoComplete="off"
               autoFocus
             />
-            <Input
+            <PasswordInput
               size="sm"
-              type="password"
               label={m.password}
               hint={m.passwordHint}
               value={password}
@@ -143,7 +142,10 @@ export function PasswordBootstrapDialog({
           </>
         ) : (
           <>
-            <p className="text-sm text-gray-600 dark:text-gray-400">
+            {/* The sentence carries the fingerprint too, and a SHA256 has no spaces: without
+                breaking inside words the paragraph is wider than the dialog and everything
+                scrolls sideways. The long one below gets the same treatment. */}
+            <p className="break-words text-sm text-gray-600 dark:text-gray-400">
               {m.fingerprintIntro(probe.fingerprint, where)}
             </p>
             <p className="break-all font-mono text-xs text-gray-900 dark:text-gray-100">
