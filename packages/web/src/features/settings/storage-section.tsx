@@ -1149,9 +1149,13 @@ export function StorageSection() {
               <p className="mt-1 text-right text-xs text-gray-500 dark:text-gray-400">
                 {S.settings.storageApplyHint}
               </p>
-              {applied !== null && <ApplyResult result={applied} />}
             </>
           )}
+          {/* What the run that just ended did — outside the bill's own branch on purpose: an
+              approval spends the bill and the page drops it (or adopts another one), so a result
+              drawn inside that branch would vanish together with the bill it is about, leaving a
+              person who just pressed "执行清理" with no account of where their entries went. */}
+          {applied !== null && <ApplyResult result={applied} />}
           {applyFailed !== null && (
             // Where the refusal is kept: the selection it refused to move is still below it, and a
             // toast would be gone by the time the person has read which rows were ticked.
