@@ -637,7 +637,10 @@ function TrashBlock({
           <EmptyState dashed title={S.settings.storageTrashEmpty} />
         </div>
       ) : (
-        <Table size="sm" tableClassName="min-w-[720px]">
+        // No minimum width: at the dialog's own widest this table's six columns fit ("彻底删除"
+        // measured 540 of 540), while the 720 it used to force pushed the action column — the one
+        // place the app deletes anything — past the dialog's edge, behind a scrollbar nobody sees.
+        <Table size="sm">
           <TableHead>
             <TableHeaderCell>{S.settings.storageColTrashId}</TableHeaderCell>
             <TableHeaderCell>{S.settings.storageColTrashCreated}</TableHeaderCell>
