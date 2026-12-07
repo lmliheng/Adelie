@@ -11,6 +11,7 @@ import type { MachineInfo, MachineJob, MachinesResponse } from "@adelie/server/a
 import {
   anyJobPending,
   behindMachines,
+  cardMachines,
   installedMachines,
   jobFor,
   localMachine,
@@ -265,6 +266,35 @@ describe("installedMachines", () => {
     const state = response([], { machines: [nas, box] });
     installedMachines(state);
     expect(state.machines).toEqual([nas, box]);
+  });
+});
+
+describe("cardMachines", () => {
+  it("adds the machine a job is about, before the install has made it a member", () => {
+    // The list reports `installed: null` for a host the Project does not own yet — exactly
+    // during the install a "use" starts. Its job is the only sign the click did anything.
+    const state = response([job({ machineId: "ssh:spare" })], {
+      machines: [here(), fresh("nas"), fresh("spare")],
+    });
+    expect(installedMachines(state).map((machine) => machine.id)).toEqual([]);
+    expect(cardMachines(state).map((machine) => machine.id)).toEqual(["ssh:spare"]);
+    // Once the record lands, the same machine is drawn from the in-use group once.
+    const owned = response([job({ machineId: "ssh:spare" })], {
+      machines: [here(), carrying("spare")],
+    });
+    expect(cardMachines(owned).map((machine) => machine.id)).toEqual(["ssh:spare"]);
+  });
+
+  it("draws the machines in use first and leaves this server out", () => {
+    const state = response([job({ machineId: "ssh:nas" })], {
+      machines: [here(), fresh("spare"), carrying("build-box"), fresh("nas")],
+    });
+    expect(cardMachines(state).map((machine) => machine.id)).toEqual(["ssh:build-box", "ssh:nas"]);
+  });
+
+  it("is the in-use list when no job names anything else", () => {
+    const state = response([], { machines: [here(), carrying("nas"), fresh("spare")] });
+    expect(cardMachines(state)).toEqual(installedMachines(state));
   });
 });
 

@@ -561,10 +561,12 @@ export const en: Strings = {
     aboutVersion: "Version",
     aboutBuild: "Build",
     aboutBuildHint:
-      "A source build reads v0.9.3-33-g0b601aaab: the 33rd commit after v0.9.3, at 0b601aaab; a release reads just v0.9.3. When two installs show the same version number and you need to know whether they are the same package, this line answers it.",
+      "A source build reads v0.9.3-33-g0b601aaab: the 33rd commit after v0.9.3, at 0b601aaab; a release reads just v0.9.3. A beta is numbered on the download page (Beta 3), and this line is what ties the app to that number. When two installs show the same version number and you need to know whether they are the same package, this line answers it.",
     aboutChannel: "Channel",
     aboutChannelRelease: "Release",
     aboutChannelSource: "Source build",
+    /** A build between releases, which the download page numbers as 内测版 N. */
+    aboutChannelBeta: "Beta build",
     aboutBuiltAt: "Built",
     aboutCommit: "Commit",
     aboutDirty: "uncommitted changes",

@@ -14,6 +14,7 @@ import { aboutFacts } from "../src/features/settings/about-facts";
 const words = {
   channelRelease: "发布版",
   channelSource: "源码构建",
+  channelBeta: "内测版",
   dirty: "有未提交改动",
   none: "—",
 };
@@ -59,7 +60,13 @@ describe("aboutFacts", () => {
 
   it("names the channel in the reader's words", () => {
     expect(aboutFacts(release, words).channel).toBe("发布版");
-    expect(aboutFacts(source, words).channel).toBe("源码构建");
+    // Commits past the tag are the beta builds the download page numbers: version alone
+    // cannot say it, and a person reading the About page needs it to say the other one.
+    expect(aboutFacts(source, words).channel).toBe("内测版");
+    // An unstamped build at the tag itself (or a bare sha) is a plain source build.
+    const atTag = { ...source, describe: "v0.9.3" };
+    expect(aboutFacts(atTag, words).channel).toBe("源码构建");
+    expect(aboutFacts({ ...source, describe: "0b601aaab" }, words).channel).toBe("源码构建");
   });
 
   it("shows the release's date and the placeholder where a source build has none", () => {

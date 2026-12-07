@@ -54,6 +54,7 @@ import {
   MACHINE_PHASES,
   anyJobPending,
   behindMachines,
+  cardMachines,
   installedMachines,
   jobFor,
   localMachine,
@@ -242,6 +243,12 @@ export function MachinesPage() {
 
   const machines = useMemo(() => state?.machines ?? [], [state]);
   const inUse = useMemo(() => (state === null ? [] : installedMachines(state)), [state]);
+  /**
+   * What the list draws: the machines in use, plus any machine a job is about but that is
+   * not a member yet — a "use" installs before ownership is written, so without this row the
+   * click that started it has nothing on screen to show for itself.
+   */
+  const cards = useMemo(() => (state === null ? [] : cardMachines(state)), [state]);
   const local = useMemo(() => (state === null ? null : localMachine(state)), [state]);
   const jobs = useMemo(() => state?.jobs ?? [], [state]);
   const imageVersion = state?.imageVersion ?? null;
@@ -330,6 +337,13 @@ export function MachinesPage() {
    * the run was cleared by that very reset, so the sentence never reached the page.
    */
   const use = async (ids: string[], replaceProgram = false) => {
+    // A machine not in use yet gets its card only when the job's first poll lands; unfold it
+    // then, so the install's own log — the one thing that says what is happening — is open
+    // without a second click. Machines already on the page keep whatever state they had.
+    const arriving = ids.filter((id) => !inUseIds.has(id));
+    if (arriving.length > 0) {
+      setExpanded((prev) => new Set([...prev, ...arriving]));
+    }
     let refusals: { lines: string[]; mentionsImage: boolean } | null = null;
     await post(async (project) => {
       const answer = await api.useMachines(project, ids, replaceProgram);
@@ -472,6 +486,15 @@ export function MachinesPage() {
                           <span className={`shrink-0 text-xs ${toneInk.success}`}>
                             {machine.elsewhere.version}
                           </span>
+                        )}
+                        {/* The picked mark: a row's tint alone is easy to miss, and the
+                            confirm row below the list is where the click has to lead. */}
+                        {on && (
+                          <GlyphIcon
+                            d={ICONS.check}
+                            size={ICON_SIZE.inlineGlyph}
+                            className="shrink-0 text-gray-900 dark:text-gray-100"
+                          />
                         )}
                       </button>
                     </li>
@@ -652,15 +675,18 @@ export function MachinesPage() {
               onToggleOpen={() => toggleExpanded(local.id)}
             />
           )}
-          {inUse.map((machine) => (
+          {cards.map((machine) => (
             <MachineCard
               key={machine.id}
               machine={machine}
               job={jobFor(jobs, machine.id)}
               imageVersion={imageVersion}
               locale={locale}
-              selected={selection.has(machine.id)}
-              onToggle={() => togglePicked(machine.id)}
+              member={inUseIds.has(machine.id)}
+              selected={inUseIds.has(machine.id) && selection.has(machine.id)}
+              onToggle={() => {
+                if (inUseIds.has(machine.id)) togglePicked(machine.id);
+              }}
               open={expanded.has(machine.id)}
               onToggleOpen={() => toggleExpanded(machine.id)}
               busy={posting}
@@ -671,7 +697,7 @@ export function MachinesPage() {
               onRename={() => setRenameTarget(machine)}
             />
           ))}
-          {inUse.length === 0 && (
+          {cards.length === 0 && (
             <li className="rounded-xl border border-dashed border-gray-300 p-4 text-sm text-gray-500 dark:border-gray-700">
               <p>{S.machines.noneInUse}</p>
               <p className="mt-1 text-xs">{S.machines.sshHint}</p>
@@ -856,6 +882,7 @@ function MachineCard({
   job,
   imageVersion,
   locale,
+  member,
   selected,
   onToggle,
   open,
@@ -871,6 +898,8 @@ function MachineCard({
   job: MachineJob | null;
   imageVersion: string | null;
   locale: "zh" | "en";
+  /** In use by this Project. A card drawn only for its job (an install still landing) is not. */
+  member: boolean;
   selected: boolean;
   onToggle: () => void;
   open: boolean;
@@ -976,7 +1005,7 @@ function MachineCard({
           <Verb
             label={S.machines.stopUsing}
             d={UNPLUG_PATH}
-            disabled={busy}
+            disabled={busy || !member}
             onClick={onStopUsing}
           />
           <Verb

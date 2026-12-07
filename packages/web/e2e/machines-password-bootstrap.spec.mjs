@@ -175,6 +175,55 @@ test("a renamed machine shows the name, keeps the alias, and the details carry t
   expect(state.named).toBe("云主机");
 });
 
+test("clicking use on a new host shows its job at once, before the install lands", async ({
+  page,
+}) => {
+  await login(page.request, ADMIN_ID, ADMIN_PASSWORD);
+  // The server reports the host with `installed: null` until the install finishes and the
+  // Project owns it, so the list alone has no card to draw during the minutes it runs.
+  const runningJob = {
+    kind: "use",
+    machineId: `ssh:${ALIAS}`,
+    alias: ALIAS,
+    queued: false,
+    running: true,
+    phase: "install",
+    log: ["Installing 0.9.4 on deploy@203.0.113.5…"],
+    result: null,
+  };
+  const starting = {
+    machines: [MACHINE],
+    imageVersion: "0.9.4",
+    job: runningJob,
+    jobs: [runningJob],
+  };
+  // Before the click the host is only in the config; from the click on the server keeps the
+  // job in every answer, which is what the page polls against.
+  let used = false;
+  await page.route("**/api/projects/*/machines", async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    await answer(route, used ? starting : fleet([MACHINE]));
+  });
+  await page.route("**/api/projects/*/machines/probe", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await answer(route, used ? starting : fleet([MACHINE]));
+  });
+  await page.route("**/api/projects/*/machines/use", async (route) => {
+    used = true;
+    await answer(route, { ...starting, refused: [] }, 202);
+  });
+
+  await page.goto("/machines");
+  await page.getByRole("button", { name: "添加机器…" }).click();
+  await page.getByRole("listbox").getByRole("button", { name: ALIAS }).click();
+  await page.getByRole("button", { name: "启用这 1 台" }).click();
+
+  // The card is the click's own answer: its stepper names the phase, and the job's log is
+  // open without a second tap — the thing a person needs to tell "working" from "nothing".
+  await expect(page.getByText("安装程序…")).toBeVisible();
+  await expect(page.getByText("Installing 0.9.4 on deploy@203.0.113.5…")).toBeVisible();
+});
+
 test("a refused sign-in says why in the dialog and never shows a fingerprint", async ({ page }) => {
   await login(page.request, ADMIN_ID, ADMIN_PASSWORD);
   const state = {

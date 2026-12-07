@@ -154,6 +154,28 @@ export function installedMachines(state: MachinesResponse): MachineInfo[] {
     );
 }
 
+/**
+ * The cards the page draws: the machines in use, then any other machine a job is about.
+ *
+ * A "use" job installs BEFORE the Project owns the machine (membership is written when the
+ * install lands), so during the install the list alone has no row for it and the click that
+ * started it looks like nothing happened. Its job — the stepper, the log, and a failure
+ * worth acting on — is the only feedback there is, so the machine gets a card for as long
+ * as the server keeps that job. It leaves the group the moment the install makes it a
+ * member, because `listed` then holds its id.
+ */
+export function cardMachines(state: MachinesResponse): MachineInfo[] {
+  const used = installedMachines(state);
+  const listed = new Set(used.map((machine) => machine.id));
+  const withJobs = new Set(state.jobs.map((job) => job.machineId));
+  return [
+    ...used,
+    ...state.machines.filter(
+      (machine) => !machine.local && !listed.has(machine.id) && withJobs.has(machine.id),
+    ),
+  ];
+}
+
 /** The local entry, which the server always puts first. */
 export function localMachine(state: MachinesResponse): MachineInfo | null {
   return state.machines.find((machine) => machine.local) ?? null;

@@ -48,6 +48,7 @@ export function AboutSection() {
   const facts = aboutFacts(report, {
     channelRelease: S.settings.aboutChannelRelease,
     channelSource: S.settings.aboutChannelSource,
+    channelBeta: S.settings.aboutChannelBeta,
     dirty: S.settings.aboutDirty,
     none: "—",
   });

@@ -13,6 +13,8 @@ import type { VersionResponse } from "@adelie/server/api";
 export interface AboutWords {
   channelRelease: string;
   channelSource: string;
+  /** A source build carrying commits past its tag: what the download page calls 内测版 N. */
+  channelBeta: string;
   /** Appended to the commit of a build made over uncommitted changes. */
   dirty: string;
   /** What stands where the report has nothing to say. */
@@ -47,10 +49,24 @@ export function aboutFacts(report: VersionResponse, words: AboutWords): AboutFac
   return {
     version: `v${report.version}`,
     build: report.describe,
-    channel: report.channel === "release" ? words.channelRelease : words.channelSource,
+    channel:
+      report.channel === "release"
+        ? words.channelRelease
+        : BETA_DESCRIBE.test(report.describe)
+          ? words.channelBeta
+          : words.channelSource,
     builtAt: report.buildDate ?? words.none,
     commit,
     runtime: `node ${report.runtime.node} · ${report.runtime.platform}-${report.runtime.arch}`,
     harness: report.harness === null ? null : (report.harness.source?.revision ?? words.none),
   };
 }
+
+/**
+ * `git describe`'s "commits past the tag" form: `v0.9.4-24-g4c71f8bc6`, with git's own
+ * `-dirty` suffix when the tree had uncommitted changes. That position is what makes a build
+ * between two releases a BETA rather than the release it still calls itself by number — the
+ * download page numbers those builds (内测版 3), and this is the line they are matched on.
+ * An exact tag (`v0.9.4`) or a bare sha stays a source build: there is no beta to name.
+ */
+const BETA_DESCRIBE = /^v\d+\.\d+\.\d+-\d+-g[0-9a-f]+(?:-dirty)?$/;

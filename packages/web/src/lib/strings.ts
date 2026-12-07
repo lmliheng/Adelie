@@ -651,10 +651,12 @@ export const zh = {
     aboutVersion: "版本",
     aboutBuild: "构建",
     aboutBuildHint:
-      "源码构建写成 v0.9.3-33-g0b601aaab：v0.9.3 之后第 33 个提交、提交号 0b601aaab；发布版只写 v0.9.3。两边版本号相同、又想确认是不是同一个包时，看这一行。",
+      "源码构建写成 v0.9.3-33-g0b601aaab：v0.9.3 之后第 33 个提交、提交号 0b601aaab；发布版只写 v0.9.3。内测版在下载页另有编号（如「内测版 3」），应用里以这一行与它对应。两边版本号相同、又想确认是不是同一个包时，看这一行。",
     aboutChannel: "渠道",
     aboutChannelRelease: "发布版",
     aboutChannelSource: "源码构建",
+    /** A build between releases, which the download page numbers as 内测版 N. */
+    aboutChannelBeta: "内测版",
     aboutBuiltAt: "构建时间",
     aboutCommit: "提交",
     aboutDirty: "有未提交改动",
