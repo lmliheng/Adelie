@@ -3038,6 +3038,11 @@ router
     store.f.machines.machines.push({
       id: "ssh:demo-host",
       alias: "demo-host",
+      name: null,
+      ssh: { host: "203.0.113.5", user: "ubuntu", port: 22 },
+      addedAt: new Date().toISOString(),
+      firstConnectedAt: null,
+      lastConnectedAt: null,
       installed: null,
       machineId: null,
       local: false,
@@ -3059,6 +3064,11 @@ router
     store.f.machines.machines.push({
       id: `ssh:${name}`,
       alias: name,
+      name: null,
+      ssh: { host: str(hostName, "203.0.113.5"), user: null, port: null },
+      addedAt: new Date().toISOString(),
+      firstConnectedAt: null,
+      lastConnectedAt: null,
       installed: null,
       machineId: null,
       local: false,
@@ -3078,6 +3088,13 @@ router
     editable: true,
   }))
   .put("/api/projects/:projectId/machines/ssh-hosts/:alias", ({ store }) => machinesResponse(store))
+  .put("/api/projects/:projectId/machines/:machineId/name", ({ store, body, params }) => {
+    const machine = store.f.machines.machines.find((m) => m.id === params.machineId);
+    if (machine === undefined) fail(404, "unknown_machine", "No such machine.");
+    const name = typeof record(body).name === "string" ? String(record(body).name).trim() : "";
+    machine.name = name === "" ? null : name;
+    return machinesResponse(store);
+  })
   .post("/api/projects/:projectId/machines/stop-using", ({ store }) => machinesResponse(store))
   .post("/api/projects/:projectId/machines/:machineId/install", () =>
     readOnly("install on a machine"),

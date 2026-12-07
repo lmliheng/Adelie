@@ -333,9 +333,17 @@ export class MachinesService {
   ): Promise<{ ok: true; session: ShellSession } | { ok: false; detail: string }> {
     const held = await this.#effects.hold(target);
     if (!held.ok) return held;
-    if (this.repo.get(address)?.sessionPid !== held.session.pid) {
-      this.repo.patch(address, { sessionPid: held.session.pid });
-    }
+    // A session that came up is the one fact the page can date a machine by: the first and
+    // last time it actually spoke to it. `addedAt` is filled here too, so a host that was
+    // already in the config still gets a "since" the day this server first reached it.
+    const now = this.#effects.now().toISOString();
+    const row = this.repo.get(address);
+    this.repo.patch(address, {
+      sessionPid: held.session.pid,
+      addedAt: row?.addedAt ?? now,
+      firstConnectedAt: row?.firstConnectedAt ?? now,
+      lastConnectedAt: now,
+    });
     return held;
   }
 
@@ -371,6 +379,11 @@ export class MachinesService {
     return {
       id: LOCAL_MACHINE_ID,
       alias: os.hostname(),
+      name: null,
+      ssh: null,
+      addedAt: null,
+      firstConnectedAt: null,
+      lastConnectedAt: null,
       machineId: this.#machineId,
       // The build this process carries, not the package's release number: a hot-pushed
       // server runs `0.2.9+hmr.<hash>`, and that is what it would install elsewhere, so it
@@ -393,13 +406,29 @@ export class MachinesService {
 
   /** This machine, then the ssh config's host aliases with what is known about each. */
   #allMachines(): MachineInfo[] {
+    // One config read for the whole list: the block each alias resolves to is what the page
+    // shows as "where this actually goes" — an alias alone says nothing about the host.
+    const config = this.#effects.readConfig();
     const remotes = this.#effects.listAliases().map((alias): MachineInfo => {
       const id = `ssh:${alias}`;
       const row = this.repo.get(id);
       const session = this.#liveSession(id);
+      const entry = config === null ? null : (findHostBlock(config, alias)?.entry ?? null);
       return {
         id,
         alias,
+        name: row?.name ?? null,
+        ssh:
+          entry === null || entry.hostName === ""
+            ? null
+            : {
+                host: entry.hostName,
+                user: entry.user === undefined || entry.user === "" ? null : entry.user,
+                port: entry.port ?? null,
+              },
+        addedAt: row?.addedAt ?? null,
+        firstConnectedAt: row?.firstConnectedAt ?? null,
+        lastConnectedAt: row?.lastConnectedAt ?? null,
         machineId: row?.machineId ?? null,
         installed:
           row?.version == null ? null : { version: row.version, at: row.installedAt ?? "" },
@@ -436,6 +465,20 @@ export class MachinesService {
   /** Drops a machine from a Project. The program stays installed; only the membership goes. */
   release(projectId: string, address: string): void {
     this.#setMember(projectId, address, false);
+  }
+
+  /**
+   * What this app calls a machine. A name is only ever a label in this UI: ssh keeps being
+   * handed the alias, so renaming never touches `~/.ssh/config` or anything on the far side.
+   * An empty name clears it, and the alias is shown again.
+   */
+  rename(address: string, name: string): boolean {
+    const trimmed = name.trim();
+    // A host that is not in the list cannot be renamed into existence: the alias is what ssh
+    // reads, and a row without one is a row about a machine that is gone.
+    if (!this.#effects.listAliases().some((alias) => `ssh:${alias}` === address)) return false;
+    this.repo.patch(address, { name: trimmed === "" ? null : trimmed });
+    return true;
   }
 
   /** Every Project on this server that uses a given machine — who its credentials belong to. */
@@ -927,6 +970,8 @@ export class MachinesService {
     if (this.#effects.listAliases().includes(entry.alias.trim()))
       return { ok: false, why: "exists" };
     this.#effects.appendHost(renderHostBlock(entry, this.#effects.now()));
+    // "Since when" for a host this app configured: the moment its block was written.
+    this.repo.patch(`ssh:${entry.alias.trim()}`, { addedAt: this.#effects.now().toISOString() });
     return { ok: true };
   }
 
@@ -984,7 +1029,7 @@ export class MachinesService {
     const parsed = parseSshTarget(input.command);
     if (!parsed.ok) return { ok: false, why: "invalid", detail: parsed.why };
     const alias = aliasFor(parsed.target.host, this.#effects.listAliases());
-    return bootstrapPasswordHost({
+    const answer = await bootstrapPasswordHost({
       command: input.command,
       password: input.password,
       fingerprint: input.fingerprint,
@@ -992,6 +1037,11 @@ export class MachinesService {
       appendHost: this.#effects.appendHost,
       at: this.#effects.now(),
     });
+    if (answer.ok) {
+      // The key was just installed and the block written: this is when the host joined.
+      this.repo.patch(`ssh:${answer.alias}`, { addedAt: this.#effects.now().toISOString() });
+    }
+    return answer;
   }
 
   /**

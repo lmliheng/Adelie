@@ -25,6 +25,11 @@ const INSTALLED = { version: "9.9.9", at: "2026-08-24T12:00:00.000Z" };
 const fresh = (alias: string): MachineInfo => ({
   id: `ssh:${alias}`,
   alias,
+  name: null,
+  ssh: null,
+  addedAt: null,
+  firstConnectedAt: null,
+  lastConnectedAt: null,
   machineId: null,
   installed: null,
   local: false,
@@ -38,6 +43,11 @@ const carrying = (alias: string): MachineInfo => ({ ...fresh(alias), installed: 
 const here = (): MachineInfo => ({
   id: "local",
   alias: "workstation",
+  name: null,
+  ssh: null,
+  addedAt: null,
+  firstConnectedAt: null,
+  lastConnectedAt: null,
   machineId: "LNrJdHAZJ91G58i0",
   installed: INSTALLED,
   local: true,

@@ -2504,6 +2504,13 @@ export const releaseMachine = (projectId: string, machineId: string) =>
     { method: "POST", body: {} },
   );
 
+/** What this app calls a machine; empty clears the name and the alias shows again. */
+export const renameMachine = (projectId: string, machineId: string, name: string) =>
+  apiFetch<MachinesResponse>(
+    `/api/projects/${encodeURIComponent(projectId)}/machines/${encodeURIComponent(machineId)}/name`,
+    { method: "PUT", body: { name } },
+  );
+
 /** Drops the tunnel; the remote server keeps running. */
 /** Restarts that machine's server so what runs there matches what is on its disk. */
 export const restartMachine = (projectId: string, machineId: string) =>

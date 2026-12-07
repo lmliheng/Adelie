@@ -27,6 +27,16 @@ export interface MachineRow {
   remotePort: number | null;
   /** What the install found the machine to be; null until one has. The status probe speaks that dialect. */
   platform: "linux" | "darwin" | "win32" | null;
+  /**
+   * What a person calls this machine in the app. Null keeps the ssh alias, which is what ssh
+   * itself calls it — a name is a display label, never something handed to ssh.
+   */
+  name: string | null;
+  /** When this server first recorded the host: a block written here, or the first job about it. */
+  addedAt: string | null;
+  /** First and last time an ssh session to it came up. Null until one has. */
+  firstConnectedAt: string | null;
+  lastConnectedAt: string | null;
 }
 
 /** Everything but the address may be patched; absent fields keep their value. */
@@ -94,12 +104,16 @@ export class MachinesRepo {
         sessionPid: null,
         remotePort: null,
         platform: null,
+        name: null,
+        addedAt: null,
+        firstConnectedAt: null,
+        lastConnectedAt: null,
       }),
       ...patch,
     };
     this.db
       .prepare(
-        "INSERT OR REPLACE INTO machines (address, machine_id, version, installed_at, session_pid, remote_port, platform) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        "INSERT OR REPLACE INTO machines (address, machine_id, version, installed_at, session_pid, remote_port, platform, name, added_at, first_connected_at, last_connected_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
       )
       .run(
         address,
@@ -109,6 +123,10 @@ export class MachinesRepo {
         next.sessionPid,
         next.remotePort,
         next.platform,
+        next.name,
+        next.addedAt,
+        next.firstConnectedAt,
+        next.lastConnectedAt,
       );
   }
 
@@ -136,5 +154,9 @@ function toRow(row: Record<string, unknown>): MachineRow {
     sessionPid: (row.session_pid as number | null) ?? null,
     remotePort: (row.remote_port as number | null) ?? null,
     platform: (row.platform as MachineRow["platform"]) ?? null,
+    name: (row.name as string | null) ?? null,
+    addedAt: (row.added_at as string | null) ?? null,
+    firstConnectedAt: (row.first_connected_at as string | null) ?? null,
+    lastConnectedAt: (row.last_connected_at as string | null) ?? null,
   };
 }

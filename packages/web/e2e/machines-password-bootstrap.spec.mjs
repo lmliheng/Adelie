@@ -16,6 +16,11 @@ const FINGERPRINT = "SHA256:demoFingerprintDemoFingerprintDemoFingerprint00";
 const MACHINE = {
   id: `ssh:${ALIAS}`,
   alias: ALIAS,
+  name: null,
+  ssh: null,
+  addedAt: null,
+  firstConnectedAt: null,
+  lastConnectedAt: null,
   installed: null,
   machineId: null,
   local: false,
@@ -30,6 +35,10 @@ const MACHINE = {
 const INSTALLED = {
   ...MACHINE,
   machineId: "demo-machine-0001",
+  ssh: { host: "203.0.113.5", user: "deploy", port: 2222 },
+  addedAt: "2026-12-07T00:00:00.000Z",
+  firstConnectedAt: "2026-12-07T00:00:05.000Z",
+  lastConnectedAt: "2026-12-07T00:05:00.000Z",
   installed: { version: "0.9.4", at: "2026-12-07T00:00:00.000Z" },
 };
 
@@ -42,6 +51,11 @@ const answer = (route, body, status = 200) =>
 async function stubFleet(page, state) {
   await page.route("**/api/projects/*/machines", async (route) => {
     if (route.request().method() !== "GET") return route.fallback();
+    await answer(route, fleet(state.used ? [INSTALLED] : []));
+  });
+  // The page re-probes on its own schedule and takes the list from that answer too.
+  await page.route("**/api/projects/*/machines/probe", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
     await answer(route, fleet(state.used ? [INSTALLED] : []));
   });
   // A glob cannot express both `/password` and `/password/probe` (`*` stops at a slash).
@@ -126,6 +140,39 @@ test("one ssh command and one password: the fingerprint is shown, then the host 
     },
   ]);
   expect(state.uses).toEqual([{ machines: [`ssh:${ALIAS}`] }]);
+});
+
+test("a renamed machine shows the name, keeps the alias, and the details carry the times", async ({
+  page,
+}) => {
+  await login(page.request, ADMIN_ID, ADMIN_PASSWORD);
+  const state = { probes: [], trusts: [], uses: [], used: true, refused: null, named: null };
+  await stubFleet(page, state);
+  // The rename answers the list as the server would: same machine, new label.
+  // The id is `ssh:<alias>`, percent-encoded as one path segment.
+  await page.route(/\/machines\/ssh(%3A|:)[^/]+\/name$/i, async (route) => {
+    const body = route.request().postDataJSON();
+    state.named = body.name;
+    await answer(route, {
+      ...fleet([{ ...INSTALLED, name: body.name === "" ? null : body.name }]),
+      job: null,
+      jobs: [],
+    });
+  });
+
+  await page.goto("/machines");
+  await page.getByRole("button", { name: `详情: ${ALIAS}` }).click();
+  // The record says where the alias goes and since when — the facts a name alone cannot.
+  await expect(page.getByText("203.0.113.5", { exact: false })).toBeVisible();
+  await expect(page.getByText("首次连接")).toBeVisible();
+
+  await page.getByRole("button", { name: "改名" }).click();
+  await page.getByLabel("名称").fill("云主机");
+  await page.getByRole("button", { name: "保存名字" }).click();
+
+  await expect(page.getByText("云主机", { exact: true })).toBeVisible();
+  await expect(page.getByText(ALIAS, { exact: true }).first()).toBeVisible();
+  expect(state.named).toBe("云主机");
 });
 
 test("a refused sign-in says why in the dialog and never shows a fingerprint", async ({ page }) => {

@@ -224,7 +224,8 @@ describe("machines API", () => {
 
   describe("the list", () => {
     it("is the ssh config's aliases, with the version this server would push", async () => {
-      await boot();
+      // An empty config: the fields read out of it are asserted on their own below.
+      await boot({ readConfig: () => "" });
       const body = (await (
         await admin.get("/api/projects/default_project/machines")
       ).json()) as MachinesResponse;
@@ -241,6 +242,11 @@ describe("machines API", () => {
         {
           id: "ssh:build-box",
           alias: "build-box",
+          name: null,
+          ssh: null,
+          addedAt: null,
+          firstConnectedAt: null,
+          lastConnectedAt: null,
           machineId: null,
           installed: null,
           local: false,
@@ -254,6 +260,11 @@ describe("machines API", () => {
         {
           id: "ssh:nas",
           alias: "nas",
+          name: null,
+          ssh: null,
+          addedAt: null,
+          firstConnectedAt: null,
+          lastConnectedAt: null,
           machineId: null,
           installed: null,
           local: false,
@@ -1254,6 +1265,99 @@ describe("machines API", () => {
       } finally {
         remote.close();
       }
+    });
+  });
+
+  describe("names and history", () => {
+    const CONFIG = [
+      "Host build-box",
+      "  HostName 10.0.0.10",
+      "  User ubuntu",
+      "  Port 2222",
+      "",
+      "Host freshbox",
+      "  HostName 10.0.0.9",
+      "  User deploy",
+      "  Port 2200",
+      "",
+    ].join("\n");
+
+    it("renames a machine for this list only, and an empty name clears it", async () => {
+      await boot({ readConfig: () => CONFIG });
+      const res = await admin.put("/api/projects/default_project/machines/ssh:nas/name", {
+        name: "家里的 NAS",
+      });
+      expect(res.status).toBe(200);
+      const body = (await res.json()) as MachinesResponse;
+      expect(body.machines.find((m) => m.alias === "nas")?.name).toBe("家里的 NAS");
+      // The alias is still the address — nothing about ssh changed.
+      expect(body.machines.find((m) => m.alias === "nas")?.id).toBe("ssh:nas");
+      expect(machinesRepo.get("ssh:nas")?.name).toBe("家里的 NAS");
+
+      const cleared = await admin.put("/api/projects/default_project/machines/ssh:nas/name", {
+        name: "  ",
+      });
+      expect(cleared.status).toBe(200);
+      const after = (await cleared.json()) as MachinesResponse;
+      expect(after.machines.find((m) => m.alias === "nas")?.name).toBeNull();
+    });
+
+    it("404s a machine the ssh config does not declare, and 400s a name too long", async () => {
+      await boot({ readConfig: () => CONFIG });
+      const missing = await admin.put("/api/projects/default_project/machines/ssh:ghost/name", {
+        name: "ghost",
+      });
+      expect(missing.status).toBe(404);
+      expect(((await missing.json()) as { error: { code: string } }).error.code).toBe(
+        "unknown_machine",
+      );
+      const long = await admin.put("/api/projects/default_project/machines/ssh:nas/name", {
+        name: "x".repeat(41),
+      });
+      expect(long.status).toBe(400);
+    });
+
+    it("shows what the alias resolves to, and when the block was written", async () => {
+      let aliases = ["build-box", "nas"];
+      await boot({
+        listAliases: () => aliases,
+        readConfig: () => CONFIG,
+        // The block the real append would write is already in CONFIG; the alias it adds is
+        // what makes the list name it.
+        appendHost: () => {
+          aliases = [...aliases, "freshbox"];
+        },
+      });
+      const res = await admin.post("/api/projects/default_project/machines/ssh-hosts", {
+        alias: "freshbox",
+        hostName: "10.0.0.9",
+        user: "deploy",
+        port: 2200,
+      });
+      expect(res.status).toBe(201);
+      const body = (await res.json()) as MachinesResponse;
+      const added = body.machines.find((m) => m.alias === "freshbox");
+      expect(added?.ssh).toEqual({ host: "10.0.0.9", user: "deploy", port: 2200 });
+      expect(added?.addedAt).toBe("2026-08-24T12:00:00.000Z");
+      expect(added?.firstConnectedAt).toBeNull();
+      expect(added?.lastConnectedAt).toBeNull();
+    });
+
+    it("dates the first and last session a machine answered", async () => {
+      await boot();
+      machinesRepo.patch("ssh:nas", {
+        version: "9.9.9",
+        installedAt: "2026-08-01T00:00:00.000Z",
+      });
+      await admin.post("/api/projects/default_project/machines/ssh:nas/connect");
+      await waitFor(() => t.deps.machines.job()?.running === false);
+      expect(t.deps.machines.job()?.result).toEqual({ ok: true, connected: true });
+      const body = (await (
+        await admin.get("/api/projects/default_project/machines")
+      ).json()) as MachinesResponse;
+      const nas = body.machines.find((m) => m.alias === "nas");
+      expect(nas?.firstConnectedAt).toBe("2026-08-24T12:00:00.000Z");
+      expect(nas?.lastConnectedAt).toBe("2026-08-24T12:00:00.000Z");
     });
   });
 

@@ -6020,6 +6020,27 @@ export interface MachineInfo {
    */
   status: MachineServerStatus | null;
   /**
+   * What a person calls this machine in the app, when they renamed it. Null keeps the alias,
+   * which is what ssh itself calls it: a name is a label for a list, never an ssh argument.
+   */
+  name: string | null;
+  /**
+   * The block this alias resolves to in the ssh config — what the alias MEANS to ssh, as the
+   * config states it. Absent when the block lives in an included file this reader does not
+   * parse, or when the alias is declared with a pattern. `port` null is ssh's default (22).
+   * Read from the config text, never from `ssh -G`: the same one-file read the list already is.
+   */
+  ssh: { host: string; user: string | null; port: number | null } | null;
+  /**
+   * When this server first recorded the host — the moment a block was written here, or the
+   * first job that spoke to it. Null for a host that was already in the config when this
+   * server met it (there is nothing to remember before that).
+   */
+  addedAt: string | null;
+  /** First and last time an ssh session to it came up; null until one has. */
+  firstConnectedAt: string | null;
+  lastConnectedAt: string | null;
+  /**
    * The data root the server there runs on (`ADELIE_HOME`, or the pre-rename `PENGUIN_HOME`
    * the install commands still spell). This instance's PROFILE decides it — a dev instance
    * names the machine's dev root and never the release one beside it

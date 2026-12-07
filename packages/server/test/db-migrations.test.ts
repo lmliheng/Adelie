@@ -718,6 +718,7 @@ describe("migration 8 → current: model-promotions", () => {
         "admin-notifications",
         "external-auth-tokens",
         "devices",
+        "machine-history",
       ]);
       expect(schemaVersion(db)).toBe(LATEST_VERSION);
       expect(promotionsTableExists()).toEqual({ "1": 1 });
@@ -746,6 +747,7 @@ describe("migration 8 → current: model-promotions", () => {
         "admin-notifications",
         "external-auth-tokens",
         "devices",
+        "machine-history",
       ]);
       expect(schemaVersion(db)).toBe(LATEST_VERSION);
     } finally {
@@ -774,6 +776,7 @@ describe("migration 9 → current: model-provider-auth-tokens", () => {
         "admin-notifications",
         "external-auth-tokens",
         "devices",
+        "machine-history",
       ]);
       expect(schemaVersion(db)).toBe(LATEST_VERSION);
       expect(tableExists()).toEqual({ "1": 1 });
@@ -825,6 +828,7 @@ describe("migration 12 → current: company-mode-desk-mentions", () => {
         "admin-notifications",
         "external-auth-tokens",
         "devices",
+        "machine-history",
       ]);
       expect(schemaVersion(db)).toBe(LATEST_VERSION);
       expect(shape(db)).toBe(shape(fresh));
@@ -948,6 +952,7 @@ describe("migration 13 → current: agent-api", () => {
         "admin-notifications",
         "external-auth-tokens",
         "devices",
+        "machine-history",
       ]);
       expect(schemaVersion(db)).toBe(LATEST_VERSION);
       const enable = () =>

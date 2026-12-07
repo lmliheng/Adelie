@@ -5,7 +5,7 @@
  * can be browsed: this one always, and any other with a live tunnel. Every installed machine
  * is LISTED regardless, the unreachable ones disabled with their reason at the row — a list
  * that silently omits its answer is indistinguishable from a broken feature. Identified by
- * machine id and labelled by ssh alias.
+ * machine id and labelled by its name (the ssh alias until someone renames it).
  */
 import type { MachineInfo, MachinesResponse } from "@adelie/server/api";
 import { S } from "./strings";
@@ -38,7 +38,7 @@ export function workspaceMachines(state: MachinesResponse | null): WorkspaceMach
   const out: WorkspaceMachine[] = [];
   for (const machine of state.machines) {
     if (machine.local) {
-      out.push({ id: null, label: machine.alias, local: true, selectable: true });
+      out.push({ id: null, label: machine.name ?? machine.alias, local: true, selectable: true });
       continue;
     }
     if (machine.installed === null) continue;
@@ -47,7 +47,7 @@ export function workspaceMachines(state: MachinesResponse | null): WorkspaceMach
       // against it could never be matched back, so it cannot be chosen.
       out.push({
         id: null,
-        label: machine.alias,
+        label: machine.name ?? machine.alias,
         local: false,
         selectable: false,
         reason: "no-identity",
@@ -58,7 +58,12 @@ export function workspaceMachines(state: MachinesResponse | null): WorkspaceMach
     // (see the machines service's listDirs). The tunnel is for reaching that machine's own
     // API, which picking a workspace does not do — requiring one here made a connect a
     // prerequisite for reading a directory listing, which it never was.
-    out.push({ id: machine.machineId, label: machine.alias, local: false, selectable: true });
+    out.push({
+      id: machine.machineId,
+      label: machine.name ?? machine.alias,
+      local: false,
+      selectable: true,
+    });
   }
   return out;
 }

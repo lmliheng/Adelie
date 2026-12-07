@@ -826,6 +826,24 @@ export const MIGRATIONS: readonly Migration[] = [
       `);
     },
   },
+  {
+    version: 19,
+    name: "machine-history",
+    // Four nullable columns on `machines`: what a person calls the machine, when this server
+    // first recorded the host, and the first/last time an ssh session to it came up. No
+    // default, nothing existing rewritten — a predecessor build never selects or writes them
+    // and reads the same rows as before (NULL everywhere it looks), so a rollback survives.
+    swapSafe: true,
+    up(db) {
+      ensureColumn(db, "machines", "name", "TEXT");
+      ensureColumn(db, "machines", "added_at", "TEXT");
+      ensureColumn(db, "machines", "first_connected_at", "TEXT");
+      ensureColumn(db, "machines", "last_connected_at", "TEXT");
+    },
+    // Not a DROP: a database rolled back to a predecessor leaves four columns it does not
+    // read, and the names and times in them are still true if a build that knows them returns.
+    down() {},
+  },
 ];
 
 /** The highest version this build knows how to reach. */

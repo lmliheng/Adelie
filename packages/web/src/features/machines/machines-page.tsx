@@ -32,11 +32,14 @@ import {
   GlyphIcon,
   ICONS,
   ICON_SIZE,
+  Input,
+  Modal,
   NoticeStrip,
   PageFrame,
   PageHeader,
   SearchInput,
   Skeleton,
+  toastSuccess,
 } from "@adelie/ui";
 import * as api from "../../api/endpoints";
 import { useProject } from "../../state/project";
@@ -168,6 +171,8 @@ export function MachinesPage() {
   const [hostForm, setHostForm] = useState<HostFormMode | null>(null);
   /** The password sign-in for a machine that has no key of ours yet. */
   const [bootstrapOpen, setBootstrapOpen] = useState(false);
+  /** The machine being renamed, while its dialog is open. */
+  const [renameTarget, setRenameTarget] = useState<MachineInfo | null>(null);
   /**
    * The card whose ssh record could not be read, with the server's words. The button that
    * asked is still on that card, so the reason belongs there rather than in a toast that
@@ -572,6 +577,17 @@ export function MachinesPage() {
           }}
         />
       )}
+      {projectId !== null && renameTarget !== null && (
+        <RenameMachineDialog
+          machine={renameTarget}
+          projectId={projectId}
+          onClose={() => setRenameTarget(null)}
+          onSaved={(next) => {
+            setState(next);
+            setRenameTarget(null);
+          }}
+        />
+      )}
       {projectId !== null && hostForm !== null && (
         <SshHostDialog
           key={hostForm.kind === "edit" ? hostForm.host.alias : "add"}
@@ -652,6 +668,7 @@ export function MachinesPage() {
               onUse={(replaceProgram) => void use([machine.id], replaceProgram)}
               onStopUsing={() => void stopUsing([machine.id])}
               onConfigure={() => void configure(machine.alias)}
+              onRename={() => setRenameTarget(machine)}
             />
           ))}
           {inUse.length === 0 && (
@@ -848,6 +865,7 @@ function MachineCard({
   onUse,
   onStopUsing,
   onConfigure,
+  onRename,
 }: {
   machine: MachineInfo;
   job: MachineJob | null;
@@ -863,6 +881,7 @@ function MachineCard({
   onUse: (replaceProgram: boolean) => void;
   onStopUsing: () => void;
   onConfigure: () => void;
+  onRename: () => void;
 }) {
   const reading = readMachine(machine, job, imageVersion);
   const tone = readingTone(reading);
@@ -890,7 +909,14 @@ function MachineCard({
     >
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <div className={`${MONO} truncate font-medium`}>{machine.alias}</div>
+          {/* What the person called it, with the alias ssh is handed beside it: the alias is
+              the machine's address, the name is how it is talked about. */}
+          <div className="flex min-w-0 items-baseline gap-2">
+            <span className="truncate text-sm font-medium">{machine.name ?? machine.alias}</span>
+            {machine.name != null && (
+              <span className={`${MONO} truncate text-xs text-gray-500`}>{machine.alias}</span>
+            )}
+          </div>
           {moving ? (
             <Stepper step={step} caption={caption} />
           ) : (
@@ -960,10 +986,79 @@ function MachineCard({
             disabled={busy}
             onClick={onConfigure}
           />
+          <Verb label={S.machines.rename} d={ICONS.pencil} disabled={busy} onClick={onRename} />
         </div>
         <Output job={job} />
       </div>
     </li>
+  );
+}
+
+/** Renaming: a label for this list. ssh keeps being handed the alias, untouched. */
+function RenameMachineDialog({
+  machine,
+  projectId,
+  onClose,
+  onSaved,
+}: {
+  machine: MachineInfo;
+  projectId: string;
+  onClose: () => void;
+  onSaved: (next: MachinesResponse) => void;
+}) {
+  const m = S.machines;
+  const [name, setName] = useState(machine.name ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const save = async () => {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const next = await api.renameMachine(projectId, machine.id, name);
+      toastSuccess(name.trim() === "" ? m.renameCleared : m.renameDone);
+      onSaved(next);
+    } catch (err) {
+      setError(apiErrorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal
+      open
+      title={m.renameTitle}
+      onClose={onClose}
+      footer={
+        <>
+          <Button size="sm" onClick={onClose} disabled={busy}>
+            {S.common.cancel}
+          </Button>
+          <Button size="sm" variant="primary" disabled={busy} onClick={() => void save()}>
+            {m.renameSave}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-3">
+        {error !== null && (
+          <NoticeStrip tone="danger" className="rounded-md border px-2.5 py-2 text-xs">
+            {error}
+          </NoticeStrip>
+        )}
+        <p className="text-sm text-gray-600 dark:text-gray-400">{m.renameIntro(machine.alias)}</p>
+        <Input
+          size="sm"
+          label={m.renameLabel}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && void save()}
+          placeholder={m.renamePlaceholder}
+          maxLength={40}
+          autoFocus
+        />
+      </div>
+    </Modal>
   );
 }
 
@@ -972,6 +1067,40 @@ function Record({ machine, locale }: { machine: MachineInfo; locale: "zh" | "en"
   const m = S.machines;
   return (
     <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-gray-200 pt-3 text-xs dark:border-gray-800">
+      {machine.ssh != null && (
+        <>
+          <dt className="text-gray-500">{m.detailHost}</dt>
+          <dd className={`${MONO} break-all`}>
+            {machine.ssh.user === null ? "" : `${machine.ssh.user}@`}
+            {machine.ssh.host}
+            {machine.ssh.port === null ? "" : `:${machine.ssh.port}`}
+          </dd>
+        </>
+      )}
+      {machine.name != null && (
+        <>
+          <dt className="text-gray-500">{m.detailAlias}</dt>
+          <dd className={MONO}>{machine.alias}</dd>
+        </>
+      )}
+      {machine.addedAt != null && (
+        <>
+          <dt className="text-gray-500">{m.detailAdded}</dt>
+          <dd>{formatDateTime(machine.addedAt)}</dd>
+        </>
+      )}
+      {machine.firstConnectedAt != null && (
+        <>
+          <dt className="text-gray-500">{m.detailFirstConnect}</dt>
+          <dd>{formatDateTime(machine.firstConnectedAt)}</dd>
+        </>
+      )}
+      {machine.lastConnectedAt != null && (
+        <>
+          <dt className="text-gray-500">{m.detailLastConnect}</dt>
+          <dd>{formatDateTime(machine.lastConnectedAt)}</dd>
+        </>
+      )}
       {machine.installed !== null && (
         <>
           <dt className="text-gray-500">{machine.local ? m.detailVersion : m.detailInstalled}</dt>

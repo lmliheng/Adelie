@@ -14,6 +14,11 @@ import {
 
 const machine = (over: Partial<MachineInfo> & { alias: string }): MachineInfo => ({
   id: `ssh:${over.alias}`,
+  name: null,
+  ssh: null,
+  addedAt: null,
+  firstConnectedAt: null,
+  lastConnectedAt: null,
   machineId: null,
   installed: null,
   local: false,

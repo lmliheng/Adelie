@@ -17,6 +17,8 @@
  * PUT  /ssh-hosts/:alias        — rewrite a block this app wrote; 404 none, 409 hand-written.
  * POST /:machineId/restart      — stop that machine's server and start it again; 202, or 409.
  * GET  /:machineId/dirs?path=   — browse that machine's directories over ssh.
+ * PUT  /:machineId/name         — give that machine a display name, or clear it ("").
+ *                                 The alias and host info stay; answers the list.
  *
  * Under a Project because the page is, and because this Project's Model credentials go to
  * this Project's machines and no others (machines/models-sync.ts). The machine itself is not
@@ -267,6 +269,25 @@ export function machinesRoutes(deps: MachinesRouteDeps): Hono<AppEnv> {
       throw new HttpError(400, "bad_request", "Name at least one machine to stop using.");
     }
     deps.machines.stopUsing(requireValidId(c, "projectId"), machines);
+    return c.json(state(c));
+  });
+
+  /**
+   * Rename a machine for THIS UI. The alias stays what ssh is handed; the name is the label
+   * the page shows above it. Empty clears it, and the alias is the name again.
+   */
+  app.put("/:machineId/name", async (c) => {
+    const body = (await c.req.json().catch(() => ({}))) as Record<string, unknown>;
+    const name = typeof body.name === "string" ? body.name.trim() : "";
+    if (name.length > 40) {
+      throw new HttpError(400, "bad_request", "name: keep it to 40 characters.");
+    }
+    if (/[\u0000-\u001f\u007f]/.test(name)) {
+      throw new HttpError(400, "bad_request", "name: no control characters.");
+    }
+    if (!deps.machines.rename(c.req.param("machineId"), name)) {
+      throw new HttpError(404, "unknown_machine", "No such host in this server's ssh config.");
+    }
     return c.json(state(c));
   });
 
