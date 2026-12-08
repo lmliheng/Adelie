@@ -4785,6 +4785,12 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       二十八轮**落地，提交见「已完成的轮次」）：7.291 收掉的是子组的字段与保存；`ConfigHeading` 这
       一半（提示与动作，以及「开关关着只画标题」）在那个包的 vitest 里没有 DOM 可看。开发数据根仍不
       声明这样的子组，所以设置读取与动作写入都由 `page.route` 的夹具给出。见「第四百二十八轮」一节。
+- [x] **7.293 设置组的进度轮询进了浏览器套件：有组报告进度时页面自己每两秒重读，只换那一组的
+      `notices` / `actions`（页面别处正在输入的草稿不动），完成之后排程停下；被拒的一次读让卡片原样
+      留着、什么也不通报，并且重试**（**2026-12-09 第四百二十九轮**落地，提交见「已完成的轮次」）：7.292
+      收掉的是子组自己的提示与动作，而「有组在报进度时重读」是 `plugins-section.tsx` 里一段只写在注释里的
+      排程 —— 整份 adopt 会让正在输入的框换回已存的值，失败后不重排会让「装好的那一刻」永远显示不出来，
+      而这个包的 vitest 没有 DOM，两件事都不会变红。见「第四百二十九轮」一节。
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
@@ -8105,6 +8111,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-08 | 7.290 | **设置里「Agent API」页拨开被拒的那条路进了浏览器套件**（1 新 e2e（2 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：这一页的正向链是 7.287、关掉的确认卡被拒是 `server-api-off-refusal`、读失败是 `server-switch-read-refusal`，而**拨开**这一下是页面上唯一一处先动后写的控件（`turnOn` 先 `setEnabled(true)`，落空再由 `settle` 放回去）—— 这颗服务端全局的总闸被留在「开」上，等于让每个 Agent 的 API 替一个这页从没打开的开关作答，而屏幕上没有一句话说为什么；这个包的 vitest 没有 DOM，「不归位」「原因不写」「在途还能按」三件事都不会变红。两条用例：① 存着关，拨开时写被 500 拒 —— 那一次 `PUT` 只带 `{agentApiEnabled:true}`，旋钮回到存下的关，原因以界面自己的句子（不是线上那句英文）画在开关下面、通知区里没有东西，服务端仍是关；放开之后同一次挂载上再拨一次当场写成功、旋钮在开、那句话消失、服务端在开；② 用路由按住 `PUT`：旋钮先显示待落地的「开」、在途时是死的（第二次拨动发不出去，写入数仍是 1），放行后停在服务端回答的那一档上、旋钮又能按 | 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 **`src/ifaces.json unchanged`**，217 接口 / 654 类型 —— 本笔只加一份 spec）· `oxlint` 新 spec **0 警告 0 错误** · `prettier --check` 干净 · `git diff --check` 干净 · 逐包 test **`EXIT=0`、0 失败**：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **383 文件 / 4215 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**235 文件 / 3391 通过 + 6 跳过** · hmr 无测试文件 · **新 spec 2 passed（7.0 s，还原后复跑 6.4 s）**（真服务端 9910 + mock 9911，干净数据根 `/root/adelie-fork-data/r426`）· **反证三处（各重建一次 web，留底 `r426/orig/agent-api-section.tsx`，原文件 sha256 `304bfa07…`）**：`settle` 的失败分支不 `setEnabled(previous)` → 第一条红（旋钮停在开）；同处不 `setError` → 第一条红（等不到那行原因）；`disabled={stored === null}`（去掉 `busy`）→ 第二条红（在途旋钮仍 enabled）；三次还原后 sha256 与留底逐字节一致、重建 → 2 全绿 · **相邻回归（同一干净数据根 `r426`）**：本笔 2 + `agent-api-page` 3 + `agent-api-write-refusal` 3 + `server-api-off-refusal` 1 + `server-switch-read-refusal` 2 **11 passed（1.1 m）** · **真看一眼**（另一套服务端 9912 / mock 9913、数据根 `/root/adelie-fork-data/r426vis`，探针 `r426/probe.mjs`）：`01-opened-off.png`（开关在关）、`02-refused.png`（旋钮回到关、红字「服务器内部错误，请稍后重试。」在它下面）、`03-retried.png`（重试落地后开关在开、红字消失）都肉眼看过，无裁切无溢出；探针打印 `opened {checked:false,disabled:false}`、`refused {checked:false,reason:true,wire:0}`、`retried {checked:true,reasonGone:true}`、`server:true`；console 只有那一条故意造出来的 `500`（被拒的写本身）、`pageerror` **0 条** · 端口只用 9910 / 9911 / 9912 / 9913（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `r426` / `r426vis`，探针 / 截图 / 留底都在本轮 scratchpad 的 `r426/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `3a0d05989` |
 | 2026-12-08 | 7.291 | **插件设置页里「画在父卡片里的子设置组」进了浏览器套件**（1 新 e2e（2 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.289 / 7.290 收掉的是平台自己声明的 `sandbox` 组；子组（后端插件声明的 `parent: "sandbox"`）只在装了一个后端时才出现，而开发数据根的 `shipped` 是空的（`scripts/build-plugins.mjs` 才铺前缀）、安装路由也不收手放的包，所以这份 spec 用 `page.route` 给出父卡片与一个子组，页面本身的代码全真。两条用例：① 父组开关存着开时页面上只有一张卡，子组的标题与存储名在沙盒卡里，它的字段开在存下的值（`/opt/probe/bwrap`，与声明的空默认不同），卡上只有那一个「保存」；改那个字段并保存 —— 只发出子组那一个 `PUT`、只带改动的 `runner`，没改动的父组一个字节都不发；被拒时原因（界面自己的句子）留在父卡上、通知区里没有东西、框里仍是刚输入的值；同一个「保存」重试后落地并提示已保存。② 父组开关关着时子组整块不画（标题、存储名、输入框都不在）；拨开那一刻就画出来（由草稿决定，中间不保存）且零写入；拨回去又收起来，仍然零写入 | 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 **`src/ifaces.json unchanged`**，217 接口 / 654 类型 —— 本笔只加一份 spec）· `oxlint` 新 spec **0 警告 0 错误** · `prettier --check` 干净 · `git diff --check` 干净 · 逐包 test **`EXIT=0`、0 失败**：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **383 文件 / 4215 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**235 文件 / 3391 通过 + 6 跳过** · hmr 无测试文件 · **新 spec 2 passed（4.9 s）**（真服务端 9920 + mock 9921，干净数据根 `/root/adelie-fork-data/r427`）· **反证三处（各重建一次 web，留底 `r427/plugins-section.orig.tsx`，原文件 sha256 `e497dcd4…`）**：把子组画成独立卡片（`cards = entries`）→ 第一条红（卡数 2）；保存时不带上子组（`save(card, [card])`）→ 第一条红（写入数 0）；父组关着时仍画子组（去掉 `switchedOff` 那一支）→ 第二条红（`sandbox-bwrap` 仍在）；三次还原后 sha256 与留底逐字节一致、重建 → 2 全绿 · **相邻回归（同一干净数据根 `r427`）**：本笔 2 + `plugin-config-page` 3 + `plugin-config-save-refusal` 1 + `plugin-action-refusal` 2 + `plugins-read-refusal` 1 + `plugins-install-refusal` 2 + `plugins-backend-refresh-refusal` 1 + `sandbox-backend-install-refusal` 3 **15 passed（60.0 s）** · **真看一眼**（探针 `r427/shots.mjs`，同一数据根与桩）：`shot-1-child-inside.png`（「沙盒」卡里开关在开，下面「Bubblewrap / sandbox-bwrap」与 `bwrap 程序` 框填着 `/opt/probe/bwrap`，右下角一个「保存」）、`shot-2-child-hidden.png`（只有「沙盒」与「启用」开关，子组整块不见）都肉眼看过，无裁切无溢出；探针打印 `on {cards:1,child:1,value:"/opt/probe/bwrap",save:1}`、`off {child:0,knob:false}`；console **0 error**、`pageerror` **0 条** · 端口只用 9920 / 9921（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `r427`，探针 / 截图 / 留底都在本轮 scratchpad 的 `r427/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `8bad0d046` |
 | 2026-12-08 | 7.292 | **子设置组自己的提示与动作进了浏览器套件**（1 新 e2e（3 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.291 收掉的是子组的字段与保存，`ConfigHeading` 这一半（提示与动作，以及「开关关着只画标题」）在那个包的 vitest 里没有 DOM 可看。设置读取与动作写入由 `page.route` 的夹具给出（父卡 `sandbox` 带自己的一条静默提示 + 子组 `sandbox-bwrap` 带开关、字段、attention 与静默两条提示、一个动作），页面本身的代码全真。三条用例：① 提示与动作画在父卡里、子组标题下，详情按需展开再折回，动作经那一个共享确认框（句子由子组的动作命名）发出一条只带名字 `sandbox-bwrap` 的 `POST`，开始跑的回答关框、弹提示并替换卡片（attention 提示 → 一行进度、按钮消失）；② 被 500 拒时原因在确认框里、通知区没有东西、卡片原样，组答 `ok: false` 留框显示组的话，再点才真正跑起来；③ 子组自己的开关关着时只画标题（父组的提示仍在），拨开画回提示与按钮且零写入，拨回去又收起、仍零写入 | 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 217 接口 / 655 类型且 `src/ifaces.json` 无变化）· `oxlint` 0 警告 0 错误 · `prettier --check` 干净 · `git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 + 6** · ui **133 / 1119**（首跑 2 条红，复跑全绿）· cli **41 / 576** · web **383 / 4215 + 2 跳过** · server **234 / 235 文件（3391 + 6 跳过；1 红是另一条线未提交的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL` 与 `machines-push.test.ts` 对不上，与本笔无关）** · **新 spec 3 passed（8.5 s；还原后 8.1 s）**（真服务端 10010 + mock 10011，数据根 `r428`）· **反证三处（各重建一次 web，留底 sha256 `e497dcd4…` / `0388ecc3…`）**：`live = true` → 第三条红；子组动作按父卡发 → 第一条红（确认框写父组）；不回填动作回答 → 第一条红（进度没来）；还原后逐字节一致、重建 3 全绿 · **相邻回归（干净数据根 `r428-reg`）**：本笔 3 + `plugin-config-nested` 2 + `plugin-config-page` 3 + `plugin-config-save-refusal` 1 + `plugin-action-refusal` 2 **11 passed（31.5 s）** · **真看一眼**（`r428/shots.mjs`）：四张截图（子组头 / 详情展开 / 确认框 / 子组开关关）肉眼看过，无裁切无溢出；probe `on {cards:1,notice:1,action:1}`、`off {title:1,notice:0,action:0,parentNotice:1}`；console **0 error**、`pageerror` **0 条** · 端口只用 10010 / 10011 / 10020（跑完已停），禁用的五个一个没碰；没往 `~/.penguin` / `~/.adelie` 写 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `fe727f135` |
+| 2026-12-09 | 7.293 | **设置组的进度轮询进了浏览器套件**（1 新 e2e（2 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.292 收掉的是子组自己的提示与动作，「有组在报进度时每两秒重读、只换 `notices` / `actions`」这段排程此前只写在 `plugins-section.tsx` 的注释里，而这个包的 vitest 没有 DOM —— 整份 adopt 会让正在输入的框换回已存的值，失败后不重排会让「装好的那一刻」永远显示不出来，两件事都不会变红。设置读取由 `page.route` 给出（`reads` 计数、`finished` / `refuseNext` 由用例驱动），页面本身与真服务端、真数据根。两条用例：① 读回来是 progress 提示时，页面不点也自己再读一次；机器完成后下一次读换掉组头（progress 行与它的动作按钮没了、静默那一行出现），而输入框里人打进去的草稿还在，什么都不再报进度后 2.6 秒内不再有新的读；② 下一次读被 500 拒时卡片原样（progress 行与按钮都在）、通知区没有那句原因，随后放行时完成的组头照常到达 | 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 **`src/ifaces.json unchanged`**，217 接口 / 655 类型 —— 本笔只加一份 spec）· `oxlint` 新 spec **0 警告 0 错误** · `prettier --check` 干净 · `git diff --check` 干净 · 逐包 test **`EXIT=0`、0 失败**：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **383 文件 / 4215 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**234 / 235 文件（3391 通过 + 6 跳过；唯一红是另一条线未提交的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL` 与 `machines-push.test.ts` 对不上，与本笔无关）** · **新 spec 2 passed（16.5 s；还原后 15.8 s）**（真服务端 10030 + mock 10031，数据根 `r429`）· **反证三处（各重建一次 web，留底 `r429/plugins-section.orig.tsx`，原文件 sha256 `e497dcd4…`）**：关掉排程（`!inProgress \|\| true`）→ 两条同时红在「等下一次读」；轮询时整份 `adopt` → 第一条红在草稿（框里已经不是人打的字）；失败后不重排（`void 0`）→ 第二条红在永远不来的完成组头；三次还原后 sha256 与留底逐字节一致、重建 → 2 全绿 · **相邻回归（干净数据根 `r429-reg`）**：本笔 2 + `plugin-config-nested-heading` 3 + `plugin-config-nested` 2 + `plugin-config-page` 3 + `plugin-config-save-refusal` 1 + `plugin-action-refusal` 2 **13 passed（43.3 s）** · **真看一眼**（`r429/shots.mjs`，同一夹具与数据根）：`shot-1-progress.png`（沙盒卡里动作按钮「初始化沙盒发行版」+ 说明、一行带转圈的「正在初始化沙盒发行版……」）、`shot-2-done.png`（按钮与进度行都不在，换成静默的「沙盒已就绪。」，字段值仍在）肉眼看过，无裁切无溢出；探针打印 `reads 2 / progress 0 / action 0 / done 1`、console **0 error** · 端口只用 10030 / 10031（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `r429` / `r429-reg`，探针 / 截图 / 留底 / 跑法脚本都在本轮 scratchpad 的 `r429/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `546eb9bb9` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -41617,6 +41624,84 @@ vitest 没有 DOM：子组**不另起卡片**而是画在父卡里（`cards` 过
 **提交**：
 
 - 新 e2e 与一对 changelog **`8bad0d046`**；台账（条目 7.291、上表那一行、本节）随本文件另起一笔，
+  与代码一同推 `main`。
+
+## 第四百二十九轮：设置组的进度轮询进了浏览器套件 —— 它重读的那一半、它不动的草稿、它扛得住的失败（2026-12-09，条目 7.293）
+
+**开工**：`git status --short` **不干净**。`packages/server/src/machines/commands.ts` 与
+`packages/server/test/machines.test.ts` 是**另一条线**的未提交改动 —— 第四百二十八轮开工（23:00）之后
+23:05 出现的那一对，428 轮台账已点名：安装命令里多了 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`，它自己的
+`machines.test.ts` 跟着改了、`machines-push.test.ts` 没跟，所以 server 有一条恒红。本轮**一个字节都没碰、
+也没提交**，按第七种 / 第三百五十三轮的共存口径只 `git add` 自己的文件。
+
+顺手核了一遍那份改动的语义，结论记在这里备查：`install.sh` 只在 `PENGUIN_DOWNLOAD_BASE_URL` 非空时才
+保留 fallback（第 141–150 行，`else DOWNLOAD_FALLBACK_BASE_URL=""`），而 `runInstallScriptCommand` 只传
+`PENGUIN_VERSION` —— 所以这条 fallback 在今天的安装器上**不生效**；要它生效得同时传 primary base 或改
+`install.sh`（属 4.x 的发布链路）。因此本轮没有接手它，留给它的作者 / 用户拍板。
+`git fetch origin && git merge --ff-only origin/main` 报 Already up to date（`e6e137b6e`）。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了（桌面壳按
+纪律不碰、本机部署单元属发布动作、`packages/docs` 留到发布期）；3.5 / 3.6 / 5.6 / 5.10 与 4.1–4.3 各自
+卡在拍板 / key / 新依赖上。于是接第四百二十八轮末尾点名留给「另起一条」的第一件：**progress 提示的
+轮询**（`plugins-section.tsx` 的 `inProgress` 排程），它与 7.292 是同一页的下一半，不需要夹具插件、不碰
+接口与文案。
+
+**缺口是什么**：这段排程只写在注释里 —— 「有组报告进度时每两秒重读，只取 `notices` 与 `actions`」。两条
+它可能做错、而包里的 vitest（没有 DOM）不会变红的事：
+
+1. **整份 adopt 会吃掉草稿**：用 `adopt(config.plugins)` 换掉整个 `entries` 会连 `drafts` 一起重建，正在
+   输入的框换回已存的值 —— 而这里要做的恰恰是「别动别处的草稿」。
+2. **失败后不重排会让完成永远显示不出来**：读失败那一支如果就此结束排程，下一次读不会发生，装好的那一刻
+   就没有东西把它带回来；页面上还什么都不说（它本来就不该为一次后台读弹通知）。
+
+**做了什么**（1 个新 e2e（2 条）+ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：
+
+- `packages/web/e2e/plugin-config-progress-poll.spec.mjs`（新增）：设置读取由 `page.route` 给出
+  （`reads` 计数、`finished` / `refuseNext` 由每条用例驱动，夹具自己的文档跟着回答走），页面本身与真
+  服务端、真数据根。两条用例：① 读回来是 progress 提示时，页面不点也自己再读一次；机器完成后下一次读
+  换掉组头（progress 行与它的动作按钮没了、静默那一行出现），而输入框里人打进去的草稿还在；什么都不再报
+  进度后 2.6 秒内不再有新的读。② 下一次读被 500 拒时卡片原样（progress 行与按钮都在）、通知区没有那句
+  原因；随后放行时完成的组头照常到达。
+- changelog 一对（`2026-12-09-plugin-config-progress-poll{,.zh}.md`）。
+
+**验证（全部实测）**：
+
+- 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 /
+  655 类型 —— 本笔只加一份 spec）。
+- `oxlint` 新 spec **0 警告 0 错误**；`prettier --check` 干净；`git diff --check` 干净。
+- 逐包 test **`EXIT=0`、0 失败**：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** ·
+  cli **41 / 576** · web **383 文件 / 4215 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server
+  （`--maxWorkers=3`）**234 / 235 文件（3391 通过 + 6 跳过）** —— 唯一红是另一条线的
+  `machines-push.test.ts`（见「开工」），与本笔无关。
+- **新 spec 2 passed（16.5 s；还原后 15.8 s）**（真服务端 10030 + mock 10031，数据根 `r429`）。
+- **反证三处（各重建一次 web，留底 `r429/plugins-section.orig.tsx`，原文件 sha256 `e497dcd4…`）**：
+  关掉排程（`!inProgress || true`）→ 两条同时红在「等下一次读」；轮询时整份 `adopt` → 第一条红在草稿
+  （框里已经不是人打的字）；失败后不重排（`void 0`）→ 第二条红在永远不来的完成组头。三次还原后 sha256
+  与留底逐字节一致、重建 → 2 全绿。
+- **相邻回归（干净数据根 `r429-reg`）**：本笔 2 + `plugin-config-nested-heading` 3 +
+  `plugin-config-nested` 2 + `plugin-config-page` 3 + `plugin-config-save-refusal` 1 +
+  `plugin-action-refusal` 2 **13 passed（43.3 s）**。
+- **真看一眼**（`r429/shots.mjs`，同一夹具与数据根）：`shot-1-progress.png`（沙盒卡里动作按钮「初始化
+  沙盒发行版」+ 说明、一行带转圈的「正在初始化沙盒发行版……」）、`shot-2-done.png`（按钮与进度行都不在，
+  换成静默的「沙盒已就绪。」，字段值仍在）肉眼看过，无裁切无溢出；探针打印 `reads 2 / progress 0 /
+  action 0 / done 1`、console **0 error**、`pageerror` **0 条**。
+- 端口只用 10030 / 10031（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` /
+  `~/.adelie` 里写；数据只落 `r429` / `r429-reg`，探针 / 截图 / 留底 / 跑法脚本都在本轮 scratchpad 的
+  `r429/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）。
+
+**没做 / 留着**：
+
+- **子组在真服务端上的那一路**（装一个真的后端插件）仍要等发布期造夹具插件，与 7.292 的记录相同。
+- **子组的 `unavailable` 枚举灰化**（`ConfigField` 那条路只画在组里）：本笔没碰。
+- **这几页在英文界面下的同一串行为**：与前面几页一样另起一条线（用例钉的是中文文案）。
+- **另一条线的在途改动**（安装命令的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`）：原样留在工作区，没碰也没
+  提交；它对今天的安装器不生效，要它生效须同时传 primary 或改 `install.sh`（4.x）。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+
+**提交**：
+
+- 新 e2e 与一对 changelog **`546eb9bb9`**；台账（条目 7.293、上表那一行、本节）随本文件另起一笔，
   与代码一同推 `main`。
 
 ## 第四百二十八轮：子设置组的提示与动作进了浏览器套件 —— 画在子组标题下、按子组名字发、开关关着只留标题（2026-12-08，条目 7.292）
