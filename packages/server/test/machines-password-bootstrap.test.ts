@@ -146,7 +146,14 @@ describe("reading the command a person pasted", () => {
   });
 });
 
-describe("the bootstrap", () => {
+// The stand-in machine below runs the bootstrap's commands with the local shell. On Windows that
+// is cmd.exe, which cannot run the POSIX lines the bootstrap sends a real machine (`mkdir -p`,
+// `chmod`, a `grep … || printf …` chain), so the install step would fail there for a reason the
+// product never meets. What that leaves unmeasured on Windows is listed in ci.yml's test-windows
+// note; reading a pasted command still runs everywhere.
+const posixMachine = process.platform === "win32" ? describe.skip : describe;
+
+posixMachine("the bootstrap", () => {
   it("reports the fingerprint and then leaves a working key, known_hosts and a host block", async () => {
     const probe = await bootstrap.probeHost(target(), password);
     expect(probe.fingerprint).toBe(bootstrap.fingerprintOf(HOST_BLOB));

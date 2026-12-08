@@ -261,6 +261,12 @@ jobs:
   #   - server test/machines-transport-session.test.ts: its stub `ssh` is a shell script,
   #     which execFile cannot run without a shell, so the session is measured on POSIX
   #     only; spawning the real Windows OpenSSH client is not measured.
+  #   - server test/machines-password-bootstrap.test.ts ("the bootstrap") and
+  #     test/machines-api.test.ts ("adding a host with a password"): their stand-in machine
+  #     executes the bootstrap's commands with the local shell, and on Windows that is
+  #     cmd.exe, which cannot run the POSIX lines a real machine gets (`mkdir -p`, `chmod`,
+  #     a `grep … || printf …` chain). Installing a key from a password is measured on
+  #     POSIX only; reading a pasted ssh command still runs here.
   #   - server test/terminal-stream.test.ts: real ptys only. Headless ConPTY loses its
   #     console ("AttachConsole failed") and node-pty leaks IPC rejections; the pure
   #     terminal suites in terminal.test.ts run here.

@@ -1421,43 +1421,49 @@ describe("machines API", () => {
       }
     };
 
-    it("probes one password, then trusts the fingerprint, leaves a key and adds the host", async () => {
-      const remote = await machineFor("hunter2");
-      try {
-        await boot();
-        await underHome(remote.home, async () => {
-          const command = `ssh deploy@127.0.0.1 -p ${remote.port}`;
-          const probe = await admin.post(
-            `/api/projects/default_project/machines/ssh-hosts/password/probe`,
-            { command, password: "hunter2" },
-          );
-          expect(probe.status).toBe(200);
-          const fingerprint = ((await probe.json()) as { fingerprint: string; alias: string })
-            .fingerprint;
-          expect(fingerprint.startsWith("SHA256:")).toBe(true);
+    // The stand-in machine executes the bootstrap's commands with the local shell; on Windows
+    // that is cmd.exe, which cannot run the POSIX lines a real machine gets. See ci.yml's
+    // test-windows note for what that leaves unmeasured.
+    it.skipIf(process.platform === "win32")(
+      "probes one password, then trusts the fingerprint, leaves a key and adds the host",
+      async () => {
+        const remote = await machineFor("hunter2");
+        try {
+          await boot();
+          await underHome(remote.home, async () => {
+            const command = `ssh deploy@127.0.0.1 -p ${remote.port}`;
+            const probe = await admin.post(
+              `/api/projects/default_project/machines/ssh-hosts/password/probe`,
+              { command, password: "hunter2" },
+            );
+            expect(probe.status).toBe(200);
+            const fingerprint = ((await probe.json()) as { fingerprint: string; alias: string })
+              .fingerprint;
+            expect(fingerprint.startsWith("SHA256:")).toBe(true);
 
-          const added = await admin.post(
-            `/api/projects/default_project/machines/ssh-hosts/password`,
-            { command, password: "hunter2", fingerprint },
-          );
-          expect(added.status).toBe(201);
+            const added = await admin.post(
+              `/api/projects/default_project/machines/ssh-hosts/password`,
+              { command, password: "hunter2", fingerprint },
+            );
+            expect(added.status).toBe(201);
 
-          // The host is in the list under its alias, and the ssh config now names it with the
-          // key this server installed — `ssh <alias>` is what every later step spawns.
-          const alias = ((await added.json()) as { alias: string } & MachinesResponse).alias;
-          expect(alias).toMatch(/^127\.0\.0\.1/);
-          const config = fs.readFileSync(path.join(remote.home, ".ssh", "config"), "utf8");
-          expect(config).toContain(`Host ${alias}`);
-          expect(config).toContain(`Port ${remote.port}`);
-          expect(config).toContain("User deploy");
-          expect(config).toContain(`IdentityFile ~/.ssh/adelie-${alias}.key`);
-          // And the machine took the key: one command wrote authorized_keys.
-          expect(remote.commands.some((c) => c.includes("authorized_keys"))).toBe(true);
-        });
-      } finally {
-        remote.close();
-      }
-    });
+            // The host is in the list under its alias, and the ssh config now names it with the
+            // key this server installed — `ssh <alias>` is what every later step spawns.
+            const alias = ((await added.json()) as { alias: string } & MachinesResponse).alias;
+            expect(alias).toMatch(/^127\.0\.0\.1/);
+            const config = fs.readFileSync(path.join(remote.home, ".ssh", "config"), "utf8");
+            expect(config).toContain(`Host ${alias}`);
+            expect(config).toContain(`Port ${remote.port}`);
+            expect(config).toContain("User deploy");
+            expect(config).toContain(`IdentityFile ~/.ssh/adelie-${alias}.key`);
+            // And the machine took the key: one command wrote authorized_keys.
+            expect(remote.commands.some((c) => c.includes("authorized_keys"))).toBe(true);
+          });
+        } finally {
+          remote.close();
+        }
+      },
+    );
 
     it("refuses a fingerprint that does not match, and writes nothing", async () => {
       const remote = await machineFor("hunter2");
