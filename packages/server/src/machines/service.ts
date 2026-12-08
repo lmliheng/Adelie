@@ -33,6 +33,7 @@ import type {
   MachinePhase,
   MachineServerStatus,
   MachineUseRefusal,
+  ServerEvent,
 } from "../api/types.js";
 import { readServerLock } from "../lock.js";
 import { SESSION_COOKIE } from "../auth/middleware.js";
@@ -87,7 +88,7 @@ import { machinesProxy } from "./proxy.js";
 import { HttpError } from "../http/errors.js";
 import type { Errors } from "../mechanisms/observability.js";
 import type { ErrorRecordArgs } from "../runtime/error-recorder.js";
-import type { Access } from "../mechanisms/projects.js";
+import type { Access, ProjectEvents } from "../mechanisms/projects.js";
 import { Hono } from "hono";
 import { MachinesRepo } from "../db/repos/machines.js";
 import type { DatabaseSync } from "node:sqlite";
@@ -159,6 +160,12 @@ export interface MachinesEffects {
    * the rejection it would have recorded is the test's own to assert.
    */
   recordError: (err: unknown, code: string, projectId?: string) => void;
+  /**
+   * Tells the Project's people about a job they will care about from elsewhere: today, the one
+   * "this machine is installed and connected" event (machines/service.ts's `#run`). Silent by
+   * default — a service built outside the platform (a test) has no user channels.
+   */
+  notifyProject: (projectId: string, event: ServerEvent) => void;
 }
 
 /**
@@ -227,6 +234,8 @@ export class MachinesService {
   /** Jobs waiting their turn, in order; the running one has left this list. */
   readonly #queue: Array<{
     job: MachineJob;
+    /** The Project whose ask queued this job: its people are told when the machine comes up. */
+    projectId: string;
     opts: { offerReplaceProgram: boolean };
     work: (say: Say) => Promise<MachineJob["result"]>;
   }> = [];
@@ -275,6 +284,7 @@ export class MachinesService {
       loadConfig: (projectId) => loadProjectConfig(dataRoot, projectId),
       now: () => new Date(),
       recordError: () => {},
+      notifyProject: () => {},
       ...effects,
     };
   }
@@ -713,6 +723,7 @@ export class MachinesService {
   #startJob(
     kind: MachineJob["kind"],
     machine: MachineInfo,
+    projectId: string,
     /**
      * Whether a failure offers installing the program anyway. Every failed install or
      * connect does — a failure that leaves no next step leaves a person stuck — except a
@@ -739,7 +750,7 @@ export class MachinesService {
     const waiting = this.#queue.findIndex((entry) => entry.job.machineId === machine.id);
     if (waiting !== -1) this.#queue.splice(waiting, 1);
     this.#jobs.set(machine.id, job);
-    this.#queue.push({ job, opts, work });
+    this.#queue.push({ job, projectId, opts, work });
     this.#drain();
   }
 
@@ -760,12 +771,13 @@ export class MachinesService {
     while (this.#runningCount() < CONCURRENCY) {
       const next = this.#queue.shift();
       if (next === undefined) return;
-      void this.#run(next.job, next.opts, next.work);
+      void this.#run(next.job, next.projectId, next.opts, next.work);
     }
   }
 
   async #run(
     job: MachineJob,
+    projectId: string,
     opts: { offerReplaceProgram: boolean },
     work: (say: Say) => Promise<MachineJob["result"]>,
   ): Promise<void> {
@@ -795,6 +807,17 @@ export class MachinesService {
       }
       this.#busy.delete(job.machineId);
       job.running = false;
+    }
+    // The machine is installed at this build and its server answers over a held connection:
+    // the person who started this job can now begin a Session on it. Said to the Project's
+    // people, not just this tab — the install outlived the page it was started from.
+    if (job.result?.ok === true) {
+      this.#effects.notifyProject(projectId, {
+        type: "machine_connected",
+        projectId,
+        machineId: job.machineId,
+        alias: job.alias,
+      });
     }
     this.#drain();
   }
@@ -850,7 +873,7 @@ export class MachinesService {
     const plan = this.#effects.resolvePlan(this.dataRoot);
     if (plan === null) return { ok: false, why: "no-image" };
 
-    this.#startJob("install", machine, { offerReplaceProgram: !replaceProgram }, (say) =>
+    this.#startJob("install", machine, projectId, { offerReplaceProgram: !replaceProgram }, (say) =>
       this.#installWork(projectId, machine, plan, replaceProgram, say),
     );
     return { ok: true };
@@ -1130,7 +1153,7 @@ export class MachinesService {
         refused.push({ machineId: address, why: "no-image" });
         continue;
       }
-      this.#startJob("use", machine, { offerReplaceProgram: !replaceProgram }, (say) =>
+      this.#startJob("use", machine, projectId, { offerReplaceProgram: !replaceProgram }, (say) =>
         this.#useWork(projectId, address, plan, replaceProgram, say),
       );
     }
@@ -1200,7 +1223,10 @@ export class MachinesService {
    * Brings a machine's server up and holds the connection to it, as a job — a start plus a
    * readiness wait is minutes in the bad case. Every step is idempotent, so a repeat is safe.
    */
-  async startConnect(address: string): Promise<{ ok: true } | { ok: false; why: ConnectRefusal }> {
+  async startConnect(
+    projectId: string,
+    address: string,
+  ): Promise<{ ok: true } | { ok: false; why: ConnectRefusal }> {
     if (this.#anyRunning()) return { ok: false, why: "busy" };
     const machine = this.#allMachines().find((entry) => entry.id === address);
     if (machine === undefined) return { ok: false, why: "unknown-machine" };
@@ -1214,7 +1240,7 @@ export class MachinesService {
     // it with. Said here, in one sentence, rather than discovered as a POSIX command failing
     // under cmd.exe in the job's log.
     if (this.repo.get(address)?.platform === "win32") return { ok: false, why: "unsupported" };
-    this.#startJob("connect", machine, { offerReplaceProgram: true }, (say) =>
+    this.#startJob("connect", machine, projectId, { offerReplaceProgram: true }, (say) =>
       this.#connect(machine, say),
     );
     return { ok: true };
@@ -1607,13 +1633,16 @@ export class MachinesService {
    * Restarts a machine's server as a job — the same shape as an install or a connect, and
    * for the same reason: a stop plus a readiness wait is tens of seconds.
    */
-  async startRestart(address: string): Promise<{ ok: true } | { ok: false; why: ConnectRefusal }> {
+  async startRestart(
+    projectId: string,
+    address: string,
+  ): Promise<{ ok: true } | { ok: false; why: ConnectRefusal }> {
     if (this.#anyRunning()) return { ok: false, why: "busy" };
     const machine = this.#allMachines().find((entry) => entry.id === address);
     if (machine === undefined) return { ok: false, why: "unknown-machine" };
     if (machine.local) return { ok: false, why: "self" };
     if (machine.installed === null) return { ok: false, why: "not-installed" };
-    this.#startJob("restart", machine, { offerReplaceProgram: false }, async (say) => {
+    this.#startJob("restart", machine, projectId, { offerReplaceProgram: false }, async (say) => {
       const target = this.#targetOf(machine.alias);
       const done = await this.#restartServer(address, target, say);
       if (!done.ok) return { ok: false, step: "restart", message: done.detail };
@@ -1830,6 +1859,7 @@ export class MachinesModule {
   @Use() private readonly hmr!: Hmr;
   @Use() private readonly access!: Access;
   @Use() private readonly errors!: Errors;
+  @Use() private readonly projectEvents!: ProjectEvents;
   @Provide() machines!: Machines;
   @Bind("MachinesModule.routes") routes!: Hono<AppEnv>;
   @Bind("MachinesModule.server-proxy") serverProxyRoutes!: Hono<AppEnv>;
@@ -1849,6 +1879,8 @@ export class MachinesModule {
         // code is the port's, not this wiring's: the fleet push files its own class the same way.
         recordError: (err, code, projectId) =>
           this.errors.record(machinesErrorRecord(err, code, projectId)),
+        notifyProject: (projectId, event) =>
+          this.projectEvents.notifyProjectUsers(projectId, event),
       },
       () => this.hmr.assetsDir(),
     );

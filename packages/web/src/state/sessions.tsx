@@ -79,6 +79,7 @@ import {
   publishBuiltinBrowserResync,
 } from "../features/builtin-browser/browser-events";
 import { WORKFLOW_UPDATED_EVENT } from "../lib/workflow-tabs";
+import { publishMachineConnected } from "../lib/machine-events";
 import { mergeCounts, mostRecentFirst } from "../lib/session-merge";
 import {
   forgetSessionMachines,
@@ -1397,6 +1398,15 @@ export function applyUserEvent(
   // a machine's server drives no shell on this screen.
   if (isBuiltinBrowserEvent(ev)) {
     if (source === null) publishBuiltinBrowserEvent(ev);
+    return;
+  }
+  // A machine finished installing and is connected: the person who started that job may be
+  // anywhere by now, so the page's notification hook is told (this server only — a machine's
+  // server does not hold this Project's machines).
+  if (ev.type === "machine_connected") {
+    if (source === null && ev.projectId === store.getState().projectId) {
+      publishMachineConnected(ev);
+    }
     return;
   }
   // An admin notice for this account: it goes to the notification store, which is what the

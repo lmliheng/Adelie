@@ -17,6 +17,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useNavigate } from "react-router";
 import { S } from "../lib/strings";
 import { createCompletionTracker } from "../lib/completion-notify";
+import { MACHINE_CONNECTED_EVENT, machineConnectedIn } from "../lib/machine-events";
 import {
   notificationPermission,
   notificationsEnabledVersion,
@@ -87,4 +88,41 @@ export function useCompletionNotifications(): void {
       }
     }
   }, [enabled, sessions]);
+
+  /**
+   * A machine finished installing and is connected: the same system notification, because that
+   * job runs for minutes and the person who started it has almost certainly moved on. No focus
+   * gate here, unlike task completion: an install finishing is one discrete event, not a
+   * stream, and the machine page's card is no longer on screen once they navigated away.
+   */
+  useEffect(() => {
+    const onConnected = (event: Event) => {
+      const machine = machineConnectedIn(event);
+      if (machine === null) return;
+      if (!readNotificationsEnabled()) return;
+      if (notificationPermission() !== "granted") {
+        console.warn(
+          "[notifications] a machine connected, but the platform grants no notifications",
+        );
+        return;
+      }
+      try {
+        const notification = new Notification(S.notify.machineConnectedTitle, {
+          body: S.notify.machineConnectedBody(machine.alias),
+          // One per machine: a newer word about the same machine replaces the stale one.
+          tag: `penguin-machine-${machine.machineId}`,
+          icon: "/adelie-icon.svg",
+        });
+        notification.onclick = () => {
+          notification.close();
+          window.focus();
+          navigateRef.current("/machines");
+        };
+      } catch (err) {
+        console.warn("[notifications] the machine-connected notification was refused:", err);
+      }
+    };
+    window.addEventListener(MACHINE_CONNECTED_EVENT, onConnected);
+    return () => window.removeEventListener(MACHINE_CONNECTED_EVENT, onConnected);
+  }, []);
 }

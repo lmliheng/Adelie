@@ -1267,7 +1267,7 @@ export const zh = {
       "对话里的工具卡片用短名称呼内置工具，read_file 显示为「读取」。其余工具（含 MCP 工具）与轨迹观测始终是工具原本的名字；悬停短名也能看到它。",
     notifications: "任务完成通知",
     notificationsInfo:
-      "Task 在窗口失焦或隐藏时结束，弹一条系统通知，点击即回到该 Session。打开这个开关会当场向系统申请通知权限——系统只问这一次，被拒之后不再询问，只能到系统的通知设置里改回来。",
+      "Task 在窗口失焦或隐藏时结束、远程机器装好并连上时，弹一条系统通知，点击即回到对应页面。打开这个开关会当场向系统申请通知权限——系统只问这一次，被拒之后不再询问，只能到系统的通知设置里改回来。",
     notificationsDenied: "系统已拒绝本应用的通知权限。请先在系统的通知设置中允许，再打开这个开关。",
     notificationsDismissed:
       "权限提示被关闭、没有给出答复，通知因此保持关闭。再次打开这个开关可以重新申请。",
@@ -1601,6 +1601,9 @@ export const zh = {
     taskCompleteTitle: "任务完成",
     /** `session` is the Session title (defaultSessionTitle when unnamed). */
     taskCompleteBody: (session: string): string => `「${session}」已完成，点击查看`,
+    /** A machine's install/connect job finished: the machine can take a conversation now. */
+    machineConnectedTitle: "远程机器已连接",
+    machineConnectedBody: (alias: string): string => `「${alias}」已装好并连上，可以开始对话了`,
   },
 
   /**

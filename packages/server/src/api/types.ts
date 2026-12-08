@@ -4032,7 +4032,22 @@ export type ServerEvent =
   | ScheduleServerEvent
   | GoalServerEvent
   | CompanyServerEvent
-  | BuiltinBrowserServerEvent;
+  | BuiltinBrowserServerEvent
+  | MachineServerEvent;
+
+/**
+ * A machine's install/connect finished — the user channel's account of it, for the person who
+ * started the job and is now doing something else.
+ */
+export type MachineServerEvent =
+  /**
+   * A job (install or use) ended with the machine installed at this server's build and its
+   * server reachable over a held connection: the moment a Session can be started on it.
+   * Published to the Project's owner and members like `session_state`. Failures are not sent
+   * this way — the Machines page's card carries them, and a failure is already answered by the
+   * page the click came from.
+   */
+  { type: "machine_connected"; projectId: string; machineId: string; alias: string };
 
 /** Goal-mode progress on the session channel (the chat page drives its goal banner from these). */
 export type GoalServerEvent =

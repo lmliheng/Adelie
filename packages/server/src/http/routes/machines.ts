@@ -338,7 +338,10 @@ export function machinesRoutes(deps: MachinesRouteDeps): Hono<AppEnv> {
   });
 
   app.post("/:machineId/connect", async (c) => {
-    const started = await deps.machines.startConnect(c.req.param("machineId"));
+    const started = await deps.machines.startConnect(
+      requireValidId(c, "projectId"),
+      c.req.param("machineId"),
+    );
     if (!started.ok) {
       if (started.why === "busy") {
         throw new HttpError(409, "connect_running", "A connect is already running.");
@@ -412,7 +415,10 @@ export function machinesRoutes(deps: MachinesRouteDeps): Hono<AppEnv> {
    * them. 202, or 409 when a job already runs.
    */
   app.post("/:machineId/restart", async (c) => {
-    const started = await deps.machines.startRestart(c.req.param("machineId"));
+    const started = await deps.machines.startRestart(
+      requireValidId(c, "projectId"),
+      c.req.param("machineId"),
+    );
     if (!started.ok) {
       if (started.why === "busy")
         throw new HttpError(409, "job_running", "A job is already running.");

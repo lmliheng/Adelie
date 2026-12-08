@@ -43,7 +43,7 @@ import type { AddressInfo } from "node:net";
 import { Server as SshServer, utils as sshUtils } from "ssh2";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { MachinesUseResponse, MachinesResponse } from "../src/api/types.js";
+import type { MachinesUseResponse, MachinesResponse, ServerEvent } from "../src/api/types.js";
 import type { DatabaseSync } from "node:sqlite";
 import { openDatabase } from "../src/db/database.js";
 import { MachinesRepo } from "../src/db/repos/machines.js";
@@ -1916,6 +1916,37 @@ describe("machines API", () => {
       }
       expect(connected).toEqual(new Set(["ssh:build-box", "ssh:nas"]));
       expect(Object.keys(recordsInStore()).sort()).toEqual(["ssh:build-box", "ssh:nas"]);
+    });
+
+    it("a machine that comes up is announced to the Project, and a failure is not", async () => {
+      const told: Array<{ projectId: string; event: ServerEvent }> = [];
+      await boot({ notifyProject: (projectId, event) => told.push({ projectId, event }) });
+      machinesRepo.patch("ssh:nas", { version: "9.9.9", installedAt: "2026-08-01T00:00:00.000Z" });
+      machinesRepo.setMembers("default_project", ["ssh:nas"]);
+      await useBody(["ssh:nas"]);
+      await waitFor(settled);
+      // The one event the notification hook reads: which machine, and the alias a person knows.
+      expect(told).toEqual([
+        {
+          projectId: "default_project",
+          event: {
+            type: "machine_connected",
+            projectId: "default_project",
+            machineId: "ssh:nas",
+            alias: "nas",
+          },
+        },
+      ]);
+
+      // A failure is the Machines page's to report: it is the answer to the click that started
+      // the job, and announcing it later would reach someone with no card in front of them.
+      told.length = 0;
+      await boot({
+        install: async () => ({ kind: "failed", step: "install", detail: "no route" }),
+      });
+      await useBody(["ssh:nas"]);
+      await waitFor(settled);
+      expect(told).toEqual([]);
     });
 
     it("a machine already on this build is not reinstalled: use goes straight to connecting", async () => {

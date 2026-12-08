@@ -1198,7 +1198,7 @@ export const en: Strings = {
       'Tool cards in a conversation name the built-in tools by a short alias: read_file reads as "read". Every other tool (MCP tools included) and the Trace viewer keep the tool\'s own name, and hovering a short name shows it.',
     notifications: "Task completion notifications",
     notificationsInfo:
-      "Shows a system notification when a Task finishes while the window is hidden or unfocused; clicking it opens that Session. Turning this on asks the system for permission on the spot — the system asks once, never again after a refusal, and the only way back is its own notification settings.",
+      "Shows a system notification when a Task finishes while the window is hidden or unfocused, or when a remote machine finishes installing and connects; clicking it opens that page. Turning this on asks the system for permission on the spot — the system asks once, never again after a refusal, and the only way back is its own notification settings.",
     notificationsDenied:
       "The system has denied notifications for this app. Allow them in your system notification settings, then turn this on again.",
     notificationsDismissed:
@@ -1536,6 +1536,10 @@ export const en: Strings = {
     taskCompleteTitle: "Task completed",
     /** `session` is the Session title (defaultSessionTitle when unnamed). */
     taskCompleteBody: (session: string): string => `"${session}" has finished — click to view`,
+    /** A machine's install/connect job finished: the machine can take a conversation now. */
+    machineConnectedTitle: "Remote machine connected",
+    machineConnectedBody: (alias: string): string =>
+      `"${alias}" is installed and connected — you can start a conversation`,
   },
 
   /**
