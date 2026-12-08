@@ -69,6 +69,13 @@ export const zh = {
     empty: "~/.ssh/config 中没有可添加的主机。",
     /** The picker: an ssh config can declare hundreds of hosts, so the panel is a fuzzy search over aliases. */
     search: "搜索主机…",
+    /**
+     * The picker's heading. Adding from this list is the public-key path and nothing else: the
+     * ssh config says where the host is and which key to offer, never a password.
+     */
+    pickerTitle: "用公钥连接的主机",
+    pickerHint:
+      "这些主机已经写进 ssh 配置，本服务端会用密钥登录；密钥还没装到对端的话，会停在连接这一步。",
     noMatch: "没有匹配的主机。",
     /** The tag on this server's own row. */
     localTitle: "本服务端",
@@ -114,6 +121,10 @@ export const zh = {
     bootstrap: {
       verb: "用密码连接…",
       title: "用密码连接一台机器",
+      /** The picker's second section: the one path that does not start from a key. */
+      sectionTitle: "还没有公钥的机器",
+      sectionHint:
+        "用密码登录一次，Adelie 会为它装一把专用密钥并写进 ssh 配置；之后它就和上面的主机一样靠密钥连接，密码不保存。",
       intro:
         "粘贴一条 ssh 命令，输入一次密码。Adelie 会核对这台机器的指纹，为它装一把专用密钥；密码只用这一次，不会保存。",
       command: "ssh 命令或地址",
@@ -207,6 +218,9 @@ export const zh = {
     renameLabel: "名称",
     renameDone: "名字已保存。",
     renameCleared: "已恢复用别名显示。",
+    /** Dismissing a failed job's card: the record goes, the machine and its program stay. */
+    dismiss: "移除",
+    dismissTitle: "移除这条失败记录；ssh 配置和那台机器上的程序都不会动。",
     serverUpOn: (port: number) => `运行中，端口 ${port}`,
     /** The progress log's own heading, so the block is not an unlabelled wall of text. */
     output: "输出",

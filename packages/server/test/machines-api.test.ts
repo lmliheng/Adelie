@@ -568,6 +568,56 @@ describe("machines API", () => {
     });
   });
 
+  describe("dismissing a finished job", () => {
+    const failure = {
+      install: async (): Promise<RemoteInstallOutcome> => ({
+        kind: "failed",
+        step: "connect",
+        detail: "Permission denied (publickey,password).",
+      }),
+    };
+
+    it("forgets the failure and leaves the ssh host on the list", async () => {
+      await boot(failure);
+      await admin.post(`/api/projects/${PROJECT}/machines/ssh:nas/install`);
+      await waitFor(() => t.deps.machines.job()?.running === false);
+
+      const dismissed = await admin.delete(`/api/projects/${PROJECT}/machines/ssh:nas/job`);
+      expect(dismissed.status).toBe(200);
+      const body = (await dismissed.json()) as MachinesResponse;
+      expect(body.jobs).toEqual([]);
+      expect(body.job).toBeNull();
+      // The record is gone; the machine is not. Its alias is still in the config, so the
+      // page can offer it again under "add a machine".
+      expect(body.machines.map((machine) => machine.alias)).toContain("nas");
+    });
+
+    it("refuses while the job is still running: its log is where the work is", async () => {
+      let release = () => {};
+      const held = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await boot({
+        install: async () => {
+          await held;
+          return { kind: "failed", step: "connect", detail: "nope" };
+        },
+      });
+      await admin.post(`/api/projects/${PROJECT}/machines/ssh:nas/install`);
+      const refused = await admin.delete(`/api/projects/${PROJECT}/machines/ssh:nas/job`);
+      expect(refused.status).toBe(409);
+      release();
+      await waitFor(() => t.deps.machines.job()?.running === false);
+    });
+
+    it("is a no-op when nothing is remembered for that machine", async () => {
+      await boot();
+      const answer = await admin.delete(`/api/projects/${PROJECT}/machines/ssh:nas/job`);
+      expect(answer.status).toBe(200);
+      expect(((await answer.json()) as MachinesResponse).jobs).toEqual([]);
+    });
+  });
+
   describe("what stays installed", () => {
     /** GET /api/machines, as the page reads it. */
     const listed = async () =>

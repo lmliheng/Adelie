@@ -2511,6 +2511,16 @@ export const renameMachine = (projectId: string, machineId: string, name: string
     { method: "PUT", body: { name } },
   );
 
+/**
+ * Forgets a finished job so its failure card leaves the page. The ssh block and the program
+ * over there stay; 409 while the job is still queued or running.
+ */
+export const dismissMachineJob = (projectId: string, machineId: string) =>
+  apiFetch<MachinesResponse>(
+    `/api/projects/${encodeURIComponent(projectId)}/machines/${encodeURIComponent(machineId)}/job`,
+    { method: "DELETE" },
+  );
+
 /** Drops the tunnel; the remote server keeps running. */
 /** Restarts that machine's server so what runs there matches what is on its disk. */
 export const restartMachine = (projectId: string, machineId: string) =>

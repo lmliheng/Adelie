@@ -292,6 +292,20 @@ describe("cardMachines", () => {
     expect(cardMachines(state).map((machine) => machine.id)).toEqual(["ssh:build-box", "ssh:nas"]);
   });
 
+  it("does not draw a non-member whose job already finished cleanly", () => {
+    // A released machine keeps its last successful job in the list; that is not a reason to
+    // show a card it no longer has. Only a failure (still worth reading) or live work is.
+    const finished = job({
+      running: false,
+      result: { ok: true, connected: true },
+      log: ["Connected."],
+    });
+    const state = response([finished], {
+      machines: [here(), fresh("nas")],
+    });
+    expect(cardMachines(state).map((machine) => machine.id)).toEqual([]);
+  });
+
   it("is the in-use list when no job names anything else", () => {
     const state = response([], { machines: [here(), carrying("nas"), fresh("spare")] });
     expect(cardMachines(state)).toEqual(installedMachines(state));

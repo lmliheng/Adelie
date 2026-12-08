@@ -167,7 +167,15 @@ export function installedMachines(state: MachinesResponse): MachineInfo[] {
 export function cardMachines(state: MachinesResponse): MachineInfo[] {
   const used = installedMachines(state);
   const listed = new Set(used.map((machine) => machine.id));
-  const withJobs = new Set(state.jobs.map((job) => job.machineId));
+  // A job that finished cleanly is not a reason to keep a non-member on the page: the
+  // install made it a member (it is in `used` now) or the Project released it afterwards,
+  // in which case the card has no business staying. Only work still moving, and a failure
+  // worth reading, earn one.
+  const withJobs = new Set(
+    state.jobs
+      .filter((job) => job.queued || job.running || job.result?.ok === false)
+      .map((job) => job.machineId),
+  );
   return [
     ...used,
     ...state.machines.filter(

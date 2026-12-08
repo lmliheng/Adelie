@@ -19,6 +19,8 @@
  * GET  /:machineId/dirs?path=   — browse that machine's directories over ssh.
  * PUT  /:machineId/name         — give that machine a display name, or clear it ("").
  *                                 The alias and host info stay; answers the list.
+ * DELETE /:machineId/job        — forget that machine's finished job (a failure's card);
+ *                                 409 while it is queued or running; answers the list.
  *
  * Under a Project because the page is, and because this Project's Model credentials go to
  * this Project's machines and no others (machines/models-sync.ts). The machine itself is not
@@ -427,6 +429,18 @@ export function machinesRoutes(deps: MachinesRouteDeps): Hono<AppEnv> {
 
   app.post("/:machineId/disconnect", (c) => {
     deps.machines.disconnect(c.req.param("machineId"));
+    return c.json(state(c));
+  });
+
+  /**
+   * Forgets a finished job so its failure leaves the page. The ssh block and the program
+   * over there stay: this dismisses a record, it does not remove a machine. A queued or
+   * running job is refused — its log is what says where the work is.
+   */
+  app.delete("/:machineId/job", (c) => {
+    if (!deps.machines.dismissJob(c.req.param("machineId"))) {
+      throw new HttpError(409, "job_running", "That machine's job is still running.");
+    }
     return c.json(state(c));
   });
 

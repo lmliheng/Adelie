@@ -103,6 +103,8 @@ test("one ssh command and one password: the fingerprint is shown, then the host 
   await stubFleet(page, state);
 
   await page.goto("/machines");
+  // The password path lives at the foot of the add panel, under the public-key list.
+  await page.getByRole("button", { name: "添加机器…" }).click();
   await page.getByRole("button", { name: "用密码连接…" }).click();
 
   const command = page.getByLabel("ssh 命令或地址");
@@ -224,6 +226,54 @@ test("clicking use on a new host shows its job at once, before the install lands
   await expect(page.getByText("Installing 0.9.4 on deploy@203.0.113.5…")).toBeVisible();
 });
 
+test("a failed machine can be dismissed without touching the ssh host", async ({ page }) => {
+  await login(page.request, ADMIN_ID, ADMIN_PASSWORD);
+  const failedJob = {
+    kind: "use",
+    machineId: `ssh:${ALIAS}`,
+    alias: ALIAS,
+    queued: false,
+    running: false,
+    phase: "connect",
+    log: ["Installing 0.9.4 on demo-host…", "Asking what that machine is…"],
+    result: {
+      ok: false,
+      step: "connect",
+      message: "Permission denied (publickey,password).",
+      canReplaceProgram: true,
+    },
+  };
+  const withFailure = {
+    machines: [MACHINE],
+    imageVersion: "0.9.4",
+    job: failedJob,
+    jobs: [failedJob],
+  };
+  let dismissed = false;
+  await page.route("**/api/projects/*/machines", async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    await answer(route, dismissed ? { ...withFailure, job: null, jobs: [] } : withFailure);
+  });
+  await page.route("**/api/projects/*/machines/probe", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await answer(route, { ...withFailure, job: null, jobs: [] });
+  });
+  await page.route(/\/machines\/ssh(%3A|:)[^/]+\/job$/i, async (route) => {
+    if (route.request().method() !== "DELETE") return route.fallback();
+    dismissed = true;
+    await answer(route, { ...withFailure, job: null, jobs: [] });
+  });
+
+  await page.goto("/machines");
+  await expect(page.getByText("失败", { exact: false }).first()).toBeVisible();
+  await page.getByRole("button", { name: `详情: ${ALIAS}` }).click();
+  await page.getByRole("button", { name: "移除" }).click();
+
+  // The card goes; the alias stays in the config, so it is still offered under "add".
+  await expect(page.locator("li").filter({ hasText: ALIAS })).toHaveCount(0);
+  expect(dismissed).toBe(true);
+});
+
 test("a refused sign-in says why in the dialog and never shows a fingerprint", async ({ page }) => {
   await login(page.request, ADMIN_ID, ADMIN_PASSWORD);
   const state = {
@@ -236,6 +286,8 @@ test("a refused sign-in says why in the dialog and never shows a fingerprint", a
   await stubFleet(page, state);
 
   await page.goto("/machines");
+  // The password path lives at the foot of the add panel, under the public-key list.
+  await page.getByRole("button", { name: "添加机器…" }).click();
   await page.getByRole("button", { name: "用密码连接…" }).click();
   await page.getByLabel("ssh 命令或地址").fill("ssh deploy@203.0.113.5 -p 2222");
   await page.locator('input[type="password"]').fill("wrong-one");

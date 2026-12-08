@@ -359,6 +359,8 @@ export function MachinesPage() {
     if (refusals !== null) setRefusal(refusals);
   };
   const stopUsing = (ids: string[]) => post((project) => api.stopUsingMachines(project, ids));
+  /** Forget a finished job: a failure's card leaves the page, the machine stays. */
+  const dismissJob = (id: string) => post((project) => api.dismissMachineJob(project, id));
   const configure = async (alias: string) => {
     if (projectId === null) return;
     // A new question, not the last one: the previous refusal is not its answer.
@@ -403,15 +405,6 @@ export function MachinesPage() {
                 {S.machines.updateAll(behind.length)}
               </Button>
             )}
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={state === null}
-              title={S.machines.bootstrap.title}
-              onClick={() => setBootstrapOpen(true)}
-            >
-              {S.machines.bootstrap.verb}
-            </Button>
             <Dropdown
               open={pickerOpen}
               setOpen={setPickerOpen}
@@ -434,9 +427,16 @@ export function MachinesPage() {
               }
               menuClass="top-full right-0 mt-1 w-80 max-w-[calc(100vw-2rem)] origin-top-right"
             >
-              {/* The search row: matched characters bright and the rest dimmed — with a
-                  subsequence match, an unmarked row looks wrong. */}
+              {/* The two ways in, said before either control: this list is the public-key path,
+                  and the block at the panel's foot is the one-time password bootstrap. They used
+                  to be two equal buttons in the header, which left "which one?" unanswered. */}
               <div className="px-2 pt-2 pb-1">
+                <p className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                  {S.machines.pickerTitle}
+                </p>
+                <p className="mt-0.5 mb-2 text-xs text-gray-500 dark:text-gray-400">
+                  {S.machines.pickerHint}
+                </p>
                 <SearchInput
                   variant="panel"
                   autoFocus
@@ -551,6 +551,28 @@ export function MachinesPage() {
                   </Button>
                 </div>
               )}
+              {/* The other way in, under the list it is the exception to: a machine with no key
+                  of ours yet. One sign-in with its password installs one, and from then on it is
+                  an ordinary host in the list above. */}
+              <div className="border-t border-gray-200 px-3.5 py-2.5 dark:border-gray-800">
+                <p className="text-xs font-medium text-gray-700 dark:text-gray-300">
+                  {S.machines.bootstrap.sectionTitle}
+                </p>
+                <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                  {S.machines.bootstrap.sectionHint}
+                </p>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  className="mt-2"
+                  onClick={() => {
+                    setPickerOpen(false);
+                    setBootstrapOpen(true);
+                  }}
+                >
+                  {S.machines.bootstrap.verb}
+                </Button>
+              </div>
             </Dropdown>
           </>
         }
@@ -693,6 +715,7 @@ export function MachinesPage() {
               refusal={configureRefusal?.alias === machine.alias ? configureRefusal.text : null}
               onUse={(replaceProgram) => void use([machine.id], replaceProgram)}
               onStopUsing={() => void stopUsing([machine.id])}
+              onDismiss={() => void dismissJob(machine.id)}
               onConfigure={() => void configure(machine.alias)}
               onRename={() => setRenameTarget(machine)}
             />
@@ -891,6 +914,7 @@ function MachineCard({
   refusal = null,
   onUse,
   onStopUsing,
+  onDismiss,
   onConfigure,
   onRename,
 }: {
@@ -909,6 +933,8 @@ function MachineCard({
   refusal?: string | null;
   onUse: (replaceProgram: boolean) => void;
   onStopUsing: () => void;
+  /** Forget a finished job; only offered for a failure that is not this Project's machine. */
+  onDismiss: () => void;
   onConfigure: () => void;
   onRename: () => void;
 }) {
@@ -1000,6 +1026,15 @@ function MachineCard({
               d={PLUG_PATH}
               disabled={busy}
               onClick={() => onUse(false)}
+            />
+          )}
+          {!member && reading.kind === "failed" && (
+            <Verb
+              label={S.machines.dismiss}
+              title={S.machines.dismissTitle}
+              d={ICONS.trash}
+              disabled={busy}
+              onClick={onDismiss}
             />
           )}
           <Verb

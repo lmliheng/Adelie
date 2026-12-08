@@ -43,6 +43,11 @@ test("an empty ssh config leaves the picker and its ssh-host form open", async (
   // Nothing to pick — and the panel says so instead of being a dead end.
   await expect(page.getByRole("listbox")).toContainText("~/.ssh/config 中没有可添加的主机。");
 
+  // The panel leads with the path it is: hosts reached with a key, and the one-time password
+  // bootstrap at its foot for a machine that has none yet.
+  await expect(page.getByText("用公钥连接的主机")).toBeVisible();
+  await expect(page.getByRole("button", { name: "用密码连接…" })).toBeVisible();
+
   // The + at the panel's foot opens the form that writes one.
   await page.getByRole("button", { name: "新建", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "新建 ssh 主机" })).toBeVisible();

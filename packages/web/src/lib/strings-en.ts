@@ -61,6 +61,9 @@ export const en: Strings = {
       "The image comes from a packaged or tarball install; a source checkout has one after its first hot push.",
     empty: "No host in ~/.ssh/config left to add.",
     search: "Search hosts…",
+    pickerTitle: "Hosts reached with this server's key",
+    pickerHint:
+      "These hosts are already in the ssh config and are reached with a key; if the key has not been installed on the far side yet, connecting is where it stops.",
     noMatch: "No host matches.",
     localTitle: "this server",
     noneInUse: "No machine in use yet.",
@@ -99,6 +102,9 @@ export const en: Strings = {
     bootstrap: {
       verb: "Connect with a password…",
       title: "Connect to a machine with a password",
+      sectionTitle: "A machine without the key yet",
+      sectionHint:
+        "Sign in once with its password: Adelie installs a key made for that machine and writes its ssh block. From then on it connects by key like the hosts above; the password is never stored.",
       intro:
         "Paste the ssh command you would type, and give the password once. Adelie checks the machine's fingerprint and installs a key made for it; the password is used this once and never stored.",
       command: "ssh command or address",
@@ -184,6 +190,10 @@ export const en: Strings = {
     renameLabel: "Name",
     renameDone: "Name saved.",
     renameCleared: "Showing the alias again.",
+    /** Dismissing a failed job's card: the record goes, the machine and its program stay. */
+    dismiss: "Dismiss",
+    dismissTitle:
+      "Remove this failure from the list; the ssh entry and the program over there stay.",
     serverUpOn: (port: number) => `up on port ${port}`,
     output: "Output",
     agentsUnreachable: "That machine is not connected — use it from the Machines page",

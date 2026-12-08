@@ -805,6 +805,23 @@ export class MachinesService {
   }
 
   /**
+   * Forgets a machine's finished job, so its card can leave the page. Only a job that is
+   * neither queued nor running may be dismissed: the rest are the record of work that is
+   * still happening, and dropping one would hide a step rather than clear a failure.
+   *
+   * This touches the job list alone. The ssh block, the program on the machine and the
+   * Project membership all stay; dismissing a failure is not removing a machine.
+   */
+  dismissJob(address: string): boolean {
+    const job = this.#jobs.get(address);
+    if (job === undefined) return true;
+    if (job.queued || job.running) return false;
+    this.#jobs.delete(address);
+    if (this.#job === job) this.#job = [...this.#jobs.values()].at(-1) ?? null;
+    return true;
+  }
+
+  /**
    * Starts an install, refusing rather than queueing. The refusals decidable here are
    * answered synchronously, so the page distinguishes "did not start" from "started and
    * failed" without reading the log.
