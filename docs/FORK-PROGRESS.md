@@ -4843,6 +4843,15 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       那一半 —— 子组每条标注的两半（`title`/`titleZh`、`reason`/`reasonZh`）与外面的句子各有一份，而这个
       包的 vitest 没有 DOM，所以「英文读者拿到中文那一半」「子组借用了父组那句英文」都不会变红。界面语言
       先存进 `localStorage` 再加载（没存过选择时默认中文，不是跟随设备）。见「第四百三十五轮」一节。
+- [x] **7.300 插件详情页进了浏览器套件：作用域包名的斜杠整串交给页面、缺说明文档不算页面错误、找不到与
+      索引读失败各有各的话，英文界面下不出现中文标签**（**2026-12-10 第四百三十六轮**落地，提交见「已完成
+      的轮次」）：这一页此前一条浏览器用例都没有，三条规则只写在注释里 —— ①包名是页面的身份，而作用域
+      包名自带斜杠（`@demo/kit`），经路由的通配段整串到达，切开就会去查 `@demo` 然后说找不到；②索引读到
+      条目而说明文档为 null 时，元数据照样显示、下面安静写一句「暂无说明文档」，没有错误行与重试，索引
+      读失败才写原因并给重试；③页面上的每句话来自当前语言的字典。三条用例：整串包名的标题 / 版本 / 描述 /
+      返回 / 复制控件的悬停说明 / 四项事实 / 关键词 / 安装提示 / Markdown 渲染的说明文档与链接的
+      `target`+`rel`、读文档用的正是整串包名；缺文档与找不到；索引读失败与重试后的第二次读。见「第四百
+      三十六轮」一节。
 
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
@@ -42424,4 +42433,91 @@ DOM —— 提示画在组自己的标题下面（attention 条、静默一行�
 **提交**：
 
 - 新 e2e 与一对 changelog **`a4c271746`**；台账（条目 7.299、上表那一行、本节）随本文件另起一笔，
+  与代码一同推 `main`。开工时另一条线的两个未提交文件原样留在工作区，本轮没碰、也没提交。
+| 2026-12-10 | 7.300 | **插件详情页进了浏览器套件**（1 新 e2e（3 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：这一页此前一条浏览器用例都没有，三条规则只写在注释里 —— 作用域包名（`@demo/kit`）的斜杠经路由通配段整串到达页面；索引读到条目而说明文档为 null 时元数据照样显示、下面安静一句、没有重试，索引读失败才是页面错误；页面上每句话来自当前语言的字典。三条用例：整串包名（标签页与一级标题）、版本、描述、返回、复制控件的 `data-tooltip`、四项事实与仓库链接的 `target`/`rel`、关键词、安装提示、Markdown 渲染的说明文档（读文档用的正是整串包名）、中文标签一个不出现；说明文档为 null 与索引里没有的包名；索引第一次 500 时写 `internal` 那句并给重试、点重试第二次读后条目显示 | 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型 —— 本笔只加一份 spec）· `oxlint` 新 spec **0 警告 0 错误** · `prettier --check` 干净（首跑报一次换行，`--write` 后匹配）· `git diff --check` 干净 · 逐包 test：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · hmr 无测试（`--passWithNoTests`）· web **383 文件 / 4215 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**234 / 235 文件（3391 通过 + 6 跳过；唯一红是另一条线未提交的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL` 与 `machines-push.test.ts` 对不上，与本笔无关）** · **新 spec 3 passed（7.3 s；还原后复跑 5.7 s）**（真服务端 **10140** + 仓库自带 mock 模型 **10141**，干净数据根 `/root/adelie-fork-data/r436`，`HOST=::`）· **反证三处（各重建一次 web，留底 `r436/orig/plugin-detail-page.tsx`，sha256 `a714d86a…`）**：把包名按斜杠切开 → **三条全红**（页面说找不到 `@demo`）；许可证标签写死「许可证」→ 第一条红在英文标签；把「文档为 null」画成「找不到这个插件」→ 第二条红在「暂无说明文档」；三次还原后 sha256 与留底逐字节一致、重建 → 3 全绿 · **相邻回归（同一数据根 `r436`，一次跑十一份）**：本笔 3 + `plugin-card-refusal` + `plugin-card-dialogs-hold` + `plugins-read-refusal` + `plugins-install-refusal` + `plugin-install-refusal` + `plugins-backend-refresh-refusal` + `plugin-library-add-refusal` + `plugin-export-refusal` + `plugin-import-pick-refusal` + `plugin-import-refusal` **23 passed（1.8 m）** · **真看一眼**（`r436/shots.mjs`，同一夹具与数据根）：`shot-1-detail.png`（英文详情页：`@demo/kit` / v1.2.3 / 复制包名 / 四项事实 / 关键词 / 安装提示 / `Documentation` 与 Markdown 标题）、`shot-2-no-readme.png`（元数据仍在、下面一句 `This plugin has no documentation yet.`）、`shot-3-error.png`（`The server hit an internal error. Please try again shortly.` + `Retry`）肉眼看过，无裁切无溢出；探针打印 `lang:"en"`、`title:"@demo/kit · Adelie"`、四项标签、`readmes:["@demo/kit",…]`、`overflow.wide:false`；console 只有那条**故意造出来的** 500 资源 error、`pageerror` 0 条 · 端口只用 10140 / 10141（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `r436`，探针 / 截图 / 留底 / 跑法脚本都在本轮 scratchpad 的 `r436/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `af5060d3d` |
+
+## 第四百三十六轮：插件详情页进了浏览器套件 —— 整串包名、缺文档不算错、读失败可重试（2026-12-10，条目 7.300）
+
+**开工**：分支 `main`，`git fetch origin && git merge --ff-only origin/main` → 已在 `dc7c2a0a4`（第四百
+三十五轮，条目 7.299）。工作区里仍是另一条线 2026-12-08 23:05 留下的两个未提交文件（`machines/commands.ts`
+与 `machines.test.ts` 的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`），与第四百二十八轮起每一轮的记录相同：它
+已停了两天、没有进程在跑，第四百二十九轮核过它的语义（属 4.x 发布链路）；本轮照旧不碰、不提交，提交时
+只带自己的路径。
+
+**为什么是这一条**：最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了（桌面壳按纪律不碰、
+本机部署单元与安装器协议属发布动作 / 4.x、`packages/docs` 留到发布期）；3.5 / 3.6 / 5.6 / 5.10 与 4.1–4.3
+各自卡在拍板 / key / 新依赖上；第 7 节到 7.299 全勾。于是接第四百三十五轮（7.299）「没做 / 留着」里排在
+最前、也写进上一轮汇报「下一轮」的那条线的头一件：**插件详情页的英文那一半（以及这一页本身的规则）**。
+
+**缺口是什么**：`/plugins/registry/*` 这条路由与 `plugin-detail-page.tsx` 此前在浏览器套件里一条用例都
+没有。这一页有三条只写在注释里的规则，而这个包的 vitest 没有 DOM，三条都不会变红：
+
+1. 包名就是页面的身份，而作用域包名自带斜杠（`@demo/kit`）；它经路由的通配段整串到达页面（`params["*"]`），
+   切开的实现会去查 `@demo` 然后说这个插件不存在。
+2. 「缺说明文档不是页面错误」：索引读到条目、说明文档为 null 时，头上的元数据照样值得显示，页面在下面
+   安静写一句「该插件暂无说明文档」，没有错误行、没有重试；索引本身读失败才是页面错误（原因 + 重试）。
+3. 页面上的每句话都来自当前语言的字典；英文读者不该在这页上撞见中文。
+
+**做了什么**（1 个新 e2e（3 条）+ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：
+
+- `packages/web/e2e/plugin-detail-page.spec.mjs`（新）：
+  - ① 英文界面（语言先存进 `localStorage` 再加载）下打开 `@demo/kit`：标签页标题 `@demo/kit · Adelie`
+    与一级标题都是整串包名；`v1.2.3`、描述、`Back to Plugins`、复制控件的 `data-tooltip`、许可证 / 作者 /
+    源码仓库 / 主页四项（仓库链接带 `target="_blank"` 与含 `noreferrer` 的 `rel`）、关键词、安装提示、
+    `Documentation` 与 Markdown 渲染出的标题与加粗都在；读说明文档用的正是整串包名；中文标签一个都不出现。
+  - ② 说明文档为 null：元数据与事实仍在、`This plugin has no documentation yet.` 在、没有 `Retry`、没有
+    错误句；换成索引里没有的包名则是 `No such plugin.`，标签页标题仍是那个包名。
+  - ③ 索引第一次读 500（`internal`）：页面写那句英文原因并给 `Retry`；点重试是整页重载，第二次读回答后
+    条目正常显示（两次读都被记录）。
+- `changelog/unreleased/2026-12-10-plugin-detail-page.md` / `.zh.md`：一对。
+- 索引与说明文档都由 `page.route` 给出（真注册表的内容属于跑套件的那台机器），条目与响应照服务端的
+  `PluginIndexEntry` / `PluginReadmeResponse` 写；页面本身、登录、模型与数据根都是真的。
+
+**验证（全部实测）**：
+
+- 六包 `typecheck` **`EXIT=0`**（core / server / web / ui / cli / hmr 六个 `Done`；`gen:ifaces` 报
+  `src/ifaces.json unchanged`，217 接口 / 655 类型 —— 本笔只加一份 spec）。
+- `oxlint` 新 spec **0 警告 0 错误**；`prettier --check` 干净（首跑对我写的换行报了一次，`--write` 后
+  匹配）；`git diff --check` 干净。
+- 逐包 test：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** ·
+  hmr **无测试**（`--passWithNoTests`）· web **383 文件 / 4215 通过 + 2 跳过**（新 e2e 不在 vitest 范围）·
+  server（`--maxWorkers=3`）**234 / 235 文件，3391 通过 + 6 跳过，1 红** —— 红的就是开头那对未提交文件造成
+  的 `machines-push.test.ts`，与本笔无关。
+- **新 spec 3 passed（7.3 s；还原后复跑 5.7 s）**（真服务端 **10140** + 仓库自带 mock 模型 **10141**，干净
+  数据根 `/root/adelie-fork-data/r436`；服务端以 `HOST=::` 起，回环上 `localhost` 先走 `::1`）。
+- **反证三处（各重建一次 web，留底 `r436/orig/plugin-detail-page.tsx`，原文件 sha256 `a714d86a…`）**：
+
+| 改坏的地方 | 结果 |
+| --- | --- |
+| 包名按斜杠切开（`params["*"].split("/")[0]`） | **三条全红**：页面说找不到 `@demo` |
+| 许可证标签写死「许可证」 | 第一条红在英文标签 |
+| 「文档为 null」画成「找不到这个插件」 | 第二条红在「暂无说明文档」 |
+
+  三处还原后 sha256 与留底逐字节一致、重建 → 3 全绿。
+- **相邻回归（同一数据根 `r436`，一次跑十一份）**：本笔 3 + `plugin-card-refusal` 2 +
+  `plugin-card-dialogs-hold` 3 + `plugins-read-refusal` 1 + `plugins-install-refusal` 2 +
+  `plugin-install-refusal` 2 + `plugins-backend-refresh-refusal` 1 + `plugin-library-add-refusal` 2 +
+  `plugin-export-refusal` 3 + `plugin-import-pick-refusal` 2 + `plugin-import-refusal` 1 **23 passed（1.8 m）**。
+- **真看一眼**（`r436/shots.mjs`，同一夹具与数据根）：`shot-1-detail.png`（英文详情页整页）、
+  `shot-2-no-readme.png`（缺文档时元数据仍在）、`shot-3-error.png`（错误句 + `Retry`）肉眼看过，无裁切
+  无溢出；探针打印 `lang:"en"`、`title:"@demo/kit · Adelie"`、四项事实标签与取值、`readmes` 三条都带
+  整串包名、`overflow.wide:false`；console 只有那条**故意造出来的** 500 资源 error、`pageerror` 0 条。
+- 端口只用 10140 / 10141（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` /
+  `~/.adelie` 里写；数据只落 `r436`，探针 / 截图 / 留底 / 跑法脚本都在本轮 scratchpad 的 `r436/` 下
+  （`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）。
+- 没有切版本号、没发 npm、没发安装包、没发发布汇总。
+
+**没做 / 留着**：
+
+- **插件市场列表页的英文那一半**（`plugins-page.tsx` 那 2500 行：分组头、搜索、后端插件行、安装按钮）：
+  与这一串同形，另起几条。
+- **真注册表在浏览器里的一路**：本笔把索引与说明文档都夹具化了；真注册表（含 npm 那一路）需要网络与
+  一个发布期才有的条目，留到那一步。
+- **另一条线的在途改动**（安装命令的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`）：原样留在工作区，没碰也没提交。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+
+**提交**：
+
+- 新 e2e 与一对 changelog **`af5060d3d`**；台账（条目 7.300、上表那一行、本节）随本文件另起一笔，
   与代码一同推 `main`。开工时另一条线的两个未提交文件原样留在工作区，本轮没碰、也没提交。
