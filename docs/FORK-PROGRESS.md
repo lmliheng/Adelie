@@ -4802,6 +4802,14 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       做不了的那一档上」「锁定的格画成可编辑」「灰掉却不给原因」都不会变红。沙盒卡片的声明与取值取自真
       服务端，只有那份按机器算的清单由夹具写出。见「第四百三十轮」一节。
 
+- [x] **7.295 设置组里「这台机器做不了的那一档」在英文界面下也进了浏览器套件：原因、按住的开关、锁定的
+      格都读英文那一半，夹具把中英两半都给足时中文那一半不被挑中**（**2026-12-09 第四百三十一轮**落地，
+      提交见「已完成的轮次」）：7.294 收掉的是中文界面；每条标注的两半（`title`/`titleZh`、
+      `reason`/`reasonZh`）与外面的句子（`X (not supported: …)`、`Off is not supported here: …`、
+      `Locked: this row keeps this value`）各有一份字典，而这个包的 vitest 没有 DOM，所以「页面永远取
+      中文那一半」「英文词典里那句没供上」「英文界面里锁定提示还是中文」都不会变红。界面语言先存进
+      `localStorage` 再加载（没存过选择时默认中文，不是跟随设备）。见「第四百三十一轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8123,6 +8131,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-08 | 7.292 | **子设置组自己的提示与动作进了浏览器套件**（1 新 e2e（3 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.291 收掉的是子组的字段与保存，`ConfigHeading` 这一半（提示与动作，以及「开关关着只画标题」）在那个包的 vitest 里没有 DOM 可看。设置读取与动作写入由 `page.route` 的夹具给出（父卡 `sandbox` 带自己的一条静默提示 + 子组 `sandbox-bwrap` 带开关、字段、attention 与静默两条提示、一个动作），页面本身的代码全真。三条用例：① 提示与动作画在父卡里、子组标题下，详情按需展开再折回，动作经那一个共享确认框（句子由子组的动作命名）发出一条只带名字 `sandbox-bwrap` 的 `POST`，开始跑的回答关框、弹提示并替换卡片（attention 提示 → 一行进度、按钮消失）；② 被 500 拒时原因在确认框里、通知区没有东西、卡片原样，组答 `ok: false` 留框显示组的话，再点才真正跑起来；③ 子组自己的开关关着时只画标题（父组的提示仍在），拨开画回提示与按钮且零写入，拨回去又收起、仍零写入 | 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 217 接口 / 655 类型且 `src/ifaces.json` 无变化）· `oxlint` 0 警告 0 错误 · `prettier --check` 干净 · `git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 + 6** · ui **133 / 1119**（首跑 2 条红，复跑全绿）· cli **41 / 576** · web **383 / 4215 + 2 跳过** · server **234 / 235 文件（3391 + 6 跳过；1 红是另一条线未提交的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL` 与 `machines-push.test.ts` 对不上，与本笔无关）** · **新 spec 3 passed（8.5 s；还原后 8.1 s）**（真服务端 10010 + mock 10011，数据根 `r428`）· **反证三处（各重建一次 web，留底 sha256 `e497dcd4…` / `0388ecc3…`）**：`live = true` → 第三条红；子组动作按父卡发 → 第一条红（确认框写父组）；不回填动作回答 → 第一条红（进度没来）；还原后逐字节一致、重建 3 全绿 · **相邻回归（干净数据根 `r428-reg`）**：本笔 3 + `plugin-config-nested` 2 + `plugin-config-page` 3 + `plugin-config-save-refusal` 1 + `plugin-action-refusal` 2 **11 passed（31.5 s）** · **真看一眼**（`r428/shots.mjs`）：四张截图（子组头 / 详情展开 / 确认框 / 子组开关关）肉眼看过，无裁切无溢出；probe `on {cards:1,notice:1,action:1}`、`off {title:1,notice:0,action:0,parentNotice:1}`；console **0 error**、`pageerror` **0 条** · 端口只用 10010 / 10011 / 10020（跑完已停），禁用的五个一个没碰；没往 `~/.penguin` / `~/.adelie` 写 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `fe727f135` |
 | 2026-12-09 | 7.293 | **设置组的进度轮询进了浏览器套件**（1 新 e2e（2 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.292 收掉的是子组自己的提示与动作，「有组在报进度时每两秒重读、只换 `notices` / `actions`」这段排程此前只写在 `plugins-section.tsx` 的注释里，而这个包的 vitest 没有 DOM —— 整份 adopt 会让正在输入的框换回已存的值，失败后不重排会让「装好的那一刻」永远显示不出来，两件事都不会变红。设置读取由 `page.route` 给出（`reads` 计数、`finished` / `refuseNext` 由用例驱动），页面本身与真服务端、真数据根。两条用例：① 读回来是 progress 提示时，页面不点也自己再读一次；机器完成后下一次读换掉组头（progress 行与它的动作按钮没了、静默那一行出现），而输入框里人打进去的草稿还在，什么都不再报进度后 2.6 秒内不再有新的读；② 下一次读被 500 拒时卡片原样（progress 行与按钮都在）、通知区没有那句原因，随后放行时完成的组头照常到达 | 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 **`src/ifaces.json unchanged`**，217 接口 / 655 类型 —— 本笔只加一份 spec）· `oxlint` 新 spec **0 警告 0 错误** · `prettier --check` 干净 · `git diff --check` 干净 · 逐包 test **`EXIT=0`、0 失败**：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **383 文件 / 4215 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**234 / 235 文件（3391 通过 + 6 跳过；唯一红是另一条线未提交的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL` 与 `machines-push.test.ts` 对不上，与本笔无关）** · **新 spec 2 passed（16.5 s；还原后 15.8 s）**（真服务端 10030 + mock 10031，数据根 `r429`）· **反证三处（各重建一次 web，留底 `r429/plugins-section.orig.tsx`，原文件 sha256 `e497dcd4…`）**：关掉排程（`!inProgress \|\| true`）→ 两条同时红在「等下一次读」；轮询时整份 `adopt` → 第一条红在草稿（框里已经不是人打的字）；失败后不重排（`void 0`）→ 第二条红在永远不来的完成组头；三次还原后 sha256 与留底逐字节一致、重建 → 2 全绿 · **相邻回归（干净数据根 `r429-reg`）**：本笔 2 + `plugin-config-nested-heading` 3 + `plugin-config-nested` 2 + `plugin-config-page` 3 + `plugin-config-save-refusal` 1 + `plugin-action-refusal` 2 **13 passed（43.3 s）** · **真看一眼**（`r429/shots.mjs`，同一夹具与数据根）：`shot-1-progress.png`（沙盒卡里动作按钮「初始化沙盒发行版」+ 说明、一行带转圈的「正在初始化沙盒发行版……」）、`shot-2-done.png`（按钮与进度行都不在，换成静默的「沙盒已就绪。」，字段值仍在）肉眼看过，无裁切无溢出；探针打印 `reads 2 / progress 0 / action 0 / done 1`、console **0 error** · 端口只用 10030 / 10031（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `r429` / `r429-reg`，探针 / 截图 / 留底 / 跑法脚本都在本轮 scratchpad 的 `r429/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `546eb9bb9` |
 | 2026-12-09 | 7.294 | **设置组里「这台机器做不了的那一档」进了浏览器套件**（1 新 e2e（2 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.293 收掉的是进度轮询；这次是同一页上另一类只写在注释里的规则 —— 设置读取按机器带一份 `unavailable` 清单（`PluginConfigUnavailableDecl`），页面把它画在四处：组自己的枚举（`<option>` 禁用、文字 `X（不支持：原因）`）、布尔（开关被按在做得了的那一档上、下面写 `本机不支持X：原因`）、表格单元格（`MenuRadioItem` 的 `description` + `disabled`）、以及声明锁定那一行的格（纯文字 + `已锁定` 的 tooltip 与读屏文字、没有控件）。这四件事都不会让那个包的 vitest 变红（没有 DOM）。第一条用例用**真服务端**的沙盒声明与存值（开关写成开，预设表因此画出来）来画、只把那份按机器算的清单换成夹具写死的：开关在开、按不动、下头那句在；「仅工作区可写 · 网络」格打开后三项都在、「仅本机」禁用且带原因、另两项可用、按住禁用项点一下菜单不关且格子不动、全程零写入；「完全访问」那一行三格是纯文字（`data-tooltip` 三处）且没有任何选择按钮。第二条用例补一个随包插件都没有的形态（组自己的下拉）：开关同样在开、按不动、带提示；下拉里「慢速（不支持：已装的运行时太旧）」禁用、点了不动；选「平衡」后保存，`PUT` 只带 `{mode:"balanced"}`、夹具回答后提示「已保存」 | 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 **`src/ifaces.json unchanged`**，217 接口 / 655 类型 —— 本笔只加一份 spec）· `oxlint` 新 spec **0 警告 0 错误** · `prettier --check` 干净 · `git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **383 / 4215 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**234 / 235 文件（3391 + 6 跳过；唯一红是另一条线未提交的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL` 与 `machines-push.test.ts` 对不上，与本笔无关）** · **新 spec 2 passed（5.1 s）**（真服务端 10040 + mock 10041，干净数据根 `r430`）· **反证四处（每处重建一次 web，留底 `r430/orig/`，sha256 `4cb69c10…` / `c1031ccf…` / `fcacd4d5…`）**：表格单元格的 `disabled` 改成 `false` → 第一条红（该禁用的档成了可用）；布尔的按住条件去掉 → **两条**都红在「开关该是死的」；`locked` 恒 `false` → 第一条红（锁定格 0，要 3）；菜单项的 `description` 删掉 → 第一条红（没有那句原因）；四次还原后 sha256 逐字节一致、重建 → 2 全绿 · **相邻回归（同一数据根 `r430`）**：本笔 2 + `plugin-config-page` 3 + `plugin-config-nested` 2 + `plugin-config-nested-heading` 3 + `plugin-config-progress-poll` 2 + `plugin-config-save-refusal` 1 + `plugin-action-refusal` 2 **13 passed（45.8 s）** · **真看一眼**（`r430/shots.mjs`）：`shot-1-network-off.png`（开关在开 + 「本机不支持关闭：…」、网络格的菜单里「仅本机」灰掉带原因、「完全访问」行三格纯文字）、`shot-3-select-off.png`（样例卡的开关与提示、下拉里「慢速（不支持：已装的运行时太旧）」灰掉）肉眼看过，无裁切无溢出；探针打印 `case1 {knob:{checked:true,disabled:true},hint:1,locked:3}`、`case2 {options:[快速·可用, 平衡·可用, 慢速·禁用]}`；console **0 error** / `pageerror` 0 条 · 端口只用 10040 / 10041（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `r430`，探针 / 截图 / 留底都在本轮 scratchpad 的 `r430/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `2ce4099e2` |
+| 2026-12-09 | 7.295 | **设置组里「这台机器做不了的那一档」在英文界面下也进了浏览器套件**（1 新 e2e（2 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**；另有一笔与条目无关的内核推进，见验证与本节末）：7.294 只在中文界面下钉住这条规则，而每条标注的两半（`title`/`titleZh`、`reason`/`reasonZh`）与外面的句子（`X (not supported: …)`、`Off is not supported here: …`、`Locked: this row keeps this value`）各有一份字典 —— 这个包的 vitest 没有 DOM，「页面永远取中文那一半」「英文词典里那句没供上」都不会变红。两条用例与 7.294 同形，只是界面语言先存成英文再加载（`state/locale.tsx`：没存过选择时是中文，不跟随设备），夹具把中英两半都给足：第一条用沙盒卡片的真实声明与存值（开关打开，预设表因此画出来），只有按机器算的 `unavailable` 清单由夹具写出 —— 开关下是英文那句且按不动；网络格里不支持的档带英文原因、不带中文原因、选不动；锁定的三个格带英文 `Locked` 提示；第二条是组自己的下拉：不支持的档写成 `Slow (not supported: …)`、旁边的中文标题没被拿来拼标签，机器做得了的档照常保存且 `PUT` 只带改过的那一个字段 | 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型 —— 本笔只加一份 spec）· `oxlint` 新 spec **0 警告 0 错误** · `prettier --check` 干净（首跑报一次换行，`--write` 后匹配、复跑 2 passed）· `git diff --check` 干净 · 逐包 test：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **383 文件 / 4215 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**234 / 235 文件（3391 通过 + 6 跳过；唯一红是另一条线未提交的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL` 与 `machines-push.test.ts` 对不上，与本笔无关）** · **新 spec 2 passed（5.8 s；`prettier --write` 之后 6.7 s）**（真服务端 10050 + mock 10051，干净数据根 `r431`；`HOST=::`，服务端按 `localhost` 归一）· **反证三处（各重建一次 web，留底 `r431/orig/`：`plugin-config-field.tsx` sha256 `c1031ccf…`、`plugin-config-field-cell.tsx` `fcacd4d5…`、`strings-en.ts` `fca184b9…`）**：组自己的枚举与布尔把原因换成 `reasonZh` → **两条**都红在等英文那句；表格格子的原因换成 `reasonZh` → 第一条红在「不该是中文」（`Localhost only本机的沙盒后端不支持`）；英文词典的 `pluginCellLocked` 退回中文 → 第一条红在锁定格数 0（要 3）；三次还原后 sha256 与留底逐字节一致、重建 → 2 全绿 · **相邻回归（同一数据根 `r431`）**：本笔 2 + `plugin-config-unavailable` 2 + `plugin-config-page` 3 + `plugin-config-nested` 2 + `plugin-config-nested-heading` 3 + `plugin-config-progress-poll` 2 + `plugin-config-save-refusal` 1 + `plugin-action-refusal` 2 **17 passed（52.7 s）** · **真看一眼**（`r431/shots.mjs`，同一夹具与数据根）：`shot-2-network-off.png`（英文界面、开关在开 + `Off is not supported here: this deployment keeps it on`、网络格菜单里 `Localhost only` 灰掉带英文原因、`Full Access` 行三格纯文字）、`shot-4-select-off.png`（样例卡 `Strict mode` 开关与提示、下拉里 `Slow (not supported: the installed runtime is too old)` 灰掉）肉眼看过，无裁切无溢出；探针打印 `lang:"en"`、`case1 {knob:{checked:"true",disabled:true},hint:1,locked:3,menuText:["Full access","Localhost onlyno sandbox backend on this host supports it","No network"]}`、`case2 {options:[Fast 可用, Balanced 可用, Slow 禁用]}`；console **0 error** / `pageerror` 0 条 · **顺带（与条目无关）**：开工前 25 分钟进 main 的 `7c2ca0af2` 给默认系统提示词加了公式定界符那一条，没按流程推进内核 —— core 首跑红在 `kernel-version.test.ts` 的守卫；本轮照该文件自己写好的流程推进（`KERNEL_VERSION` `2026-11-27` → `2026-12-09`、`prompt` 旧哈希 `72be07b0…` 追加进 `KERNEL_SUPERSEDED_TAB_HASHES.prompt`、新哈希 `2e7a1b0b…` 实算写入、生成列表记一行），core 复跑 1469 全绿，core 产物随后重建（server 测试读它的 dist），另起一笔提交 · 端口只用 10050 / 10051（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `r431`，探针 / 截图 / 留底都在本轮 scratchpad 的 `r431/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | 见本节 |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -41636,6 +41645,98 @@ vitest 没有 DOM：子组**不另起卡片**而是画在父卡里（`cards` 过
 
 - 新 e2e 与一对 changelog **`8bad0d046`**；台账（条目 7.291、上表那一行、本节）随本文件另起一笔，
   与代码一同推 `main`。
+
+## 第四百三十一轮：设置组里「这台机器做不了的那一档」在英文界面下也进了浏览器套件 —— 原因、按住的开关、锁定的格都读英文那一半（2026-12-09，条目 7.295）
+
+**开工**：`git status --short` **不干净**，是**另一条线**那一对 —— `packages/server/src/machines/commands.ts`
+与 `packages/server/test/machines.test.ts`，安装命令里的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`，第四百二十八～三十
+三轮都点过名；按共存口径**一个字节没碰、也没提交**，只 `git add` 自己的文件、按路径提交。`git fetch origin &&
+git merge --ff-only origin/main` 报 Already up to date（开工时本地已是 `7c2ca0af2`）。没切分支、没碰
+`legacy/main`、没推 upstream。
+
+**为什么是这一条**：最靠前的未勾选条目仍是 2.2c，它「还差什么」条目这一轮一条都动不了（桌面壳按纪律不碰、
+本机部署单元属发布动作、安装器协议属 4.x）；3.5 / 3.6 / 5.6 / 5.10 与 4.1–4.3 各自卡在拍板 / key / 新依赖上。
+于是接第四百三十轮「没做 / 留着」里点名、也排在前面的那一件：**`unavailable` 在英文界面下的同一串行为**。
+同节里另一件（表格 `pin` 列的 `PinToggle` 语义）仍归另一条线，没动。
+
+**缺口是什么**：一次设置读取按机器带上的每条标注都有两半 —— 英文的 `title` / `reason` 与中文的
+`titleZh` / `reasonZh`，页面按界面语言挑一半（`localized(en, zh)`，`plugin-config-field.tsx` 与
+`plugin-config-field-cell.tsx`），外面的句子也各有一份字典（`pluginOptionUnavailable`、`pluginPositionUnavailable`、
+`pluginCellLocked`）。7.294 的用例只跑中文界面，所以「页面永远取中文那一半」「英文词典里那句没供上」
+「英文界面里锁定提示还是中文」三件事在那个包里都不会变红 —— 它没有 DOM。
+
+**做了什么**（1 个新 e2e（2 条）+ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：
+
+- `packages/web/e2e/plugin-config-unavailable-en.spec.mjs`（新增）：界面语言先写进
+  `localStorage["penguin.lang"] = "en"` 再第一次加载（`state/locale.tsx` 写明：没存过选择时是中文，不跟随
+  设备；语言页自己另有 `general-page.spec.mjs`），夹具把中英两半都给足 —— 于是「英文那句在」的断言同时
+  断言了中文那一半没被挑中。
+  - 第一条：沙盒卡片的声明与存值取自真服务端（开关写成开，预设表因此画出来），`unavailable` 写成
+    `presets.network = local` 与 `enabled = false`。断言 `documentElement.lang` 是 `en`；开关在开、按不动、
+    下面是 `Off is not supported here: this deployment keeps it on`，而中文原因 `这个部署固定把它打开` 不在；
+    「Workspace Write · Network」格打开后三项都在、`Localhost only` 禁用、带英文原因、不含中文原因；按住它
+    点一下菜单不关、格子不动；全程零写入；「Full Access」那一行三格带英文
+    `Locked: this row keeps this value` 的 tooltip、没有选择按钮，而 `已锁定` 不在页面上。
+  - 第二条：夹具给组 `sample`（`Strict mode` 布尔 + `Mode` 三档，中英名都给），不支持的 `strict = false` 与
+    `mode = slow`。断言开关在开、按不动、带英文提示；下拉里
+    `Slow (not supported: the installed runtime is too old)` 禁用、点了不动、不含中文标题 `慢速`；选
+    `Balanced` 后 `Save` —— 那一次 `PUT` 只带 `{mode:"balanced"}`，提示 `Saved`。
+- changelog 一对（`2026-12-09-plugin-config-unavailable-en{,.zh}.md`）。
+
+**验证（全部实测）**：
+
+- 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 /
+  655 类型 —— 本笔只加一份 spec）。
+- `oxlint` 新 spec **0 警告 0 错误**；`prettier --check` 干净（首跑对我写的换行报了一次，`--write` 后
+  匹配并复跑 2 passed）；`git diff --check` 干净。
+- 逐包 test：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过**（首跑红在 HEAD 那笔提交留下的内核守卫，
+  见下「顺带」；推进后全绿）· ui **133 / 1119** · cli **41 / 576** · web **383 文件 / 4215 通过 + 2 跳过**
+  · server（`--maxWorkers=3`）**234 / 235 文件，3391 通过 + 6 跳过，1 红** —— 红的就是开头那对未提交文件
+  造成的 `machines-push.test.ts`，与本笔无关。
+- **新 spec 2 passed**（5.8 s；格式化后 6.7 s），真服务端 10050 + mock 10051，干净数据根 `r431`。
+  服务端以 `HOST=::` 起（回环上 `localhost` 先走 `::1`，只绑 `127.0.0.1` 时 `apiRequestContext` 会
+  `ECONNREFUSED ::1`）。
+- **反证三处（每处重建一次 web，留底 `r431/orig/`）**：`plugin-config-field.tsx` 两处原因换成
+  `off.reasonZh ?? off.reason` → **两条**都红在等英文那句；`plugin-config-field-cell.tsx` 的表格格子的原因
+  换成 `off.reasonZh ?? off.reason` → 第一条红（菜单项读成 `Localhost only本机的沙盒后端不支持`，且
+  `not.toContainText(reasonZh)` 也红）；`strings-en.ts` 的 `pluginCellLocked` 退回中文 → 第一条红在锁定格数
+  0（要 3）。三次还原后 sha256 与留底逐字节一致、重建 → 2 全绿。
+- **相邻回归（同一数据根 `r431`）**：本笔 2 + `plugin-config-unavailable` 2 + `plugin-config-page` 3 +
+  `plugin-config-nested` 2 + `plugin-config-nested-heading` 3 + `plugin-config-progress-poll` 2 +
+  `plugin-config-save-refusal` 1 + `plugin-action-refusal` 2 **17 passed（52.7 s）**。
+- **真看一眼**（`r431/shots.mjs`，同一夹具与数据根）：`shot-2-network-off.png`（英文界面：`Sandbox` 卡、
+  开关在开 + 那行英文提示、网络格菜单里 `Localhost only` 灰掉带英文原因、`Full Access` 行三格纯文字）、
+  `shot-4-select-off.png`（`Sample` 卡、`Strict mode` 开关与提示、下拉里 `Slow (not supported: …)` 灰掉）
+  肉眼看过，无裁切无溢出；探针打印 `lang:"en"`、
+  `case1 {knob:{checked:"true",disabled:true},hint:1,locked:3,menuText:["Full access","Localhost onlyno sandbox backend on this host supports it","No network"]}`、
+  `case2 {options:[Fast·可用, Balanced·可用, Slow·禁用]}`；console **0 error** / `pageerror` 0 条。
+- 端口只用 10050 / 10051（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` /
+  `~/.adelie` 里写；数据只落 `r431`，探针 / 截图 / 留底都在本轮 scratchpad 的 `r431/` 下
+  （`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）。
+
+**顺带修掉的一处（与 7.295 无关，但在同一棵树的 HEAD 上）**：开工前约 25 分钟进 main 的 `7c2ca0af2`
+（`fix(core): 让模型用界面认的公式定界符，别再写单美元`）改了默认系统提示词，却没按
+`packages/core/src/state/kernel-history.ts` 里写好的流程推进内核 —— core 首跑
+`kernel-version.test.ts` 红在「the current defaults hash exactly to KERNEL_DEFAULT_TAB_HASHES」。本轮照那个
+流程推进：`KERNEL_VERSION` `2026-11-27` → **`2026-12-09`**、`prompt` 的旧哈希 `72be07b0…` 追加进
+`KERNEL_SUPERSEDED_TAB_HASHES.prompt`（带一句说明它是什么阶段的模板）、新哈希 **`2e7a1b0b…`**
+（`computeKernelTabHashes(defaultSystemConfig())` 实算）写进 `KERNEL_DEFAULT_TAB_HASHES`、生成列表记一行；
+core 复跑 **1469 全绿**，core 产物随后重建（server 测试读它的 `dist`）。这一笔与本轮那份 spec 分开提交。
+
+**没做 / 留着**：
+
+- **表格 `pin` 列（`PinToggle` 与 `pinned` 的 tooltip）的语义**：那是「固定在菜单里」，不是这台机器做不了
+  什么，仍另属一条（第四百三十轮「没做 / 留着」点名过）。
+- **服务端自己那一半**（选中不支持档的保存会被拒）仍由 `packages/server/test/plugin-config.test.ts` 覆盖。
+- **另一条线的在途改动**（安装命令的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`）：原样留在工作区，没碰也没提交；
+  它对今天安装器的语义已由第四百二十九轮核过（属 4.x）。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+
+**提交**：
+
+- 新 e2e 与一对 changelog 一笔；内核推进（`packages/core/src/state/kernel-history.ts`）一笔；台账（条目
+  7.295、上表那一行、本节）随本文件另起一笔，与代码一同推 `main`。
 
 ## 第四百三十轮：设置组里「这台机器做不了的那一档」进了浏览器套件 —— 灰掉带原因、开关按住、锁定的格只留文字（2026-12-09，条目 7.294）
 
