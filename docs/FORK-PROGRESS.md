@@ -4866,6 +4866,14 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       7.301 收掉的是列表页；卡片的两个弹窗也都由字典拼成，而这个包的 vitest 没有 DOM，「标签没进英文那一半」
       「细节来自路径却借了错的那半句」都不会变红。见「第四百三十八轮」一节。
 
+- [x] **7.303 用户插件卡片上的五个动词与两张确认框在英文界面下进了浏览器套件：可访问名与悬停提示
+      都读英文，更新确认框点名每个落后的 Agent 与它的 旧版本 → 新版本、删除确认框说目录从磁盘删除，
+      两张框点取消都不发写请求；快捷调用在没装时禁用并给英文提示，装好后预填英文的调用正文**
+      （**2026-12-10 第四百三十九轮**落地，提交见「已完成的轮次」）：7.302 收掉的是卡片的两个弹窗；
+      动作行本身此前只有中文的拒绝路径用例（`plugin-card-refusal`），而动词是图标按钮、字只落在可访问名
+      与 `data-tooltip` 上，这个包的 vitest 没有 DOM，所以「动词没进英文那一半」「确认框还粘着中文」
+      都不会变红。见「第四百三十九轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8194,6 +8202,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-10 | 7.301 | **插件市场的列表页在英文界面下进了浏览器套件**（1 新 e2e（2 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.300 只钉住插件详情页；列表页此前只有拒绝路径的用例，而它的分组头、目录行、筛选栏、搜索框、四种行的每一行与动词全来自字典，这个包的 vitest 没有 DOM。两条用例：① 英文界面下两个分组头、目录行、搜索框占位词、筛选栏与四种行（运行中的模块、未安装的模块、插件库卡片、只在市场上的已发布条目）连同各自动词都是英文，那几句中文一句都不出现；② 查询按英文描述命中（只剩匹配行）、查不到时是 `No plugin matches that.`、清空后所有行回来，模块的 `Install` 用英文问（`Install <spec>?`）且取消不发出写请求。验证：六包 typecheck `EXIT=0`（ifaces unchanged 217/655）、oxlint/prettier/`git diff --check` 干净、core 71/1469、ui 133/1119、cli 41/576、web 383/4215+2、server 234/235 文件 3391 通过（唯一红是另一条线未提交的 `machines-push`）、新 spec 2 passed、反证两处各让两条全红、相邻 12 份插件用例 25 passed；真看一眼 console 0 error、中文 0 处 | `f1ae43d6b` |
 | 2026-12-10 | 7.302 | **插件卡片的详情弹窗与安装清单弹窗在英文界面下进了浏览器套件**（1 新 e2e（2 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.301 只钉住列表页；卡片的两个弹窗都由字典拼成，这个包的 vitest 没有 DOM。两条用例：① 英文界面下详情弹窗的标题、完整描述、元数据行、钩子点与 `Hooks` 组、`File tree` 标签、市场链接（指向条目整串 specifier）与自动打开的预览都是英文，中文 0 处；② 安装清单的标题与行动词走完整个循环 —— `Install` 行发一条写请求并关闭清单，重开时同一行是 `Installed`，点它弹出英文卸载确认（正文点名 General Agent），取消不发请求、行留着。验证：六包 typecheck `EXIT=0`（ifaces unchanged 217/655）、oxlint/prettier/`git diff --check` 干净、core 71/1469、ui 133/1119、cli 41/576、web 383/4215+2、server 234/235 文件 3391 通过（唯一红是另一条线未提交的 `machines-push`，单跑该文件确认收到的命令里多出 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`）、新 spec 2 passed、反证两处各让对应那条红、相邻 13 份插件用例 27 passed；真看一眼 4 张截图 console 0 error | `ef3a8647c` |
 | 2026-12-09 | 7.297 | **预设表的图钉列在英文界面下也进了浏览器套件**（1 新 e2e（2 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.296 钉住的是中文界面；`pin: { column: "enabled", on, off }` 的每条标注都有中英两半（`on`/`onZh`、`off`/`offZh`），页面按界面语言挑一半（`localized(pinned.on, pinned.onZh)`），而这个包的 vitest 没有 DOM，所以「页面永远取中文那一半」「声明里英文那一半没供上」都不会变红。两条用例与中文那一条同形（真服务端、真保存，组与表是平台自己声明的 `sandbox`；每条在 `finally` 里复位成声明默认值），界面语言先存成英文再加载，声明的行名也按英文找（`Read Only` / `Denied All` / `New preset`）—— 按英文名找到这一行本身就是断言的一半。① 两行成对：一按一没按、提示 `Pinned to the menu` / `Not in the menu`、两处中文那半都不在页面上、那一格没有开关；按一下 → 按压与提示一起翻过来、零写入；保存 → `PUT` 只带 `presets`，服务端只存下 `{enabled: true}`；再点保存是 `No changes to save`；重开仍按着、仍英文。② 点「Add preset」新加的一行从英文默认值起（`New preset`、没按），按下后保存 —— 新行整行随 `$added` 写进去、`enabled: true` | 六包 `typecheck` **`EXIT=0`**（六个 `rc=0`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型 —— 本笔只加一份 spec）· `oxlint` 新 spec **0 警告 0 错误** · `prettier --check` 干净（首跑对我写的换行报了一次，`--write` 后匹配）· `git diff --check` 干净 · 逐包 test：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **383 文件 / 4215 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**234 / 235 文件（3391 通过 + 6 跳过；唯一红是另一条线未提交的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL` 与 `machines-push.test.ts` 对不上，与本笔无关）** · **新 spec 2 passed（8.3 s；还原后复跑 7.7 s）**（真服务端 10090 + mock 10091，干净数据根 `/root/adelie-fork-data/r433`，`HOST=::`）· **反证两处（各重建一次 web，留底 `r433/orig/`：`plugin-config-field-cell.tsx` sha256 `fcacd4d5…`、`plugin-config-table.tsx` `2b54b318…`）**：图钉提示改成一律取中文那一半 → **两条**都红在等英文那句（收到「不在菜单中」/「已固定到菜单」）；表里声明的行名改成一律取中文 → 第一条红在按 `Read Only` 找不到那一行（第二条的新行用的是自己输入的名字，不受影响）；两处还原后 sha256 与留底逐字节一致、重建 → 2 全绿 · **相邻回归（同一数据根 `r433`，一次跑七份）**：本笔 2 + `plugin-config-pin-column` 2 + `plugin-config-page` 3 + `plugin-config-unavailable` 2 + `plugin-config-unavailable-en` 2 + `plugin-config-save-refusal` 1 + `plugin-config-nested` 2 **14 passed（44.6 s）** · **真看一眼**（`r433/shots.mjs`，同一数据根）：`shot-1-pins-en.png`（英文界面、预设表 Action 列四行实心图钉两行空心）、`shot-2-pressed-en.png`（点过之后 `Denied All` 那颗变实心，其余不动）肉眼看过，无裁切无溢出；探针打印 `lang:"en"`、`before {readonly:{pressed:"true",tooltip:"Pinned to the menu"},denied:{pressed:"false",tooltip:"Not in the menu"},switchInRow:0,chineseTooltip:0}`、`afterPress {denied:{pressed:"true",tooltip:"Pinned to the menu"}}`、`storedDenied {enabled:true}`；console **0 error** / `pageerror` 0 条 · 端口只用 10090 / 10091（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `r433`，探针 / 截图 / 留底都在本轮 scratchpad 的 `r433/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `b3efc7589` |
+| 2026-12-10 | 7.303 | **用户插件卡片上的五个动词与两张确认框在英文界面下进了浏览器套件**（1 新 e2e（2 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.302 收掉的是卡片的两个弹窗；动作行此前只有中文的拒绝路径用例，而动词是图标按钮、字只落在可访问名与 `data-tooltip` 上，这个包的 vitest 没有 DOM。两条用例：① 英文界面下五个动词（更新落后副本、快捷调用、管理安装、导出、删除）的名字与悬停提示都是英文，中文动词一个都拿不到；更新确认框 `Update probe-plugin` 带「本地改动会丢失」那句与一行 `General Agent` 的 `2026.10.22.1 → 2026.12.10.2`，删除确认框说目录从磁盘删除、不可恢复，两张框点取消都不发写请求；② 当前 Agent 没装时快捷调用禁用并给英文提示，安装落定后同一个按钮打开草稿、在 `General Agent` 上预填 `use the probe-skill skill`。验证：六包 typecheck 六个 `Done`（ifaces unchanged 217/655）、oxlint 0 警告 0 错误、prettier 首跑报换行 `--write` 后干净、`git diff --check` 干净、core 71 文件/1469+6、ui 133/1119、cli 41/576、web 384 文件/4222+2、server 234/235 文件 3391 通过（唯一红是另一条线未提交的 `machines-push`，单跑确认收到的命令里多出 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`）、新 spec 2 passed（2.1 s + 1.7 s，真服务端 10180 + mock 10181，数据根 `/root/adelie-fork-data/r439`，`HOST=::`）、反证两处（各重建一次 web，留底 `r439/orig-strings-en.ts` sha256 `c15a784a…`：快捷动词写成中文让两条都红在按钮名；删除正文写成中文让第一条红在那句；还原后 sha256 逐字节一致、重建 2 全绿）、相邻 8 份插件用例 19 passed；真看一眼 4 张截图（卡片动词 / 更新框 / 删除框 / 英文草稿）console 0 error、pageerror 0 条；端口只用 10180 / 10181（跑完已停），禁用的五个一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `r439` | `2f822b443` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -42728,3 +42737,51 @@ DOM —— 提示画在组自己的标题下面（attention 条、静默一行�
 
 - 新 e2e 与一对 changelog **`ef3a8647c`**；台账（条目 7.302、上表那一行、本节）随本文件另起一笔，与代码
   一同推 `main`。开工时另一条线的两个未提交文件原样留在工作区，本轮没碰、也没提交。
+
+## 第四百三十九轮：用户插件卡片的五个动词与两张确认框在英文界面下进了浏览器套件 —— 取消不发写请求，快捷调用预填英文草稿（2026-12-10，条目 7.303）
+
+**开工**：分支 `main`，`git fetch origin && git merge --ff-only origin/main` → 已在 `8ed31d35e`（17:45 那笔用 AI 建好智能体后的删除提醒，属另一条线、**尚未入台账**；本轮不为它记账，它的轮次号留给它自己补）。工作区里仍是另一条线 2026-12-08 23:05 留下的两个未提交文件（`machines/commands.ts` 与 `machines.test.ts` 的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`），与第四百二十八轮起每一轮的记录相同：它已停了两天、没有进程在跑，第四百二十九轮核过它的语义（属 4.x 发布链路）；本轮照旧不碰、不提交，提交时只带自己的路径。
+
+**为什么是这一条**：最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了（桌面壳按纪律不碰、本机部署单元与安装器协议属发布动作 / 4.x、`packages/docs` 留到发布期）；3.5 / 3.6 / 5.6 / 5.10 与 4.1–4.3 各自卡在拍板 / key / 新依赖上；第 7 节到 7.302 全勾。于是接第四百三十八轮「没做 / 留着」里排在第一条、也写进上一轮汇报「下一轮」的那件事：**插件市场里用户插件卡片上的其余动词与它们的确认框**。
+
+**缺口是什么**：用户插件卡片的动作行有五个动词 —— 更新服务端说落后于库的副本（还有一条按当前 Agent 的 `Update the copy on <agent>`）、快捷调用、管理安装、导出、删除 —— 全是图标按钮，读者见到的字只落在可访问名与 `data-tooltip` 上（原生 `title` 有门禁，见本轮第一处失败），全部来自字典。卡片先问的两句话（把库内副本重装到每个落后的 Agent、把目录从磁盘删掉）也是。这个包的 vitest 没有 DOM；中文那一半由 `plugin-card-refusal.spec.mjs` 钉住（拒绝留住问题与原因），英文那一半一条都没有，所以「动词没进英文那一半」「确认框还粘着中文」都不会变红。快捷调用还有一条只写在注释里的规则：当前 Agent 没装该插件的技能时按钮禁用、提示先安装（中文由 `skills.spec.mjs` 钉住，英文没有）。
+
+**做了什么**（1 个新 e2e（2 条）+ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：
+
+- `packages/web/e2e/plugin-card-verbs-en.spec.mjs`（新）：
+  - ① 英文界面下五个动词的可访问名与 `data-tooltip` 都是英文，同一插件下 `快捷调用` / `管理安装` / `导出插件` / `删除插件` / `有新版本` 一个都拿不到；更新确认框名为 `Update probe-plugin`，带「本地改动会丢失」那句与一行 `General Agent` 的 `2026.10.22.1 → 2026.12.10.2`，按钮 `Cancel` / `Update`；删除确认框正文是「目录从磁盘删除、不可恢复」，按钮 `Cancel` / `Delete plugin`；两张框点取消都**没有发出任何写请求**（更新 `POST` 与删除 `DELETE` 都被接管并计数）。
+  - ② 当前 Agent 一点插件技能都没装时快捷调用可见、禁用，`data-tooltip` 是 `Install this plugin on the current agent first to quick-start`；快照改成已装后同一个按钮启用、提示 `Quick start`，点击进入 `/chat/new`，输入框预填 `use the probe-skill skill`，Agent 选择器是 `General Agent`。
+- `changelog/unreleased/2026-12-10-plugin-card-verbs-en.md` / `.zh.md`：一对。
+- 插件库、注册表、用户插件目录与每个 Agent 的安装快照都由 `page.route` 给出，形状照服务端的 `PluginLibraryResponse` / `PluginIndexResponse` / `PluginDirectoryResponse` / `AgentSkillsResponse` / `AgentHooksResponse`；`pluginUpdates` 改写真 Agent 摘要加进去（服务端比的是它自己的插件目录，被替换的库动不了那份比较）；两条写请求也接管了，夹具因此不会落进数据根。页面、登录、Agent 与快捷调用打开的草稿都是真的。
+
+**验证（全部实测）**：
+
+- 六包 `typecheck`：六个 `Done`（`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型 —— 本笔只加一份 spec）。
+- `oxlint` 新 spec **0 警告 0 错误**；`prettier --check` 首跑报一次换行，`--write` 后匹配；`git diff --check` 干净。
+- 逐包 test：core **71 通过文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **384 文件 / 4222 通过 + 2 跳过**（比上一轮多 7 条，来自 17:45 那笔提交自己带的用例；新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**234 / 235 文件，3391 通过 + 6 跳过，1 红** —— 红的就是开头那对未提交文件造成的 `machines-push.test.ts`；单跑该文件确认期望 `PENGUIN_VERSION='v0.2.4' sh -s`，收到 `… PENGUIN_DOWNLOAD_FALLBACK_BASE_URL="https://gh-proxy.com/…" sh -s`，与本笔无关。
+- **新 spec 2 passed（2.1 s + 1.7 s）**（真服务端 **10180** + 仓库自带 mock 模型 **10181**，干净数据根 `/root/adelie-fork-data/r439`；服务端以 `HOST=::` 起）。
+- **反证三处（各重建一次 web，留底 `r439/orig-strings-en.ts`，原文件 sha256 `c15a784a…`）**：
+
+| 改坏的地方 | 结果 |
+| --- | --- |
+| `quickInvoke` 写成「快捷调用」 | **两条都红**（第二条红在按钮名，第一条红在 `Quick start probe-plugin` 那一步） |
+| `deleteConfirmBody` 写成中文 | 第一条红在删除确认框那句正文（dialog 里找不到英文句子） |
+
+  还原后 sha256 与留底逐字节一致（`c15a784aacf7…`）、重建 → 2 全绿。
+- **相邻回归（同一数据根 `r439`，一次跑八份）**：本笔 2 + `plugin-card-refusal` 3 + `plugin-card-dialogs-en` 2 + `plugin-card-dialogs-hold` 3 + `plugin-market-labels-en` 2 + `plugin-export-refusal` 2 + `plugin-install-refusal` 2 + `plugin-detail-page` 3 **19 passed（53.0 s）**。
+- **真看一眼**（`r439/shot.cjs`，同一夹具与数据根）：`1-card-verbs.png`（卡片动作行：`Update` 文字按钮 + 带红点的旋转更新、纸飞机、管理安装、导出、删除；徽标 `Probe` / `User` / `1 skill` / `Update`）、`2-update-question.png`（`Update probe-plugin` 正文、`General Agent  2026.10.22.1 → 2026.12.10.2`、`Cancel` / `Update`）、`3-delete-question.png`（英文删除正文、`Cancel` / `Delete plugin`）、`4-quick-start-draft.png`（`probe-skill` chip + `use the probe-skill skill` + `General Agent`）肉眼看过，无裁切无溢出；探针打印 `lang:"en"`、六个可访问名、`draft:"use the probe-skill skill"`、`agent:"General Agent"`、console **0 error**、`pageerror` 0 条。
+- 端口只用 10180 / 10181（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `r439`，探针 / 截图 / 留底都在本轮 scratchpad 的 `r439/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）。
+- 没有切版本号、没发 npm、没发安装包、没发发布汇总。
+
+**没做 / 留着**：
+
+- **筛选栏的交互**：选一个分类或状态后两列如何收窄、计数怎么变、清空按钮 —— 纯函数（`rowMatches` / `pluginFacets`）有 vitest 覆盖，但页面上的联动与计数是浏览器才看得见的，另起一条。
+- **按当前 Agent 的 `Update the copy on <agent>` 按钮单独走一遍**：本轮只在截图与可访问名里见到它，确认框与旋转按钮同一个。
+- **快捷调用的草稿落盘细节**（同一 Agent 上已有别的草稿时被覆盖、技能 chip 的选中态）在 `skills.spec.mjs` 的中文路径里已有，英文这一半只钉了正文与 Agent。
+- **另一条线的在途改动**（安装命令的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`）：原样留在工作区，没碰也没提交。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+
+**提交**：
+
+- 新 e2e 与一对 changelog **`2f822b443`**；台账（条目 7.303、上表那一行、本节）随本文件另起一笔，与代码一同推 `main`。开工时另一条线的两个未提交文件原样留在工作区，本轮没碰、也没提交。
