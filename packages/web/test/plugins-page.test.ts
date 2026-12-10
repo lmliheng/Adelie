@@ -24,6 +24,9 @@
  *   (versions are never compared here).
  * - The "update all" plan is empty when no Agent is behind, sends one request per Agent with
  *   every plugin it is behind on, and counts distinct plugins as the notice does.
+ * - The filter column counts each category, kind and state once per row off the whole page, in
+ *   first-seen order, and a row survives the picks only when every picked group matches (any
+ *   value within one group), after which the search box has the last word.
  */
 import { describe, expect, it } from "vitest";
 import type { InstalledPluginsResponse, PluginIndexEntry, PluginItem } from "@adelie/server/api";
@@ -34,13 +37,19 @@ import {
   marketEntryFor,
   marketState,
   outdatedAgentIds,
+  pluginFacets,
   pluginInstalled,
   pluginUpdatePlan,
   publishedPluginRows,
   rowFacets,
+  rowMatches,
   splitPluginRows,
   type AgentInstalls,
+  type MarketState,
+  type PickedFacets,
+  type PluginKind,
   type PluginParts,
+  type PluginState,
   type PluginView,
 } from "../src/features/plugins/plugins-page";
 
@@ -468,5 +477,216 @@ describe("splitPluginRows", () => {
     );
     expect(installed.map(nameOfRow)).toEqual(["web-design", "csu-mail", "@acme/shared"]);
     expect(available).toEqual([]);
+  });
+});
+
+/**
+ * The filter column: `pluginFacets` is what each option's count shows, `rowMatches` is what a
+ * row survives once values are picked. The browser suite (`plugin-market-filters.spec.mjs`)
+ * drives the wiring — a pick narrowing both lists, a count not moving with the pick, Clear
+ * resetting the search box — but the two functions themselves only ever ran inside the page
+ * until now, and neither has a DOM to answer for them.
+ */
+const picked = (
+  values: { categories?: string[]; kinds?: PluginKind[]; states?: PluginState[] } = {},
+): PickedFacets => ({
+  categories: new Set(values.categories ?? []),
+  kinds: new Set(values.kinds ?? []),
+  states: new Set(values.states ?? []),
+});
+
+/** A library row with the parts and shelf state the filter column reads. */
+const facetLibrary = (
+  name: string,
+  extra: {
+    category?: string;
+    market?: MarketState;
+    skills?: string[];
+    hooks?: string[];
+    description?: string;
+    descriptionZh?: string;
+    shortDescription?: string;
+    shortDescriptionZh?: string;
+  } = {},
+) => ({
+  kind: "library" as const,
+  plugin: {
+    ...libraryPlugin(name, extra.skills ?? [], extra.hooks ?? []),
+    ...(extra.description === undefined ? {} : { description: extra.description }),
+    ...(extra.descriptionZh === undefined ? {} : { descriptionZh: extra.descriptionZh }),
+    ...(extra.shortDescription === undefined ? {} : { shortDescription: extra.shortDescription }),
+    ...(extra.shortDescriptionZh === undefined
+      ? {}
+      : { shortDescriptionZh: extra.shortDescriptionZh }),
+  },
+  category: extra.category ?? "Developer",
+  ...(extra.market === undefined ? {} : { market: extra.market }),
+});
+
+/** A module row this Project asks for, with the registry entry's categories when it has one. */
+const facetModule = (
+  specifier: string,
+  state: "active" | "pending" | "failed" | "none" | "elsewhere" | "unsynced",
+  categories?: string[],
+) => ({
+  kind: "module" as const,
+  specifier,
+  entry: categories === undefined ? undefined : { ...entry(specifier), categories },
+  state,
+  shipped: false,
+});
+
+/** A shelf row: published to npm, neither carried by this build nor in the library. */
+const facetShelf = (
+  name: string,
+  extra: { categories?: string[]; description?: string; keywords?: string[] } = {},
+) => ({
+  kind: "published" as const,
+  specifier: name,
+  entry: {
+    ...entry(name),
+    ...(extra.categories === undefined ? {} : { categories: extra.categories }),
+    ...(extra.description === undefined ? {} : { description: extra.description }),
+    ...(extra.keywords === undefined ? {} : { keywords: extra.keywords }),
+  },
+});
+
+describe("pluginFacets", () => {
+  it("counts each value once, off the whole page, in first-seen order", () => {
+    const rows = [
+      facetLibrary("design", { skills: ["design"], hooks: ["stop"] }),
+      facetLibrary("mail", { skills: ["mail"], market: "available" }),
+      facetShelf("sandbox-bwrap", { categories: ["Sandbox"] }),
+      facetModule("@acme/wm", "active", ["Sandbox"]),
+      facetModule("@acme/legacy", "pending"),
+      facetModule("@acme/off", "none"),
+    ];
+    expect(pluginFacets(rows)).toEqual({
+      categories: [
+        { value: "Developer", count: 2 },
+        { value: "Sandbox", count: 2 },
+      ],
+      kinds: [
+        { value: "skills", count: 2 },
+        { value: "hooks", count: 1 },
+        { value: "modules", count: 3 },
+      ],
+      // The state filter counts the tag the card draws, not a blanket "installed": a library row
+      // the working Agent lacks is available, and a module's own state fans out into exactly the
+      // two values its card shows (running / restart on top of installed).
+      states: [
+        { value: "installed", count: 3 },
+        { value: "available", count: 3 },
+        { value: "running", count: 1 },
+        { value: "restart", count: 1 },
+      ],
+    });
+  });
+
+  it("counts a category, kind or state nothing carries at zero as no option at all", () => {
+    // One running module: no available / restart / failed option, no category, and only the
+    // kinds it carries — an option at zero could be picked and empty both lists.
+    expect(pluginFacets([facetModule("@acme/wm", "active")])).toEqual({
+      categories: [],
+      kinds: [{ value: "modules", count: 1 }],
+      states: [
+        { value: "installed", count: 1 },
+        { value: "running", count: 1 },
+      ],
+    });
+    expect(pluginFacets([])).toEqual({ categories: [], kinds: [], states: [] });
+  });
+
+  it("counts a published row under every category its entry names, and under no kind", () => {
+    // Nothing on this machine has read the package yet, so it claims no kind; but its entry's
+    // capabilities are what the categories filter is for.
+    expect(
+      pluginFacets([facetShelf("sandbox-bwrap", { categories: ["Sandbox", "Developer"] })]),
+    ).toEqual({
+      categories: [
+        { value: "Sandbox", count: 1 },
+        { value: "Developer", count: 1 },
+      ],
+      kinds: [],
+      states: [{ value: "available", count: 1 }],
+    });
+  });
+});
+
+describe("rowMatches", () => {
+  const running = facetModule("@acme/wm", "active", ["Sandbox"]);
+  const shelf = facetShelf("sandbox-bwrap", { categories: ["Sandbox"] });
+  const design = facetLibrary("design", { skills: ["design"], hooks: ["stop"] });
+
+  it("matches within one group on any picked value", () => {
+    // A running module's card carries two state tags; picking either one keeps it.
+    expect(rowMatches(running, "", picked({ states: ["running"] }))).toBe(true);
+    expect(rowMatches(running, "", picked({ states: ["installed"] }))).toBe(true);
+    expect(rowMatches(running, "", picked({ states: ["restart"] }))).toBe(false);
+    // A published entry can name several categories; picking any one of them is enough.
+    const both = facetShelf("kit", { categories: ["Sandbox", "Developer"] });
+    expect(rowMatches(both, "", picked({ categories: ["Developer"] }))).toBe(true);
+    expect(rowMatches(both, "", picked({ categories: ["Developer", "Unknown"] }))).toBe(true);
+  });
+
+  it("requires every picked group to match, so two picks narrow instead of widening", () => {
+    expect(rowMatches(shelf, "", picked({ categories: ["Sandbox"], states: ["available"] }))).toBe(
+      true,
+    );
+    // This module is under Sandbox too, but it carries no skill — both picks must hold.
+    expect(rowMatches(running, "", picked({ categories: ["Sandbox"], kinds: ["skills"] }))).toBe(
+      false,
+    );
+    expect(rowMatches(design, "", picked({ kinds: ["hooks"], states: ["installed"] }))).toBe(true);
+    expect(rowMatches(design, "", picked({ kinds: ["hooks"], states: ["available"] }))).toBe(false);
+  });
+
+  it("finds a library row by its name and any of its descriptions, ignoring case and space", () => {
+    const row = facetLibrary("mail", {
+      skills: ["mail"],
+      description: "Read the CSU inbox",
+      descriptionZh: "读取中南大学的邮箱",
+      shortDescription: "Mailbox tools",
+      shortDescriptionZh: "邮箱工具",
+    });
+    for (const query of [
+      "mail",
+      "MAIL",
+      " csu ",
+      "  mail",
+      "inbox  ",
+      "CSU inbox",
+      "邮箱",
+      "mailbox",
+      "工具",
+    ])
+      expect(rowMatches(row, query, picked())).toBe(true);
+    expect(rowMatches(row, "inbox of the university", picked())).toBe(false);
+  });
+
+  it("finds a shelf or module row by its specifier, its description and its keywords", () => {
+    const row = facetShelf("sandbox-bwrap", {
+      description: "Bubblewrap sandbox",
+      keywords: ["linux", "bwrap"],
+    });
+    for (const query of ["sandbox-bwrap", "Bubblewrap", "LINUX", "bwrap"])
+      expect(rowMatches(row, query, picked())).toBe(true);
+    expect(rowMatches(row, "windows", picked())).toBe(false);
+    // A module row the registry knows nothing about still matches on its specifier.
+    expect(rowMatches(facetModule("@acme/wm", "active"), "@acme", picked())).toBe(true);
+  });
+
+  it("keeps every row on an empty or whitespace-only query, once the picks allow it", () => {
+    expect(rowMatches(design, "", picked())).toBe(true);
+    // Every description present, so the text has no run of spaces a query could latch onto: a
+    // whitespace-only query must read as empty, not as text to find.
+    const full = facetLibrary("mail", {
+      description: "a",
+      descriptionZh: "b",
+      shortDescription: "c",
+      shortDescriptionZh: "d",
+    });
+    expect(rowMatches(full, "   ", picked())).toBe(true);
+    expect(rowMatches(running, "", picked({ states: ["failed"] }))).toBe(false);
   });
 });
