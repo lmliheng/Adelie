@@ -4889,6 +4889,13 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       只跑在页面里，「计数跟着选择变」「同组第二个值没有变宽」「纯空白查询把列表清空」都不会变红。
       见「第四百四十一轮」一节。
 
+- [x] **7.306 插件市场的筛选栏在手机宽度下进了浏览器套件：在列表下方、与搜索框同列、随页面滚走，
+      而桌面宽度仍是并排在侧、吸顶**（**2026-12-11 第四百四十二轮**落地，提交见「已完成的轮次」）：
+      7.304 / 7.305 钉住的都是这一栏的规则，且都跑在套件的默认宽度上 —— 列表与筛选栏的网格
+      （`md:grid md:grid-cols-[minmax(0,1fr)_12rem]`）与筛选栏的吸顶（`md:sticky md:top-0 md:self-start`）
+      在那里都生效，一条断点失效（手机上仍并排把列表压窄，或吸在手机视口顶部遮住从它下面滚过的
+      列表）在这个套件里看不见。见「第四百四十二轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8220,6 +8227,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-10 | 7.303 | **用户插件卡片上的五个动词与两张确认框在英文界面下进了浏览器套件**（1 新 e2e（2 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.302 收掉的是卡片的两个弹窗；动作行此前只有中文的拒绝路径用例，而动词是图标按钮、字只落在可访问名与 `data-tooltip` 上，这个包的 vitest 没有 DOM。两条用例：① 英文界面下五个动词（更新落后副本、快捷调用、管理安装、导出、删除）的名字与悬停提示都是英文，中文动词一个都拿不到；更新确认框 `Update probe-plugin` 带「本地改动会丢失」那句与一行 `General Agent` 的 `2026.10.22.1 → 2026.12.10.2`，删除确认框说目录从磁盘删除、不可恢复，两张框点取消都不发写请求；② 当前 Agent 没装时快捷调用禁用并给英文提示，安装落定后同一个按钮打开草稿、在 `General Agent` 上预填 `use the probe-skill skill`。验证：六包 typecheck 六个 `Done`（ifaces unchanged 217/655）、oxlint 0 警告 0 错误、prettier 首跑报换行 `--write` 后干净、`git diff --check` 干净、core 71 文件/1469+6、ui 133/1119、cli 41/576、web 384 文件/4222+2、server 234/235 文件 3391 通过（唯一红是另一条线未提交的 `machines-push`，单跑确认收到的命令里多出 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`）、新 spec 2 passed（2.1 s + 1.7 s，真服务端 10180 + mock 10181，数据根 `/root/adelie-fork-data/r439`，`HOST=::`）、反证两处（各重建一次 web，留底 `r439/orig-strings-en.ts` sha256 `c15a784a…`：快捷动词写成中文让两条都红在按钮名；删除正文写成中文让第一条红在那句；还原后 sha256 逐字节一致、重建 2 全绿）、相邻 8 份插件用例 19 passed；真看一眼 4 张截图（卡片动词 / 更新框 / 删除框 / 英文草稿）console 0 error、pageerror 0 条；端口只用 10180 / 10181（跑完已停），禁用的五个一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `r439` | `2f822b443` |
 | 2026-12-10 | 7.304 | **插件市场的筛选栏进了浏览器套件**（1 新 e2e（3 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.301 只读了这一栏的英文标签；规则落在 `rowFacets` / `pluginFacets` / `rowMatches` 三个纯函数与接线里，这个包的 vitest 只够得着第一个、而且没有 DOM。三条用例：① 选 `sandbox` 后两列各只剩那一行（已安装的模块与可安装的模块），两列因这次选择展开（「已安装」本来折叠），这一项的计数仍是 2、其它分类原样；② 状态 `Running` 只剩在跑的模块、可安装那列整个不画；再加「包含：模块」仍是它；同一分组里再加 `Available` 于是变宽、可安装的模块回来，而跨分组的「模块」把只有技能的库卡片与没有已知种类的已发布条目挡在外面；取消 `Running` 后已安装的模块消失；③ 什么都匹配不上的搜索词加一个选择画出 `No plugin matches that.`；清空连搜索框一起清掉、所有行回来、按钮藏起来、两列回到开工折叠。验证：六包 typecheck 六个 `Done`（ifaces unchanged 217/655）、oxlint 0 警告 0 错误、prettier 首跑报换行 `--write` 后干净、`git diff --check` 干净、core 71 文件/1469+6、ui 133/1119、cli 41/576、web 384 文件/4222+2、server 234/235 文件 3391 通过（唯一红是另一条线未提交的 `machines-push`，单跑确认收到的命令里多出 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`）、新 spec 3 passed（真服务端 10190 + mock 10191，数据根 `/root/adelie-fork-data/r440`，`HOST=::`）、反证两处（各重建一次 web，留底 `r440/orig/plugins-page.tsx` sha256 `d6bc8ccc…`：`rowMatches` 的三处筛掉改成永不筛掉 → 前两条红在列表标题上；清空不 `setQuery("")` → 第三条红在搜索框仍有词；还原后 sha256 逐字节一致、重建 3 全绿）、相邻 4 份插件用例 12 passed；真看一眼 5 张截图（初始 / 选 sandbox / 状态+种类叠加 / 无匹配 / 清空后与初始逐像素一致）console 0 error、pageerror 0 条；端口只用 10190 / 10191（跑完已停），禁用的五个一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `r440` | `25405d278` |
 | 2026-12-11 | 7.305 | **插件市场筛选栏的计数与匹配补了单测**（1 改测试文件（+8 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.304 把这一栏的接线钉进了浏览器，但 `pluginFacets` / `rowMatches` 本身仍只有 `rowFacets` 的 vitest，这个包的 vitest 没有 DOM。八条用例：① 计数按整页逐行算、先出现者在前，library 行的状态取卡片上那个标签（缺的是 available）、module 的状态展开成它画出的两个值（active → installed + running，pending → installed + restart）；② 没有行携带的值不画选项（一个在跑的模块只有 installed / running 两个状态、没有分类），空页三组都空；③ 已发布条目按 entry 的每个分类各计一次、不声称任何种类；④ 组内任一值命中就留（命名两个分类的条目选其中任一个）、组内另一个值不命中就挡（在跑模块选 restart）；⑤ 跨组都要中：sandbox 的模块选「包含：模块」被挡，库插件选 hooks + installed 留着、hooks + available 被挡；⑥ 插件库行按名字与全部描述命中（大小写不敏感、两头空白被去掉，含中文）；⑦ 市场上 / 模块行按包名、描述与关键词命中，registry 没有 entry 的模块仍按包名命中；⑧ 空串与纯空白查询等于没有查询 | 单跑该文件 **36 passed（+8）** · 反证四处（源文件 sha256 改前改后都是 `d6bc8ccc…`、逐字节一致）：组内 `some` → `every` 红在「任一命中」，去掉 `trim()` 红在纯空白那条，零计数也列出来红在「0 不画选项」，跳过 kinds 检查红在「跨组都要命中」 · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 该文件 **0 警告 0 错误** · `prettier --write` 一次后 `--check` 干净 · `git diff --check` 干净 · 逐包 test：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **384 文件 / 4230 通过 + 2 跳过**（+8 即本笔）· server（`--maxWorkers=3`）**234 / 235 文件（3391 通过 + 6 跳过；唯一红是另一条线未提交的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL` 与 `machines-push.test.ts` 对不上，与本笔无关）** · 本笔只改单测、不动界面，因此不另起服务看画面；端口一个没碰，没往 `~/.penguin` / `~/.adelie` 里写；没有切版本号、没发 npm、没发安装包、没发发布汇总 | `f0c1c46d4` |
+| 2026-12-11 | 7.306 | **插件市场筛选栏在手机宽度下的排布进了浏览器套件**（1 新 e2e（2 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.304 / 7.305 钉住的是这一栏的规则，都跑在套件默认宽度下；列表与筛选栏成网格（`md:grid md:grid-cols-[minmax(0,1fr)_12rem]`）只在 `md` 以上，筛选栏吸顶（`md:sticky md:top-0 md:self-start`）也只在 `md` 以上 —— 断点失效在这个套件里看不见。两条用例：① 390 px 下筛选栏的顶在最后一行之下、左缘与搜索框齐平（同一列）、计算出的 `position` 是 `static`，页面自己的滚动区把它推下的距离恰等于滚过的 300 px，这个宽度下选 `sandbox` 仍收窄两列；② 桌面宽度下筛选栏左缘越过搜索框的右缘、顶与搜索框同线、`position` 是 `sticky`，列表从它下面滚走时它留在滚动区顶部 | 单跑该 spec **2 passed（4.3 s）** · **反证两处（各重建一次 web，留底 `r442/orig/plugins-page.tsx`，sha256 改前改后都是 `d6bc8ccc…`、逐字节一致）**：去掉 `md:grid md:grid-cols-[…]` → 第二条红（筛选栏落在搜索框左缘 312，期望 ≥1246）；筛选栏改成所有宽度都 `sticky top-0` → 第一条红（`position` 是 `sticky`） · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 新 spec **0 警告 0 错误** · `prettier --write` 一次后 `--check` 干净 · `git diff --check` 干净 · 逐包 test：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **384 文件 / 4230 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**234 / 235 文件（3391 通过 + 6 跳过；唯一红是另一条线未提交的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL` 与 `machines-push.test.ts` 对不上，与本笔无关）** · **真看一眼**（真服务端 10200 + mock 10201，数据根 `/root/adelie-fork-data/r442`，`HOST=::`）：`narrow.png`（390×700，筛选栏在 Available 卡片下方、`sandbox 2` 按住，无裁切溢出）、`wide.png`（1280×420，筛选栏在右侧、与搜索框同顶）肉眼看过；探针打印窄屏 `aside top 874.5 → 574.5 / pos static / scrollTop 300`、宽屏 `aside top 129 → 21.5 / pos sticky / scrollTop 283`；console **0 error** / `pageerror` 0 条 · 端口只用 10200 / 10201（跑完已停），禁用的五个一个没碰；没往 `~/.penguin` / `~/.adelie` 里写；数据只落 `r442`，探针 / 截图 / 留底都在本轮 scratchpad 的 `r442/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `10cb40335` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -42902,3 +42910,78 @@ DOM —— 提示画在组自己的标题下面（attention 条、静默一行�
 **提交**：
 
 - 测试与一对 changelog **`f0c1c46d4`**；台账（条目 7.305、上表那一行、本节）随本文件另起一笔，与代码一同推 `main`。开工时另一条线的两个未提交文件原样留在工作区，本轮没碰、也没提交。
+
+## 第四百四十二轮：插件市场筛选栏在手机宽度下的排布进了浏览器套件 —— 在列表下方、与搜索框同列、随页面滚走，桌面仍并排在侧、吸顶（2026-12-11，条目 7.306）
+
+**开工**：分支 `main`，`git fetch origin && git merge --ff-only origin/main` 报 Already up to date（开工时本地已是
+第四百四十一轮的 `8c026f912`）。工作区里仍是另一条线 2026-12-08 23:05 留下的两个未提交文件
+（`machines/commands.ts` 与 `machines.test.ts` 的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`），与第四百二十八轮起
+每一轮的记录相同：它已停了三天、没有进程在跑，第四百二十九轮核过它的语义（属 4.x 发布链路）；本轮照旧
+不碰、不提交，提交时只带自己的路径。定时任务提示里的六包过滤名仍是 `@prismshadow/penguin-*`，本树的包
+自改名起就叫 `@adelie/*`，按现在的名字跑门禁；提示里的 `/root/adelie-fork/FORK-PROGRESS.md` 是旧位置，
+这一份在 `docs/` 下。
+
+**为什么是这一条**：最靠前的未勾选条目仍是 2.2c，它的四条这一轮一条都动不了（桌面壳按纪律不碰、本机
+部署单元与安装器协议属发布动作 / 4.x、`packages/docs` 留到发布期）；3.5 / 3.6 / 5.6 / 5.10 与 4.1–4.3
+各自卡在拍板 / key / 新依赖上；第 7 节到 7.305 全勾。于是接第四百四十一轮「没做 / 留着」里排在第一条的
+那件事：**筛选栏在窄屏下的排布**。
+
+**缺口是什么**：列表与筛选栏成网格只在 `md` 以上（`md:grid md:grid-cols-[minmax(0,1fr)_12rem] md:gap-4`），
+筛选栏吸顶也只在 `md` 以上（`md:sticky md:top-0 md:self-start`）。7.301–7.305 这几份用例都跑在套件的默认
+宽度下（两半都在生效），所以「手机上仍并排把列表压窄」「吸在手机视口顶部、遮住从它下面滚过的列表」
+「筛选栏落在列表上方」都不会变红 —— 这几件事是版式的一半，写在两个断点类名里，没有任何断言看着它们。
+
+**做了什么**（1 新 e2e（2 条）+ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：
+
+- `packages/web/e2e/plugin-market-narrow.spec.mjs`：两条用例，夹具与读的替换沿用
+  `plugin-market-filters.spec.mjs`（插件库、注册表、目录、部署按服务端自己的响应形状；页面、登录、
+  Agent、模型、数据根都是真的）。
+  1. 390 px：筛选栏的顶在最后一行之下（不在列表上方）、左缘与搜索框齐平（同一列，不是第二列）、
+     计算出的 `position` 是 `static`；把页面自己的滚动区滚 300 px，它的顶恰好跟着下移 300 px；这个
+     宽度下选 `sandbox` 仍收窄两列（`Installed (1)` / `Available (1)`，库里其余两张卡片不见）。
+  2. 1280 px：筛选栏的左缘越过搜索框的右缘、顶与搜索框同一条线、`position` 是 `sticky`；滚动后搜索框
+     滚走而它留在滚动区顶部（窄屏那一条的对照）。
+- `changelog/unreleased/2026-12-11-plugin-market-narrow.md` / `.zh.md`（一对）。
+
+**验证（全部实测）**：
+
+- 单跑该 spec **2 passed（4.3 s）**。
+- **反证两处（各改一次、各重建一次 web，改完还原）**：
+
+| 改坏的地方 | 结果 |
+| --- | --- |
+| 去掉 `md:grid md:grid-cols-[…] md:gap-4` | 第二条红（筛选栏落在搜索框左缘 312，期望 ≥1246） |
+| 筛选栏改成所有宽度都 `sticky top-0` | 第一条红（`position` 是 `sticky`） |
+
+- 还原后源文件 sha256 与留底 `r442/orig/plugins-page.tsx` 逐字节一致（`d6bc8ccc…`）、重建后 **2 passed**。
+- 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 /
+  655 类型 —— 本笔只加一份 spec）。
+- `oxlint` 该文件 **0 警告 0 错误**；`prettier --write` 一次后 `--check` 干净；`git diff --check` 干净。
+- 逐包 test：core **71 文件 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **384 文件 /
+  4230 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**234 / 235 文件（3391 通过 +
+  6 跳过）** —— 唯一红是开头那对未提交文件造成的 `machines-push.test.ts`（期望
+  `PENGUIN_VERSION='v0.2.4' sh -s`，收到 `… PENGUIN_DOWNLOAD_FALLBACK_BASE_URL="https://gh-proxy.com/…" sh -s`），
+  与本笔无关。
+- **真看一眼**（真服务端 10200 + mock 10201，数据根 `/root/adelie-fork-data/r442`，`HOST=::`）：`narrow.png`
+  （390×700，筛选栏在 `Available (1)` 卡片下方、`sandbox 2` 按住，无裁切溢出）与 `wide.png`（1280×420，
+  筛选栏在右侧、与搜索框同顶）逐张看过；探针打印窄屏 `aside top 874.5 → 574.5 / pos static / scrollTop 300`、
+  宽屏 `aside top 129 → 21.5 / pos sticky / scrollTop 283`；console **0 error** / `pageerror` 0 条。
+- 端口只用 10200 / 10201（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` /
+  `~/.adelie` 里写；数据只落 `r442`，探针 / 截图 / 留底 / 跑法脚本都在本轮 scratchpad 的 `r442/` 下
+  （`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）。
+- 没有切版本号、没发 npm、没发安装包、没发发布汇总。
+
+**没做 / 留着**：
+
+- **窄屏下筛选栏仍要滚到列表下方才看得到**：`md` 以下它与列表同一列，排在搜索框与两段列表之后；把它
+  改成可展开的浮层、或贴在底部的抽屉，是版式决定，不在这一条（这一笔只钉住现在这一种排布）。
+- **分类为空串的库插件**（7.305「没做 / 留着」点名的那条）：筛选栏仍会画一个空标签的选项，仍留给下一轮
+  （改它要动界面，得重新看一眼）。
+- **另一条线的在途改动**（安装命令的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`）：原样留在工作区，没碰也没提交。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+
+**提交**：
+
+- 新 e2e 与一对 changelog **`10cb40335`**；台账（条目 7.306、上表那一行、本节）随本文件另起一笔，
+  与代码一同推 `main`。开工时另一条线的两个未提交文件原样留在工作区，本轮没碰、也没提交。
