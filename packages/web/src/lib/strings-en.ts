@@ -4555,6 +4555,14 @@ export const en: Strings = {
     forkSessionFailed: "This reply could not be located. Refresh and try again.",
     copyMessage: "Copy message",
     deleteSession: "Delete chat",
+    /**
+     * The strip in a conversation the Agents page's "Create with AI" dialog started, once that
+     * run has settled (see features/chat/agent-creation-notice.tsx).
+     */
+    agentCreationNoticeTitle: "This chat was only for creating an agent",
+    agentCreationNoticeBody:
+      "Once the agent is built it has no other use, so it can be deleted — start talking to the agent from the New chat button on its card on the Agents page.",
+    agentCreationNoticeKeep: "Keep",
     renameSession: "Rename chat",
     renameSessionLabel: "Title",
     deleteSessionConfirm: (title: string) =>

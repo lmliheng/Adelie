@@ -315,6 +315,12 @@ export const KEY_RULES: readonly KeyRule[] = [
   },
   {
     kind: "family",
+    key: "penguin.agentCreationNoticeKept.",
+    scope: "install",
+    why: "A 'keep' answer about one Session that offered to delete itself; keyed by Session id, so a new root has none of them.",
+  },
+  {
+    kind: "family",
     key: "penguin.groupOrder.",
     scope: "install",
     why: "Manual group order — group keys are Agent ids and Workspace paths.",

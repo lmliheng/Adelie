@@ -162,6 +162,7 @@ import { buildInputHistory } from "./input-history";
 import { buildOutline } from "./outline-model";
 import { GoalStatusBanner } from "./goal-banner";
 import { StreamStalledBanner } from "./stream-stalled-banner";
+import { AgentCreationNotice } from "./agent-creation-notice";
 import { handoffMessage, modelSwitchMessage } from "./agent-handoff";
 import { modelLabel } from "./model-select";
 import { sessionModelPickerDisabled, sessionRowStale, switchContextShape } from "./model-switch";
@@ -172,6 +173,11 @@ import { useMemoryListing } from "./use-memory-listing";
 import { scoped, scopedValue, type Scoped } from "../../lib/project-scope";
 import { deletedChangeKeys } from "./memory-nav";
 import { noteScheduleEvent } from "../schedules/schedule-store";
+import {
+  agentCreationNoticeKept,
+  keepAgentCreationNotice,
+  startedWithAgentCreation,
+} from "../../lib/agent-creation-chat";
 import { DockPanel } from "../dock/dock-panel";
 import { measureComposer } from "../dock/composer-height";
 import { DockLauncher } from "../dock/dock-launcher";
@@ -354,6 +360,7 @@ export function ChatPage() {
     offlineMachineIds,
     reload: reloadSessions,
     add: addSession,
+    remove,
     isDeleted: isSessionDeleted,
     replace,
     setStatus,
@@ -370,6 +377,15 @@ export function ChatPage() {
   const [, bumpUsageStamp] = useState(0);
   const [credentialGuide, setCredentialGuide] = useState(false);
   const [infoOpen, setInfoOpen] = useState(false);
+  // The "created with AI" strip above the composer keeps its answers with the Session they
+  // belong to (the page stays mounted across a switch), so a busy state or a refusal cannot
+  // carry over to the next conversation.
+  const [creationNoticeDeleting, setCreationNoticeDeleting] = useState<string | null>(null);
+  const [creationNoticeRefusal, setCreationNoticeRefusal] = useState<{
+    sessionId: string;
+    text: string;
+  } | null>(null);
+  const [creationNoticeKeptFor, setCreationNoticeKeptFor] = useState<string | null>(null);
   const [modeSaving, setModeSaving] = useState(false);
   /** This server's model configuration for the Project, tagged with the Project it was read for. */
   const [modelsRead, setModels] = useState<Scoped<ModelsResponse> | null>(null);
@@ -636,6 +652,20 @@ export function ChatPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [stream.version, routeSessionId],
   );
+  // The conversation the Agents page's "Create with AI" dialog started (its first typed message
+  // is the fixed agent-initialization tail): once the run settles it has done its job and stays
+  // in the sidebar like any other chat unless deleted. "Keep" is remembered per Session
+  // (lib/agent-creation-chat.ts), which also covers the render right after the button. The reply
+  // requirement keeps the strip from flashing in the frames between the send and the server's
+  // "working" event, when the echoed user message can already be in the transcript.
+  const agentCreationChat =
+    selected !== null &&
+    stream.taskState === "idle" &&
+    !stream.loading &&
+    creationNoticeKeptFor !== selected.sessionId &&
+    startedWithAgentCreation(allItems) &&
+    allItems.some((item) => item.kind === "assistant_text") &&
+    !agentCreationNoticeKept(selected.sessionId);
   const outline = useMemo(
     () => buildOutline(allItems),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2420,6 +2450,36 @@ export function ChatPage() {
   const emptyChat =
     selected !== null && !stream.loading && !stream.error && stream.model.items.length === 0;
 
+  /**
+   * Deleting the "created with AI" conversation takes the sidebar's path: DELETE, then
+   * tombstone + drop the row (so this page does not re-fetch the Session in the frames before
+   * the route changes), then leave. The composer draft goes with it, as it does there. A
+   * refusal stays in the strip, which is where the button that caused it is.
+   */
+  const deleteAgentCreationSession = async () => {
+    const target = selected;
+    if (target === null) return;
+    const sessionId = target.sessionId;
+    setCreationNoticeDeleting(sessionId);
+    setCreationNoticeRefusal(null);
+    try {
+      await api.deleteSession(sessionId);
+      remove(sessionId);
+      if (selectedSessionIdRef.current === sessionId) discardSessionDraft();
+      if (params.sessionId === sessionId) navigate("/chat");
+    } catch (e) {
+      setCreationNoticeRefusal({ sessionId, text: apiErrorText(e) });
+    } finally {
+      setCreationNoticeDeleting(null);
+    }
+  };
+
+  const keepAgentCreationChat = () => {
+    if (selected === null) return;
+    keepAgentCreationNotice(selected.sessionId);
+    setCreationNoticeKeptFor(selected.sessionId);
+  };
+
   // Input area in session state: Agent and Workspace are fixed by the Session. The toolbar's
   // model picker switches this conversation's model in place (confirmed, compacting first);
   // approval mode and the thinking level stay editable; /model opens a NEW conversation on
@@ -2996,6 +3056,21 @@ export function ChatPage() {
                                 during this page's lifetime. The stop button is the composer's
                                 regular stop (one abort ends the whole goal loop). */}
                             {stream.goal && <GoalStatusBanner goal={stream.goal} />}
+                            {/* The conversation that only created an agent: the run has settled
+                                and it would otherwise stay in the sidebar like any other chat. */}
+                            {agentCreationChat && selected !== null && (
+                              <AgentCreationNotice
+                                deleting={creationNoticeDeleting === selected.sessionId}
+                                refusal={
+                                  creationNoticeRefusal !== null &&
+                                  creationNoticeRefusal.sessionId === selected.sessionId
+                                    ? creationNoticeRefusal.text
+                                    : null
+                                }
+                                onDelete={() => void deleteAgentCreationSession()}
+                                onKeep={keepAgentCreationChat}
+                              />
+                            )}
                             {input}
                           </div>
                         </div>

@@ -4679,6 +4679,14 @@ export const zh = {
     forkSessionFailed: "无法定位这条回复，请刷新后重试。",
     copyMessage: "复制消息",
     deleteSession: "删除对话",
+    /**
+     * The strip in a conversation the Agents page's "Create with AI" dialog started, once that
+     * run has settled (see features/chat/agent-creation-notice.tsx).
+     */
+    agentCreationNoticeTitle: "这个对话只用于创建智能体",
+    agentCreationNoticeBody:
+      "建好后它就没有别的用处了，建议删除；以后从 Agents 页这个智能体的卡片点「新建对话」开始用。",
+    agentCreationNoticeKeep: "保留",
     renameSession: "重命名对话",
     renameSessionLabel: "标题",
     deleteSessionConfirm: (title: string) =>
