@@ -3106,6 +3106,9 @@ router
   .post("/api/projects/:projectId/machines/:machineId/restart", () => readOnly("restart a machine"))
   .post("/api/projects/:projectId/machines/:machineId/disconnect", ({ store }) =>
     machinesResponse(store),
+  )
+  .delete("/api/projects/:projectId/machines/:machineId/job", ({ store }) =>
+    machinesResponse(store),
   );
 
 // ---------------------------------------------------------------------------------------------
