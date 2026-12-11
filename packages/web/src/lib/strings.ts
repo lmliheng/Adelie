@@ -3515,6 +3515,9 @@ export const zh = {
     filterKind: "包含",
     filterState: "状态",
     filterClear: "清除筛选",
+    /** The phone-width control that opens the filter panel; the count is how many facets are picked. */
+    filterToggle: "筛选",
+    filterToggleCount: (n: number): string => `筛选（${n}）`,
     kindLabel: { skills: "技能", hooks: "钩子", modules: "模块" },
     stateLabel: {
       installed: "已安装",

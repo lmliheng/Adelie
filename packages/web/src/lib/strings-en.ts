@@ -3445,6 +3445,9 @@ export const en: Strings = {
     filterKind: "Contains",
     filterState: "Status",
     filterClear: "Clear filters",
+    /** The phone-width control that opens the filter panel; the count is how many facets are picked. */
+    filterToggle: "Filters",
+    filterToggleCount: (n: number): string => `Filters (${n})`,
     kindLabel: { skills: "Skills", hooks: "Hooks", modules: "Modules" },
     stateLabel: {
       installed: "Installed",

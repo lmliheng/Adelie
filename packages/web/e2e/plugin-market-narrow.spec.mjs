@@ -1,16 +1,17 @@
 /**
- * The plugin market's filter column at a phone width: under the lists, in the same column as
- * them, and scrolling away with the page instead of sticking. The desktop arrangement it breaks
- * away from is asserted in the same file, because the two are one media query apart (`md:grid`
- * for the two columns, `md:sticky` for the column) and a breakpoint that stops taking effect is
- * invisible to every other spec: they all run at the suite's default width, where both classes
- * are on.
+ * The plugin market's filters at a phone width: behind a toggle beside the search box, folded
+ * away by default, and opening as a panel between the search box and the lists — where the
+ * reader does not have to scroll past every row to reach them. The desktop arrangement it
+ * breaks away from (an always-visible column beside the lists, sticking to the top) is asserted
+ * in the same file, because the two are one media query apart (`md:grid` for the two columns,
+ * `md:sticky` for the column) and a breakpoint that stops taking effect is invisible to every
+ * other spec: they all run at the suite's default width, where both classes are on.
  *
- * What would go unnoticed without this file: the column staying beside the lists on a 390 px
- * screen and squeezing them to an unreadable width; the column sticking to the top of a phone
- * viewport where there is no second column to keep it company, so it covers the lists as they
- * scroll under it; the column landing above the lists (DOM order alone does not promise where a
- * block lands once the grid is gone).
+ * What would go unnoticed without this file: the toggle disappearing or the panel staying
+ * folded on a phone; the column staying beside the lists on a 390 px screen and squeezing them
+ * to an unreadable width; the column sticking to the top of a phone viewport where there is no
+ * second column to keep it company, so it covers the lists as they scroll under it; the panel
+ * opening below the lists again, or losing its count while a pick is in effect.
  *
  * The library, registry, directory and deployment reads are stubbed at `page.route` in the
  * server's own response shapes, as in `plugin-market-filters.spec.mjs`, so the asserted rows do
@@ -216,7 +217,7 @@ async function scrollBy(page, distance) {
   expect(await area.evaluate((el) => el.scrollTop)).toBeGreaterThan(distance / 2);
 }
 
-test("at a phone width the filter column sits under the lists, in their column, and scrolls away", async ({
+test("at a phone width the filters fold behind a toggle and open between the search box and the lists", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 700 });
@@ -225,22 +226,31 @@ test("at a phone width the filter column sits under the lists, in their column, 
   await page.goto("/plugins");
   await expect(page.getByRole("button", { name: /^Install to .+ extra-kit$/ })).toBeVisible();
 
-  const before = await geometry(page);
-  // Under the lists: below the last row, not above them.
-  expect(before.box.y).toBeGreaterThan((before.last?.y ?? 0) + (before.last?.height ?? 0));
-  // In the same column: flush with the search box's left edge rather than beside it.
-  expect(Math.abs(before.box.x - (before.search?.x ?? 0))).toBeLessThanOrEqual(1);
-  expect(before.box.width).toBeGreaterThan((before.search?.width ?? 0) - 1);
+  // Folded to start with: the toggle beside the search box, no filter panel anywhere yet.
+  const toggle = page.getByRole("button", { name: "Filters", exact: true });
+  const panel = page.locator("#plugin-filters");
+  await expect(toggle).toBeVisible();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(panel).toBeHidden();
+
+  // Opening it puts the panel in place: under the search box's row, above the first list row,
+  // flush with the search box's left edge (it is a block, not the desktop side column).
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const column = filterColumn(page);
+  await expect(column).toBeVisible();
+  const box = await panel.boundingBox();
+  const search = await page.getByPlaceholder("Search plugins").boundingBox();
+  const firstRow = await page.getByText("extra-kit", { exact: true }).boundingBox();
+  expect(Math.abs(box.x - (search?.x ?? 0))).toBeLessThanOrEqual(1);
+  expect(box.width).toBeGreaterThan(search?.width ?? 0);
+  expect(box.y).toBeGreaterThan((search?.y ?? 0) + (search?.height ?? 0));
+  expect(box.y + box.height).toBeLessThanOrEqual((firstRow?.y ?? 0) + 1);
   // The desktop-only sticky class is not in effect at this width.
-  expect(before.position).toBe("static");
+  expect(await column.evaluate((el) => getComputedStyle(el).position)).toBe("static");
 
-  // The column travels with the page: its top moves down by exactly the scrolled distance.
-  await scrollBy(page, 300);
-  const after = await geometry(page);
-  expect(Math.abs(before.box.y - after.box.y - 300)).toBeLessThanOrEqual(2);
-
-  // The wiring is the same at this width: a pick still narrows both lists.
-  await filterColumn(page).getByRole("button", { name: "sandbox 2", exact: true }).click();
+  // The wiring is the same at this width: a pick narrows both lists, and the toggle counts it.
+  await column.getByRole("button", { name: "sandbox 2", exact: true }).click();
   await expect(page.getByRole("button", { name: /^Installed plugins \(1\)$/ })).toHaveAttribute(
     "aria-expanded",
     "true",
@@ -249,6 +259,15 @@ test("at a phone width the filter column sits under the lists, in their column, 
   await expect(page.getByText("@adelie/sandbox-dsh", { exact: true })).toBeVisible();
   await expect(page.getByText("extra-kit", { exact: true })).toHaveCount(0);
   await expect(page.getByText("@demo/published", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Filters (1)", exact: true })).toHaveAttribute(
+    "aria-expanded",
+    "true",
+  );
+
+  // Folding it back keeps the narrowed lists and the count: the pick lives outside the panel.
+  await page.getByRole("button", { name: "Filters (1)", exact: true }).click();
+  await expect(panel).toBeHidden();
+  await expect(page.getByText("@adelie/sandbox-dsh", { exact: true })).toBeVisible();
 });
 
 test("at desktop width the column moves beside the lists and sticks while the page scrolls", async ({

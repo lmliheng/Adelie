@@ -299,6 +299,10 @@ export function PluginsPage() {
   /** The installed list starts folded — it is the long one; a search or a filter opens both. */
   const [installedOpen, setInstalledOpen] = useState(false);
   const [availableOpen, setAvailableOpen] = useState(true);
+  // Phone widths have no room for a second column: the filters sit behind this toggle instead,
+  // opened as a panel between the search box and the lists. On `md` and up the same panel is the
+  // always-visible column, and the toggle is gone, so this state simply does not matter there.
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   // The Project's list, re-read whenever the Project changes; a read that fails leaves the
   // module rows without their state rather than failing the page.
@@ -905,6 +909,9 @@ export function PluginsPage() {
     pickedCategories.size > 0 ||
     pickedKinds.size > 0 ||
     pickedStates.size > 0;
+  // What the phone-width toggle says besides its noun: picks only, not the search box, which
+  // sits beside the toggle and shows its own text already.
+  const activeFilterCount = pickedCategories.size + pickedKinds.size + pickedStates.size;
   const keep = (row: PluginRow) => rowMatches(row, query, picked);
   const installedRows = allInstalled.filter(keep);
   const availableRows = allAvailable.filter(keep);
@@ -1085,15 +1092,61 @@ export function PluginsPage() {
           ))}
         </div>
       ) : (
-        <div className="mt-2 md:grid md:grid-cols-[minmax(0,1fr)_12rem] md:gap-4">
-          <div className="min-w-0 space-y-3">
-            <SearchInput
+        <div className="mt-2 flex flex-col gap-3 md:grid md:grid-cols-[minmax(0,1fr)_12rem] md:gap-x-4 md:gap-y-3">
+          {/* On a phone the filters are a block between the search box and the lists, behind
+              the toggle beside the search box: the options are at hand when opened, instead of
+              a column below every list row that the reader has to scroll down to find.
+              `md:grid` turns the same three children into the two-column layout —
+              search, lists | filters. */}
+          <div className="flex items-center gap-2 md:col-start-1 md:row-start-1">
+            <div className="min-w-0 flex-1">
+              <SearchInput
+                size="sm"
+                value={query}
+                placeholder={S.plugins.searchPlaceholder}
+                aria-label={S.plugins.searchPlaceholder}
+                onChange={setQuery}
+              />
+            </div>
+            <Button
               size="sm"
-              value={query}
-              placeholder={S.plugins.searchPlaceholder}
-              aria-label={S.plugins.searchPlaceholder}
-              onChange={setQuery}
+              variant="secondary"
+              className="shrink-0 md:hidden"
+              aria-expanded={filtersOpen}
+              aria-controls="plugin-filters"
+              onClick={() => setFiltersOpen((v) => !v)}
+            >
+              {activeFilterCount > 0
+                ? S.plugins.filterToggleCount(activeFilterCount)
+                : S.plugins.filterToggle}
+            </Button>
+          </div>
+          <div
+            id="plugin-filters"
+            className={`order-2 rounded-md border border-gray-200 p-3 dark:border-gray-700 md:order-none md:col-start-2 md:row-span-2 md:row-start-1 md:rounded-none md:border-0 md:p-0 ${
+              filtersOpen ? "" : "hidden md:block"
+            }`}
+          >
+            {/* The filter column: the categories on the page, then two attributes with a
+                handful of values each (what a plugin carries, what it is here). Free-form
+                keywords are not a facet — they feed the search box. A pick narrows both lists,
+                and the lists unfold while anything is picked or typed. On a phone this is the
+                panel the toggle opens; from `md` up it is always the second column. */}
+            <PluginFilters
+              facets={facets}
+              picked={picked}
+              onCategory={(c) => setPickedCategories((prev) => toggle(prev, c))}
+              onKind={(k) => setPickedKinds((prev) => toggle(prev, k))}
+              onState={(st) => setPickedStates((prev) => toggle(prev, st))}
+              onClear={() => {
+                setPickedCategories(new Set());
+                setPickedKinds(new Set());
+                setPickedStates(new Set());
+                setQuery("");
+              }}
             />
+          </div>
+          <div className="order-3 min-w-0 space-y-3 md:order-none md:col-start-1 md:row-start-2">
             {/* ONE list, one plugin per row, every kind in the same card: what this Project is
                   running first — the library's plugins the working Agent holds, and the module
                   plugins this Project asks for — then what could be: the library plugins no
@@ -1124,23 +1177,6 @@ export function PluginsPage() {
               <p className="px-1 text-sm text-gray-400 dark:text-gray-500">{S.plugins.noMatch}</p>
             )}
           </div>
-          {/* The filter column: the categories on the page, then two attributes with a
-                handful of values each (what a plugin carries, what it is here). Free-form
-                keywords are not a facet — they feed the search box. A pick narrows both lists,
-                and the lists unfold while anything is picked or typed. */}
-          <PluginFilters
-            facets={facets}
-            picked={picked}
-            onCategory={(c) => setPickedCategories((prev) => toggle(prev, c))}
-            onKind={(k) => setPickedKinds((prev) => toggle(prev, k))}
-            onState={(st) => setPickedStates((prev) => toggle(prev, st))}
-            onClear={() => {
-              setPickedCategories(new Set());
-              setPickedKinds(new Set());
-              setPickedStates(new Set());
-              setQuery("");
-            }}
-          />
         </div>
       )}
 
@@ -1678,7 +1714,7 @@ function PluginFilters({
   );
   const active = picked.categories.size > 0 || picked.kinds.size > 0 || picked.states.size > 0;
   return (
-    <aside className="mt-3 space-y-4 md:mt-0 md:sticky md:top-0 md:self-start">
+    <aside className="space-y-4 md:sticky md:top-0 md:self-start">
       {/* Always in the flow, hidden until a pick is made: appearing and vanishing would shift
           every option below by a line at the moment of the click. */}
       <button
