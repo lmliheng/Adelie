@@ -27,6 +27,8 @@
  * - The filter column counts each category, kind and state once per row off the whole page, in
  *   first-seen order, and a row survives the picks only when every picked group matches (any
  *   value within one group), after which the search box has the last word.
+ * - A library group with no title in either language carries no category: the column offers no
+ *   unlabelled option for it, while its kinds and state still count.
  */
 import { describe, expect, it } from "vitest";
 import type { InstalledPluginsResponse, PluginIndexEntry, PluginItem } from "@adelie/server/api";
@@ -597,6 +599,23 @@ describe("pluginFacets", () => {
     expect(pluginFacets([])).toEqual({ categories: [], kinds: [], states: [] });
   });
 
+  it("offers no category for a library group that has no title in either language", () => {
+    // `localizedText` falls back to the English title, and a group whose title is empty on both
+    // sides files its plugins under "" — or under blanks. An option with no label cannot be
+    // read, and picking it would hide every row filed elsewhere, so such a row carries no
+    // category at all; its kind and state still count as usual.
+    const untitled = facetLibrary("loose", { skills: ["loose"], category: "" });
+    const blank = facetLibrary("blank", { skills: ["blank"], category: "   " });
+    expect(rowFacets(untitled).categories).toEqual([]);
+    expect(pluginFacets([untitled, blank, facetLibrary("design", { skills: ["design"] })])).toEqual(
+      {
+        categories: [{ value: "Developer", count: 1 }],
+        kinds: [{ value: "skills", count: 3 }],
+        states: [{ value: "installed", count: 3 }],
+      },
+    );
+  });
+
   it("counts a published row under every category its entry names, and under no kind", () => {
     // Nothing on this machine has read the package yet, so it claims no kind; but its entry's
     // capabilities are what the categories filter is for.
@@ -674,6 +693,15 @@ describe("rowMatches", () => {
     expect(rowMatches(row, "windows", picked())).toBe(false);
     // A module row the registry knows nothing about still matches on its specifier.
     expect(rowMatches(facetModule("@acme/wm", "active"), "@acme", picked())).toBe(true);
+  });
+
+  it("keeps a row with no category only when no category is picked", () => {
+    // The filter column offers no option for it (see `pluginFacets`), so no pick can single it
+    // out; its other facets and the search box still find it.
+    const untitled = facetLibrary("loose", { skills: ["loose"], category: "" });
+    expect(rowMatches(untitled, "", picked({ categories: [""] }))).toBe(false);
+    expect(rowMatches(untitled, "", picked({ kinds: ["skills"] }))).toBe(true);
+    expect(rowMatches(untitled, "loose", picked())).toBe(true);
   });
 
   it("keeps every row on an empty or whitespace-only query, once the picks allow it", () => {

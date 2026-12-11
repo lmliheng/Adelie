@@ -1548,9 +1548,14 @@ export function rowFacets(row: PluginRow): {
     const kinds: PluginKind[] = [];
     if (row.plugin.skills.length > 0) kinds.push("skills");
     if (row.plugin.hooks.length > 0) kinds.push("hooks");
+    // A group whose title is empty in both languages files its plugins under "" (localizedText
+    // has nothing to fall back to). That is not a category the filter column can offer: the
+    // option would carry no label, and picking it would hide every row filed elsewhere. The
+    // row's kinds and state still count as usual.
+    const categories = row.category.trim() === "" ? [] : [row.category];
     // The state the card's tag shows, not a blanket "installed": a library plugin the working
     // Agent does not hold is offered, whichever section the page currently files it under.
-    return { categories: [row.category], kinds, states: [libraryState(row)] };
+    return { categories, kinds, states: [libraryState(row)] };
   }
   // A published plugin is not here, so nothing on this machine says what it carries: its kinds
   // stay empty rather than being guessed from a search result. It is offered, which is one state.
@@ -2029,9 +2034,10 @@ function PluginCard({
           </p>
           {/* Tag line: the category, where the plugin came from (the build, or the server's plugin
               directory — the two kinds carry different actions, so this is what says which a card
-              is), and what it carries. */}
+              is), and what it carries. A group with no title in either language (see
+              `rowFacets`) draws no category tag at all: an empty pill reads as a rendering fault. */}
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs">
-            <Tag>{category}</Tag>
+            {category.trim() !== "" && <Tag>{category}</Tag>}
             {isUser ? (
               <Tag title={S.plugins.userBadgeHint}>{S.plugins.userBadge}</Tag>
             ) : (
