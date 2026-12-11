@@ -229,3 +229,61 @@ test("a refused write puts the switch back and names the reason under it", async
     await setMaster(page, false);
   }
 });
+
+/**
+ * The one state a normal run never lingers in: the section is mounted and its settings read is
+ * still out. Until a stored value arrives the knob must be dead — a switch that can be flipped
+ * before anyone knows what the server holds would either send a write from a guess or, with the
+ * optimistic move, show a position the server never had. The pre-hydration value is off, so a
+ * server that holds the mode on is the case where "just show something" would be most visible.
+ *
+ * The read is held at `page.route` (the page's own GET; the fixture's `page.request` is a
+ * different context and is not intercepted), then released, which is also the only way to
+ * observe the hand-over from dead-and-off to alive-on-the-stored-value.
+ */
+test("the switch is dead until the stored value arrives, then opens on it", async ({ page }) => {
+  await ready(page);
+  await setMaster(page, true);
+  try {
+    let release;
+    const held = new Promise((resolve) => (release = resolve));
+    let reads = 0;
+    await page.route("**/api/admin/settings", async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      reads += 1;
+      await held;
+      await route.fallback();
+    });
+
+    await page.goto("/");
+    const settings = await openSettings(page, "公司模式");
+    const section = sectionOf(settings);
+    const knob = section.getByRole("switch", { name: "启用公司模式" });
+
+    // Mounted with no value yet: drawn dead on the pre-hydration off, not on a guess at the
+    // stored on. The beta line stands whatever the read is doing.
+    await expect(knob).toBeVisible();
+    await expect(knob).toBeDisabled();
+    await expect(knob).not.toBeChecked();
+    await expect(section.getByText(BETA)).toBeVisible();
+    expect(reads, "the read under test was the page's own").toBeGreaterThan(0);
+
+    // A press that lands while the read is out does nothing at all: no optimistic flip, no PUT.
+    const writes = recordWrites(page);
+    await knob.click({ timeout: 1_000 }).catch(() => {});
+    expect(writes).toEqual([]);
+    await expect(knob).not.toBeChecked();
+
+    // The answer arrives: the switch comes alive on the stored value (on, unlike the
+    // pre-hydration off) and only now takes a flip, which is still one single-field PUT.
+    release();
+    await expect(knob).toBeEnabled();
+    await expect(knob).toBeChecked();
+    await knob.click();
+    await expect(knob).not.toBeChecked();
+    await expect.poll(() => writes.length).toBe(1);
+    expect(writes).toEqual([{ companyMode: false }]);
+  } finally {
+    await setMaster(page, false);
+  }
+});
