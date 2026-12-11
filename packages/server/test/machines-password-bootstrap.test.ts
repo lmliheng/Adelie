@@ -25,7 +25,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import * as bootstrap from "../src/machines/password-bootstrap.js";
 
-const HOST_KEY = utils.generateKeyPairSync("ed25519");
+// ssh2 1.17.0's ed25519 generator returns a malformed key about once in 286 (see
+// generateEd25519Pair's comment), which would make this whole file flaky; take the module's own
+// retrying generator, the same one the flow uses.
+const HOST_KEY = bootstrap.generateEd25519Pair();
 
 /** The wire form of a public key: what a host key blob is. */
 function publicBlobOf(publicKey: string): Buffer {
@@ -113,6 +116,37 @@ afterEach(async () => {
 
 const target = () => ({ host: "127.0.0.1", port, user: "deploy" });
 const command = () => `ssh deploy@127.0.0.1 -p ${port}`;
+
+describe("generating the key a machine will accept", () => {
+  // A pair ssh2 1.17.0 actually returned: its DER public key began with a zero byte, its
+  // "remove leading zero bytes" step ate that byte too, and the wire form came out one byte
+  // short. Both ssh2 and ssh refuse it with "Malformed OpenSSH public key".
+  const MALFORMED =
+    "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAH8cNcGe+Xmb6PcRJAm6Hkx1g08eyskXCsirIYJfFOcQ=";
+
+  it("regenerates instead of handing out a pair ssh cannot read", () => {
+    const good = bootstrap.generateEd25519Pair();
+    let calls = 0;
+    const pair = bootstrap.generateEd25519Pair(() => {
+      calls += 1;
+      return calls === 1 ? { private: "unused", public: MALFORMED } : good;
+    });
+    expect(pair).toBe(good);
+    expect(calls).toBe(2);
+  });
+
+  it("gives up rather than write a malformed key, even when every attempt is malformed", () => {
+    expect(() =>
+      bootstrap.generateEd25519Pair(() => ({ private: "unused", public: MALFORMED })),
+    ).toThrow(/could not generate an ed25519/);
+  });
+
+  it("hands back a machine key ssh2 can read, however many tries it took", () => {
+    const key = bootstrap.generateMachineKey("adelie@test");
+    expect(utils.parseKey(key.publicKey) instanceof Error).toBe(false);
+    expect(key.publicKey.endsWith(" adelie@test")).toBe(true);
+  });
+});
 
 describe("reading the command a person pasted", () => {
   it("takes the forms people write, and reads the port, user and host ssh would", () => {
@@ -218,7 +252,7 @@ posixMachine("the bootstrap", () => {
   });
 
   it("refuses when known_hosts already holds a different key for that host", async () => {
-    const other = utils.generateKeyPairSync("ed25519");
+    const other = bootstrap.generateEd25519Pair();
     fs.mkdirSync(path.join(home, ".ssh"), { recursive: true, mode: 0o700 });
     const otherBlob = publicBlobOf(other.public);
     fs.writeFileSync(

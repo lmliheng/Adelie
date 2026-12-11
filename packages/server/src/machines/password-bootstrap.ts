@@ -196,9 +196,32 @@ export interface MachineKey {
   publicKey: string;
 }
 
+/**
+ * A fresh ed25519 pair, in the OpenSSH format both ssh2 and the ssh binary read.
+ *
+ * ssh2 1.17.0 — the latest release — builds that wire form by dropping every leading zero byte
+ * of the DER public key (`keygen.js`, "Remove leading zero bytes"). The byte it means to drop is
+ * the DER BitString's own "unused bits" count, but the 32-byte key may itself begin with a zero:
+ * about one pair in 286 then comes back one byte short, and both ssh2 and the ssh binary refuse
+ * it ("Malformed OpenSSH public key"). A key that cannot sign in is worse than one made twice,
+ * and the malformation is cheap to spot, so generate again rather than hand out a key that only
+ * fails later, at the login this flow exists to prove.
+ *
+ * `make` is the seam the unit tests take over to feed a malformed pair deterministically.
+ */
+export function generateEd25519Pair(
+  make: () => { private: string; public: string } = () => ssh2Utils.generateKeyPairSync("ed25519"),
+): { private: string; public: string } {
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const pair = make();
+    if (!(ssh2Utils.parseKey(pair.public) instanceof Error)) return pair;
+  }
+  throw new Error("could not generate an ed25519 key pair ssh accepts");
+}
+
 /** A fresh ed25519 pair, in the OpenSSH format both ssh2 and the ssh binary read. */
 export function generateMachineKey(comment: string): MachineKey {
-  const pair = ssh2Utils.generateKeyPairSync("ed25519");
+  const pair = generateEd25519Pair();
   return { privateKey: pair.private, publicKey: `${pair.public} ${comment}`.trim() };
 }
 

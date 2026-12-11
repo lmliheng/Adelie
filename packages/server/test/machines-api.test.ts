@@ -40,7 +40,7 @@ import fs from "node:fs";
 import { exec } from "node:child_process";
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { Server as SshServer, utils as sshUtils } from "ssh2";
+import { Server as SshServer } from "ssh2";
 import path from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import type { MachinesUseResponse, MachinesResponse, ServerEvent } from "../src/api/types.js";
@@ -53,6 +53,7 @@ import { remoteLayoutFor } from "../src/machines/layout.js";
 import type { RemoteLayout } from "../src/machines/layout.js";
 import type { RemoteInstallOutcome } from "../src/machines/install-server.js";
 import type { RemoteIdentity } from "../src/machines/detect.js";
+import { generateEd25519Pair } from "../src/machines/password-bootstrap.js";
 import {
   apiClient,
   createTestApp,
@@ -1419,7 +1420,7 @@ describe("machines API", () => {
      */
     const machineFor = async (password: string) => {
       const home = await makeTempRoot();
-      const hostKey = sshUtils.generateKeyPairSync("ed25519");
+      const hostKey = generateEd25519Pair();
       const commands: string[] = [];
       const server = new SshServer({ hostKeys: [hostKey.private] }, (client) => {
         client.on("authentication", (ctx) => {
