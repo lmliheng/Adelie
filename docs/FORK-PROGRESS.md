@@ -4958,6 +4958,16 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       来源失败才试镜像，两条路都按发布的 `.sha256` 校验。新增一条单测钉「成对、主来源在前、镜像就是主来源
       加一层前缀」。见「第四百五十轮」一节。
 
+- [x] **7.315 设置对话框左栏的页名完整可读：英文最长的那一条不再以省略号收尾，行还带着自己的名字作提示**
+      （**2026-12-12 第四百五十一轮**落地，提交见「已完成的轮次」）：第四百四十九轮「真看一眼」时记下的
+      那条尾巴 —— 英文 `Company mode` 在 176px 宽的左栏里显示成 `Company mo…` —— 本轮量了一遍，比它更长
+      的是 `Keyboard shortcuts`：`NavRow` 的标签带 `truncate`，行在标签之前先花掉内边距与一个图标位，左栏
+      `sm:w-44`（176px）留给标签的只有 107px，而这个名字要 129px，且左栏宽度在 `sm` 以上是固定的，于是这一页
+      在每一个桌面宽度上都永远只有前半截，也没有任何地方给出全文。左栏改成 `sm:w-52`（208px，标签 139px），
+      中英两本词典都放得下；每一行再带 `tooltip={item.label}`，提示层只在这段字没完整显示时才弹，将来哪个
+      名字再超出左栏也读得到。新 e2e 在英文与中文各一遍、1280 与 640 两个宽度各量一次「没有一行被裁」；
+      单测钉住每行带着自己的页名。见「第四百五十一轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8298,6 +8308,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-12 | 7.312 | **Agent API 总开关在设置读取还在路上时按一下真的什么都不发生 —— 不弹确认框、不动、不写**（既有 1 条 e2e 补断言 / 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.287 第三条只断言这一态下开关是死的，按下去那条路没人走过；`agent-api-section.tsx` 的两道防线（`disabled={stored === null \|\| busy}`、`toggle` 开头的提前返回）只写在注释里，这个包的 vitest 没有 DOM，禁用被换成视觉上的灰、或点击被 `aria-disabled` 放过去，页面就会对着一个谁都没读到的值弹「关闭 Agent API？」的确认框。第三条用例补两段：在途时显示的是组件的预置开（服务端存的是关，两者不同，所以「预置值」这一半也被钉住）、此刻按一下没有确认框、没有 `PUT`、开关不动；放开后开在存下的关上 | 单跑该文件 **3 passed（14.0 s）**（真服务端 10510 + mock 10511，数据根 `/root/adelie-fork-data/r448b`，`HOST=::`）· **反证两处（各重建一次 web）**：`disabled={stored === null \|\| busy}` → `disabled={busy}` 红在 `toBeDisabled`（收到 enabled）；同一缺陷态下临时去掉 `toBeDisabled` 那行让点击真的派发 → 红在「没有确认框」（对话框出现，`toHaveCount(0)` 收到 1），说明新增三行各自有牙；源码逐字节还原（与留底 `r448/agent-api-section.orig.tsx` 一致）后复跑 3 passed · **真看一眼**（探针 `r448/probe.mjs`，服务端 10520 / mock 10521、数据根 `r448vis`）：`01-held.png`（开关在开、置灰）与 `03-arrived.png`（开关在关、可操作）逐张看过，无裁切无溢出，探针 `held {reads:1,disabled:true,checked:true}` / `afterPress {cards:0,puts:0,checked:true}` / `arrived {disabled:false,checked:false}`，console **0 error** / `pageerror` 0 · **相邻回归**（服务端 10510 / mock 10511、干净数据根 `r448reg`）：本文件 3 + `agent-api-on-refusal` 2 + `agent-api-refusal` 3 + `agent-api-write-refusal` 3 + `server-switch-read-refusal` 2 **13 passed（1.2 m）** · 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 该文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **384 文件 / 4232 通过 + 2 跳过** · server（`--maxWorkers=3`）**234 / 235 文件、3394 通过 + 6 跳过**，唯一红是另一条线未提交的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL` 与 `machines-push.test.ts` 对不上（断言要的命令串被新变量拆开），与本笔无关 · 端口只用 10510 / 10511 / 10520 / 10521（跑完都已停），禁用五个一个没碰；没往 `~/.penguin` / `~/.adelie` 写；数据只落 `r448` / `r448b` / `r448vis` / `r448reg`，探针 / 截图 / 留底 / 跑法脚本在 scratchpad 的 `r448/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `738773f00` |
 | 2026-12-12 | 7.313 | **手机上的设置抽屉里，公司模式与 Agent API 两个开关在设置读到之前都是死的，按一下什么都不发生**（1 新 e2e（2 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.310 / 7.312 把这两个开关的「读在途」只钉在桌面宽度，`settings-narrow` 单独钉了抽屉形态；390px 下抽屉把开关滚出视野、或入场动画让设置组对着另一个视口挂载、而禁用只是视觉上的灰时，桌面断言都还是绿的。两条用例先在 390×844 断言贴底 / 同宽 / 导航条一行，再按住页面自己的 `GET /api/admin/settings`：公司模式存开、预置关，按一下不写不动，放开后开在存下的开上、拨动是一条只带 `{ companyMode: false }` 的 PUT；Agent API 存关、预置开，按一下不弹关闭确认、不写不动，放开后开在存下的关上 | 单跑该文件 **2 passed（15.6 s）**（真服务端 10610 + mock 10611，数据根 `/root/adelie-fork-data/r449`，`HOST=::`）· **反证两步（各重建一次 web，逐字节还原）**：两处 `disabled` 都去掉 `stored === null` 一半 → **两条都红在 `toBeDisabled`**（收到 enabled）；同一缺陷态下再去掉两行 `toBeDisabled` 让按压真的派发 → 公司模式红在「没有写」（收到 `PUT {companyMode: true}`，值谁都没读过）、Agent API 红在「没有确认框」（收到 1 张）· **真看一眼**（探针 `r449/probe.mjs`，服务端 10620 / mock 10621、数据根 `r449vis`）：四张截图（两页各按住 / 到达）逐张看过，开关距抽屉底 516px、导航条 18 行一行、无裁切无溢出，探针 `companyPressed {writes:0,checked:false}` / `agentPressed {cards:0,writes:0,checked:"true"}`，console **0 error** / `pageerror` 0 · **相邻回归**（服务端 10630 / mock 10631、干净数据根 `r449reg`）：本文件 2 + `settings-narrow` 3 + `company-master-page` 4 + `company-master-page-en` 2 + `agent-api-page` 3 + `server-switch-read-refusal` 2 **16 passed（1.6 m）** · 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 新文件 0 警告 0 错误、`prettier --check` 干净（首跑报换行，`--write` 后匹配）、`git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119**（与 core/cli 合跑时 `token-contract` 的整包扫描 35.8 s 撞上 30 s 超时红一次，单跑该文件 55 passed、整包单跑全绿）· cli **41 / 576** · web **384 文件 / 4232 通过 + 2 跳过** · server（`--maxWorkers=3`）**235 文件 4 红**：`machines-push` 是另一条线未提交的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`（单跑确认收到的命令串多出它），另三条（`messaging-qq-transport` / `organization-scenario` / `workflows`）是并发下的超时，单跑 **35 passed** 全绿 · 端口只用 10610 / 10611 / 10620 / 10621 / 10630 / 10631（跑完都已停），禁用五个一个没碰；没往 `~/.penguin` / `~/.adelie` 写；数据只落 `r449` / `r449bad*` / `r449vis` / `r449reg`，探针 / 截图 / 留底 / 跑法脚本在 scratchpad 的 `r449/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `9e5e8b629` |
 | 2026-12-12 | 7.314 | **机器页的远端安装：下载镜像与它的主来源一起给出，兜底才真的存在**（1 源码 / 2 测试 / 一对 changelog，**接的是 12-08 另一条线留在工作区的半成品；没有新依赖、不碰接口与文案**）：这一条此前只有 `runInstallScriptCommand` 的一半在：它只设 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`，而 `install.sh`（`install.ps1` 同一条）在 `DOWNLOAD_BASE_URL` 为空时会把兜底清掉，主来源为空又意味着「自己按 tag 算出 GitHub 的目录」，安装器不会给它配回退 —— 中国云主机上 github.com 不通时那条命令照样装不上。现在两种形态都同时给出主来源（GitHub 自己的 tag 目录，正是安装器本来就会算出的那一个）与镜像（`gh-proxy.com` 前缀），镜像只在主来源失败后试，两条路都按发布的 `.sha256` 校验；新增一条单测钉「成对、主来源在前、镜像即主来源加一层前缀」 | 两套 machines 文件 **67 passed**（server 235 文件 / 3396 通过 + 6 跳过，前几轮那条 `machines-push` 红随本笔消失）· **反证**：换回只给兜底的版本 → 新用例红在 `PENGUIN_DOWNLOAD_BASE_URL=…`；逐字节放回（sha256 `a08330c3…`）后 57 passed · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 三文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **384 文件 / 4232 通过 + 2 跳过** · **镜像实测**：`https://gh-proxy.com/https://raw.githubusercontent.com/lmliheng/Adelie/main/package.json` 回 200（整条安装没真跑：转发站对本机约 9 KB/s，114 MB 的发行包要下几个小时）· 没有界面改动，故无截图；端口一个没起，禁用五个一个没碰 | `dc0a5a9a0` |
+| 2026-12-12 | 7.315 | **设置对话框左栏的页名完整可读：英文最长的那一条不再以省略号收尾，行还带着自己的名字作提示**（1 源码 / 1 单测（+1 条）/ 1 新 e2e（2 条）/ 一对 changelog，**不碰接口与文案、无新依赖**）：`NavRow` 的标签带 `truncate`，左栏 `sm:w-44` 留给标签只有 107px，而英文 `Keyboard shortcuts` 要 129px，左栏宽度在 `sm` 以上又是固定的 —— 这一页在每一个桌面宽度上都只有前半截、也没有别处给出全文；左栏改 `sm:w-52`（标签 139px），中英两本词典都放得下，每行再带自己的页名作提示（提示层只在这段字没完整显示时才弹） | 单跑该文件 **2 passed（10.1 s / 11.0 s）**（真服务端 10710 / mock 10711，数据根 `r451`）· **反证**：`sm:w-44` 放回去（提示保留）→ 英文那条红在唯一一行 `Keyboard shortcuts`（`client 107 / scroll 129`），中文那条仍绿；逐字节放回（sha256 `0ad469ea…`）后 2 passed · **真看一眼**（探针，数据根 `r451vis`）：1280 下左栏 208px / 面板 510px、640 下左栏 208px / 面板 350px，`cut: []`，四张截图逐张看过、console 0 error · **相邻回归**（数据根 `r451reg`）：本文件 2 + `settings-narrow` 3 + `settings-narrow-read-in-flight` 2 + `company-master-page` 4 + `company-master-page-en` 2 + `agent-api-page` 3 + `server-switch-read-refusal` 2 + `tooltip` 3 + `tooltip-beside` 2 **23 passed（2.7 m）** · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 三文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1120** · cli **41 / 576** · web **384 文件 / 4231 通过 + 2 跳过**（`install-scope` 那条 20 s 超时在满载时红了 0.5 s，单跑 12 s 全绿）· server（`--maxWorkers=3`）**235 文件 / 3394 通过 + 6 跳过**，两处红（`messaging-qq-transport` 心跳时序、`workflows` 30 s 超时）在满载下出现，单跑两文件 **34 passed** / `workflows` **14 passed** · 端口只用 10710 / 10711 / 10720 / 10721 / 10730 / 10731 / 10740 / 10741 / 10750 / 10751（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 写 · 没有切版本号、没发 npm、没发安装包 | `b1b670337` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -43689,3 +43700,73 @@ key / 新依赖上；第 7 节到 7.309 全勾。第四百二十四轮「没做 
 **提交**：代码、两套测试与一对 changelog **`dc0a5a9a0`**；台账（条目 7.314、上表那一行、本节）随本文件
 另起一笔，与代码一同推 `main`。另一条线 12-08 留在工作区的两个文件就是本条的主体：本轮读透后接着改完，
 没有原样留着、也没有丢弃。
+
+## 第四百五十一轮：设置对话框左栏的页名完整可读 —— 英文最长的一条不再以省略号收尾（2026-12-12，条目 7.315）
+
+**开工自检**：分支 `main`；`git status --short` **干净**；`git fetch origin && git merge --ff-only origin/main` 报
+Already up to date（`b670b75d4`，第四百五十轮的台账）。提示里的六包过滤名仍是 `@prismshadow/penguin-*`、路径写作
+`/root/adelie-fork/FORK-PROGRESS.md`，都按现在的名字（`@adelie/*`）与位置（`docs/` 下）跑。
+
+**为什么是这一条**：最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了（桌面壳按纪律不碰、
+本机部署单元与安装器协议属发布动作 / 4.x、`packages/docs` 留到发布期）；3.5 要用户拍板取哪个桌面壳、3.6 要
+模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节到 7.314 全勾。第四百五十轮「没做 / 留着」的
+第一条是「真跑一遍走镜像的安装」（要一台 github.com 不通的机器，或接受几个小时下载），第二条是镜像换域名
+（没有可做的地方）；再往前第四百四十九轮「没做 / 留着」的第一条正是「设置对话框左侧那一栏的英文标签被截断」
+—— 一条用户看得见的真缺陷，两处能钉住，不碰接口与文案、无新依赖。
+
+**缺口是什么**：左栏的每一行是 `NavRow`，它的标签带 `truncate`；行在标签之前先花掉 `px-2.5` 与一个 16px 的
+图标位，而左栏宽度在 `sm` 以上是固定的 `sm:w-44`（176px）—— 留给标签 107px。量下来英文最长的那一条是
+`Keyboard shortcuts`（129px），于是它在这条左栏里**永远**只有前半截，`Company mode` 恰好 107px（贴着边，
+换了字体度量就会溢出 —— 这正是第四百四十九轮截图上 `Company mo…` 的来源）。省略号之外没有任何地方给出全名：
+`NavRow` 的标签不点击、不悬停展开，左栏的行也没有带提示的约定。
+
+**做了什么**（1 源码 + 1 单测（+1 条）+ 1 新 e2e（2 条）+ 一对 changelog，**不碰接口与文案、无新依赖**）：
+
+- `packages/ui/src/components/overlays/paged-dialog/paged-dialog.tsx`：左栏 `sm:w-44` → `sm:w-52`（208px，
+  标签 139px），注释里写清量出来的数（「要的是放得下名字的宽度，不是字符数」），以及行内边距与图标位先去哪；
+  每一行加 `tooltip={item.label}` —— 提示层只在这段字没完整显示时才弹（`hintAllowed`），所以放得下的行不会
+  多出一次悬停噪音，将来哪个名字再超出左栏也读得到全文。
+- `packages/ui/test/paged-dialog.test.ts`：新增一条，钉住每一行把自己的页名作为提示带着（`data-tooltip`）。
+- `packages/web/e2e/settings-rail-labels.spec.mjs`（新）：以预置管理员打开设置，逐行量
+  `scrollWidth <= clientWidth + 1`，英文与中文各一遍，1280 一遍、再把对话框挤到 640 断点一遍；顺带钉住整条
+  18 行的左栏与构成问题的那两个名字（`Keyboard shortcuts`、`Company mode` / `快捷键`）。
+
+**验证（全部实测）**：
+
+- 单跑该文件 **2 passed（10.1 s）**（真服务端 10710 + mock 10711，数据根 `/root/adelie-fork-data/r451`，
+  `HOST=::`，`ADELIE_WEB_DIST` 指 `packages/web/dist`）；还原后复跑 **2 passed（11.0 s）**。
+- **反证**：把左栏换回 `sm:w-44`（提示保留，所以只测宽度）→ 英文那条红在唯一一行 —— `Keyboard shortcuts`，
+  `client 107 / scroll 129`；中文那条仍绿（中文页名都放得下）。逐字节放回（`sha256 0ad469ea…`）→ 2 passed。
+- **真看一眼**（探针 `r451/probe.mjs`，另一套服务端 10720 / mock 10721、数据根 `r451vis`）：1280 下
+  `dialog 768 / rail 208 / pane 510`、640 下 `dialog 606 / rail 208 / pane 350`，两次 `cut: []`、`widest` 就是
+  `Keyboard shortcuts`（`129/129`）；四张截图（1280 左栏、快捷键页、640、640 悬停）逐张看过，没有标签被裁、
+  面板照常排布不溢出；悬停一条放得下的行时提示条 **不出现**（`[]`），console **0 error**、`pageerror` 0 条。
+- **相邻回归**（另一套服务端 10750 / mock 10751、干净数据根 `r451reg`）：本文件 2 + `settings-narrow` 3 +
+  `settings-narrow-read-in-flight` 2 + `company-master-page` 4 + `company-master-page-en` 2 + `agent-api-page` 3 +
+  `server-switch-read-refusal` 2 + `tooltip` 3 + `tooltip-beside` 2 **23 passed（2.7 m）**（`tooltip-beside` 那条
+  「左栏行的提示开在左栏旁边」也照旧绿）。
+- 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）。
+- `oxlint` 三个文件 **0 警告 0 错误**；`prettier --check` 干净；`git diff --check` 干净。
+- 逐包 test，均 `EXIT=0`：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1120**（新单测）·
+  cli **41 / 576** · web **384 文件 / 4231 通过 + 2 跳过**（`install-scope` 的「swept boot」在满载时 20518ms
+  撞上 20 s 上限红了一次，单跑该文件 **20 passed（12 s）**，与本笔无关）· server（`--maxWorkers=3`）**235 文件 /
+  3394 通过 + 6 跳过**，两处红是满载下的既有时序抖动（`messaging-qq-transport` 心跳、`workflows` 30 s 超时），
+  单跑两文件 **33 passed + 1 红**、该红单跑 **14 passed（21.6 s）**。
+- 端口只用 10710 / 10711 / 10720 / 10721 / 10730 / 10731 / 10740 / 10741 / 10750 / 10751（跑完都已停），
+  3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 写；数据只落 `r451` / `r451bad` /
+  `r451clean` / `r451vis` / `r451reg`，探针 / 截图 / 留底 / 跑法脚本都在本轮 scratchpad 的 `r451/` 下
+  （`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）。
+- 没有切版本号、没发 npm、没发安装包、没发发布汇总。
+
+**没做 / 留着**：
+
+- **项目设置对话框自己那份左栏**（`packages/web/src/components/layout/project-dialogs.tsx` 的 `sm:w-44`）没动：
+  它的英文页名（General / Members / Defaults / Security policy）都在 107px 以内，本轮只改共享的 `PagedDialog`；
+  哪天它多一个更长的名字，同一条规则会再撞一次。
+- **640px 下面板 350px**：个人资料页的昵称输入框（占位文字）比加宽前少显示约两个词 —— 输入框自己截断，
+  不是本笔引入的缺陷，是否给输入框加提示另起一条。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+
+**提交**：源码、单测、新 e2e 与一对 changelog **`b1b670337`**；台账（条目 7.315、上表那一行、本节）随本文件
+另起一笔，与代码一同推 `main`。
