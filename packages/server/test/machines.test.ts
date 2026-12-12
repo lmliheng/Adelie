@@ -26,6 +26,7 @@ import {
   cmdQuote,
   isAliveCommand,
   launchedPid,
+  RELEASE_MIRROR,
   runInstallScriptCommand,
   startServerCommand,
   unpackStoreCommand,
@@ -258,7 +259,10 @@ describe("ssh / scp invocations", () => {
 
   it("takes the installer on stdin, so a POSIX install costs ONE ssh handshake", () => {
     expect(runInstallScriptCommand("v0.2.4", { platform: "linux" }, RELEASE)).toEqual({
-      command: `PENGUIN_INSTALL_DIR="$HOME/.penguin" PENGUIN_VERSION='v0.2.4' sh -s`,
+      command:
+        `PENGUIN_INSTALL_DIR="$HOME/.penguin" PENGUIN_VERSION='v0.2.4' ` +
+        `PENGUIN_DOWNLOAD_BASE_URL="https://github.com/lmliheng/Adelie/releases/download/v0.2.4" ` +
+        `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL="https://gh-proxy.com/https://github.com/lmliheng/Adelie/releases/download/v0.2.4" sh -s`,
       scriptOnStdin: true,
     });
     // The dev profile installs beside the release program, never over it.
@@ -267,12 +271,44 @@ describe("ssh / scp invocations", () => {
     );
   });
 
+  it("names the mirror together with the primary — a fallback alone is dropped", () => {
+    // install.sh clears PENGUIN_DOWNLOAD_FALLBACK_BASE_URL when PENGUIN_DOWNLOAD_BASE_URL is
+    // empty (install.ps1: `if (-not $DownloadBaseUrl) { $DownloadFallbackBaseUrl = "" }`), so a
+    // command carrying only the mirror installs with no mirror at all. The primary named here
+    // is the same directory the installer derives from the tag by itself, so giving it changes
+    // nothing about which bytes are fetched first.
+    const cases = [
+      { where: { platform: "linux" as const }, open: '"', close: '"' },
+      {
+        where: { platform: "win32" as const, scriptPath: "%TEMP%\\p.ps1" },
+        open: "",
+        close: "",
+      },
+    ];
+    for (const { where, open, close } of cases) {
+      const { command } = runInstallScriptCommand("v1.2.3", where, RELEASE);
+      const path = `https://github.com/lmliheng/Adelie/releases/download/v1.2.3`;
+      const primary = `${open}${path}${close}`;
+      const mirror = `${open}${RELEASE_MIRROR}/${path}${close}`;
+      expect(command).toContain(`PENGUIN_DOWNLOAD_BASE_URL=${primary}`);
+      expect(command).toContain(`PENGUIN_DOWNLOAD_FALLBACK_BASE_URL=${mirror}`);
+      // The mirror is the primary behind one forwarder prefix — the installer compares the two
+      // to decide whether a second attempt is worth making.
+      expect(mirror).toBe(`${open}${RELEASE_MIRROR}/${primary.slice(open.length)}`);
+      expect(command.indexOf("PENGUIN_DOWNLOAD_BASE_URL=")).toBeLessThan(
+        command.indexOf("PENGUIN_DOWNLOAD_FALLBACK_BASE_URL="),
+      );
+    }
+  });
+
   it("a dev-profile install leaves the machine's `penguin` command with the release one", () => {
     // The installer repoints ~/.local/bin/penguin (or extends the user Path) at whatever it
     // just installed; from the dev profile that would hand a person typing `penguin` the dev
     // program, run against the release data root.
     expect(runInstallScriptCommand("v0.2.4", { platform: "linux" }, DEV).command).toBe(
-      `PENGUIN_INSTALL_DIR="$HOME/.penguin-dev" PENGUIN_VERSION='v0.2.4' sh -s -- --no-modify-path`,
+      `PENGUIN_INSTALL_DIR="$HOME/.penguin-dev" PENGUIN_VERSION='v0.2.4' ` +
+        `PENGUIN_DOWNLOAD_BASE_URL="https://github.com/lmliheng/Adelie/releases/download/v0.2.4" ` +
+        `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL="https://gh-proxy.com/https://github.com/lmliheng/Adelie/releases/download/v0.2.4" sh -s -- --no-modify-path`,
     );
     expect(
       runInstallScriptCommand("v0.2.4", { platform: "win32", scriptPath: "%TEMP%\\p.ps1" }, DEV)
@@ -297,6 +333,8 @@ describe("ssh / scp invocations", () => {
     ).toEqual({
       command:
         'set "PENGUIN_INSTALL_DIR=%USERPROFILE%\\.penguin" & ' +
+        'set "PENGUIN_DOWNLOAD_BASE_URL=https://github.com/lmliheng/Adelie/releases/download/v0.2.4" & ' +
+        'set "PENGUIN_DOWNLOAD_FALLBACK_BASE_URL=https://gh-proxy.com/https://github.com/lmliheng/Adelie/releases/download/v0.2.4" & ' +
         'powershell -NoProfile -ExecutionPolicy Bypass -File "%USERPROFILE%\\penguin-ab12.ps1"' +
         ' -Version "v0.2.4" & del /q "%USERPROFILE%\\penguin-ab12.ps1"',
       scriptOnStdin: false,

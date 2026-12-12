@@ -26,6 +26,39 @@
 import type { RemotePlatform } from "./detect.js";
 import type { RemoteLayout } from "./layout.js";
 
+/**
+ * Where a release can be fetched when github.com itself is unreachable — the ordinary state
+ * on Chinese cloud hosts, where the installer's own curl times out (`SSL connection timeout`)
+ * and nothing else is wrong. The installer already knows how to fall back
+ * (`PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`): it tries GitHub first and this only when that
+ * download fails, so a machine that can reach GitHub never touches the mirror.
+ *
+ * **The fallback only exists alongside an explicit primary.** install.sh clears
+ * `DOWNLOAD_FALLBACK_BASE_URL` when `DOWNLOAD_BASE_URL` is empty (install.ps1 does the same),
+ * and an unset primary means "derive GitHub's directory from the tag yourself" — a case the
+ * installer will not pair with a fallback. So both variables are named here: the primary is
+ * exactly the directory the installer would have derived, and naming it changes nothing about
+ * which bytes are fetched first. Sending only the fallback would be an install with no mirror
+ * at all, which is how the first half of this reached this tree.
+ *
+ * A public forwarder, named here rather than buried in the command string so the one place a
+ * reader looks for it is this comment. The package it serves is verified against the published
+ * sha256 exactly as GitHub's is — with the same caveat every download has, that the checksum
+ * comes from the same source as the bytes.
+ */
+export const RELEASE_MIRROR = "https://gh-proxy.com";
+export const RELEASE_GITHUB_BASE = "https://github.com/lmliheng/Adelie/releases/download";
+
+/** GitHub's own asset directory for one release: the installer's primary download source. */
+export function githubReleaseBase(versionTag: string): string {
+  return `${RELEASE_GITHUB_BASE}/${versionTag}`;
+}
+
+/** The mirror's copy of one release's asset directory, tried only after the primary fails. */
+export function mirroredReleaseBase(versionTag: string): string {
+  return `${RELEASE_MIRROR}/${RELEASE_GITHUB_BASE}/${versionTag}`;
+}
+
 /** Wraps a value for a POSIX remote shell. Single quotes are literal there, except `'` itself. */
 export function shQuote(value: string): string {
   return `'${value.replaceAll("'", `'\\''`)}'`;
@@ -177,6 +210,8 @@ export function runInstallScriptCommand(
     return {
       command:
         `set "PENGUIN_INSTALL_DIR=${layout.programDir.win}" & ` +
+        `set "PENGUIN_DOWNLOAD_BASE_URL=${githubReleaseBase(versionTag)}" & ` +
+        `set "PENGUIN_DOWNLOAD_FALLBACK_BASE_URL=${mirroredReleaseBase(versionTag)}" & ` +
         `powershell -NoProfile -ExecutionPolicy Bypass -File ${script} -Version ${cmdQuote(versionTag)}` +
         (layout.ownsCommand ? "" : " -NoModifyPath") +
         ` & del /q ${script}`,
@@ -185,7 +220,9 @@ export function runInstallScriptCommand(
   }
   return {
     command:
-      `PENGUIN_INSTALL_DIR="${layout.programDir.posix}" PENGUIN_VERSION=${shQuote(versionTag)} sh -s` +
+      `PENGUIN_INSTALL_DIR="${layout.programDir.posix}" PENGUIN_VERSION=${shQuote(versionTag)} ` +
+      `PENGUIN_DOWNLOAD_BASE_URL="${githubReleaseBase(versionTag)}" ` +
+      `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL="${mirroredReleaseBase(versionTag)}" sh -s` +
       (layout.ownsCommand ? "" : " -- --no-modify-path"),
     scriptOnStdin: true,
   };

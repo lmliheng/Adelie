@@ -141,8 +141,11 @@ describe("installOnRemote", () => {
     expect(calls.map((c) => c.verb)).toEqual(["exec", "stream", "stream", "exec"]);
     expect(calls[0]!.command).toContain("uname -s -m"); // identity first
     // The release is downloaded ON THE REMOTE, pinned to this server's own base, the
-    // installer riding the session's stdin.
-    expect(calls[1]!.command).toContain("PENGUIN_VERSION='v0.2.4' sh -s");
+    // installer riding the session's stdin — with the download mirror named beside the
+    // primary it backs up.
+    expect(calls[1]!.command).toContain("PENGUIN_VERSION='v0.2.4'");
+    expect(calls[1]!.command).toContain("PENGUIN_DOWNLOAD_BASE_URL=");
+    expect(calls[1]!.command).toContain("sh -s");
     expect(calls[1]!.input?.toString("utf8").startsWith("#!/")).toBe(true);
     // The hmr state crosses the same stdin as a tarball, into the hmr directory it was
     // tarred from.
