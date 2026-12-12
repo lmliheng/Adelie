@@ -20,8 +20,9 @@
  * 2. turning it off asks first — the knob stays on and nothing is written while the card stands,
  *    cancelling decides nothing, yes is the one PUT that closes the card and leaves the server
  *    off, and turning it back on writes at once with no card;
- * 3. a slow read keeps the switch disabled until a stored value arrives, and the value that lands
- *    is the server's.
+ * 3. a slow read keeps the switch disabled until a stored value arrives, a press while it is out
+ *    does nothing at all (no question card, no optimistic move, no write), and the value that
+ *    lands is the server's.
  *
  * The settings are server-global in a data root every spec of the run shares, and other specs
  * call every Agent's API with this switch on, so every test leaves it on — including the one that
@@ -171,10 +172,24 @@ test("the switch stays dead until a stored value arrives, and the value that lan
     await route.fallback();
   });
 
+  const puts = await watchPuts(page);
   await openAgentApi(page);
   const knob = page.getByRole("switch", { name: SWITCH });
   await expect(knob).toBeVisible();
   await expect(knob).toBeDisabled();
+  // The component starts from its compiled default (on), so that is what a reader sees while the
+  // read is out — not the stored off.
+  await expect(knob).toHaveAttribute("aria-checked", "true");
+
+  // A press that lands while the read is out does nothing at all: no question card (turning this
+  // switch off asks first), no optimistic move, no write. The press is expected to time out on a
+  // disabled element — that is the point: the page must not act on a value nobody has read. The
+  // cost of not having this line is a page that either flips from a guess or asks its question
+  // about a state the server never had.
+  await knob.click({ timeout: 1_000 }).catch(() => {});
+  await expect(page.getByRole("dialog", { name: OFF_TITLE })).toHaveCount(0);
+  expect(puts).toEqual([]);
+  await expect(knob).toHaveAttribute("aria-checked", "true");
 
   // The read lands: the knob becomes usable and shows what the server stores, not the value the
   // component started from.
