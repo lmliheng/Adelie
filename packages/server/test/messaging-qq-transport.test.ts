@@ -605,10 +605,15 @@ describe("the QQ gateway session", () => {
     const conn = await h.open();
     try {
       const socket = h.sockets[0]!;
-      handshake(socket, "gw-1", 20);
-      // Healthy first: a socket that answers keeps its heartbeat going.
-      await settle(70);
-      expect(socket.frames(OP_HEARTBEAT).length).toBeGreaterThanOrEqual(2);
+      // The interval is the test's clock and the watchdog's whole margin: it drops a socket
+      // after two intervals of silence. At 20 ms that window was 40 ms, so one delayed tick
+      // on a loaded CI runner made a socket that answered every heartbeat look dead (the
+      // 20 ms case flaked as `expected 1 to be +0`). 150 ms leaves 300 ms — long enough to
+      // survive a scheduling stall, short enough for the silence below to be noticed quickly.
+      handshake(socket, "gw-1", 150);
+      // Healthy first: a socket that answers keeps its heartbeat going. Wait for the frames
+      // rather than sleeping a fixed span — a slow tick must not itself become the outage.
+      await waitFor(() => socket.frames(OP_HEARTBEAT).length >= 2);
       expect(socket.closes).toBe(0);
 
       // Now the far end goes away without a FIN — a NAT or proxy drop. `readyState`
