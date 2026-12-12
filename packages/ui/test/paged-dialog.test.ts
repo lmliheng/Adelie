@@ -80,4 +80,14 @@ describe("PagedDialog", () => {
       /<span aria-hidden="true" class="ui-icon-decor [^"]*" data-role="nav"><svg><\/svg><\/span>/,
     );
   });
+
+  it("carries each page's label as the row's hint, so a label the rail cannot fit stays readable", () => {
+    // The row clips its label (`truncate`), and the rail's width is fixed: a page whose name is
+    // wider than that leaves is readable only through the hint (the layer shows it exactly when
+    // the text is cut). The words are the label's own, not a second copy of them.
+    const html = dialog(GROUPS, "general");
+    expect(html).toContain('data-tooltip="General"');
+    expect(html).toContain('data-tooltip="Appearance"');
+    expect(html).toContain('data-tooltip="Account"');
+  });
 });

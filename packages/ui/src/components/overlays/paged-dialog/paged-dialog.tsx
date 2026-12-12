@@ -81,11 +81,16 @@ export function PagedDialog<K extends string>({
       widthClass={widthClass ?? "sm:max-w-3xl"}
     >
       <div className="flex h-[min(40rem,85vh)] flex-col sm:flex-row">
-        {/* Rail: vertical on desktop, a horizontal scroller above the pane on narrow screens. */}
+        {/* Rail: vertical on desktop, a horizontal scroller above the pane on narrow screens.
+            The width fits a label, not a count of characters: a row spends its padding and its
+            glyph before the label starts, and the longest English entry ("Keyboard shortcuts",
+            129px at the row's size) left the label 107px of the 176px rail — an ellipsis with no
+            way to read the rest. `sm:w-52` gives the label 139px; the rows still carry the label
+            as a hint, so an entry that outgrows even this width stays readable on hover. */}
         <NavList
           label={title}
           orientation="responsive"
-          className="shrink-0 border-b border-line-muted p-2 sm:w-44 sm:overflow-y-auto sm:border-b-0 sm:border-r sm:p-3"
+          className="shrink-0 border-b border-line-muted p-2 sm:w-52 sm:overflow-y-auto sm:border-b-0 sm:border-r sm:p-3"
         >
           {groups.map((group) => (
             <div key={group.key} className="contents sm:mt-3 sm:block sm:first:mt-0">
@@ -103,6 +108,7 @@ export function PagedDialog<K extends string>({
                   glyph={item.icon}
                   active={item.key === active}
                   onClick={() => onSelect(item.key)}
+                  tooltip={item.label}
                 />
               ))}
             </div>
