@@ -4947,6 +4947,17 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       放开后开在存下的开上、随后的拨动是一条单字段 `PUT`；Agent API 存关、预置开，按一下不弹「关闭 Agent API？」、
       不写不动，放开后开在存下的关上。见「第四百四十九轮」一节。
 
+- [x] **7.314 机器页的远端安装：下载镜像与它的主来源一起给出，兜底才真的存在**（**2026-12-12 第四百五十轮**
+      落地，提交见「已完成的轮次」）：这一条接的是 2026-12-08 另一条线留在工作区、之后四天二十多轮都没人
+      接的半成品 —— `runInstallScriptCommand` 只给了 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`。只给兜底等于
+      没给：`install.sh` 在 `DOWNLOAD_BASE_URL` 为空时会把兜底清掉（`install.ps1` 同一条：
+      `if (-not $DownloadBaseUrl) { $DownloadFallbackBaseUrl = "" }`），而主来源为空的意思是「自己按 tag
+      算出 GitHub 的目录」，安装器不会给它配回退 —— 中国云主机上 github.com 不通时，那条命令照样装不上，
+      还多带了一个被立刻丢掉的镜像地址。现在 POSIX 与 cmd.exe 两种形态都同时给出主来源（GitHub 自己的
+      tag 目录，正是安装器本来就会算出的那一个，先取谁、取谁都不变）与镜像（`gh-proxy.com` 前缀），只有主
+      来源失败才试镜像，两条路都按发布的 `.sha256` 校验。新增一条单测钉「成对、主来源在前、镜像就是主来源
+      加一层前缀」。见「第四百五十轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8286,6 +8297,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-12 | 7.311 | **公司模式总开关在英文界面下：开关名、内测提示与侧栏的工作模式开关都读英文那一半**（1 新 e2e（2 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.288 / 7.310 把这一页的中文两条路钉进了套件；文案来自两本词典、这个包的 vitest 没有 DOM，只进了中文词典的名字或仍黏在中文那一半的内测提示都只有浏览器看得见。新 spec `company-master-page-en.spec.mjs` 在英文界面下走同样两条路：① 存关 → 侧栏无组、设置 › Company mode 里开关叫 `Enable company mode`、开在存下的关上、内测提示是英文那句、中文两句不在场，拨开是一条只带 `{ companyMode: true }` 的 PUT，General 页的个人开关叫 `Company mode`，关框后侧栏出现 `Work mode` 且停在 `Development`；② 存开 → 侧栏有 `Company · Beta` 选项，拨关是一条 `{ companyMode: false }` 的 PUT，关框后组消失、组织路由 404 `company_mode_off`、General 页不再有个人开关 | 单跑该文件 **2 passed（6.5 s / 6.8 s 两次）**（真服务端 10410 + mock 10411，数据根 `/root/adelie-fork-data/r447`，`HOST=::`）· **反证两处（各重建一次 web，留底 `r447/strings-en.orig.ts`，sha256 `8123d27a…`）**：`companyModeServer` 换成中文 → **2 条都红**（找不到那个开关）；`betaNotice` 换成中文 → 第 1 条红（找不到英文提示）；两次还原后 sha256 逐字节一致、复跑 2 passed · **真看一眼**（探针 `r447/probe.mjs`，服务端 10420 / mock 10421、数据根 `r447vis`）：`01-company-en-on.png`（`Enable company mode` 在开、英文内测提示）、`02-company-en-off.png`（拨到关、提示仍在）肉眼看过，无裁切无溢出，探针 `lang en` / `groupText "Development | Company | Beta"` / `pageText "Enable company mode | | Beta: it may be unstable; please report what you hit."`，console **0 error** / `pageerror` 0 · **相邻回归**（服务端 10430 / mock 10431、干净数据根 `r447reg`）：本文件 2 + `company-master-page` 4 + `company-rail-hints` 2 + `company` 1 + `server-switch-read-refusal` 2 **11 passed（1.1 m）** · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 新文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **384 文件 / 4232 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**234 / 235 文件、3394 通过 + 6 跳过**，唯一红是另一条线未提交的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL` 与 `machines-push.test.ts` 对不上，与本笔无关 · 端口只用 10410 / 10411 / 10420 / 10421 / 10430 / 10431（跑完都已停），禁用五个一个没碰；没往 `~/.penguin` / `~/.adelie` 写；数据只落 `r447` / `r447vis` / `r447reg`，探针 / 截图 / 留底 / 跑法脚本都在 scratchpad 的 `r447/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `53ebe61cc` |
 | 2026-12-12 | 7.312 | **Agent API 总开关在设置读取还在路上时按一下真的什么都不发生 —— 不弹确认框、不动、不写**（既有 1 条 e2e 补断言 / 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.287 第三条只断言这一态下开关是死的，按下去那条路没人走过；`agent-api-section.tsx` 的两道防线（`disabled={stored === null \|\| busy}`、`toggle` 开头的提前返回）只写在注释里，这个包的 vitest 没有 DOM，禁用被换成视觉上的灰、或点击被 `aria-disabled` 放过去，页面就会对着一个谁都没读到的值弹「关闭 Agent API？」的确认框。第三条用例补两段：在途时显示的是组件的预置开（服务端存的是关，两者不同，所以「预置值」这一半也被钉住）、此刻按一下没有确认框、没有 `PUT`、开关不动；放开后开在存下的关上 | 单跑该文件 **3 passed（14.0 s）**（真服务端 10510 + mock 10511，数据根 `/root/adelie-fork-data/r448b`，`HOST=::`）· **反证两处（各重建一次 web）**：`disabled={stored === null \|\| busy}` → `disabled={busy}` 红在 `toBeDisabled`（收到 enabled）；同一缺陷态下临时去掉 `toBeDisabled` 那行让点击真的派发 → 红在「没有确认框」（对话框出现，`toHaveCount(0)` 收到 1），说明新增三行各自有牙；源码逐字节还原（与留底 `r448/agent-api-section.orig.tsx` 一致）后复跑 3 passed · **真看一眼**（探针 `r448/probe.mjs`，服务端 10520 / mock 10521、数据根 `r448vis`）：`01-held.png`（开关在开、置灰）与 `03-arrived.png`（开关在关、可操作）逐张看过，无裁切无溢出，探针 `held {reads:1,disabled:true,checked:true}` / `afterPress {cards:0,puts:0,checked:true}` / `arrived {disabled:false,checked:false}`，console **0 error** / `pageerror` 0 · **相邻回归**（服务端 10510 / mock 10511、干净数据根 `r448reg`）：本文件 3 + `agent-api-on-refusal` 2 + `agent-api-refusal` 3 + `agent-api-write-refusal` 3 + `server-switch-read-refusal` 2 **13 passed（1.2 m）** · 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 该文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **384 文件 / 4232 通过 + 2 跳过** · server（`--maxWorkers=3`）**234 / 235 文件、3394 通过 + 6 跳过**，唯一红是另一条线未提交的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL` 与 `machines-push.test.ts` 对不上（断言要的命令串被新变量拆开），与本笔无关 · 端口只用 10510 / 10511 / 10520 / 10521（跑完都已停），禁用五个一个没碰；没往 `~/.penguin` / `~/.adelie` 写；数据只落 `r448` / `r448b` / `r448vis` / `r448reg`，探针 / 截图 / 留底 / 跑法脚本在 scratchpad 的 `r448/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `738773f00` |
 | 2026-12-12 | 7.313 | **手机上的设置抽屉里，公司模式与 Agent API 两个开关在设置读到之前都是死的，按一下什么都不发生**（1 新 e2e（2 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.310 / 7.312 把这两个开关的「读在途」只钉在桌面宽度，`settings-narrow` 单独钉了抽屉形态；390px 下抽屉把开关滚出视野、或入场动画让设置组对着另一个视口挂载、而禁用只是视觉上的灰时，桌面断言都还是绿的。两条用例先在 390×844 断言贴底 / 同宽 / 导航条一行，再按住页面自己的 `GET /api/admin/settings`：公司模式存开、预置关，按一下不写不动，放开后开在存下的开上、拨动是一条只带 `{ companyMode: false }` 的 PUT；Agent API 存关、预置开，按一下不弹关闭确认、不写不动，放开后开在存下的关上 | 单跑该文件 **2 passed（15.6 s）**（真服务端 10610 + mock 10611，数据根 `/root/adelie-fork-data/r449`，`HOST=::`）· **反证两步（各重建一次 web，逐字节还原）**：两处 `disabled` 都去掉 `stored === null` 一半 → **两条都红在 `toBeDisabled`**（收到 enabled）；同一缺陷态下再去掉两行 `toBeDisabled` 让按压真的派发 → 公司模式红在「没有写」（收到 `PUT {companyMode: true}`，值谁都没读过）、Agent API 红在「没有确认框」（收到 1 张）· **真看一眼**（探针 `r449/probe.mjs`，服务端 10620 / mock 10621、数据根 `r449vis`）：四张截图（两页各按住 / 到达）逐张看过，开关距抽屉底 516px、导航条 18 行一行、无裁切无溢出，探针 `companyPressed {writes:0,checked:false}` / `agentPressed {cards:0,writes:0,checked:"true"}`，console **0 error** / `pageerror` 0 · **相邻回归**（服务端 10630 / mock 10631、干净数据根 `r449reg`）：本文件 2 + `settings-narrow` 3 + `company-master-page` 4 + `company-master-page-en` 2 + `agent-api-page` 3 + `server-switch-read-refusal` 2 **16 passed（1.6 m）** · 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 新文件 0 警告 0 错误、`prettier --check` 干净（首跑报换行，`--write` 后匹配）、`git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119**（与 core/cli 合跑时 `token-contract` 的整包扫描 35.8 s 撞上 30 s 超时红一次，单跑该文件 55 passed、整包单跑全绿）· cli **41 / 576** · web **384 文件 / 4232 通过 + 2 跳过** · server（`--maxWorkers=3`）**235 文件 4 红**：`machines-push` 是另一条线未提交的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`（单跑确认收到的命令串多出它），另三条（`messaging-qq-transport` / `organization-scenario` / `workflows`）是并发下的超时，单跑 **35 passed** 全绿 · 端口只用 10610 / 10611 / 10620 / 10621 / 10630 / 10631（跑完都已停），禁用五个一个没碰；没往 `~/.penguin` / `~/.adelie` 写；数据只落 `r449` / `r449bad*` / `r449vis` / `r449reg`，探针 / 截图 / 留底 / 跑法脚本在 scratchpad 的 `r449/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `9e5e8b629` |
+| 2026-12-12 | 7.314 | **机器页的远端安装：下载镜像与它的主来源一起给出，兜底才真的存在**（1 源码 / 2 测试 / 一对 changelog，**接的是 12-08 另一条线留在工作区的半成品；没有新依赖、不碰接口与文案**）：这一条此前只有 `runInstallScriptCommand` 的一半在：它只设 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`，而 `install.sh`（`install.ps1` 同一条）在 `DOWNLOAD_BASE_URL` 为空时会把兜底清掉，主来源为空又意味着「自己按 tag 算出 GitHub 的目录」，安装器不会给它配回退 —— 中国云主机上 github.com 不通时那条命令照样装不上。现在两种形态都同时给出主来源（GitHub 自己的 tag 目录，正是安装器本来就会算出的那一个）与镜像（`gh-proxy.com` 前缀），镜像只在主来源失败后试，两条路都按发布的 `.sha256` 校验；新增一条单测钉「成对、主来源在前、镜像即主来源加一层前缀」 | 两套 machines 文件 **67 passed**（server 235 文件 / 3396 通过 + 6 跳过，前几轮那条 `machines-push` 红随本笔消失）· **反证**：换回只给兜底的版本 → 新用例红在 `PENGUIN_DOWNLOAD_BASE_URL=…`；逐字节放回（sha256 `a08330c3…`）后 57 passed · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 三文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **384 文件 / 4232 通过 + 2 跳过** · **镜像实测**：`https://gh-proxy.com/https://raw.githubusercontent.com/lmliheng/Adelie/main/package.json` 回 200（整条安装没真跑：转发站对本机约 9 KB/s，114 MB 的发行包要下几个小时）· 没有界面改动，故无截图；端口一个没起，禁用五个一个没碰 | `dc0a5a9a0` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -43620,3 +43632,60 @@ key / 新依赖上；第 7 节到 7.309 全勾。第四百二十四轮「没做 
 
 - 这一条 e2e 与一对 changelog **`9e5e8b629`**；台账（条目 7.313、上表那一行、本节）随本文件另起一笔，与代码
   一同推 `main`。开工时另一条线的两个未提交文件原样留在工作区，本轮没碰、也没提交。
+
+## 第四百五十轮：机器页的远端安装把下载镜像与它的主来源一起给出（2026-12-12，条目 7.314）
+
+**开工自检**：`git status --short` **不干净** —— `packages/server/src/machines/commands.ts` 与
+`packages/server/test/machines.test.ts` 两个文件自 **2026-12-08 23:05** 起就是改过的状态，而 `git log` 在
+这两个文件上最后一笔是 12-06；此后九天里 `main` 走了二十多轮（7.292 → 7.313），每一轮的台账都把它记作
+「另一条线未提交的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`」。本轮按「无主半成品」看待（mtime 之后仓库再没
+被这两条写过、没有相关进程、后续各轮只读），并先把它读透再决定：它只设了
+`PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`，而 `install.sh:141–149` 在 `DOWNLOAD_BASE_URL` 为空时把兜底清空
+（`install.ps1:158` 同一条 `if (-not $DownloadBaseUrl) { $DownloadFallbackBaseUrl = "" }`），所以那份改动
+落在远端是**没有效果**的：主来源为空时 `BASE_URL` 由 tag 推出 GitHub 目录（`install.sh:331–338`），而这条
+路安装器不会配回退；`install.sh:340–346` 只有在主来源失败且 `FALLBACK_BASE_URL != BASE_URL` 时才试回退。
+
+**做了什么**：
+
+- `packages/server/src/machines/commands.ts`：新增 `githubReleaseBase(versionTag)`；`runInstallScriptCommand`
+  的两种形态（POSIX 的 `VAR=… sh -s` 与 Windows 的 `set "VAR=…" & powershell …`）都**同时**给出
+  `PENGUIN_DOWNLOAD_BASE_URL`（GitHub 自己的 tag 目录，正是安装器本来就会算出的那一个 —— 点名它不改变
+  先取谁、取谁）与 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`（`https://gh-proxy.com/<同一个目录>`）。文档块
+  写明「回退不能单独出现」的缘由，以及这件事当初是怎么只到一半的。
+- `packages/server/test/machines.test.ts`：三条精确命令断言跟上；新增一条用例
+  （`names the mirror together with the primary — a fallback alone is dropped`）对两种形态都钉三件事：
+  主来源 = GitHub 的 tag 目录、镜像 = 同一个目录加一层 `gh-proxy.com/` 前缀、主来源排在前面。
+- `packages/server/test/machines-push.test.ts`：送入 stdin 的安装命令不再断言版本号与 `sh -s` 紧挨着
+  （新变量把它们拆开了），改为分别检查版本钉住、下载来源与 stdin 形态。
+- changelog 一对：`changelog/unreleased/2026-12-12-remote-install-mirror{,.zh}.md`。
+
+**验证**：
+
+- 两套 machines 文件：**67 passed**（`machines.test.ts` 57、`machines-push.test.ts` 10）。
+- **反证一处**：把 `commands.ts` 换回改动前那一半（只给兜底）→ 新用例红在
+  `expect(command).toContain('PENGUIN_DOWNLOAD_BASE_URL=…')`；把改后版本逐字节放回（`sha256 a08330c3…`
+  与留底一致）→ 该文件 57 passed。
+- 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655
+  类型 —— 本笔不动服务契约）。
+- `oxlint` 三个文件 **0 警告 0 错误**；`prettier --check` 干净；`git diff --check` 干净。
+- 逐包 test，全部 `EXIT=0`、0 失败：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** ·
+  cli **41 / 576** · web **384 文件 / 4232 通过 + 2 跳过** · server（`--maxWorkers=3`）**235 文件 /
+  3396 通过 + 6 跳过** —— 前几轮一直红着的那条 `machines-push` 随本笔消失。
+- **镜像实测**：`https://gh-proxy.com/https://raw.githubusercontent.com/lmliheng/Adelie/main/package.json`
+  回 **200**（同一地址走 `ghfast.top` 也回 200）。**整条安装没有真跑**：转发站对本机约 **9 KB/s**（实测
+  `-r 0-1048575` 拿到 179 KB 后被超时掐断），v0.9.4 的 `penguin-linux-x64.tar.gz` 有 114 MB，下完要几个
+  小时；因此「下载 → 校验 → 装好」那一跳的证据止于「命令串正确 + 安装器源码语义 + 镜像可达」三样。
+- 本笔没有界面改动，故没有截图；**一个端口都没起**，3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往
+  `~/.penguin` / `~/.adelie` 写；留底与日志在 scratchpad 的 `r450/` 下。
+
+**没做 / 留着**：
+
+- **真跑一遍走镜像的安装**：需要一台 github.com 不通的机器（或接受几小时下载），本轮只做到上面三样；
+  下一次真加新机器时顺手看一眼远端日志里那句 `Primary download source unavailable; trying …` 就能知道。
+- 镜像域名 `gh-proxy.com` 是公共转发，随时可能失效；换域名只改 `RELEASE_MIRROR` 一处。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+
+**提交**：代码、两套测试与一对 changelog **`dc0a5a9a0`**；台账（条目 7.314、上表那一行、本节）随本文件
+另起一笔，与代码一同推 `main`。另一条线 12-08 留在工作区的两个文件就是本条的主体：本轮读透后接着改完，
+没有原样留着、也没有丢弃。
