@@ -4980,6 +4980,13 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       这样红过 `407 vs 408`）。两条断言的语义没有放松：排队仍要多出一个 200ms 的 `sleep`，两台机器同时跑
       仍只花一条命令的时间。见「第四百五十二轮」一节。
 
+- [x] **7.317 `messaging-qq-transport` 的心跳断言不再把一个延迟的定时器当成断线**（**2026-12-13
+      第四百五十三轮**落地，提交见「已完成的轮次」）：第四百五十二轮的收尾点名了这条 —— 这条用例以
+      `heartbeat_interval = 20ms` 起会话，而看门狗的口径是「两个间隔没有回执就断」，健康阶段的余量只有
+      40ms；满载跑机上事件循环抖动一次，一个每拍都回执的正常 socket 就被判成死连接（CI 上红成
+      `expected 1 to be +0`）。本轮把间隔放到 150ms（余量 300ms），健康阶段改成等**两帧真的发出去**再断言，
+      不再睡一个固定时长。见「第四百五十三轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8322,6 +8329,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-12 | 7.314 | **机器页的远端安装：下载镜像与它的主来源一起给出，兜底才真的存在**（1 源码 / 2 测试 / 一对 changelog，**接的是 12-08 另一条线留在工作区的半成品；没有新依赖、不碰接口与文案**）：这一条此前只有 `runInstallScriptCommand` 的一半在：它只设 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`，而 `install.sh`（`install.ps1` 同一条）在 `DOWNLOAD_BASE_URL` 为空时会把兜底清掉，主来源为空又意味着「自己按 tag 算出 GitHub 的目录」，安装器不会给它配回退 —— 中国云主机上 github.com 不通时那条命令照样装不上。现在两种形态都同时给出主来源（GitHub 自己的 tag 目录，正是安装器本来就会算出的那一个）与镜像（`gh-proxy.com` 前缀），镜像只在主来源失败后试，两条路都按发布的 `.sha256` 校验；新增一条单测钉「成对、主来源在前、镜像即主来源加一层前缀」 | 两套 machines 文件 **67 passed**（server 235 文件 / 3396 通过 + 6 跳过，前几轮那条 `machines-push` 红随本笔消失）· **反证**：换回只给兜底的版本 → 新用例红在 `PENGUIN_DOWNLOAD_BASE_URL=…`；逐字节放回（sha256 `a08330c3…`）后 57 passed · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 三文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **384 文件 / 4232 通过 + 2 跳过** · **镜像实测**：`https://gh-proxy.com/https://raw.githubusercontent.com/lmliheng/Adelie/main/package.json` 回 200（整条安装没真跑：转发站对本机约 9 KB/s，114 MB 的发行包要下几个小时）· 没有界面改动，故无截图；端口一个没起，禁用五个一个没碰 | `dc0a5a9a0` |
 | 2026-12-12 | 7.315 | **设置对话框左栏的页名完整可读：英文最长的那一条不再以省略号收尾，行还带着自己的名字作提示**（1 源码 / 1 单测（+1 条）/ 1 新 e2e（2 条）/ 一对 changelog，**不碰接口与文案、无新依赖**）：`NavRow` 的标签带 `truncate`，左栏 `sm:w-44` 留给标签只有 107px，而英文 `Keyboard shortcuts` 要 129px，左栏宽度在 `sm` 以上又是固定的 —— 这一页在每一个桌面宽度上都只有前半截、也没有别处给出全文；左栏改 `sm:w-52`（标签 139px），中英两本词典都放得下，每行再带自己的页名作提示（提示层只在这段字没完整显示时才弹） | 单跑该文件 **2 passed（10.1 s / 11.0 s）**（真服务端 10710 / mock 10711，数据根 `r451`）· **反证**：`sm:w-44` 放回去（提示保留）→ 英文那条红在唯一一行 `Keyboard shortcuts`（`client 107 / scroll 129`），中文那条仍绿；逐字节放回（sha256 `0ad469ea…`）后 2 passed · **真看一眼**（探针，数据根 `r451vis`）：1280 下左栏 208px / 面板 510px、640 下左栏 208px / 面板 350px，`cut: []`，四张截图逐张看过、console 0 error · **相邻回归**（数据根 `r451reg`）：本文件 2 + `settings-narrow` 3 + `settings-narrow-read-in-flight` 2 + `company-master-page` 4 + `company-master-page-en` 2 + `agent-api-page` 3 + `server-switch-read-refusal` 2 + `tooltip` 3 + `tooltip-beside` 2 **23 passed（2.7 m）** · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 三文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1120** · cli **41 / 576** · web **384 文件 / 4231 通过 + 2 跳过**（`install-scope` 那条 20 s 超时在满载时红了 0.5 s，单跑 12 s 全绿）· server（`--maxWorkers=3`）**235 文件 / 3394 通过 + 6 跳过**，两处红（`messaging-qq-transport` 心跳时序、`workflows` 30 s 超时）在满载下出现，单跑两文件 **34 passed** / `workflows` **14 passed** · 端口只用 10710 / 10711 / 10720 / 10721 / 10730 / 10731 / 10740 / 10741 / 10750 / 10751（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 写 · 没有切版本号、没发 npm、没发安装包 | `b1b670337` |
 | 2026-12-13 | 7.316 | **机器间「串行 / 并行」那条计时断言不再把一台机器第一次 `ssh` 起来的开销算进「并行」**（1 测试文件、**没有源码 / 接口 / 文案改动、无新依赖、不带 changelog（与 `decb5cbf` 那笔同类测试加固同一口径）**）：2026-12-12 的 CI（run `48992190106`，`6a8fa093f`）红在 `test (server)` 的 `machines-transport-session.test.ts > is one session however many ask`，`expected 476 to be less than 382`，而同一提交上一笔 `b670b75d4` 22 个作业全绿、代码一行未动 —— 并行窗口里第二台机器的 `exec` 落在尚未建立的会话上，`together` 因此含那台机器第一次把 `ssh` 拉起来的开销（CI 上约 270ms），`alone` 量的却是热会话；标尺本身也怕噪声，一个慢样本会把它抬到与它后面的窗口不同步。改法：两台机器进窗口前都先热起来（`other.exec("true")`），标尺取三次单命令行里**最小**的那一次；两条断言的语义未放松（排队仍多一个 200ms 的 `sleep`、两机同跑仍只花一条命令的时间） | **反证**：桩 `ssh` 加 `sleep 0.3` 模拟满载跑机的冷启动 → 改前红成 `expected 508 to be less than 383`（与 CI 的 476 vs 382 同形），同一桩、改后 **3/3 绿**；只加热起来那一半时 4 烧核 12 遍仍有 2 次红在**排队**那条（`407 vs 408`、`409 vs 504`），标尺随后改成三次取最小 · **还原桩后**：空载 5 遍 + 4 烧核 12 遍 + 8 烧核 10 遍，**0 失败** · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 该文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1120** · cli **41 / 576** · hmr 无测试文件（`--passWithNoTests`）· web **384 文件 / 4231 通过 + 2 跳过**（三次全量：两次全绿；一次红在既有的 `install-scope`「swept boot」20 s 超时，单跑该文件 **20 passed** 两次）· server（`--maxWorkers=3`）**235 文件 / 3395 通过 + 6 跳过**，唯一红是既有的 `messaging-qq-transport` 心跳（`expected 1 to be +0`，单跑 3 次 1 红 2 绿；同机 load average ≈ 10～11，一个不属于本轮的 chromium gpu-process 占着 500%+ CPU 已 19 小时，属环境负载下的时序抖动，本笔没碰那个文件）· 本笔无界面改动，未起服务、未动端口 | `4966941d4` |
+| 2026-12-13 | 7.317 | **`messaging-qq-transport` 的心跳断言不再把一个延迟的定时器当成断线**（1 测试文件、**没有源码 / 接口 / 文案改动、无新依赖、不带 changelog（与 `decb5cbf` 那笔同类测试加固同一口径）**）：健康阶段的余量原本是「两个 20ms 间隔」= 40ms，这台跑机抖一下（load average ≈ 10～11，一个不属于本轮的 chromium 占着 500%+ CPU），一个每拍都回执的 socket 就被看门狗判成死连接 —— CI 上红成 `expected 1 to be +0`，本机 6 个烧核下改前 6/6 红。改法：间隔放到 150ms（余量 300ms），健康阶段改成等两帧真的发出去（`waitFor`）再断言，不再睡 70ms | **反证**：改前版本 + 一处 50ms 忙等（模拟一次延迟的定时器）→ 红在心跳帧 `expected 0 to be greater than or equal to 2`；改后版本 + 同一忙等 → **绿（817ms）** · **压测**：6 个烧核（8 vCPU）加上机器上既有的 chromium 负载，改前单条用例 **6/6 红**、改后 **6/6 绿**（697～810ms）· 文件全量 + `messaging-qq.test.ts` **55 passed** · 六包 `typecheck` **`EXIT=0`** · `oxlint` 该文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1120** · cli **41 / 576** · hmr 无测试文件（`--passWithNoTests`）· web **384 文件 / 4231 通过 + 2 跳过**，唯一红是既有的 `install-scope`「swept boot」20 s 超时（单跑 **20 passed**，11.8 s）· server（`--maxWorkers=3`）**235 文件 / 3395 通过 + 6 跳过**，唯一红是既有的 `builtin-browser/routes`（`shell_unsupported`：夹具的 50ms hello 超时在这台满载机上被一次 `setImmediate` 抖动撞上；单跑 **52 passed**）· 本笔无界面改动，未起服务、未动端口 | `e51131f7c` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -43846,3 +43854,61 @@ run（`48992190106`，`6a8fa093f`）红在 `test (server)`，而它的上一笔�
 
 **CI（推送后）**：run **`49017323174`**（`b5d572202`）**整轮完成、结论 `success`**，21 个作业没有一个非绿 ——
 其中 `test (server)` 正是前一晚红掉的那一个，这一轮它带着改后的用时断言通过。
+
+## 第四百五十三轮：QQ 心跳那条断言不再把一个延迟的定时器当成断线（2026-12-13，条目 7.317）
+
+**开工自检**：`git status --short` 干净，分支 `main`，`git fetch origin && git merge --ff-only origin/main`
+报 Already up to date（`8108287d6`，第四百五十二轮的 CI 结论）。
+
+**为什么是这一条**：第四百五十二轮收尾时点名的下一件就是它。待办里最靠前的未勾选条目仍是 2.2c，它
+「还差什么」四条这一轮一条都动不了（桌面壳按纪律不碰、本机部署单元与安装器协议属发布动作 / 4.x、
+`packages/docs` 留到发布期）；3.5 要用户拍板取哪个桌面壳、3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10
+要拍板 / 新依赖；第 7 节到 7.316 全勾。
+
+**现象与根因**：`messaging-qq-transport.test.ts > drops a socket that stops acknowledging heartbeats` 用
+`heartbeat_interval = 20ms` 起会话，而看门狗的口径是「两个间隔没有回执就断」，所以健康阶段的余量只有
+40ms。看门狗在**每一拍**先量 `Date.now() - lastAckAt`，而 `FakeSocket` 对心跳的回执是同步的 —— 正常情况
+下这一拍与上一拍相距 20ms，远在 40ms 之内；可一台满载的跑机上事件循环被占一下，这一拍晚到 40ms 之后，
+一个每拍都回执的健康 socket 就被判成死连接。CI 上那条红（`expected 1 to be +0`）与本机负载下的复现
+（`expected 0 / 1 to be greater than or equal to 2`）都是这同一个根因：断言量的是「两个 20ms 间隔」这个
+绝对余量，不是「socket 在回执」这件事本身。
+
+**做了什么**（只动 1 个测试文件，没有源码 / 接口 / 文案改动，无新依赖，不带 changelog —— 与 `decb5cbf`
+那笔同类测试加固同一口径）：
+
+- 心跳间隔从 20ms 放到 150ms，看门狗的余量随之从 40ms 变成 300ms；静默仍会在两三个间隔后被发现，
+  用例总时长仍在 1 秒以内。
+- 健康阶段不再 `settle(70)`，改成 `waitFor(() => socket.frames(OP_HEARTBEAT).length >= 2)`：断言等的是
+  「两帧真的发出去了」，一个慢的定时器不会自己变成那条「断线」。
+- 注释写清为什么（40ms 的余量、CI 的 `expected 1 to be +0`、为什么等帧而不是睡固定时长）。
+
+**验证（全部实测）**：
+
+- **反证（确定性）**：改前版本 + 一处 50ms 忙等（模拟一次延迟的定时器）→ 红在心跳帧
+  `expected 0 to be greater than or equal to 2`；改后版本 + 同一忙等 → **绿（817ms）**。
+- **反证（真负载）**：6 个烧核（8 vCPU，另加机器上既有的 chromium 负载）下，改前单条用例 **6/6 红**
+  （`0` 或 `1` 帧）、改后 **6/6 绿**（697～810ms）。烧核进程都是本轮自己起的、跑完即杀。
+- 改后文件全量 + `messaging-qq.test.ts`：**55 passed**。
+- 六包 `typecheck`：`EXIT=0`（`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）。
+- `oxlint` 该文件 0 警告 0 错误；`prettier --check` 干净；`git diff --check` 干净。
+- 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1120** · cli **41 / 576** ·
+  hmr 无测试文件（`--passWithNoTests`，退出 0）· web **384 文件 / 4231 通过 + 2 跳过**，唯一红是既有的
+  `install-scope`「swept boot」20 s 超时（单跑该文件 **20 passed**，11.8 s）· server（`--maxWorkers=3`）
+  **235 文件 / 3395 通过 + 6 跳过**，唯一红是既有的 `builtin-browser/routes`（`shell_unsupported`：夹具的
+  50ms hello 超时在这台满载机上被一次 `setImmediate` 抖动撞上；单跑该文件 **52 passed**）。
+- 本笔没有界面改动，未起服务、未动端口（3003 / 3004 / 4000 / 7364 / 7369 一个没碰），没往 `~/.penguin` /
+  `~/.adelie` 写。留底与日志在本轮 scratchpad 的 `r453/` 下（`before.ts` / `after.ts` /
+  `counterfactual-old.ts` / `test-*.log`）。
+
+**没做 / 留着**：
+
+- `builtin-browser/routes.test.ts` 那份夹具的 `helloTimeoutMs: 50` 是同一类绝对余量（`FakeShell` 用
+  `setImmediate` 回 hello），满载时会偶发 `shell_unsupported` —— 本轮只亲眼见到一次，单跑 52 passed；
+  若它在 CI 上复现，下一轮的候选就是它（改法与这一条同形：把超时放到夹具的 hello 往返之上，或等到
+  hello 真的回来）。
+- `install-scope` 那条 20 s 超时同理（web 包），单跑稳定，留下。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+
+**提交**：测试加固 **`e51131f7c`**；台账（条目 7.317、上表那一行、本节）随本文件另起一笔，与代码一同推
+`main`。
