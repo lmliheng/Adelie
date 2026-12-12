@@ -4930,6 +4930,14 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       `Development`；存开 → 拨关、组消失、组织路由 404 `company_mode_off`、General 页的个人开关随之消失），
       并断言中文那两句不在场。见「第四百四十七轮」一节。
 
+- [x] **7.312 Agent API 总开关在设置读取还在路上时按一下真的什么都不发生：不弹确认框、不动、不写**（**2026-12-12
+      第四百四十八轮**落地，提交见「已完成的轮次」）：7.287 第三条只断言这一态下开关是死的，按下去那条路
+      没人走过；而 `agent-api-section.tsx` 的两道防线（开关上的 `disabled={stored === null || busy}`、`toggle`
+      开头的 `stored === null || busy` 提前返回）只写在注释里，这个包的 vitest 没有 DOM —— 禁用被换成视觉
+      上的灰、或点击被 `aria-disabled` 放过去，页面就会对着一个谁都没读到的值弹「关闭 Agent API？」的确认框。
+      既有用例里补两段：在途时显示的是组件的预置开（与服务端存下的关不同，所以「预置值」这一半也被钉住），
+      此刻按一下没有确认框、没有 `PUT`、开关不动；放开后开在存下的关上。见「第四百四十八轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8267,6 +8275,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-11 | 7.309 | **「用密码接一台机器」生成的那把 ed25519 钥匙偶发 ssh 读不了 —— 生成后先验、坏了重生成**（源码 1 处 + 测试 2 文件 +3 条 + 一对 changelog，**不碰接口与已存数据、无新依赖**）：ssh2 1.17.0（最新版）的 ed25519 生成器在 `keygen.js` 里把 DER 公钥的前导零字节**全部**剥掉，可它想剥的只是 BitString 自己的「未用位数」那一个；密钥本身以 0x00 开头时（约 1/286）线格式少一字节，ssh2 与 ssh 都报 `Malformed OpenSSH public key`。密码引导因此会随机把一条 ssh 读不了的钥匙写进远端 `authorized_keys`，随后在「证明这把钥匙能登录」那一步失败（返回 `key`），那条垃圾行还留在远端，2026-12-11 凌晨 macOS CI（run `48704373144`，`75a07507d`）唯一那次红也是它 —— 那份测试在模块加载时生成自己的主机密钥，撞上就整份文件红。新增 `generateEd25519Pair()`：生成后 `parseKey` 验公钥、坏了重来（最多 8 次），仍不行就抛错而不是交出一把要到登录那一步才失败的钥匙；`generateMachineKey` 改用它，两份测试的夹具（`HOST_KEY` / `other` / 假机器主机密钥）也改用它。 | 单跑 `machines-password-bootstrap` **10 passed**（+3 即本笔）、`machines-api` 一起 **128 passed** · **反证**：把重试循环换成 `return make()` → 两条新用例红（`regenerates instead of handing out a pair ssh cannot read` / `gives up rather than write a malformed key…`，**2 failed / 8 passed**）；还原后源文件 sha256 `ca46c2af…` 与留底逐字节一致、复跑 10 passed · **实测比例**：ssh2 原生生成 3000 对里 **20** 把坏公钥；经 `generateMachineKey` 生成 3000 对里 **0** 把 · 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 三个改动文件 **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **384 文件 / 4232 通过 + 2 跳过** · server（`--maxWorkers=3`）**234 / 235 文件、3394 通过 + 6 跳过**，唯一红是另一条线未提交的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL` 与 `machines-push.test.ts` 对不上，与本笔无关 · 本笔不碰界面，因此不起服务、不截图，端口一个没碰 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `15ffa5459` |
 | 2026-12-11 | 7.310 | **公司模式总开关在设置读取还在路上时是死的 —— 预置的关、按不动、不写，答案到达后开在服务端存下的值上**（1 新 e2e（1 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.288 的第一条只断言「读到才可拨」，读**失败**有 `server-switch-read-refusal`，而「设置组已挂载、`GET /api/admin/settings` 还没回来」这一态没有用例（Agent API 页在 7.287 第三条按住读验过，公司模式页没有）；`company-section.tsx` 的两条规则 —— `disabled={!hydrated || busy}` 与 `toggle` 开头的 `stored === null` 提前返回 —— 都只写在注释里，这个包的 vitest 没有 DOM，提前活过来、或答案到达后开在预置的关上，都不会变红。新用例把总开关存成**开**、用 `page.route` 按住页面的那次读：① 按住时开关看得见但禁用、在关上、内测那条线在，读确实是页面自己发的；② 此刻按一下不写也不动；③ 放开后开关活过来并停在存下的开上，随后一次拨动仍只是一条只带 `{ companyMode: false }` 的 PUT | 单跑该文件 **4 passed（12.8 s）**（真服务端 10310 + mock 10311，数据根 `/root/adelie-fork-data/r446`，`HOST=::`）· **反证两处（各重建一次 web，留底 `r446/company-section.orig.tsx`，sha256 `882e0cba…`）**：`disabled` 去掉 `!hydrated` → 第 4 条红（`toBeDisabled` 收到 enabled）；`useState(false)` 改 `useState(true)` → 第 4 条红（`not.toBeChecked` 收到 checked）；两次还原后 sha256 逐字节一致、复跑 4 passed（13.1 s）· **真看一眼**（探针 `r446/probe.mjs`，服务端 10320 / mock 10321、数据根 `r446vis`）：`01-held.png`（开关在关、置灰、内测提示在）、`02-arrived.png`（开关在开）肉眼看过，无裁切无溢出，探针 `held {reads:1,disabled:true,checked:false,beta:true}` / `arrived {disabled:false,checked:true}`，console **0 error** / `pageerror` 0 · **相邻回归**（服务端 10330 / mock 10331、干净数据根 `r446reg`）：本文件 4 + `company-rail-hints` 2 + `company` 1 + `server-switch-read-refusal` 2 **9 passed（1.0 m）** · 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 该文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **384 文件 / 4232 通过 + 2 跳过** · server（`--maxWorkers=3`）**234 / 235 文件、3394 通过 + 6 跳过**，唯一红是另一条线未提交的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL` 与 `machines-push.test.ts` 对不上，与本笔无关 · 端口只用 10310 / 10311 / 10320 / 10321 / 10330 / 10331（跑完都已停），禁用五个一个没碰；没往 `~/.penguin` / `~/.adelie` 写；数据只落 `r446` / `r446vis` / `r446reg`，探针 / 截图 / 留底在 scratchpad 的 `r446/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `c6bb17b4e` |
 | 2026-12-12 | 7.311 | **公司模式总开关在英文界面下：开关名、内测提示与侧栏的工作模式开关都读英文那一半**（1 新 e2e（2 条）/ 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.288 / 7.310 把这一页的中文两条路钉进了套件；文案来自两本词典、这个包的 vitest 没有 DOM，只进了中文词典的名字或仍黏在中文那一半的内测提示都只有浏览器看得见。新 spec `company-master-page-en.spec.mjs` 在英文界面下走同样两条路：① 存关 → 侧栏无组、设置 › Company mode 里开关叫 `Enable company mode`、开在存下的关上、内测提示是英文那句、中文两句不在场，拨开是一条只带 `{ companyMode: true }` 的 PUT，General 页的个人开关叫 `Company mode`，关框后侧栏出现 `Work mode` 且停在 `Development`；② 存开 → 侧栏有 `Company · Beta` 选项，拨关是一条 `{ companyMode: false }` 的 PUT，关框后组消失、组织路由 404 `company_mode_off`、General 页不再有个人开关 | 单跑该文件 **2 passed（6.5 s / 6.8 s 两次）**（真服务端 10410 + mock 10411，数据根 `/root/adelie-fork-data/r447`，`HOST=::`）· **反证两处（各重建一次 web，留底 `r447/strings-en.orig.ts`，sha256 `8123d27a…`）**：`companyModeServer` 换成中文 → **2 条都红**（找不到那个开关）；`betaNotice` 换成中文 → 第 1 条红（找不到英文提示）；两次还原后 sha256 逐字节一致、复跑 2 passed · **真看一眼**（探针 `r447/probe.mjs`，服务端 10420 / mock 10421、数据根 `r447vis`）：`01-company-en-on.png`（`Enable company mode` 在开、英文内测提示）、`02-company-en-off.png`（拨到关、提示仍在）肉眼看过，无裁切无溢出，探针 `lang en` / `groupText "Development | Company | Beta"` / `pageText "Enable company mode | | Beta: it may be unstable; please report what you hit."`，console **0 error** / `pageerror` 0 · **相邻回归**（服务端 10430 / mock 10431、干净数据根 `r447reg`）：本文件 2 + `company-master-page` 4 + `company-rail-hints` 2 + `company` 1 + `server-switch-read-refusal` 2 **11 passed（1.1 m）** · 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 新文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **384 文件 / 4232 通过 + 2 跳过**（新 e2e 不在 vitest 范围）· server（`--maxWorkers=3`）**234 / 235 文件、3394 通过 + 6 跳过**，唯一红是另一条线未提交的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL` 与 `machines-push.test.ts` 对不上，与本笔无关 · 端口只用 10410 / 10411 / 10420 / 10421 / 10430 / 10431（跑完都已停），禁用五个一个没碰；没往 `~/.penguin` / `~/.adelie` 写；数据只落 `r447` / `r447vis` / `r447reg`，探针 / 截图 / 留底 / 跑法脚本都在 scratchpad 的 `r447/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `53ebe61cc` |
+| 2026-12-12 | 7.312 | **Agent API 总开关在设置读取还在路上时按一下真的什么都不发生 —— 不弹确认框、不动、不写**（既有 1 条 e2e 补断言 / 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：7.287 第三条只断言这一态下开关是死的，按下去那条路没人走过；`agent-api-section.tsx` 的两道防线（`disabled={stored === null \|\| busy}`、`toggle` 开头的提前返回）只写在注释里，这个包的 vitest 没有 DOM，禁用被换成视觉上的灰、或点击被 `aria-disabled` 放过去，页面就会对着一个谁都没读到的值弹「关闭 Agent API？」的确认框。第三条用例补两段：在途时显示的是组件的预置开（服务端存的是关，两者不同，所以「预置值」这一半也被钉住）、此刻按一下没有确认框、没有 `PUT`、开关不动；放开后开在存下的关上 | 单跑该文件 **3 passed（14.0 s）**（真服务端 10510 + mock 10511，数据根 `/root/adelie-fork-data/r448b`，`HOST=::`）· **反证两处（各重建一次 web）**：`disabled={stored === null \|\| busy}` → `disabled={busy}` 红在 `toBeDisabled`（收到 enabled）；同一缺陷态下临时去掉 `toBeDisabled` 那行让点击真的派发 → 红在「没有确认框」（对话框出现，`toHaveCount(0)` 收到 1），说明新增三行各自有牙；源码逐字节还原（与留底 `r448/agent-api-section.orig.tsx` 一致）后复跑 3 passed · **真看一眼**（探针 `r448/probe.mjs`，服务端 10520 / mock 10521、数据根 `r448vis`）：`01-held.png`（开关在开、置灰）与 `03-arrived.png`（开关在关、可操作）逐张看过，无裁切无溢出，探针 `held {reads:1,disabled:true,checked:true}` / `afterPress {cards:0,puts:0,checked:true}` / `arrived {disabled:false,checked:false}`，console **0 error** / `pageerror` 0 · **相邻回归**（服务端 10510 / mock 10511、干净数据根 `r448reg`）：本文件 3 + `agent-api-on-refusal` 2 + `agent-api-refusal` 3 + `agent-api-write-refusal` 3 + `server-switch-read-refusal` 2 **13 passed（1.2 m）** · 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 该文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** · web **384 文件 / 4232 通过 + 2 跳过** · server（`--maxWorkers=3`）**234 / 235 文件、3394 通过 + 6 跳过**，唯一红是另一条线未提交的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL` 与 `machines-push.test.ts` 对不上（断言要的命令串被新变量拆开），与本笔无关 · 端口只用 10510 / 10511 / 10520 / 10521（跑完都已停），禁用五个一个没碰；没往 `~/.penguin` / `~/.adelie` 写；数据只落 `r448` / `r448b` / `r448vis` / `r448reg`，探针 / 截图 / 留底 / 跑法脚本在 scratchpad 的 `r448/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）· 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `738773f00` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -43435,3 +43444,82 @@ key / 新依赖上；第 7 节到 7.309 全勾。第四百二十四轮「没做 
 
 - 新 e2e 与一对 changelog **`53ebe61cc`**；台账（条目 7.311、上表那一行、本节）随本文件另起一笔，与代码一同推 `main`。
   开工时另一条线的两个未提交文件原样留在工作区，本轮没碰、也没提交。
+
+## 第四百四十八轮：Agent API 总开关在设置读取还在路上时按一下什么都不发生（2026-12-12，条目 7.312）
+
+**开工**：分支 `main`；`git fetch origin && git merge --ff-only origin/main` 报 Already up to date（第四百四十七轮的
+`416ed62e7`）。工作区**不干净**，三份改动分属两件事：`packages/server/src/machines/commands.ts` 与
+`test/machines.test.ts` 是另一条线 2026-12-08 23:05 留下的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL` 镜像回退
+（第四百二十八轮起每一轮都照旧留着、不碰、不提交）；`packages/web/e2e/agent-api-page.spec.mjs` 是 07:00 那一轮
+被用户按停（`user_abort`）时留下的**同一件事** —— spec 改完、单跑 3 passed、反证与探针都做过，停在服务端测试的
+中途，没有 changelog、没有台账、没有提交。按「上一轮同一件事被中止、只剩验证与提交、且没有别的线在跑」的口径
+接手收尾（无进程、`.git/index` 停在 07:08，此后 git 再没被写过）。提示里的 `/root/adelie-fork/FORK-PROGRESS.md`
+是旧位置，这一份在 `docs/` 下；六包过滤名提示仍是 `@prismshadow/penguin-*`，本树自改名起就叫 `@adelie/*`。
+
+**为什么是这一条**：最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了（桌面壳按纪律不碰、
+本机部署单元与安装器协议属发布动作 / 4.x、`packages/docs` 留到发布期）；3.5 要用户拍板取哪个桌面壳、3.6 要
+模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节到 7.311 全勾。第四百四十六 / 四百四十七轮
+「没做 / 留着」点名的下一件事就是「Agent API 页『读取在途时按一下』这个动作（与公司模式页同形）」——7.310 只
+在公司模式页做了，两条防线在该页是同一套写法，只是这一页没人按下去过。
+
+**缺口是什么**：7.287 第三条（`agent-api-page.spec.mjs`）按住 `GET /api/admin/settings` 断言开关是死的，随后
+放开、断言开在存下的值上；**按一下**这条路径没有走过。`agent-api-section.tsx` 的两道防线 —— 开关上的
+`disabled={stored === null || busy}`（154 行）与 `toggle` 开头的 `stored === null || busy` 提前返回（129 行）——
+都只写在注释里，而这个包的 vitest 没有 DOM：禁用被换成视觉上的灰、或点击被 `aria-disabled` 放过去，页面就会
+对着一个谁都没读到的值弹「关闭 Agent API？」的确认框 —— 那是一个服务端从未有过的状态，答「是」也只是白答。
+
+**做了什么**（既有 1 条 e2e 补断言 + 一对 changelog，**没有源码改动、不碰接口与文案、无新依赖**）：
+
+- `packages/web/e2e/agent-api-page.spec.mjs` —— 第三条用例里加三段断言，不新开一条重复夹具：
+  1. 在途时显示的是组件的预置开（`aria-checked` 为 `true`）。用例把服务端存成**关**，两者不同，所以
+     「在途时读者看到的是预置值、不是存下的值」这件事本身也被钉住。
+  2. 此刻按一下（对禁用元素点击会超时，这正是要点）：没有「关闭 Agent API？」确认框、没有乐观的移动、
+     没有 `PUT`，开关仍停在预置的开上。
+  3. 放开读取后开关活过来并开在存下的关上 —— 原有用例就有的那一半。
+- `changelog/unreleased/2026-12-12-agent-api-read-in-flight-press.md` / `.zh.md`（一对）。
+
+**验证（全部实测）**：
+
+- 单跑该文件 **3 passed（14.0 s）**（真服务端 10510 + mock 10511，数据根 `/root/adelie-fork-data/r448b`，
+  `HOST=::`，`ADELIE_WEB_DIST` 指 `packages/web/dist`）。
+- **反证两处（各重建一次 web）**：
+
+| 改坏的地方 | 结果 |
+| --- | --- |
+| `disabled={stored === null \|\| busy}` → `disabled={busy}` | 红在 `toBeDisabled`（收到 enabled） |
+| 同一缺陷态下临时去掉 `toBeDisabled` 那行，让点击真的派发 | 红在「没有确认框」（对话框出现，`toHaveCount(0)` 收到 1）—— 新增的三行各自有牙 |
+
+  第二处是为第一处补的：只留第一个缺陷时 Playwright 在第一条断言就停，看不到「按一下」那三行是否真起作用。
+  还原后源码与留底 `r448/agent-api-section.orig.tsx` 逐字节一致（开工时用 `diff -q` 复核过），复跑 3 passed。
+- **真看一眼**（探针 `r448/probe.mjs`，另一套服务端 10520 / mock 10521、数据根 `r448vis`）：`01-held.png`
+  （按住：开关在右侧、深色在开、置灰）与 `03-arrived.png`（到达：开关在关、颜色正常）逐张看过，无裁切无溢出；
+  探针打印 `held {reads:1,disabled:true,checked:true}`、`afterPress {cards:0,puts:0,checked:true}`、
+  `arrived {disabled:false,checked:false}`，console **0 error**、`pageerror` 0 条。
+- **相邻回归**（服务端 10510 / mock 10511、干净数据根 `r448reg`）：本文件 3 + `agent-api-on-refusal` 2 +
+  `agent-api-refusal` 3 + `agent-api-write-refusal` 3 + `server-switch-read-refusal` 2 **13 passed（1.2 m）**。
+- 六包 `typecheck` **`EXIT=0`**（六个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）。
+- `oxlint` 该文件 **0 警告 0 错误**；`prettier --check` 干净；`git diff --check` 干净。
+- 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1119** · cli **41 / 576** ·
+  web **384 文件 / 4232 通过 + 2 跳过**（新断言在这一条 e2e 里，不在 vitest 范围）· server（`--maxWorkers=3`）
+  **234 / 235 文件、3394 通过 + 6 跳过** —— 唯一红是另一条线未提交的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL` 把
+  `machines-push.test.ts` 要的那段命令串 `PENGUIN_VERSION='v0.2.4' sh -s` 拆开了，与本笔无关（本笔没碰 server 源码；
+  开工时服务端 `dist` 与 HEAD 一致，本轮没重建它）。
+- `packages/web/dist` 是上一轮反证还原后按源码重建的（12-12 07:04），本轮源码 `diff -q` 与留底一致后才跑；
+  端口只用 10510 / 10511 / 10520 / 10521（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往
+  `~/.penguin` / `~/.adelie` 里写；数据只落 `r448` / `r448b` / `r448vis` / `r448reg`，探针 / 截图 / 留底 / 跑法
+  脚本都在上一轮 scratchpad 的 `r448/` 下（`packages/*/dist` 与 `test-results/` 是产物，未 `git add`）。
+- 没有切版本号、没发 npm、没发安装包、没发发布汇总。
+
+**没做 / 留着**：
+
+- **这一页在窄屏下的同一动作**：与 7.310 一样，本轮只看桌面宽度。
+- **公司模式页的「按一下」在窄屏下**（7.310 的同一条）；两页的窄屏排布要一起看才有意义，留作一条。
+- **另一条线的在途改动**（安装命令的 `PENGUIN_DOWNLOAD_FALLBACK_BASE_URL`）：原样留在工作区，没碰也没提交；
+  它让 server 套件里 `machines-push.test.ts` 一条红，从第四百二十八轮起一直是同一形状。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+
+**提交**：
+
+- 这一条 e2e 与一对 changelog **`738773f00`**；台账（条目 7.312、上表那一行、本节）随本文件另起一笔，与代码
+  一同推 `main`。开工时另一条线的两个未提交文件原样留在工作区，本轮没碰、也没提交。
