@@ -361,6 +361,11 @@ describe("bootInstallScope", () => {
   // Two dynamic imports of dock-state's whole module graph are what this test costs, and that
   // graph alone takes 3+ seconds on an idle machine — 5s left too little headroom and the suite
   // went red on a loaded box. The timeout only bounds the wait; the assertions are unchanged.
+  // 20s turned out to be an absolute margin of the same kind: the same two imports measured 7.5s
+  // with a handful of busy cores, 17.8s with sixteen and 20.5–20.9s (a timeout) at the load a full
+  // suite plus an unrelated browser puts on this box. 60s keeps ~3x over the worst reading — far
+  // below the per-test cost a real hang would need to hide in, and only reached when the box is
+  // genuinely that busy.
   it("a swept boot reloads instead of rendering, and the second pass cannot resurrect the dock", async () => {
     const storage = stubLocalStorage(
       memoryStorage({
@@ -392,7 +397,7 @@ describe("bootInstallScope", () => {
     expect(persisted).not.toContain("term-abc");
     expect(persisted).not.toContain("session-1");
     expect(storage.map.get("penguin.theme")).toBe("dark");
-  }, 20_000);
+  }, 60_000);
 
   it("mounts on every outcome that swept nothing, and on a sweep that could not be recorded", async () => {
     stubLocalStorage(memoryStorage({ [INSTALL_ID_KEY]: "root-a" }));
