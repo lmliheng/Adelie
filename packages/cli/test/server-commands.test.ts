@@ -177,6 +177,51 @@ describe("penguin ls", () => {
     const rows = JSON.parse(out()) as Array<{ sessionId: string }>;
     expect(rows).toHaveLength(1);
   });
+
+  it("cuts a zh title to the same 40 columns as an English one", async () => {
+    server.addSession({
+      sessionId: "session-2026-08-25-10-00-00-e3010001",
+      title: "我的订单".repeat(10),
+    });
+    server.addSession({
+      sessionId: "session-2026-08-25-10-00-00-e3010002",
+      title: "y".repeat(70),
+    });
+    const code = await cli(["ls"]);
+    expect(code).toBe(0);
+    const row = (id: string) =>
+      out()
+        .split("\n")
+        .find((l) => l.startsWith(id))!;
+    // 20 zh characters (40 columns) and 40 English ones: the title column is 40 wide in both
+    // rows, so the state starts at the same column. (STATE pads to its own header, 5 columns.)
+    expect(row("e3010001")).toBe(
+      `e3010001  default_agent  ${"我的订单".repeat(5)}  idle   2026-08-25  ws`,
+    );
+    expect(row("e3010002")).toBe(
+      `e3010002  default_agent  ${"y".repeat(40)}  idle   2026-08-25  ws`,
+    );
+  });
+
+  it("lines up the state column after a title with an emoji, whatever the emoji is made of", async () => {
+    // Each emoji takes two terminal columns, but 2 (🚀), 3 (🛠️ with U+FE0F) or 5 (👨‍💻, a ZWJ
+    // sequence) UTF-16 units, so STATE starts that many units minus two to the right.
+    const titles = {
+      e3010005: "🚀 ship",
+      e3010006: "\u{1F6E0}\uFE0F fix",
+      e3010007: "\u{1F468}\u200D\u{1F4BB} code",
+    };
+    for (const [id, title] of Object.entries(titles)) {
+      server.addSession({ sessionId: `session-2026-08-25-10-00-00-${id}`, title });
+    }
+    expect(await cli(["ls"])).toBe(0);
+    const lines = out().split("\n");
+    const state = lines[0]!.indexOf("STATE");
+    const at = (id: string) => lines.find((l) => l.startsWith(id))!.indexOf("idle");
+    expect(at("e3010005")).toBe(state);
+    expect(at("e3010006")).toBe(state + 1);
+    expect(at("e3010007")).toBe(state + 3);
+  });
 });
 
 describe("penguin input", () => {

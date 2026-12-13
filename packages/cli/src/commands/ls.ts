@@ -22,7 +22,7 @@ import {
   shortSessionId,
 } from "../client.js";
 import { listAgents, listAgentSessions } from "../server-session.js";
-import { relativeTime, renderTable } from "../table.js";
+import { cutToWidth, relativeTime, renderTable } from "../table.js";
 import type { Messages } from "../i18n.js";
 
 export function registerLsCommand(program: Command, t: Messages): void {
@@ -88,7 +88,7 @@ export function registerLsCommand(program: Command, t: Messages): void {
           rows.map((s) => [
             shortSessionId(s.sessionId),
             s.agentId,
-            (s.title ?? "").slice(0, 40),
+            cutToWidth(s.title ?? "", 40),
             stateText(s),
             relativeTime(s.lastActiveAt),
             workspaceTail(s.workspace),

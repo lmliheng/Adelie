@@ -47,7 +47,7 @@ import type {
 import { resolveApprovalMode } from "../approval.js";
 import { ApiError, resolveConnection, resolveProjectId, ServerClient } from "../client.js";
 import { listAgents } from "../server-session.js";
-import { displayWidth, renderTable } from "../table.js";
+import { cutToWidth, displayWidth, renderTable } from "../table.js";
 import type { Messages } from "../i18n.js";
 
 const enc = encodeURIComponent;
@@ -322,7 +322,7 @@ export function registerAgentCommand(program: Command, t: Messages): void {
             a.agentId,
             a.name ?? "",
             String(a.sessionCount),
-            (a.description ?? "").slice(0, 60),
+            cutToWidth(a.description ?? "", 60),
           ]),
         ),
       );
