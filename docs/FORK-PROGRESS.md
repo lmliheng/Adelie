@@ -44207,3 +44207,6 @@ refs/heads/main:refs/adelie-tmp/upstream-main-r457`（头 `d81c37cd9`）。上�
 
 **提交**：代码、新单测、两条 e2e 与一对 changelog **`e874ab731`**；台账（条目 7.321、上表那一行、本节）
 随本文件另起一笔，与代码一同推 `main`。
+
+**CI（推送后）**：run **`49126275622`**（`0f0bebca7`）**整轮完成、结论 `success`**，22 个作业全部通过
+（逐条查过 `actions/runs/49126275622/jobs`，`NOT SUCCESS: []`）。
