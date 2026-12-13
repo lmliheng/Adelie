@@ -36,7 +36,7 @@ import type { Nodes, Root, RootContent } from "mdast";
  * a fresh processor per relayed message would redo that for every reply. Parsing is
  * stateless, so one instance serves every binding.
  */
-const processor = unified().use(remarkParse).use(remarkGfm);
+const processor = unified().use(remarkParse).use(remarkGfm, { singleTilde: false });
 
 /** Reads a reply as Markdown. Never throws: any text at all is a valid document. */
 export function parseMarkdown(text: string): Root {
@@ -53,8 +53,10 @@ export function parseMarkdown(text: string): Root {
  * Model replies use `~` for ranges (`3~5 天`) and "about" (`~30 秒`) far more often than for
  * strikethrough, and two such tildes in one paragraph strike out everything between them. The
  * Web App renders replies the same way (packages/ui's remark-literal-tildes.ts), so a reply reads
- * alike in the transcript and in every chat. remark-gfm has no switch for strikethrough alone,
- * and the rest of GFM — tables, task lists, autolinks — stays wanted, hence a pass on the tree.
+ * alike in the transcript and in every chat. remark-gfm has no switch to turn strikethrough off
+ * while keeping the rest of GFM (tables, task lists, autolinks), hence a pass on the tree; it
+ * parses `~~` only (`singleTilde: false`), because a single tilde pairs the two ranges in
+ * `3~5 天，进度 **10~20%**` into a span that reads the `**10` as text and loses the bold.
  * The markers are read from the source at the node's offset, so `~` stays one tilde and `~~` two;
  * the synthesized text nodes carry the markers' own spans.
  */

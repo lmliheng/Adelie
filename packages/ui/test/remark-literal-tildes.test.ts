@@ -29,6 +29,17 @@ describe("tildes in a reply", () => {
     expect(html).toContain("~~<strong>bold</strong> and <code>code</code>~~");
   });
 
+  it("keep the bold between two ranges: a single tilde never pairs into a span", () => {
+    // The defect: parsed as a `~…~` strikethrough, the span swallowed `**10`, so the bold could
+    // not pair and the reader got the asterisks back with the text.
+    expect(render("耗时 3~5 天，进度 **10~20%**，其余照旧")).toContain(
+      "耗时 3~5 天，进度 <strong>10~20%</strong>，其余照旧",
+    );
+    const alpha = render("alpha 0.3~0.8 → **0.45~1.0**，新增**脉冲金环描边**；Theme");
+    expect(alpha).toContain("<strong>0.45~1.0</strong>");
+    expect(alpha).toContain("<strong>脉冲金环描边</strong>");
+  });
+
   it("leave the rest of GFM alone: tables and task lists still render", () => {
     const html = render("| a |\n| - |\n| 1 |\n\n- [x] done");
     expect(html).toContain("<table>");

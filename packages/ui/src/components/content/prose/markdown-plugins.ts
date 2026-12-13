@@ -79,7 +79,10 @@ const KATEX_OPTIONS = {
 
 /** The remark (Markdown -> mdast) stage. */
 export const REMARK_PLUGINS: PluginList = [
-  remarkGfm,
+  // A single tilde stays text: parsed as `~…~` it pairs the two ranges in `3~5 天，进度 **10~20%**`
+  // into a span that swallows the `**10`, and the reader gets asterisks instead of the bold. `~~`
+  // still parses, and the pass below still restores it as typed (see remark-literal-tildes.ts).
+  [remarkGfm, { singleTilde: false }],
   // Strikethrough is shown as the tildes the model typed (see remark-literal-tildes.ts).
   remarkLiteralTildes,
   remarkAutolinkBoundary,

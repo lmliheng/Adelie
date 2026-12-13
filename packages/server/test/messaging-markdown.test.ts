@@ -99,6 +99,18 @@ describe("tildes in a reply", () => {
     expect(qqMarkdownOf("~~s~~ 3~5")).toBe("\\~\\~s\\~\\~ 3\\~5");
     expect(wechatMarkdownOf("~~s~~ 3~5")).toBe("\\~\\~s\\~\\~ 3\\~5");
   });
+
+  it("keep the bold between two ranges: a single tilde never pairs into a span", () => {
+    // The defect: parsed as a `~…~` strikethrough, the span swallowed `**10`, so the bold could
+    // not pair and the channel rendered the asterisks instead of the emphasis.
+    const reply = "耗时 3~5 天，进度 **10~20%**，其余照旧";
+    const root = parseMarkdown(reply);
+    const para = root.children[0]!;
+    const types = "children" in para ? para.children.map((n) => n.type) : [];
+    expect(types).not.toContain("delete");
+    expect(types).toContain("strong");
+    expect(telegramHtmlOf(reply)).toBe("耗时 3~5 天，进度 <b>10~20%</b>，其余照旧");
+  });
 });
 
 describe("telegramHtmlOf", () => {

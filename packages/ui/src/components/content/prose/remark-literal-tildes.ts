@@ -7,12 +7,16 @@
  * between them, which reads as content the model withdrew. The rendered message then says the
  * opposite of what was written.
  *
- * remark-gfm has no switch for strikethrough alone (`singleTilde: false` keeps `~~`), and the
- * rest of GFM — tables, task lists, autolinks, footnotes — stays wanted. So this pass runs on the
- * tree remark-gfm produced and turns every `delete` node back into its own text: the opening
- * tildes, the children as they were parsed (so a `**bold**` inside stays bold), the closing
- * tildes. The markers are read from the source at the node's offset, so `~` stays one tilde and
- * `~~` two.
+ * remark-gfm has no switch to turn strikethrough off while keeping the rest of GFM — tables, task
+ * lists, autolinks, footnotes — so this pass runs on the tree remark-gfm produced and turns every
+ * `delete` node back into its own text: the opening tildes, the children as they were parsed (so a
+ * `**bold**` inside stays bold), the closing tildes. The markers are read from the source at the
+ * node's offset, so `~` stays one tilde and `~~` two.
+ *
+ * It parses `~~` only (`remarkGfm` is used with `singleTilde: false`): a single tilde pairs the
+ * two ranges in `3~5 天，进度 **10~20%**` into a span whose content is read in the wrong context —
+ * the `**10` becomes text and the bold is lost, showing asterisks. A single tilde is text, so it
+ * was never meant to open a span; `~~` still parses and still comes back as typed here.
  *
  * The server's messaging parse does the same for the chat channels
  * (packages/server/src/runtime/messaging/markdown.ts), so a reply reads alike everywhere.
