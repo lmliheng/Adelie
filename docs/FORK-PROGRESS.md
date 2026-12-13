@@ -5009,6 +5009,17 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       放到 60s，断言与用例体一字未动，注释里记下每一档读数与为什么 30s 的默认也不够。见「第四百五十六轮」
       一节。
 
+- [x] **7.321 `penguin ls` / `penguin agent ls` 的截断按终端列宽计算：中文标题与英文标题占同样宽度，emoji
+      一律算两列**（**2026-12-13 第四百五十七轮**落地，提交见「已完成的轮次」）：上游 `40d18b5d4`（`#2052`）
+      的做法。`penguin ls` 把标题截到 40 个字符、`agent ls` 把描述截到 60 个字符，按字符计数 —— 中文标题
+      保留 40 个字就是 80 个终端列，整张表超出 120 列宽的窗口后折行；英文标题停在 40 列。表格的 `displayWidth`
+      也已按 code point 计宽，`🚀` 只算一列、`👨‍💻` 这类 ZWJ 组合算三列，带 emoji 的单元格会把后面的列挤歪。
+      现在 `displayWidth` 按字素簇计宽（`Intl.Segmenter`，首次使用时才创建；可打印 ASCII 直接跳过分段器），
+      emoji 一律 2 列，新增 `cutToWidth` 只在字素簇之间切开，两处调用点改用 40 / 60 列。本树没有上游的
+      `cut-text`（那一笔未移植，本树用的是 `String#slice`），所以直接引入按列截断，没有跟着搬那个中间态。
+      上游同一笔还给 browser-automation 插件的 `browser tabs` 改了截断，本树该插件是技能包、不含 CLI 源码，
+      那里没有可改的地方。见「第四百五十七轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8355,6 +8366,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-13 | 7.318 | **`builtin-browser/routes` 的 hello 截止不再把一次慢到的应答当成没有壳**（1 测试文件、**没有源码 / 接口 / 文案改动、无新依赖、不带 changelog（与 `decb5cbf` 那笔同类测试加固同一口径）**）：`routes.test.ts` 的夹具把 `helloTimeoutMs` 定在 50ms，而假壳的 `hello` 回执是异步的（`setImmediate`），这个截止又是真实时间 —— 满载跑机的事件循环被占用一下，一个正在回答的壳就被读成 `shell_unsupported`（第四百五十三轮跑全量时红在这里，单跑 52 条全绿）。夹具的截止放到 2s（生产是 3s），`mount()` 多收一个 `timing` 覆盖，「壳永远不回答」那一条自己带着 50ms | **反证（确定性）**：同一探针把假壳的每一帧回执推迟 120ms（等价于事件循环忙这么久）—— 50ms 截止下 `available` 为 false、红；2s 截止下绿（297ms） · **压测**：6 个烧核（8 vCPU，机器另有一个不属于本轮的 chromium gpu-process 占着 500%+ CPU）下改后连跑 3 遍 **52/52 绿** · 文件全量 **52 passed** · 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 该文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1120** · cli **41 / 576** · hmr 无测试文件（`--passWithNoTests`，退出 0）· web **383 / 384 文件、4231 通过 + 2 跳过**，唯一红是既有的 `install-scope`「swept boot」20 s 超时（两次全量都在满载下撞上；单跑 **20 passed**，15.1s）· server（`--maxWorkers=3`）**235 文件 / 3396 通过 + 6 跳过，全绿** · 本笔无界面改动，未起服务、未动端口 | `a4698b19d` |
 | 2026-12-13 | 7.319 | **`builtin-browser` 的另两份夹具（`resilience` / `hub-relay`）的 hello 截止同样不再把一次慢到的应答当成没有壳**（2 测试文件、**没有源码 / 接口 / 文案改动、无新依赖、不带 changelog（与 `decb5cbf` 那笔同类测试加固同一口径）**）：两份夹具的 `helloTimeoutMs` 都定在 50ms，而假壳的 `hello` 回执走 `setImmediate`、这个截止又是真实时间 —— 与 7.318 是同一类绝对余量；照同形改法放到 2s（生产 `DEFAULT_SHELL_LINK_TIMING` 是 3s），两个文件都没有「壳永不回答」的用例，因此不需要 `timing` 覆盖 | **反证（确定性）**：同一探针把假壳的每一帧回执推迟 120ms（等价于事件循环忙这么久）—— 50ms 截止下 `available` 为 false、红；2s 截止下绿 · **压测**：6 个烧核下改后连跑 3 遍 **20/20 绿 ×3** · 两文件 全量 **20 passed**（15 + 5，2.7s） · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 两文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1120** · cli **41 / 576** · hmr 无测试文件（`--passWithNoTests`，退出 0）· web **384 / 4232 通过 + 2 跳过**（上一轮那条既有的 `install-scope`「swept boot」20 s 超时这次没再出现）· server（`--maxWorkers=3`）**235 文件 / 3396 通过 + 6 跳过，全绿** · 本笔无界面改动，未起服务、未动端口 | `56d1c3ca4` |
 | 2026-12-13 | 7.320 | **`install-scope` 那条「扫过站点数据后重启」的 20 秒上限不再是绝对余量**（1 测试文件、**没有源码 / 接口 / 文案改动、无新依赖、不带 changelog（与 `decb5cbf` / 7.316–7.319 那几笔同类测试加固同一口径）**）：这条用例要两次动态 import `dock-state` 的整张模块图，而它自己写死的上限是 20s —— 空机 3.3s、八个烧核 10.7s、十六个 17.8s、二十四个 20.3–24.4s，满载时越过去就是 `Test timed out in 20000ms`（第四五二轮全量里那次 20518ms 同形）；web 包的默认是 30s，这一条还是全包唯一低于默认的用例。上限放到 60s（最坏读数之上约 2.5 倍），断言与用例体一字未动，注释记下每一档读数 | **反证（同一负载、确定性）**：24 个烧核（8 vCPU 三倍超订，机器另有一个不属于本轮的 chromium gpu-process 占着 500%+ CPU）下改前 **1 次就红**：`Test timed out in 20000ms`（报的用时 20882ms），与第四五二轮记录的全量里那次 20518ms 同形 · **改后同一负载连跑 3 遍**：**20/20 绿 ×3**，那条用例 20295ms / 24377ms / 23912ms —— 三遍都超过原来 20s 的上限，60s 仍留 2.5 倍余量 · **阶梯读数**（同一条用例）：空载 7526ms（load ≈ 5.5）· 8 烧核 10714ms · 16 烧核 17839ms · 24 烧核 20295–24377ms · 文件全量（空载）**20 passed**（9.21s） · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 该文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1120** · cli **41 / 576** · hmr 无测试文件（`--passWithNoTests`，退出 0）· web **384 文件 / 4232 通过 + 2 跳过，全绿** · server（`--maxWorkers=3`）**235 文件 / 3396 通过 + 6 跳过，全绿** · 本笔无界面改动，未起服务、未动端口（3003 / 3004 / 4000 / 7364 / 7369 一个没碰） | `0f3a7858d` |
+| 2026-12-13 | 7.321 | **`penguin ls` / `penguin agent ls` 的截断按终端列宽计算：中文标题与英文标题占同样宽度，emoji 一律算两列**（上游 `40d18b5d4`（`#2052`）同形；1 源码 3 处 + 1 新单测（7 条）+ 2 条 e2e + 一对 changelog，**无新依赖、不碰接口与文案**）：`displayWidth` 改为按字素簇计宽（`Intl.Segmenter`，首次使用时才创建；可打印 ASCII 直接跳过分段器）、emoji 一律 2 列，新增 `cutToWidth` 只在字素簇之间切开，`ls` 的标题与 `agent ls` 的描述改用 40 / 60 列 —— 此前按字符切，中文标题保留 40 字即 80 列，整表超出 120 列折行，`🚀` 算一列、`👨‍💻` 算三列也会把后面的列挤歪。本树没有上游的 `cut-text`，直接引入按列截断；上游同一笔的 browser-automation 部分本树不含 CLI 源码，无可改 | **反证**：`ls.ts` 换回 `slice(0, 40)` → 中文那条红在保留 40 字（80 列）；拿掉 emoji 算两列的规则 → 表格单测两条与 emoji e2e 一条红（两次都逐字节放回，sha256 与留底一致） · **真跑**（真服务端 10760、真 `penguin ls`，数据根 `r457cli`）：改前表宽 **129 / 132 / 125** 列（中文行 40 字），改后 **89 / 92 / 85** 列，STATE 列对齐；插三条 emoji 标题（2 / 3 / 5 个 UTF-16 单位）与中文、英文同列 · cli **42 文件 / 585 通过**（新单测 7 + e2e 2） · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型） · `oxlint` 5 文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1120** · web **384 文件 / 4232 通过 + 2 跳过** · server（`--maxWorkers=3`） **235 文件 / 3396 通过 + 6 跳过** · hmr 无测试文件（`--passWithNoTests`，退出 0） · 只用了 10760（已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰 | `e874ab731` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -44110,3 +44122,88 @@ origin/main` 报 Already up to date（第四百五十五轮补记推送后的 CI
 
 **CI（推送后）**：run **`49102557222`**（`1cff1da46`）**整轮完成、结论 `success`**，22 个作业全部通过
 （逐条查过 `actions/runs/49102557222/jobs`，`NOT SUCCESS: []`）。
+
+## 第四百五十七轮：`penguin ls` 的标题按终端列宽截断 —— 中文标题与英文标题占同样宽度（2026-12-13，条目 7.321）
+
+**开工自检**：分支 `main`；`git status --short` **干净**；`git fetch origin && git merge --ff-only origin/main`
+报 Already up to date（`02e748016`，第四百五十六轮补记推送后的 CI 结论）。提示里的包过滤名仍写作
+`@prismshadow/penguin-*`、台账写作 `/root/adelie-fork/FORK-PROGRESS.md`，按现在的名字（`@adelie/*`）与位置
+（`docs/` 下）跑。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了（写侧全在
+桌面壳、部署单元与安装器协议等发布动作 / 4.x、桌面壳自己的开关同前、`packages/docs` 留到发布期）；3.5 要
+用户拍板取哪个桌面壳、3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节到 7.320 全勾。
+第四百五十六轮「没做 / 留着」的两条都不适合当下一件：`shell-link` 的 20ms 截止是**故意的**（它用可控时钟
+量截止行为本身），`dock-state` 求值拆成小图是源码重构、与「只动一条」的口径不合。main 的 CI 全绿（最新
+run `49103314912`，`02e748016`）。于是从上游取一件：`40d18b5d4`（`#2052`，9 文件 / +192 −29）—— 它的主体
+是 CLI 表格的中文列宽与 emoji 计宽，纯逻辑、能单测、无新依赖、不碰桌面壳 / 包名 / 流水线，而且对中文产品
+是用户会撞上的真缺陷。
+
+**上游取法（这一轮的一个新事实）**：`upstream` remote 指的 `/root/penguin-harness` **本机已不存在**
+（`git fetch upstream` 报 `Please make sure you have the correct access rights`），改用台账里此前记过的
+https 地址直接拉：`git fetch --no-tags https://github.com/Prism-Shadow/penguin-harness.git
+refs/heads/main:refs/adelie-tmp/upstream-main-r457`（头 `d81c37cd9`）。上一份探针是 r362（`32b5ebb83`），
+之间 146 笔提交；本轮只取上面那一笔。
+
+**缺口是什么**：`penguin ls` 把标题截到 40 个字符（`(s.title ?? "").slice(0, 40)`），`penguin agent ls`
+把描述截到 60 个（`slice(0, 60)`）—— 按 UTF-16 字符数，不是终端列。中文标题保留 40 个字就是 **80 列**，
+整张表超出 120 列宽的窗口后折行；英文标题停在 40 列。同一个 `displayWidth` 也只按 code point 计宽：`🚀`
+算 1 列、`🛠️`（带 U+FE0F）算 2 列、`👨‍💻`（ZWJ 组合）算 3 列，带 emoji 的单元格会把后面的列挤歪。
+
+**做了什么**（1 源码 3 处 + 1 新单测 + 2 条 e2e + 一对 changelog，**无新依赖、不碰接口与文案**）：
+
+- `packages/cli/src/table.ts`：`displayWidth` 改为按字素簇计宽 —— `Intl.Segmenter`（`granularity:
+  "grapheme"`）首次使用时才创建，可打印 ASCII 走正则快路直接返回 `length`（绝大多数单元格是纯文本）；
+  一个终端画成 emoji 的簇（`\p{Emoji_Presentation}` / `\p{Extended_Pictographic}U+FE0F` / 组合键帽）算
+  2 列，CJK 与全角的区间不变。新增 `cutToWidth(text, columns)`：放得下的最长开头，只在字素簇之间切，
+  ASCII 同样走快路。
+- `packages/cli/src/commands/ls.ts`：`(title ?? "").slice(0, 40)` → `cutToWidth(title ?? "", 40)`；
+  `packages/cli/src/commands/agent.ts`：`(description ?? "").slice(0, 60)` → `cutToWidth(..., 60)`。
+- `packages/cli/test/table.test.ts`（新，7 条）：`displayWidth` 覆盖 ASCII / 中文 / 三种 emoji 构成；
+  `cutToWidth` 覆盖中文 40 列（保留 20 字）、英文 40 字、正好落在边界、差一列装不下整个 emoji、
+  空串与 `columns: 0`。
+- `packages/cli/test/server-commands.test.ts`（+2 条，经 `penguin ls` 的端到端）：中文标题与 70 字符英文
+  标题渲染后状态列同处一列（逐字符断言整行）；标题里的 emoji 由 2 / 3 / 5 个 UTF-16 单位构成时 STATE 的
+  字符索引分别是 `state` / `state + 1` / `state + 3`（宽度相同、单位数不同）。
+- changelog 一对：`changelog/unreleased/2026-12-13-cli-ls-zh-column-width{,.zh}.md`（5.7 的口径）。
+- **有意未取**：上游的 `cut-text` 中间态（本树那时没有，用的是 `String#slice`），以及 browser-automation
+  插件的 `browser tabs` 截断（本树该插件是技能包、不含 CLI 源码，`plugins/browser-automation` 下只有
+  `skills/`、`plugin.json`）。
+
+**验证（全部实测）**：
+
+- **反证一**：把 `ls.ts` 换回 `slice(0, 40)` → 「cuts a zh title…」红在保留 40 个中文（80 列）而不是
+  放得下的 20 个；逐字节放回（`sha256 ee97d230…`）→ 该用例 1 passed。
+- **反证二**：拿掉 `clusterWidth` 里的 emoji 两列规则 → `table.test.ts` 两条与 emoji 那条 e2e 一起红
+  （`cutToWidth` 把 `🛠️` 后的空格也留下了）；逐字节放回（`sha256 aef4ca14…`）→ 恢复。
+- **真跑**（真服务端 `packages/server/dist/index.js`，数据根 `/root/adelie-fork-data/r457cli`，端口 10760，
+  `HOST=::`；CLI 用 `node_modules/.bin/tsx packages/cli/src/penguin.ts`，剥掉 harness 注入的
+  `ADELIE_API_TOKEN` / `ADELIE_API_URL` / `ADELIE_PROJECT_ID`，`--server http://localhost:10760`）：
+  库里两条会话，标题分别是 40 个「我的订单」与 70 个 `y`。**改前**表宽 **129 / 132 / 125** 列（表头 /
+  英文行 / 中文行，均按 `displayWidth` 量），超出 120 列；**改后** **89 / 92 / 85** 列，中文标题保留
+  20 字、英文 40 字、STATE 同列。另插三条 emoji 标题（`🚀 ship` / `🛠️ fix` / `👨‍💻 code`）再跑一次，
+  三行的 STATE 视觉上同列。输出留底在 scratchpad 的 `r457/ls-{ack,before,emoji}.txt`。
+- 六包 `typecheck`：**`RC=0`**，**6 个 `Done`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 /
+  655 类型）。
+- `oxlint` 5 个文件 **0 警告 0 错误**；`prettier --check` 干净（`server-commands.test.ts` 里新增的一行超宽，
+  按 prettier 的断行改过）；`git diff --check` 干净。
+- 逐包 test，均 `RC=0`：cli **42 文件 / 585 通过**（新增 9 条） · core **71 文件 + 1 跳过 / 1469 通过 +
+  6 跳过** · ui **133 / 1120** · web **384 文件 / 4232 通过 + 2 跳过，全绿** · server（`--maxWorkers=3`）
+  **235 文件 / 3396 通过 + 6 跳过，全绿** · hmr 无测试文件（退出 0）。
+- 端口只用 10760（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie`
+  写；数据只落 `/root/adelie-fork-data/r457cli`，留底、两次改前留底与日志在本轮 scratchpad 的 `r457/` 下。
+
+**没做 / 留着**：
+
+- 上游同一笔的 `browser tabs` 标题截断（60 列）：本树该插件不含 CLI 源码，将来若把插件的 CLI 模块搬进来，
+  那一处要跟着改。
+- 上游的 `cut-text`（按 UTF-16 单位切、不拆代理对）没有单独搬：本树的两处调用点直接换成了按列切，行为上
+  覆盖了它的用途；哪天别处要「按字符数切」，再照那一笔补。
+- `renderTable` 的列宽仍取「最宽单元格」，长标题被 `cutToWidth` 截到预算之内后，TITLE 列恰好是 40 列；
+  若某天要「按窗口宽度收缩长列」，那是另一条（与 7.315 的列宽预算同类）。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`（本机已不存在，见上）、
+  `/root/AgentCode` 一律没碰。
+
+**提交**：代码、新单测、两条 e2e 与一对 changelog **`e874ab731`**；台账（条目 7.321、上表那一行、本节）
+随本文件另起一笔，与代码一同推 `main`。
