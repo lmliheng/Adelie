@@ -44365,3 +44365,11 @@ fail-fast 的默认，而 CI 的 core 分片一个作业跑完整包、与其它
 
 **提交**：配置 **`3f648be40`**；台账（条目 7.324、上表那一行、本节）随本文件另起一笔，与代码一同推
 `main`。
+
+**CI（推送后）**：run **`49176855259`**（`2afba1aa2`）整轮完成、结论 `failure` —— 22 个作业里 **20 个
+通过**，`test (core)` **passed**（69s，含本来超时的那两条，说明 30s 档在真 CI 上生效），唯一非绿是
+**`style (prettier)`**：它列出的 5 个文件全在作者那三笔插件提交里（`plugins/agent-tuning/harbor/
+penguin_agent/{deadline,helper}.mjs`、`plugins/agent-tuning/workflows/evaluation/package.json`、
+`plugins/agent-tuning/workflows/evaluation/ui/{app.js,index.html}`），与本轮改的
+`packages/core/vitest.config.ts` 无关（该文件不在 style 的告警列表里，本机 `prettier --check` 也干净）。
+按「只动这一条、不动无关文件」的纪律，这 5 个文件的格式留给作者线 / 下一轮处理。
