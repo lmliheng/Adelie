@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>评测 · Evaluation</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --fg: #1f2328;
+        --muted: #6b7280;
+        --line: #d8dee4;
+        --bg: #ffffff;
+        --card: #ffffff;
+        --fill: #f6f8fa;
+        --accent: #0969da;
+        --ok: #1a7f37;
+        --warn: #9a6700;
+        --bad: #cf222e;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --fg: #e6edf3;
+          --muted: #8d96a0;
+          --line: #30363d;
+          --bg: #0d1117;
+          --card: #161b22;
+          --fill: #21262d;
+          --accent: #4493f8;
+          --ok: #3fb950;
+          --warn: #d29922;
+          --bad: #f85149;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 20px;
+        background: var(--bg);
+        color: var(--fg);
+        font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+      header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
+      h1 { font-size: 18px; font-weight: 600; margin: 0; }
+      .count { color: var(--muted); font-size: 13px; }
+      button {
+        margin-left: auto;
+        font: inherit;
+        font-size: 13px;
+        color: var(--fg);
+        background: var(--fill);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 4px 10px;
+        cursor: pointer;
+      }
+      button:hover { border-color: var(--accent); }
+      .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px 16px;
+      }
+      .row { display: flex; align-items: baseline; gap: 8px; }
+      .title { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .id { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+      .badge {
+        margin-left: auto;
+        flex: none;
+        font-size: 11px;
+        padding: 1px 8px;
+        border-radius: 999px;
+        border: 1px solid currentColor;
+      }
+      .badge.published { color: var(--ok); }
+      .badge.draft { color: var(--warn); }
+      .badge.failed { color: var(--bad); }
+      .meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
+      .score { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 10px; }
+      .score small { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 6px; }
+      .last { color: var(--muted); font-size: 12px; margin-top: 2px; }
+      .empty, .error { color: var(--muted); padding: 32px 0; text-align: center; }
+      .error { color: var(--bad); }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1 id="heading">评测</h1>
+      <span class="count" id="count"></span>
+      <button id="refresh" type="button">刷新</button>
+    </header>
+    <div id="content" class="grid"></div>
+    <script src="app.js"></script>
+  </body>
+</html>

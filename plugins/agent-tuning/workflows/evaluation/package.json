@@ -1,0 +1,26 @@
+{
+  "name": "evaluation",
+  "version": "1.0.0",
+  "type": "module",
+  "penguin": {
+    "modules": [
+      {
+        "name": "Workflow",
+        "requires": { "host": { "iface": "@adelie/server#WorkflowHost", "from": "Host" } },
+        "provides": { "main": "@adelie/server#WorkflowMain" },
+        "contributes": {
+          "WebModule.sessionTabs": [
+            {
+              "id": "evaluation",
+              "key": "evaluation",
+              "title": "Evaluation",
+              "titleZh": "评测",
+              "renderer": { "iframe": { "src": "ui/index.html" } }
+            }
+          ]
+        },
+        "children": []
+      }
+    ]
+  }
+}

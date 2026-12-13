@@ -17,6 +17,8 @@ For how evaluation and optimization work behind these pages, see [Self-Improveme
 
 In the sidebar, select **Evaluation Center**. The page (`/benchmark`) lists every Benchmark of the current Project as a card.
 
+An Agent with the `agent-tuning` plugin also gets an **Evaluation** tab beside its chat: it is an app the plugin ships, listing the same Project's Benchmarks with their case counts and newest evaluation score, and **Refresh** reads them again. It is read-only — creating, evaluating and optimizing stay in the Evaluation Center.
+
 Under the title, three numbered step cards outline the loop: **Create**, **Evaluate** and **Optimize**. Each says where to do that step: with the create buttons at the top right, or with **Use** on a Benchmark followed by the matching tab. The owner gets two create buttons, **Create with AI** and **Create manually**; a member gets **Create with AI** alone, and the first card names only that.
 
 Each Benchmark card shows:
