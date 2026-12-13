@@ -5034,6 +5034,15 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       现在 `remark-gfm` 传 `singleTilde: false`（Web App 的 `REMARK_PLUGINS` 与服务端消息渠道共享的处理器
       两处），单个 `~` 按正文处理，`~~` 照旧解析、照旧还原成两个波浪号。见「第四百五十八轮」一节。
 
+- [x] **7.324 core 的测试截止在 CI 上按 30 秒计：Linux 满载下两个组合层用例 7.3 秒 / 5.9 秒撞穿 5 秒默认**
+      （**2026-12-14 第四百五十九轮**落地，提交见「已完成的轮次」）：`test (core)` 在 run `49153596270`
+      （`3667f9249`，纯台账提交）红在 `test/agent.test.ts` 的 `Session.switchModel on a real Agent` 两条 ——
+      `a Session that never ran…` 7288ms、`refuses a target…` 5886ms；同一文件本机空载 136ms / 82ms、整文件
+      6.2s 对 CI 的 41.8s。整包一个作业与其它矩阵腿争核的调度饥饿，与 Windows 那一档同一形状（配置注释里早就
+      写着「不是一个测试、而是每次不同的测试」）。`packages/core/vitest.config.ts` 的 `testTimeout` 改成
+      `win32 → 120s`、`CI → 30s`、其余 5s：本地仍 fail-fast，CI 拿到与 ui / web / server 相同的 30s。见
+      「第四百五十九轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8383,6 +8392,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-13 | 7.321 | **`penguin ls` / `penguin agent ls` 的截断按终端列宽计算：中文标题与英文标题占同样宽度，emoji 一律算两列**（上游 `40d18b5d4`（`#2052`）同形；1 源码 3 处 + 1 新单测（7 条）+ 2 条 e2e + 一对 changelog，**无新依赖、不碰接口与文案**）：`displayWidth` 改为按字素簇计宽（`Intl.Segmenter`，首次使用时才创建；可打印 ASCII 直接跳过分段器）、emoji 一律 2 列，新增 `cutToWidth` 只在字素簇之间切开，`ls` 的标题与 `agent ls` 的描述改用 40 / 60 列 —— 此前按字符切，中文标题保留 40 字即 80 列，整表超出 120 列折行，`🚀` 算一列、`👨‍💻` 算三列也会把后面的列挤歪。本树没有上游的 `cut-text`，直接引入按列截断；上游同一笔的 browser-automation 部分本树不含 CLI 源码，无可改 | **反证**：`ls.ts` 换回 `slice(0, 40)` → 中文那条红在保留 40 字（80 列）；拿掉 emoji 算两列的规则 → 表格单测两条与 emoji e2e 一条红（两次都逐字节放回，sha256 与留底一致） · **真跑**（真服务端 10760、真 `penguin ls`，数据根 `r457cli`）：改前表宽 **129 / 132 / 125** 列（中文行 40 字），改后 **89 / 92 / 85** 列，STATE 列对齐；插三条 emoji 标题（2 / 3 / 5 个 UTF-16 单位）与中文、英文同列 · cli **42 文件 / 585 通过**（新单测 7 + e2e 2） · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型） · `oxlint` 5 文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1120** · web **384 文件 / 4232 通过 + 2 跳过** · server（`--maxWorkers=3`） **235 文件 / 3396 通过 + 6 跳过** · hmr 无测试文件（`--passWithNoTests`，退出 0） · 只用了 10760（已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰 | `e874ab731` |
 | 2026-12-14 | 7.322 | **基准包带上版本与来源（评估中心按上游 0.2.22 的包格式）** —— 提交由作者会话在 01:49 写下、**未入台账也未推**，本轮只做独立复核与随推送落地（22 文件 / +1207 −37：内核新格式 6 份源码 + 10 条用例、服务端清单读写、详情页元信息、两套评测技能说明；**不是本轮写的**） | **复核（本轮实测）**：六包 `typecheck` `EXIT=0` · core **72 文件 + 1 跳过 / 1479 通过 + 6 跳过**（含其 10 条新格式用例） · server **235 / 3398 + 6** · web **384 / 4232 + 2** · ui **133 / 1121** · cli **42 / 585**，全绿 · web / server 产物重建通过 · 作者提交未带 changelog，本轮补一对 | `3af9d44de` |
 | 2026-12-14 | 7.323 | **聊天 Markdown：单个波浪号不再把两个区间之间的粗体吞成星号**（上游 `b48ac1500`（`#1884`）同形；2 处源码各 1 行 + 2 处注释改写 + 2 条回归 + 一对 changelog，**无新依赖、不碰接口与文案**）：`remark-gfm` 传 `{ singleTilde: false }`（Web App 的 `REMARK_PLUGINS` 与服务端消息渠道共享处理器），单个 `~` 按正文、`~~` 照旧解析并还原 | **反证（两处独立）**：ui 新用例改前红 —— 收到的 HTML 是 `耗时 3~5 天，进度 **10~20%**，其余照旧`（粗体成了星号）；server 新用例改前红 —— `strong` 不在段落的 children 里 · **改后** ui 5/5、server 49/49 · **真跑**（真服务端 10770 + 自写 Anthropic mock + `/usr/bin/chromium`）：回复正文 `耗时 3~5 天，进度 <strong>10~20%</strong>`、`<del>` 0、正文无 `**`、console 无 error（截图 `r458/reply.png`） · 六包 `typecheck` `EXIT=0`（6 个 `Done`；`gen:ifaces` 217 接口 / 656 类型） · ui **133 / 1121** · core **72 + 1 跳过 / 1479 + 6** · cli **42 / 585** · web **384 / 4232 + 2** · server（`--maxWorkers=3`） **235 / 3398 + 6** · `oxlint` 5 文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 只用了 10770 / 10881（已停） | `779ec6ff8` |
+| 2026-12-14 | 7.324 | **core 的测试截止在 CI 上按 30 秒计：Linux 满载下两个组合层用例 7.3 秒 / 5.9 秒撞穿 5 秒默认**（1 配置文件 2 处、**没有源码 / 接口 / 文案改动、无新依赖、不带 changelog（与 7.316–7.320 那几笔同类测试加固同一口径）**）：`test (core)` 在 run `49153596270`（`3667f9249`，纯台账提交）红在 `agent.test.ts` 的 `Session.switchModel on a real Agent` 两条 —— `a Session that never ran…` 7288ms、`refuses a target…` 5886ms，都越过 vitest 的 5s 默认；同一文件本机空载 136ms / 82ms（整文件 6.2s 对 CI 的 41.8s），是整包单作业与其它矩阵腿争核的调度饥饿。`testTimeout` 改为 `win32 → 120s`、`CI → 30s`、其余 5s（本地仍 fail-fast，CI 与 ui / web / server 同为 30s） | **反证（配置分支，确定性）**：临时 6 秒用例——本地（CI 未设）**红**在 `Test timed out in 5000ms`（5.51s），`CI=true` **绿**（6.49s）；跑完即删 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`）· `oxlint` 该文件 0 警告 0 错误、`prettier --check` 干净（`--write` 一次）、`git diff --check` 干净 · 逐包 test（本地 5s 档）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1484 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **384 文件 / 4234 通过 + 2 跳过** · server（`--maxWorkers=3`）**236 文件 / 3400 通过 + 6 跳过** · hmr 无测试文件（`--passWithNoTests`，退出 0）· 本笔无界面改动，未起服务、未动端口 | `3f648be40` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -44303,3 +44313,55 @@ refs/heads/main:refs/adelie-tmp/upstream-main-r458` 仍是 `d81c37cd9`）。于�
 
 **CI（推送后）**：run **`49152224952`**（`66b56bc4e`）**整轮完成、结论 `success`**，22 个作业全部通过
 （逐条查过 `actions/runs/49152224952/jobs`，`NOT SUCCESS: []`；含作者提交 `3af9d44de` 与 7.323 的代码）。
+
+## 第四百五十九轮：core 的测试截止在 CI 上按 30 秒计（2026-12-14，条目 7.324）
+
+**开工自检**：分支 `main`；`git status --short` **干净**；`git fetch origin && git merge --ff-only
+origin/main` 报 Already up to date（`30bbdfeb8`）。HEAD 比第四百五十八轮的台账多三笔 —— `265393d15`
+（插件可以带一个应用）、`149d6c02d`（评测插件的 Harbor 适配器）、`30bbdfeb8`（评测页签），作者会话当天
+提交并已推，与本轮无冲突面；它们在本树没有 CI 运行（推上去时未触发），本轮不改它们。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了（写侧全在
+桌面壳、部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、`packages/docs` 留到发布期）；
+3.5 要用户拍板取哪个桌面壳、3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节到
+7.323 全勾。main 的 CI 在 run **`49153596270`**（`3667f9249`，纯台账提交）红在 `test (core)` —— 正是
+7.316–7.320 那一族「绝对余量」的下一处。
+
+**缺口是什么**：日志里 `test/agent.test.ts` 的 `Session.switchModel on a real Agent (the composition
+layer's half)` 两条在 5 秒处判超时 —— `a Session that never ran…` 用时 **7288ms**、`refuses a target…`
+**5886ms**；同一文件本机空载分别 **136ms / 82ms**，整文件 6.2s 对 CI 的 **41.8s**。5 秒是 POSIX 本地
+fail-fast 的默认，而 CI 的 core 分片一个作业跑完整包、与其它矩阵腿争跑机的核，满载时这两条装配真 Agent
+的用例就撞穿它 —— 与配置注释里 Windows 那档同一形状（「不是一个测试、而是每次不同的测试」）。日志里那条
+`ENOTEMPTY: directory not empty, rmdir '/tmp/penguin-harness-…'` 是超时用例在后台继续写、`afterEach`
+同时 rmdir 的后果，同一根因。
+
+**做了什么**（只动 `packages/core/vitest.config.ts`，2 处：注释 + 一行）：`testTimeout` 从
+`win32 ? 120s : 5s` 改成 `win32 ? 120s : CI ? 30s : 5s`。取 30s 的理由：CI 实测 7.3s，留约 4 倍余量；
+与 ui / web / server 三个包已经是 30s 的口径一致；它仍是一个有限的截止，真挂住的用例照样会失败。本地
+（`CI` 未设）仍是 5 秒，hang 立刻看得见。注释写明观测值、run 号与空载读数。
+
+**验证（全部实测）**：
+
+- **反证（配置分支，确定性）**：临时 6 秒用例 —— 本地（`CI` 未设）**红**在 `Test timed out in 5000ms`
+  （5.51s），`CI=true` **绿**（6.49s）；跑完即删（`git status` 只剩配置文件）。
+- 六包 `typecheck`：**`EXIT=0`**，**6 个 `Done`**。
+- `oxlint` 该文件 **0 警告 0 错误**；`prettier --check` 干净（`--write` 一次后复检）；`git diff --check`
+  干净。
+- 逐包 test（本地 5s 档，`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1484 通过 + 6
+  跳过** · ui **133 / 1121** · cli **42 / 585** · web **384 文件 / 4234 通过 + 2 跳过** · server
+  （`--maxWorkers=3`）**236 文件 / 3400 通过 + 6 跳过** · hmr 无测试文件（`--passWithNoTests`，退出 0）。
+- **负载复现尝试**：16 个烧核进程（8 vCPU 双倍超订）下本机该文件仍是 **46/46**、两条用例
+  **115ms / 101ms** —— 本机（8 vCPU、SSD）放大不出 CI 那种「整包一个作业 + 其它矩阵腿」的调度饥饿，
+  所以规模证据以 CI 日志为准，配置分支用上面的探针钉住。烧核进程都是本轮自己起的、跑完即杀。
+- 本笔无界面改动：未起服务、未动端口（3003 / 3004 / 4000 / 7364 / 7369 一个没碰），没往 `~/.penguin` /
+  `~/.adelie` 写；探针与日志在 scratchpad 的 `r459/` 下。
+
+**没做 / 留着**：
+
+- 本机没能复现 CI 的 7.3s（16 烧核下仍 115ms），「30s 够不够」的最终证据是下一次 CI 的 run —— 若 core
+  又在 CI 上越过 30s，下一轮的候选是继续抬高 CI 档，或给这两条组合层用例显式更长的截止。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+
+**提交**：配置 **`3f648be40`**；台账（条目 7.324、上表那一行、本节）随本文件另起一笔，与代码一同推
+`main`。
