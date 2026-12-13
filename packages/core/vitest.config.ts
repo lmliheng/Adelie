@@ -20,7 +20,11 @@
  * tail with headroom while still bounding a genuinely hung test.
  *
  * A larger failure deadline changes nothing for passing tests; POSIX keeps the 5s
- * default to fail fast during local development.
+ * default to fail fast during local development. CI's POSIX runners get 30s: the core
+ * shard runs the whole package in one job while the other matrix legs share the host's
+ * cores, and under that load one file's composition tests — each assembling a real
+ * Agent on disk — were measured at 7.3s (CI run 49153596270), against 136ms on an idle
+ * machine. 30s still bounds a genuinely hung test.
  *
  * `retry` on win32: the suites here spawn real shells and read their output under
  * deadlines, and the Windows runners lose those races at a measurable rate — over one
@@ -35,7 +39,7 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "node",
-    testTimeout: process.platform === "win32" ? 120_000 : 5_000,
+    testTimeout: process.platform === "win32" ? 120_000 : process.env.CI ? 30_000 : 5_000,
     retry: process.platform === "win32" ? 2 : process.platform === "darwin" ? 1 : 0,
   },
 });
