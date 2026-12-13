@@ -256,6 +256,7 @@ plugins/<plugin>/
 ├── plugin.json                # manifest — the plugin's single metadata holder
 ├── icon.svg                   # the plugin's icon (every built-in plugin ships one)
 ├── skills/<name>/SKILL.md     # zero or more skills (reference/… alongside)
+├── workflows/<name>/          # zero or more workflows (apps): index.ts, package.json, ui/
 └── hooks/*.mjs                # at most one hook package: plain Node scripts
 ```
 
@@ -337,6 +338,7 @@ Skill 分两步加载：先加载索引，正文按需读取。
 
 - 安装 Skill 时，会写入可安装版的 `SKILL.md`（含重新生成的 frontmatter）、插件的 `icon.svg`，以及 Skill 目录里的其他文件，子目录结构保持不变。自己编写或导入的 Skill 可以自带 `icon.svg`，这时复制的是 Skill 自带的图标。
 - 安装钩子包时，会写入 `hooks.json`、插件的 `icon.svg`，以及插件 `hooks/` 目录下的所有文件。
+- 安装工作流时，会把 `workflows/<name>/` 整体写进 Agent 自己的 `<agent>/workflows/<name>/`，服务端的工作流宿主照常加载它，与手写的工作流没有区别。工作流运行时会自己写 `state.json`（它的页面数据）和 `.build/`、`.harness/` 等目录，这些都不属于插件包：安装只替换代码与页面，重新安装会保留原有的 `state.json`。
 - 每次安装都会整体替换目录，所以重新安装会清掉新版本不再包含的文件。已安装的副本就是靠重新安装来更新的。
 - 卸载会删除整个 `skills/<name>/` 或 `hooks/<name>/` 目录。
 - 运行中的 Session 沿用当前模型上下文开启时读到的钩子包；下一个上下文（压缩之后或恢复时）会重新读取。经 Web App 或 API 安装、导入或卸载钩子包，或者**启用钩子**开关变动之后，服务端会在 Agent 缓存的运行时下次空闲时重建它们，因此已经打开的对话从下一轮起生效。

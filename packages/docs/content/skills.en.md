@@ -256,6 +256,7 @@ plugins/<plugin>/
 ├── plugin.json                # manifest — the plugin's single metadata holder
 ├── icon.svg                   # the plugin's icon (every built-in plugin ships one)
 ├── skills/<name>/SKILL.md     # zero or more skills (reference/… alongside)
+├── workflows/<name>/          # zero or more workflows (apps): index.ts, package.json, ui/
 └── hooks/*.mjs                # at most one hook package: plain Node scripts
 ```
 
@@ -337,6 +338,7 @@ Installed Skills live under `agent_state/skills/<name>/`, and hook packages unde
 
 - Installing a Skill writes its installable `SKILL.md` (with the regenerated frontmatter), the plugin's `icon.svg`, and the other files in the Skill directory, keeping subdirectories. A Skill you write or import may include its own `icon.svg`, which is copied instead.
 - Installing a hook package writes `hooks.json`, the plugin's `icon.svg`, and every file under the plugin's `hooks/`.
+- Installing a workflow writes `workflows/<name>/` whole into the Agent's own `<agent>/workflows/<name>/`, where the server's workflow host loads it exactly like one written by hand. The workflow writes `state.json` (its page data) and `.build/`, `.harness/` and the like while it runs, and none of that belongs to the package: an install replaces only code and pages, and a reinstall keeps the existing `state.json`.
 - Each install replaces the whole directory, so reinstalling drops files a newer version no longer ships. Reinstalling is how an installed copy is updated.
 - Uninstalling deletes the whole `skills/<name>/` or `hooks/<name>/` directory.
 - A running Session keeps the hook packages its current model context opened with; the next context, after a compaction or on resume, reads them again. After a hook package is installed, imported or removed through the Web App or the API, or the **Enable hooks** switch changes, the server rebuilds the agent's cached runtimes the next time they are idle, so open conversations pick up the change from their next turn.

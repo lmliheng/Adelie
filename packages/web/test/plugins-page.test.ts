@@ -505,6 +505,7 @@ const facetLibrary = (
     market?: MarketState;
     skills?: string[];
     hooks?: string[];
+    workflows?: string[];
     description?: string;
     descriptionZh?: string;
     shortDescription?: string;
@@ -514,6 +515,7 @@ const facetLibrary = (
   kind: "library" as const,
   plugin: {
     ...libraryPlugin(name, extra.skills ?? [], extra.hooks ?? []),
+    ...(extra.workflows === undefined ? {} : { workflows: extra.workflows }),
     ...(extra.description === undefined ? {} : { description: extra.description }),
     ...(extra.descriptionZh === undefined ? {} : { descriptionZh: extra.descriptionZh }),
     ...(extra.shortDescription === undefined ? {} : { shortDescription: extra.shortDescription }),
@@ -583,6 +585,24 @@ describe("pluginFacets", () => {
         { value: "restart", count: 1 },
       ],
     });
+  });
+
+  it("files a plugin that ships a workflow under that kind, and matches it when picked", () => {
+    const app = facetLibrary("demo-app", { skills: ["demo-app"], workflows: ["benchmark"] });
+    expect(rowFacets(app).kinds).toEqual(["skills", "workflows"]);
+    expect(pluginFacets([app]).kinds).toEqual([
+      { value: "skills", count: 1 },
+      { value: "workflows", count: 1 },
+    ]);
+    expect(rowMatches(app, "", picked({ kinds: ["workflows"] }))).toBe(true);
+    // A plugin with no workflows is not offered under that kind.
+    expect(
+      rowMatches(
+        facetLibrary("plain", { skills: ["plain"] }),
+        "",
+        picked({ kinds: ["workflows"] }),
+      ),
+    ).toBe(false);
   });
 
   it("counts a category, kind or state nothing carries at zero as no option at all", () => {

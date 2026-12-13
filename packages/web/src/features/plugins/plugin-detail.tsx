@@ -1,10 +1,11 @@
 /**
  * Plugin detail Modal — opened by clicking a library card (the model library's card-detail
  * pattern): the plugin's icon, full description, metadata line and hook points, then the
- * shared read-only file browser over everything the plugin ships — one directory per skill
- * and one for the hook package, any number open at once, and a preview on the right. The
- * header and the tree never leave: opening a file fills the preview pane instead of replacing
- * the view, so the summary and the other files stay in sight while reading. The files arrive
+ * shared read-only file browser over everything the plugin ships — one directory per skill,
+ * one per workflow, and one for the hook package, any number open at once, and a preview on
+ * the right. The header and the tree never leave: opening a file fills the preview pane
+ * instead of replacing the view, so the summary and the other files stay in sight while
+ * reading. The files arrive
  * in one request (GET /api/plugins/:plugin/files) when the Modal opens, so the whole tree is
  * on hand at once and nothing here is fetched per directory.
  */
@@ -21,7 +22,7 @@ import type { PluginItem } from "@adelie/server/api";
 import { SkillTile } from "../skills/skill-icon-view";
 import { localizedText } from "../chat/skill-use";
 
-/** One collapsible group of the tree: a skill's directory, or the hook package's scripts. */
+/** One collapsible group of the tree: a skill's directory, a workflow's folder, or the hook package's scripts. */
 interface FileGroup {
   id: string;
   label: string;
@@ -43,8 +44,9 @@ function filePreview(path: string, text: string): FileBrowserPreview {
 
 /**
  * The tree's groups, from the response's keys: `skills/<name>/…` files under their skill (in
- * the plugin's skill order), `hooks/…` scripts in one group at the end. SKILL.md leads its
- * group; every other file follows in path order.
+ * the plugin's skill order), `workflows/<name>/…` files under their workflow (by name), and
+ * `hooks/…` scripts in one group at the end. SKILL.md leads its group; every other file
+ * follows in path order.
  */
 export function groupPluginFiles(
   paths: readonly string[],
@@ -52,13 +54,19 @@ export function groupPluginFiles(
   hooksLabel: string,
 ): FileGroup[] {
   const bySkill = new Map<string, string[]>();
+  const byWorkflow = new Map<string, string[]>();
   const hooks: string[] = [];
   for (const path of [...paths].sort()) {
     const skill = /^skills\/([^/]+)\//.exec(path)?.[1];
+    const workflow = /^workflows\/([^/]+)\//.exec(path)?.[1];
     if (skill !== undefined) {
       const list = bySkill.get(skill) ?? [];
       list.push(path);
       bySkill.set(skill, list);
+    } else if (workflow !== undefined) {
+      const list = byWorkflow.get(workflow) ?? [];
+      list.push(path);
+      byWorkflow.set(workflow, list);
     } else if (path.startsWith("hooks/")) {
       hooks.push(path);
     }
@@ -73,6 +81,9 @@ export function groupPluginFiles(
     const list = bySkill.get(skill);
     if (list)
       groups.push({ id: `skills/${skill}`, label: skill, paths: leadWithSkillMd(skill, list) });
+  }
+  for (const [workflow, list] of byWorkflow) {
+    groups.push({ id: `workflows/${workflow}`, label: workflow, paths: list });
   }
   if (hooks.length > 0) groups.push({ id: "hooks", label: hooksLabel, paths: hooks });
   return groups;

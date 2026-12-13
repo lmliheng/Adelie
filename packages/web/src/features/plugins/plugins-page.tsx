@@ -1,8 +1,8 @@
 /**
  * Plugin library page: the built-in plugin library (loaded by core from the @adelie/* packages), shown sectioned by category.
- * A plugin ships skills and/or a hook package (scripts the harness runs at the loop's hook
- * points, e.g. after every Task), and is installed on an Agent as a whole. Each list is a
- * collapsible section whose head strip folds it (the theme's layout motion moves the fold). Cards
+ * A plugin ships skills, workflows (apps) and/or a hook package (scripts the harness runs at
+ * the loop's hook points, e.g. after every Task), and is installed on an Agent as a whole. Each
+ * list is a collapsible section whose head strip folds it (the theme's layout motion moves the fold). Cards
  * within a group form a grid, generously sized: two per row from the sm breakpoint up, one per
  * row on narrow screens. Each card = a rounded icon tile centered against the two text rows
  * (its color comes from skillTileColor — a per-name palette hashed from the plugin name; DTO
@@ -10,7 +10,8 @@
  * sanitize, otherwise the puzzle piece) + a name (monospace) and short description on the
  * right, one line each
  * (single-line truncation, falling back to the full description when missing) + a line below
- * both with what the plugin contains ("N skills", one "<event> hook" badge per hook point)
+ * both with what the plugin contains ("N skills", "N workflows", one "<event> hook" badge per
+ * hook point)
  * and its metadata (version · usage count "used by N Agents"); group and card copy follow the
  * UI language (localizedText / localizedShortText), and groups have no description. The page
  * draws two collapsible sections, and a library plugin sits in the first one exactly when the
@@ -1552,10 +1553,10 @@ function PluginList({
 }
 
 /** What a plugin carries: the payload kinds a row is filtered by. */
-export type PluginKind = "skills" | "hooks" | "modules";
+export type PluginKind = "skills" | "workflows" | "hooks" | "modules";
 /** What a plugin is for this deployment. */
 export type PluginState = "installed" | "available" | "running" | "restart" | "failed";
-export const PLUGIN_KINDS: readonly PluginKind[] = ["skills", "hooks", "modules"];
+export const PLUGIN_KINDS: readonly PluginKind[] = ["skills", "workflows", "hooks", "modules"];
 export const PLUGIN_STATES: readonly PluginState[] = [
   "installed",
   "available",
@@ -1583,6 +1584,7 @@ export function rowFacets(row: PluginRow): {
   if (row.kind === "library") {
     const kinds: PluginKind[] = [];
     if (row.plugin.skills.length > 0) kinds.push("skills");
+    if ((row.plugin.workflows?.length ?? 0) > 0) kinds.push("workflows");
     if (row.plugin.hooks.length > 0) kinds.push("hooks");
     // A group whose title is empty in both languages files its plugins under "" (localizedText
     // has nothing to fall back to). That is not a category the filter column can offer: the
@@ -2081,6 +2083,9 @@ function PluginCard({
             )}
             {plugin.skills.length > 0 && (
               <Tag mono>{S.skills.skillCount(plugin.skills.length)}</Tag>
+            )}
+            {plugin.workflows !== undefined && plugin.workflows.length > 0 && (
+              <Tag mono>{S.workflows.count(plugin.workflows.length)}</Tag>
             )}
             {plugin.hooks.length > 0 && <Tag mono>{S.hooks.hookCount(plugin.hooks.length)}</Tag>}
             {/* The shelf's state, relative to the Agent the page is working with: the same value

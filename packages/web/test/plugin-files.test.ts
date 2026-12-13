@@ -43,6 +43,28 @@ describe("groupPluginFiles", () => {
     );
     expect(groups.map((g) => g.id)).toEqual(["skills/known", "skills/extra"]);
   });
+
+  it("gives each workflow its own group by name, before the hook scripts", () => {
+    const groups = groupPluginFiles(
+      [
+        "workflows/zeta/index.ts",
+        "workflows/alpha/ui/index.html",
+        "workflows/alpha/index.ts",
+        "hooks/stop.mjs",
+      ],
+      [],
+      "Hooks",
+    );
+    expect(groups).toEqual([
+      {
+        id: "workflows/alpha",
+        label: "alpha",
+        paths: ["workflows/alpha/index.ts", "workflows/alpha/ui/index.html"],
+      },
+      { id: "workflows/zeta", label: "zeta", paths: ["workflows/zeta/index.ts"] },
+      { id: "hooks", label: "Hooks", paths: ["hooks/stop.mjs"] },
+    ]);
+  });
 });
 
 describe("pluginTreeRows", () => {

@@ -1298,6 +1298,8 @@ export const en: Strings = {
     removing: "Removing…",
     removeNo: "Keep",
     fileCount: (n: number) => `${n} files`,
+    /** How many workflows (apps) a plugin ships, on its card's tag line. */
+    count: (n: number): string => (n === 1 ? "1 workflow" : `${n} workflows`),
   },
   harnessHistory: {
     title: "Harness history",
@@ -3448,7 +3450,7 @@ export const en: Strings = {
     /** The phone-width control that opens the filter panel; the count is how many facets are picked. */
     filterToggle: "Filters",
     filterToggleCount: (n: number): string => `Filters (${n})`,
-    kindLabel: { skills: "Skills", hooks: "Hooks", modules: "Modules" },
+    kindLabel: { skills: "Skills", workflows: "Workflows", hooks: "Hooks", modules: "Modules" },
     stateLabel: {
       installed: "Installed",
       available: "Available",

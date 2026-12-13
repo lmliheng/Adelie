@@ -1373,6 +1373,8 @@ export const zh = {
     removing: "移除中…",
     removeNo: "取消",
     fileCount: (n: number) => `${n} 个文件`,
+    /** How many workflows (apps) a plugin ships, on its card's tag line. */
+    count: (n: number): string => `${n} 个工作流`,
   },
   harnessHistory: {
     title: "Harness 历史",
@@ -3518,7 +3520,7 @@ export const zh = {
     /** The phone-width control that opens the filter panel; the count is how many facets are picked. */
     filterToggle: "筛选",
     filterToggleCount: (n: number): string => `筛选（${n}）`,
-    kindLabel: { skills: "技能", hooks: "钩子", modules: "模块" },
+    kindLabel: { skills: "技能", workflows: "工作流", hooks: "钩子", modules: "模块" },
     stateLabel: {
       installed: "已安装",
       available: "可安装",

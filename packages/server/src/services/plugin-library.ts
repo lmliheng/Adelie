@@ -80,6 +80,11 @@ export function pluginFiles(plugin: LibraryPlugin): Record<string, string> {
   for (const [rel, text] of Object.entries(plugin.hooks?.files ?? {})) {
     files[`hooks/${rel}`] = text;
   }
+  for (const workflow of plugin.workflows ?? []) {
+    for (const [rel, text] of Object.entries(workflow.files)) {
+      files[`workflows/${workflow.name}/${rel}`] = text;
+    }
+  }
   return files;
 }
 
@@ -138,6 +143,9 @@ export function toPluginItem(plugin: LibraryPlugin): PluginItem {
     version: plugin.version,
     skills: plugin.skills.map(({ icon: _icon, ...skill }) => toSkillItem(skill)),
     hooks: plugin.hooks ? hookEvents(plugin.hooks.manifest) : [],
+    ...(plugin.workflows !== undefined
+      ? { workflows: plugin.workflows.map((workflow) => workflow.name) }
+      : {}),
     ...(plugin.icon !== undefined ? { icon: plugin.icon } : {}),
   };
 }

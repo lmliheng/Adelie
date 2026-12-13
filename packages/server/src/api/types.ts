@@ -5311,6 +5311,8 @@ export interface PluginItem {
   skills: SkillMetadataItem[];
   /** The hook points the plugin's hook package answers at (`[]` without one). */
   hooks: string[];
+  /** The workflows (apps) the plugin ships, by their folder names under `workflows/`; absent when it ships none. */
+  workflows?: string[];
   /** The plugin's raw icon.svg (beside plugin.json — every built-in plugin ships one), the icon of everything it ships; the frontend draws the puzzle-piece plugin glyph without it. */
   icon?: string;
 }

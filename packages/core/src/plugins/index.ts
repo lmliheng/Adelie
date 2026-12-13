@@ -14,10 +14,12 @@
  *
  * Either way a plugin is a directory carrying a `plugin.json` manifest, an `icon.svg` beside it
  * (every built-in plugin ships one; it is the icon of everything the plugin ships), and any of
- * two kinds of content:
- * skills (`skills/<name>/SKILL.md`, installed into an Agent's `agent_state/skills/`) and a
- * hook package (`hooks/*.mjs`, installed into `agent_state/hooks/<plugin>/` together with a
- * generated `hooks.json`). The files are the runtime source of truth — read and parsed on
+ * three kinds of content:
+ * skills (`skills/<name>/SKILL.md`, installed into an Agent's `agent_state/skills/`), a
+ * workflow or app (`workflows/<name>/…`, installed into the Agent's own `workflows/` folder,
+ * which the server's workflow host loads like one written by hand) and a hook package
+ * (`hooks/*.mjs`, installed into `agent_state/hooks/<plugin>/` together with a generated
+ * `hooks.json`). The files are the runtime source of truth — read and parsed on
  * every call, no caching (files are small, calls are infrequent) — so editing a file takes
  * effect immediately. They are committed content reached through declared dependencies, so
  * anything that fails to load is a broken install or a broken plugin and throws with the
@@ -110,6 +112,18 @@ export interface LibraryHooks {
   files: Record<string, string>;
 }
 
+/**
+ * A workflow (an app a plugin ships): its directory name inside the plugin's `workflows/` and
+ * its files keyed by path inside that directory. The payload is the workflow's code and pages,
+ * the same way a skill's payload is its SKILL.md; `state.json` — the workflow's own document,
+ * which the running app writes — is never part of it, so an update of the plugin leaves the
+ * data where it is.
+ */
+export interface LibraryWorkflow {
+  name: string;
+  files: Record<string, string>;
+}
+
 /** Where a plugin in the library comes from (see the module header). */
 export type PluginSource = "builtin" | "user";
 
@@ -136,6 +150,8 @@ export interface LibraryPlugin {
   icon?: string;
   skills: LibrarySkill[];
   hooks?: LibraryHooks;
+  /** The workflows it ships (`workflows/<name>/`), installed into the Agent's own workflow folder. */
+  workflows?: LibraryWorkflow[];
 }
 
 /** Category manifest entry: id and titles (Chinese optional, displayed per UI language). */
@@ -509,6 +525,37 @@ interface PluginManifestFile {
 }
 
 /**
+ * The workflows of one plugin: each directory under `workflows/` whose name is a valid id and
+ * that holds at least one file, as its files keyed by path inside it. What the runtime writes
+ * is never payload: dot entries (`.build/`, `.harness/`, `.plugin.json`) and `node_modules` at
+ * any depth are left out, and so is `state.json` at the workflow's root — that file is the
+ * app's own document, which an update must not carry in from the package.
+ */
+function readWorkflowDirs(dir: string): LibraryWorkflow[] {
+  if (!fs.existsSync(dir)) return [];
+  const workflows: LibraryWorkflow[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
+    if (!/^[A-Za-z0-9_-]+$/.test(entry.name)) continue;
+    const files: Record<string, string> = {};
+    const walk = (abs: string, rel: string): void => {
+      for (const child of fs.readdirSync(abs, { withFileTypes: true })) {
+        if (child.name.startsWith(".") || child.name === "node_modules") continue;
+        const childRel = rel === "" ? child.name : `${rel}/${child.name}`;
+        if (child.isDirectory()) walk(path.join(abs, child.name), childRel);
+        else if (child.isFile()) {
+          if (childRel === "state.json") continue;
+          files[childRel] = fs.readFileSync(path.join(abs, child.name), "utf8");
+        }
+      }
+    };
+    walk(path.join(dir, entry.name), "");
+    if (Object.keys(files).length > 0) workflows.push({ name: entry.name, files });
+  }
+  return workflows.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
  * Reads one plugin directory. Throws on anything that makes it not a plugin — the manifest is
  * missing or unparseable, or its version is not `YYYY.MM.DD.N` — which is the check an import
  * runs against the files it is about to install, and the reason a built-in that fails to read
@@ -544,6 +591,7 @@ export function readPluginDir(name: string, dir: string, source: PluginSource): 
   }
   const hooksDir = path.join(dir, "hooks");
   const hookFiles = fs.existsSync(hooksDir) ? readDirFiles(hooksDir, []) : undefined;
+  const workflows = readWorkflowDirs(path.join(dir, "workflows"));
   const hooks: LibraryHooks | undefined =
     hookFiles !== undefined
       ? {
@@ -579,6 +627,7 @@ export function readPluginDir(name: string, dir: string, source: PluginSource): 
       }),
     ),
     ...(hooks !== undefined ? { hooks } : {}),
+    ...(workflows.length > 0 ? { workflows } : {}),
   };
 }
 

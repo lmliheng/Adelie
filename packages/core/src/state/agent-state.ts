@@ -20,6 +20,7 @@ import {
   type HookCommand,
   type HookManifest,
   type LibraryPlugin,
+  type LibraryWorkflow,
   type SkillMetadata,
 } from "../plugins/index.js";
 import type { ToolConfig, ToolDefinitionConfig } from "../interfaces/index.js";
@@ -69,6 +70,7 @@ import { ensureUserMemoryDir, type SessionMemory } from "./memory.js";
 import { provisionExampleBenchmark } from "./example-benchmark.js";
 import {
   agentsMdPath,
+  agentDir,
   agentStateDir,
   DEFAULT_AGENT_ID,
   DEFAULT_PROJECT_ID,
@@ -702,11 +704,11 @@ export async function listInstalledSkills(
 }
 
 /**
- * Installs one library plugin: every skill it ships through `installSkill`, and its hook
- * package (when it has one) through `installHook` — the same writers the library routes use,
- * so a plugin picked at Agent creation and one installed from the library land identically.
- * The plugin's icon lands with both: stamped onto each skill by the loader, and written beside
- * the hook package's manifest here.
+ * Installs one library plugin: every skill it ships through `installSkill`, its hook package
+ * (when it has one) through `installHook`, and its workflows (apps) through `installWorkflow`
+ * — the same writers the library routes use, so a plugin picked at Agent creation and one
+ * installed from the library land identically. The plugin's icon lands with both: stamped onto
+ * each skill by the loader, and written beside the hook package's manifest here.
  */
 export async function installPlugin(
   root: string,
@@ -725,6 +727,43 @@ export async function installPlugin(
       plugin.icon,
     );
   }
+  for (const workflow of plugin.workflows ?? []) {
+    await installWorkflow(root, projectId, agentId, workflow);
+  }
+}
+
+/**
+ * Installs one workflow a plugin ships: its files into `<agent_state>/workflows/<name>/`,
+ * replacing the folder whole so no file of an older version survives. The workflow's own
+ * `state.json` is carried over untouched — it is the app's data, not part of the package — and
+ * the server's workflow watcher then loads the folder the way it loads one written by hand.
+ */
+async function installWorkflow(
+  root: string,
+  projectId: string,
+  agentId: string,
+  workflow: LibraryWorkflow,
+): Promise<void> {
+  if (!isValidId(workflow.name)) {
+    throw new Error(
+      `Invalid workflow name ${JSON.stringify(workflow.name)}: only letters, digits, "_" and "-" are allowed.`,
+    );
+  }
+  for (const rel of Object.keys(workflow.files)) {
+    const parts = rel.split("/");
+    if (
+      rel === "state.json" ||
+      parts.some((part) => part === "" || part === "." || part === ".." || part.startsWith("."))
+    ) {
+      throw new Error(`Invalid workflow file path: ${rel}`);
+    }
+  }
+  const dir = path.join(agentDir(root, projectId, agentId), "workflows", workflow.name);
+  const state = await fs.readFile(path.join(dir, "state.json"), "utf8").catch(() => undefined);
+  await replaceSkillDirectory(dir, [
+    ...Object.entries(workflow.files),
+    ...(state !== undefined ? ([["state.json", state]] as Array<[string, string]>) : []),
+  ]);
 }
 
 /**
