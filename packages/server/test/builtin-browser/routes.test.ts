@@ -30,13 +30,19 @@ import {
   MAX_TABS,
   browserUrl,
   homepageUrl,
+  type BrowserTiming,
+  type Importer,
 } from "../../src/builtin-browser/service.js";
-import type { Importer } from "../../src/builtin-browser/service.js";
 import { FakeShell, evaluated, expressionOf, tab } from "./fake-shell.js";
 import type { CdpHandler } from "./fake-shell.js";
 
 const FAST = {
-  helloTimeoutMs: 50,
+  // 2 s, not 50 ms: the fake shell answers `hello` asynchronously and this deadline is real
+  // time, so 50 ms left a loaded run (a busy event loop, a descheduled fork) free to time out
+  // a shell that was answering — CI read it as `shell_unsupported`. Production allows 3 s
+  // (DEFAULT_SHELL_LINK_TIMING); the one test that needs a shell which *never* answers sets a
+  // short deadline of its own.
+  helloTimeoutMs: 2_000,
   helloRetryMs: 60_000,
   settleMs: 0,
   reloadWaitMs: 200,
@@ -76,6 +82,7 @@ function mount(
     importer?: Importer;
     now?: () => number;
     log?: (line: string) => void;
+    timing?: Partial<BrowserTiming>;
   } = {},
 ): Harness {
   const shell = opts.shell === undefined ? new FakeShell() : opts.shell;
@@ -86,7 +93,7 @@ function mount(
     publish: (event) => events.push(event),
     log: opts.log ?? (() => {}),
     sleep: async () => {},
-    timing: FAST,
+    timing: { ...FAST, ...opts.timing },
     ...(opts.importer ? { importer: opts.importer } : {}),
     ...(opts.now ? { now: opts.now } : {}),
   });
@@ -181,7 +188,9 @@ describe("availability", () => {
   it("is shell_unsupported when the shell never answers hello", async () => {
     const shell = new FakeShell();
     shell.speaksBrowser = false;
-    const h = mount({ shell });
+    // Nothing rides on the deadline here — the answer never comes — so keep it short instead
+    // of the fixture's 2 s.
+    const h = mount({ shell, timing: { helloTimeoutMs: 50 } });
     const status = await json<BuiltinBrowserStatus>(await h.call("GET", "/status"));
     expect(status).toMatchObject({ available: false, reason: "shell_unsupported" });
     const res = await h.call("GET", "/tabs");
