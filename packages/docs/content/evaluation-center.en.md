@@ -185,6 +185,12 @@ Only the Project owner can delete a Benchmark, and only from its card in the lis
 > [!NOTE]
 > Deleting `example-benchmark` does not last: it is written again the next time `default_agent` loads.
 
+## Running Harbor task sets
+
+A Harbor task finds its agent through the line already written in the statement, `-a penguin_agent:PenguinAgent`. The `agent-tuning` plugin ships an adapter for it (`plugins/agent-tuning/harbor/`) that keeps the module name, class name and `--ak` option names, so that line runs unchanged: the container installs `@adelie/cli`, and the data root, Project directory and config layout follow Adelie.
+
+It has not run inside a real Harbor container yet: prove the install and the submission on one small task before running a whole task set. Usage and the point-by-point differences from upstream are in that directory's `README.md`.
+
 ## How it works
 
 - **Storage.** A Benchmark is the directory `benchmarks/<benchmark>/` in the Project, beside `agents/`, named by its Benchmark id. Each case has `statement/README.md` and `rubric/README.md`, and the scores are in `scoreboard.yaml`. `benchmark_config.toml` also carries the copy's revision (`version`) and where it came from (`[origin]`): `manual` for one made by hand, `agent` for one benchmark-design wrote, and for an imported package the commit it was copied from. See [Benchmark storage](/self-improvement#benchmark-storage).

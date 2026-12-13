@@ -185,6 +185,12 @@ Benchmark 一经创建，题目就冻结了。Web App 和服务端接口都不�
 > [!NOTE]
 > 删掉 `example-benchmark` 只是暂时的：下次加载 `default_agent` 时，它会重新写入。
 
+## 跑 Harbor 题集
+
+Harbor 的题集按题目里写好的 `-a penguin_agent:PenguinAgent` 找被测 Agent。`agent-tuning` 插件带一份适配器（`plugins/agent-tuning/harbor/`），沿用同一套模块名、类名和 `--ak` 选项名，所以上游题面的那一行不用改：容器里安装的是 `@adelie/cli`，数据根、项目目录和配置布局都按 Adelie 的写法来。
+
+它没有在真实 Harbor 容器里跑过：先用一道小题确认安装与提交都能走通，再拿来跑整份题集。用法和与上游的逐项差异见该目录下的 `README.md`。
+
 ## 工作原理
 
 - **存储。** Benchmark 就是 Project 里与 `agents/` 平级的 `benchmarks/<benchmark>/` 目录，以 Benchmark id 命名。每道题都有 `statement/README.md` 和 `rubric/README.md`，分数记在 `scoreboard.yaml` 里。`benchmark_config.toml` 还带这个副本的版本（`version`）与来源（`[origin]`）：手动创建的是 `manual`，AI 设计的是 `agent`，导入的包也会写上它来自 git 的哪个提交。见 [Benchmark 存储](/self-improvement#benchmark-存储)。

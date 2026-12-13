@@ -17,6 +17,7 @@
     "icon.svg",
     "skills",
     "hooks",
+    "harbor",
     "LICENSE"
   ],
   "publishConfig": {
