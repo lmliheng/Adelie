@@ -37,7 +37,10 @@ import { BuiltinBrowser } from "../../src/builtin-browser/service.js";
 import { FakeShell, tab } from "./fake-shell.js";
 
 const FAST = {
-  helloTimeoutMs: 50,
+  // 2 s, not 50 ms: the fake shell answers `hello` asynchronously (setImmediate), and this
+  // deadline is real time, so 50 ms let a loaded run time out a shell that was answering.
+  // Production allows 3 s (DEFAULT_SHELL_LINK_TIMING).
+  helloTimeoutMs: 2_000,
   helloRetryMs: 60_000,
   settleMs: 0,
   reloadWaitMs: 200,
