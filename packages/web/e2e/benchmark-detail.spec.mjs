@@ -154,6 +154,8 @@ test("a Benchmark's cases each open their two materials, and the rubric says the
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
   await expect(page.getByText(`benchmarks/${id}`, { exact: true })).toBeVisible();
   await expect(page.getByText("2 题 · 每题 2 次运行")).toBeVisible();
+  // The manifest the create route wrote: the copy's date version and the origin it came from.
+  await expect(page.getByText(/版本 \d{4}\.\d{2}\.\d{2}\.\d+ · 手动创建/)).toBeVisible();
   await expect(page.getByText("这一页要看的是题目、材料与评估记录。")).toBeVisible();
 
   // Each case is one row, named by the title its statement's heading carries and by the

@@ -5147,6 +5147,23 @@ export interface BenchmarkEvaluation {
  */
 export type BenchmarkStatus = "draft" | "published" | "failed";
 
+/**
+ * Where a Benchmark's copy came from, as its manifest's `[origin]` table says: `builtin` (a seed
+ * the build ships), `manual` (the create form), `agent` (benchmark-design wrote it), `git` (an
+ * Agent imported a repository folder) or `zip` (an uploaded package).
+ */
+export interface BenchmarkOrigin {
+  kind: "builtin" | "manual" | "agent" | "git" | "zip";
+  /** git: the folder link as the user gave it (a GitHub tree URL). */
+  url?: string;
+  /** git: the 40-hex commit the import resolved the link to. */
+  ref?: string;
+  /** git: the folder inside the repository. */
+  path?: string;
+  /** git / zip: when this copy was written (ISO 8601). */
+  importedAt?: string;
+}
+
 export interface BenchmarkSummary {
   /** Directory name is the identifier (semantic naming, e.g. swe-bench-v1). */
   id: string;
@@ -5155,6 +5172,14 @@ export interface BenchmarkSummary {
   description?: string;
   /** Number of runs per case (the `runs` field in benchmark_config.toml, ≥1; defaults to 1). */
   runs?: number;
+  /**
+   * The copy's revision (the `version` field in benchmark_config.toml): `x.y.z` for an imported
+   * package, a date version (`YYYY.MM.DD.N`) for one written here; absent in an unversioned copy
+   * written before the field existed.
+   */
+  version?: string;
+  /** Where this copy came from (the `[origin]` table); absent in a file written before origins. */
+  origin?: BenchmarkOrigin;
   /**
    * `draft` while the Skill that builds the Benchmark is still writing its cases and
    * calibrating their difficulty — the Web App masks such a Benchmark; `published` once the

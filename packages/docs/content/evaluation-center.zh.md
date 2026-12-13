@@ -187,7 +187,7 @@ Benchmark 一经创建，题目就冻结了。Web App 和服务端接口都不�
 
 ## 工作原理
 
-- **存储。** Benchmark 就是 Project 里与 `agents/` 平级的 `benchmarks/<benchmark>/` 目录，以 Benchmark id 命名。每道题都有 `statement/README.md` 和 `rubric/README.md`，分数记在 `scoreboard.yaml` 里。见 [Benchmark 存储](/self-improvement#benchmark-存储)。
+- **存储。** Benchmark 就是 Project 里与 `agents/` 平级的 `benchmarks/<benchmark>/` 目录，以 Benchmark id 命名。每道题都有 `statement/README.md` 和 `rubric/README.md`，分数记在 `scoreboard.yaml` 里。`benchmark_config.toml` 还带这个副本的版本（`version`）与来源（`[origin]`）：手动创建的是 `manual`，AI 设计的是 `agent`，导入的包也会写上它来自 git 的哪个提交。见 [Benchmark 存储](/self-improvement#benchmark-存储)。
 - **状态。** `benchmark_config.toml` 中的 `status` 决定遮罩：`draft` 显示**构建中**，`failed` 显示**创建失败**，`published` 解除遮罩。
 - **用 AI 创建。** 提示词的固定结尾把被测智能体的 id、期望的基线分和 Pilot 迭代上限交给 `benchmark-design` Skill，并要求取得基线分。
 - **手动创建。** 服务端按 Skill 读取的目录结构，把表单内容写入磁盘（`POST …/benchmarks`，仅 owner），状态为 `published`。

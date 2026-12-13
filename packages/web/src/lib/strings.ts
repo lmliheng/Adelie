@@ -5641,6 +5641,16 @@ export const zh = {
       "先让 AI 为一个智能体出题并取得基线分；之后这里会显示分数曲线与逐题明细，并可一键发起优化。",
     caseCount: (n: number): string => `${n} 题`,
     runsPerCase: (n: number): string => `每题 ${n} 次运行`,
+    /** The copy's revision from benchmark_config.toml, shown beside the case count when it has one. */
+    version: (v: string): string => `版本 ${v}`,
+    /** Where this copy came from (`[origin]` in the manifest), in the same meta line. */
+    origin: {
+      builtin: "内置",
+      manual: "手动创建",
+      agent: "AI 设计",
+      git: "从 git 导入",
+      zip: "从压缩包导入",
+    },
     notEvaluated: "尚未评测",
     /** A draft Benchmark: the agent is still writing its cases, so card and page are masked. */
     building: "构建中",

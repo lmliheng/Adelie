@@ -30,6 +30,8 @@ export { SERVER_RESTART_EXIT_CODE } from "./internal/server-lifecycle.js";
 
 // Submodules
 export * from "./state/index.js";
+// A Benchmark's on-disk format (manifest + scoreboard), the same one PenguinHarness 0.2.22 ships.
+export * from "./benchmark-format/index.js";
 export * from "./llm/index.js";
 export * from "./environment/index.js";
 export * from "./trace/index.js";

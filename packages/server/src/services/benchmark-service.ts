@@ -1,8 +1,10 @@
 /**
  * Benchmark score reading: walks the Project's `benchmarks/<id>/`, reads
- * `benchmark_config.toml` (title, description, per-case run count `runs`, and the build
- * `status`: `draft` while the Benchmark is still being written, `failed` when its calibration
- * never produced a result to freeze, `published` otherwise) and `scoreboard.yaml`
+ * `benchmark_config.toml` (title, description, per-case run count `runs`, the build `status`:
+ * `draft` while the Benchmark is still being written, `failed` when its calibration never
+ * produced a result to freeze, `published` otherwise — and, in the manifest format the release
+ * shares with PenguinHarness 0.2.22, the package `version` and its `[origin]`) and
+ * `scoreboard.yaml`
  * (evaluations[], each carrying the Agent it tested, each case its model-written averages and
  * a runs array).
  * Content is normally created and refined by the benchmark-design Skill; the server also
@@ -19,14 +21,21 @@
  */
 import fs from "node:fs/promises";
 import path from "node:path";
-import { parse as parseToml, stringify as stringifyToml } from "smol-toml";
 import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
-import { benchmarksDir } from "@adelie/core";
+import {
+  benchmarksDir,
+  nextDateVersion,
+  readBenchmarkManifest,
+  writeBenchmarkManifest,
+  type BenchmarkManifest,
+  type BenchmarkOrigin,
+} from "@adelie/core";
 import type {
   BenchmarkCaseScore,
   BenchmarkCaseSummary,
   BenchmarkCasesResponse,
   BenchmarkEvaluation,
+  BenchmarkOrigin as BenchmarkOriginDto,
   BenchmarkRunScore,
   BenchmarkStatus,
   BenchmarkSummary,
@@ -122,6 +131,17 @@ async function readStatementTitle(readme: string, fallback: string): Promise<str
   } finally {
     await handle.close();
   }
+}
+
+/** The manifest's `[origin]` as the API carries it: camelCase, like every other DTO field. */
+function originDto(origin: BenchmarkOrigin): BenchmarkOriginDto {
+  return {
+    kind: origin.kind,
+    ...(origin.url !== undefined ? { url: origin.url } : {}),
+    ...(origin.ref !== undefined ? { ref: origin.ref } : {}),
+    ...(origin.path !== undefined ? { path: origin.path } : {}),
+    ...(origin.imported_at !== undefined ? { importedAt: origin.imported_at } : {}),
+  };
 }
 
 /** Shapes one current-format Run; a malformed entry invalidates its containing Case. */
@@ -273,7 +293,8 @@ export class BenchmarkService implements Benchmarks {
 
   /**
    * Creates `benchmarks/<id>/` in the layout the evaluation Skills read: `benchmark_config.toml`
-   * (title, description, runs, status), `scoreboard.yaml` with an empty evaluations list, and
+   * (id, title, description, the day's first version, runs, status, origin `manual`),
+   * `scoreboard.yaml` with an empty evaluations list, and
    * per case `statement/README.md` (`# <title>`, then the statement) and `rubric/README.md` (the
    * rubric verbatim). An existing directory is a 409, never merged into: a Benchmark's scores stay
    * comparable only while its cases are rewritten by nothing but the Skills. A half-written
@@ -294,21 +315,23 @@ export class BenchmarkService implements Benchmarks {
       throw error;
     }
     try {
-      const config = {
+      // The manifest in the release's own format (PenguinHarness 0.2.22's benchmark package):
+      // the id repeated so a zip describes itself, the day's first version, and the origin a
+      // hand-made Benchmark has. `benchmark-design` moves the version on as it edits cases.
+      const manifest: BenchmarkManifest = {
+        id: input.id,
         title: input.title,
         ...(input.description !== undefined && input.description !== ""
           ? { description: input.description }
           : {}),
+        version: nextDateVersion(),
         runs: input.runs,
         // A Benchmark made by hand is complete the moment it is submitted: its cases are
         // written and frozen, so nothing is left for a Skill to finish.
         status: "published",
+        origin: { kind: "manual" },
       };
-      await fs.writeFile(
-        path.join(benchDir, "benchmark_config.toml"),
-        `${stringifyToml(config)}\n`,
-        "utf8",
-      );
+      await writeBenchmarkManifest(benchDir, manifest);
       await fs.writeFile(
         path.join(benchDir, "scoreboard.yaml"),
         stringifyYaml({ evaluations: [] }),
@@ -456,24 +479,22 @@ export class BenchmarkService implements Benchmarks {
     let description: string | undefined;
     let runs: number | undefined;
     let status: BenchmarkStatus = "published";
+    let version: string | undefined;
+    let origin: BenchmarkOrigin | undefined;
     try {
-      const config = asRecord(
-        parseToml(await fs.readFile(path.join(benchDir, "benchmark_config.toml"), "utf8")),
-      );
-      if (typeof config.title === "string" && config.title !== "") title = config.title;
-      if (typeof config.description === "string" && config.description !== "") {
-        description = config.description;
+      // The manifest in the release's own format (PenguinHarness 0.2.22's benchmark package):
+      // the older keys are read as leniently as they always were, and `version` / `[origin]`
+      // are there when the copy carries them. An `id` that contradicts the directory is the
+      // one thing refused — the file then degrades like any other corrupt manifest.
+      const manifest = await readBenchmarkManifest(benchDir);
+      if (manifest !== null) {
+        title = manifest.title;
+        description = manifest.description;
+        runs = manifest.runs;
+        status = manifest.status;
+        version = manifest.version;
+        origin = manifest.origin;
       }
-      const configRuns = numberOr(config.runs);
-      if (configRuns !== undefined && Number.isInteger(configRuns) && configRuns >= 1) {
-        runs = configRuns;
-      }
-      // The two states that make a Benchmark unusable are literal: "draft" while it is still
-      // being built, "failed" when its calibration never produced a result to freeze. A config
-      // written before this field existed has none, and an unrecognized value is neither, so
-      // both read as published.
-      const raw = stringOr(config.status);
-      status = raw === "draft" ? "draft" : raw === "failed" ? "failed" : "published";
     } catch {
       // Missing or corrupt: title falls back to the directory name.
     }
@@ -507,6 +528,8 @@ export class BenchmarkService implements Benchmarks {
       title,
       ...(description !== undefined ? { description } : {}),
       ...(runs !== undefined ? { runs } : {}),
+      ...(version !== undefined ? { version } : {}),
+      ...(origin !== undefined ? { origin: originDto(origin) } : {}),
       status,
       caseCount,
       evaluations,

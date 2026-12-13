@@ -396,6 +396,9 @@ export function BenchmarkDetail({
       <div>
         <p className="text-xs text-gray-500">
           {S.benchmark.caseCount(bm.caseCount)} · {S.benchmark.runsPerCase(bm.runs ?? 1)}
+          {/* The package's revision and where the copy came from, when its manifest carries them. */}
+          {bm.version && <> · {S.benchmark.version(bm.version)}</>}
+          {bm.origin && <> · {S.benchmark.origin[bm.origin.kind]}</>}
         </p>
         {bm.description && (
           <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">{bm.description}</p>

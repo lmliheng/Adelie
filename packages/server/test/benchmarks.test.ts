@@ -488,6 +488,53 @@ describe("benchmarks api", () => {
     ]);
   });
 
+  it("reads a package's version and origin from its manifest, and leaves a legacy one without them", async () => {
+    const dir = benchmarksDir(t.root, projectId);
+    // An imported package: a semantic version and the repository folder it was copied from.
+    await fs.mkdir(path.join(dir, "imported-bench"), { recursive: true });
+    await fs.writeFile(
+      path.join(dir, "imported-bench", "benchmark_config.toml"),
+      [
+        'id = "imported-bench"',
+        'title = "Imported"',
+        'version = "1.2.3"',
+        "runs = 1",
+        'status = "published"',
+        "",
+        "[origin]",
+        'kind = "git"',
+        'url = "https://github.com/Prism-Shadow/penguin-harness-benchmark/tree/abc/packages/x"',
+        'ref = "0123456789abcdef0123456789abcdef01234567"',
+        'path = "packages/x"',
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    // Written before the keys existed: no version, no origin, and it stays that way.
+    await fs.mkdir(path.join(dir, "legacy-bench"), { recursive: true });
+    await fs.writeFile(
+      path.join(dir, "legacy-bench", "benchmark_config.toml"),
+      'title = "Legacy"\nruns = 1\n',
+      "utf8",
+    );
+
+    const res = (await (await member.get(base)).json()) as BenchmarksResponse;
+    const imported = res.benchmarks.find((b) => b.id === "imported-bench");
+    expect(imported).toMatchObject({
+      title: "Imported",
+      version: "1.2.3",
+      origin: {
+        kind: "git",
+        url: "https://github.com/Prism-Shadow/penguin-harness-benchmark/tree/abc/packages/x",
+        ref: "0123456789abcdef0123456789abcdef01234567",
+        path: "packages/x",
+      },
+    });
+    const legacy = res.benchmarks.find((b) => b.id === "legacy-bench");
+    expect(legacy?.version).toBeUndefined();
+    expect(legacy?.origin).toBeUndefined();
+  });
+
   /** A well-formed create request; the tests below vary one field at a time. */
   const createBody: BenchmarkCreateRequest = {
     id: "report-writing-v1",
@@ -519,6 +566,9 @@ describe("benchmarks api", () => {
       title: "Report writing",
       description: "Hard cases for the report writer",
       runs: 2,
+      // The release's benchmark package starts at the day's first date version, made by hand.
+      version: expect.stringMatching(/^\d{4}\.\d{2}\.\d{2}\.1$/),
+      origin: { kind: "manual" },
       status: "published",
       caseCount: 2,
       evaluations: [],
@@ -528,10 +578,13 @@ describe("benchmarks api", () => {
 
     const dir = path.join(benchmarksDir(t.root, projectId), "report-writing-v1");
     expect(parseToml(await fs.readFile(path.join(dir, "benchmark_config.toml"), "utf8"))).toEqual({
+      id: "report-writing-v1",
       title: "Report writing",
       description: "Hard cases for the report writer",
+      version: expect.stringMatching(/^\d{4}\.\d{2}\.\d{2}\.1$/),
       runs: 2,
       status: "published",
+      origin: { kind: "manual" },
     });
     expect(await fs.readFile(path.join(dir, "scoreboard.yaml"), "utf8")).toBe("evaluations: []\n");
     // The statement README opens with the title as its heading (what the case list reads

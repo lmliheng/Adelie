@@ -5514,6 +5514,16 @@ export const en: Strings = {
       "Start by letting AI write cases for an agent and take a baseline. Score curves and per-case detail appear here afterwards, with optimization one click away.",
     caseCount: (n: number): string => `${n} case${n === 1 ? "" : "s"}`,
     runsPerCase: (n: number): string => `${n} run${n === 1 ? "" : "s"} per case`,
+    /** The copy's revision from benchmark_config.toml, shown beside the case count when it has one. */
+    version: (v: string): string => `v${v}`,
+    /** Where this copy came from (`[origin]` in the manifest), in the same meta line. */
+    origin: {
+      builtin: "built-in",
+      manual: "made by hand",
+      agent: "made by AI",
+      git: "imported from git",
+      zip: "imported from a zip",
+    },
     notEvaluated: "Not evaluated yet",
     /** A draft Benchmark: the agent is still writing its cases, so card and page are masked. */
     building: "Being built",

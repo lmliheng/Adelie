@@ -2,8 +2,9 @@
  * Provisioning of the example Benchmark.
  *
  * A Project without `benchmarks/example-benchmark/` gets it, at the Project level: two sample cases (each with statement/ and rubric/ indexed
- * by a README.md), benchmark_config.toml (runs = 2, status = published — the example is a
- * finished Benchmark, not one a Skill is still writing), and a scoreboard.yaml with three sample
+ * by a README.md), benchmark_config.toml (id, the day's first version, origin `builtin`, runs = 2,
+ * status = published — the example is a finished Benchmark, not one a Skill is still writing),
+ * and a scoreboard.yaml with three sample
  * evaluations, each labelled with default_agent as the Agent it tested — so the evaluation
  * center has data out of the box. Its description states plainly that this is a built-in
  * example and the whole directory can be deleted or replaced. Provisioning rides on
@@ -28,6 +29,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { stringify as stringifyToml } from "smol-toml";
 import { stringify as stringifyYaml } from "yaml";
+import { nextDateVersion } from "../benchmark-format/dates.js";
 import { DEFAULT_AGENT_ID, benchmarksDir } from "./paths.js";
 
 /** Directory name of the example Benchmark (the directory name is also its identifier). */
@@ -357,7 +359,15 @@ export async function provisionExampleBenchmark(root: string, projectId: string)
   await Promise.all([
     fs.writeFile(
       path.join(benchDir, "benchmark_config.toml"),
-      `${stringifyToml(EXAMPLE_BENCHMARK_CONFIG)}\n`,
+      // The release's manifest format: the id the directory already names, the day's first
+      // version, and the builtin origin — the same file an installer of PenguinHarness 0.2.22
+      // reads.
+      `${stringifyToml({
+        id: EXAMPLE_BENCHMARK_ID,
+        ...EXAMPLE_BENCHMARK_CONFIG,
+        version: nextDateVersion(),
+        origin: { kind: "builtin" },
+      })}\n`,
       "utf8",
     ),
     fs.writeFile(
