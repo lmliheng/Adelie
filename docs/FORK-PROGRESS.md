@@ -44300,3 +44300,6 @@ refs/heads/main:refs/adelie-tmp/upstream-main-r458` 仍是 `d81c37cd9`）。于�
 
 **提交**：代码、两条回归、两对 changelog **`779ec6ff8`**（含 7.322 补的 changelog 一对）；台账（条目
 7.322 / 7.323、上表两行、本节）随本文件另起一笔，与代码一同推 `main`。
+
+**CI（推送后）**：run **`49152224952`**（`66b56bc4e`）**整轮完成、结论 `success`**，22 个作业全部通过
+（逐条查过 `actions/runs/49152224952/jobs`，`NOT SUCCESS: []`；含作者提交 `3af9d44de` 与 7.323 的代码）。
