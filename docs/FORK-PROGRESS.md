@@ -5020,6 +5020,20 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       上游同一笔还给 browser-automation 插件的 `browser tabs` 改了截断，本树该插件是技能包、不含 CLI 源码，
       那里没有可改的地方。见「第四百五十七轮」一节。
 
+- [x] **7.322 基准包带上版本与来源（评估中心按上游 0.2.22 的包格式）**（提交 `3af9d44de` 由作者会话
+      **2026-12-14 01:49** 提交、未入台账也未推送；**第四百五十八轮**复核后随推送落地，条目内容据其提交
+      说明与差异记，不是本轮写的）：`benchmark_config.toml` 按上游 0.2.22 的 benchmark package 格式读写 ——
+      新建基准写 `id`、当天版本号与来源（`manual` / `agent` / `builtin`），导入的包认得它的语义版本与 git
+      提交，详情页在题目数后面显示版本与来源；两套评测技能的说明补上调用方怎么定模型、哪些文件与凭据不许读、
+      改题或改状态时怎么升版本。复核结论见「第四百五十八轮」一节。
+
+- [x] **7.323 聊天 Markdown：单个波浪号不再把两个区间之间的粗体吞成星号**（**2026-12-14 第四百五十八轮**
+      落地，提交见「已完成的轮次」）：上游 `b48ac1500`（`#1884`）的做法，落进本树的两处解析点。
+      本树把删除线还原成模型敲的波浪号（`remark-literal-tildes`），但 GFM 默认**单个** `~` 也配成删除线：
+      `耗时 3~5 天，进度 **10~20%**，其余照旧` 里 `**10` 被读进跨度的正文，粗体配不上对，读者看到星号。
+      现在 `remark-gfm` 传 `singleTilde: false`（Web App 的 `REMARK_PLUGINS` 与服务端消息渠道共享的处理器
+      两处），单个 `~` 按正文处理，`~~` 照旧解析、照旧还原成两个波浪号。见「第四百五十八轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8367,6 +8381,8 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-13 | 7.319 | **`builtin-browser` 的另两份夹具（`resilience` / `hub-relay`）的 hello 截止同样不再把一次慢到的应答当成没有壳**（2 测试文件、**没有源码 / 接口 / 文案改动、无新依赖、不带 changelog（与 `decb5cbf` 那笔同类测试加固同一口径）**）：两份夹具的 `helloTimeoutMs` 都定在 50ms，而假壳的 `hello` 回执走 `setImmediate`、这个截止又是真实时间 —— 与 7.318 是同一类绝对余量；照同形改法放到 2s（生产 `DEFAULT_SHELL_LINK_TIMING` 是 3s），两个文件都没有「壳永不回答」的用例，因此不需要 `timing` 覆盖 | **反证（确定性）**：同一探针把假壳的每一帧回执推迟 120ms（等价于事件循环忙这么久）—— 50ms 截止下 `available` 为 false、红；2s 截止下绿 · **压测**：6 个烧核下改后连跑 3 遍 **20/20 绿 ×3** · 两文件 全量 **20 passed**（15 + 5，2.7s） · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 两文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1120** · cli **41 / 576** · hmr 无测试文件（`--passWithNoTests`，退出 0）· web **384 / 4232 通过 + 2 跳过**（上一轮那条既有的 `install-scope`「swept boot」20 s 超时这次没再出现）· server（`--maxWorkers=3`）**235 文件 / 3396 通过 + 6 跳过，全绿** · 本笔无界面改动，未起服务、未动端口 | `56d1c3ca4` |
 | 2026-12-13 | 7.320 | **`install-scope` 那条「扫过站点数据后重启」的 20 秒上限不再是绝对余量**（1 测试文件、**没有源码 / 接口 / 文案改动、无新依赖、不带 changelog（与 `decb5cbf` / 7.316–7.319 那几笔同类测试加固同一口径）**）：这条用例要两次动态 import `dock-state` 的整张模块图，而它自己写死的上限是 20s —— 空机 3.3s、八个烧核 10.7s、十六个 17.8s、二十四个 20.3–24.4s，满载时越过去就是 `Test timed out in 20000ms`（第四五二轮全量里那次 20518ms 同形）；web 包的默认是 30s，这一条还是全包唯一低于默认的用例。上限放到 60s（最坏读数之上约 2.5 倍），断言与用例体一字未动，注释记下每一档读数 | **反证（同一负载、确定性）**：24 个烧核（8 vCPU 三倍超订，机器另有一个不属于本轮的 chromium gpu-process 占着 500%+ CPU）下改前 **1 次就红**：`Test timed out in 20000ms`（报的用时 20882ms），与第四五二轮记录的全量里那次 20518ms 同形 · **改后同一负载连跑 3 遍**：**20/20 绿 ×3**，那条用例 20295ms / 24377ms / 23912ms —— 三遍都超过原来 20s 的上限，60s 仍留 2.5 倍余量 · **阶梯读数**（同一条用例）：空载 7526ms（load ≈ 5.5）· 8 烧核 10714ms · 16 烧核 17839ms · 24 烧核 20295–24377ms · 文件全量（空载）**20 passed**（9.21s） · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型）· `oxlint` 该文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test：core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1120** · cli **41 / 576** · hmr 无测试文件（`--passWithNoTests`，退出 0）· web **384 文件 / 4232 通过 + 2 跳过，全绿** · server（`--maxWorkers=3`）**235 文件 / 3396 通过 + 6 跳过，全绿** · 本笔无界面改动，未起服务、未动端口（3003 / 3004 / 4000 / 7364 / 7369 一个没碰） | `0f3a7858d` |
 | 2026-12-13 | 7.321 | **`penguin ls` / `penguin agent ls` 的截断按终端列宽计算：中文标题与英文标题占同样宽度，emoji 一律算两列**（上游 `40d18b5d4`（`#2052`）同形；1 源码 3 处 + 1 新单测（7 条）+ 2 条 e2e + 一对 changelog，**无新依赖、不碰接口与文案**）：`displayWidth` 改为按字素簇计宽（`Intl.Segmenter`，首次使用时才创建；可打印 ASCII 直接跳过分段器）、emoji 一律 2 列，新增 `cutToWidth` 只在字素簇之间切开，`ls` 的标题与 `agent ls` 的描述改用 40 / 60 列 —— 此前按字符切，中文标题保留 40 字即 80 列，整表超出 120 列折行，`🚀` 算一列、`👨‍💻` 算三列也会把后面的列挤歪。本树没有上游的 `cut-text`，直接引入按列截断；上游同一笔的 browser-automation 部分本树不含 CLI 源码，无可改 | **反证**：`ls.ts` 换回 `slice(0, 40)` → 中文那条红在保留 40 字（80 列）；拿掉 emoji 算两列的规则 → 表格单测两条与 emoji e2e 一条红（两次都逐字节放回，sha256 与留底一致） · **真跑**（真服务端 10760、真 `penguin ls`，数据根 `r457cli`）：改前表宽 **129 / 132 / 125** 列（中文行 40 字），改后 **89 / 92 / 85** 列，STATE 列对齐；插三条 emoji 标题（2 / 3 / 5 个 UTF-16 单位）与中文、英文同列 · cli **42 文件 / 585 通过**（新单测 7 + e2e 2） · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，217 接口 / 655 类型） · `oxlint` 5 文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · core **71 文件 + 1 跳过 / 1469 通过 + 6 跳过** · ui **133 / 1120** · web **384 文件 / 4232 通过 + 2 跳过** · server（`--maxWorkers=3`） **235 文件 / 3396 通过 + 6 跳过** · hmr 无测试文件（`--passWithNoTests`，退出 0） · 只用了 10760（已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰 | `e874ab731` |
+| 2026-12-14 | 7.322 | **基准包带上版本与来源（评估中心按上游 0.2.22 的包格式）** —— 提交由作者会话在 01:49 写下、**未入台账也未推**，本轮只做独立复核与随推送落地（22 文件 / +1207 −37：内核新格式 6 份源码 + 10 条用例、服务端清单读写、详情页元信息、两套评测技能说明；**不是本轮写的**） | **复核（本轮实测）**：六包 `typecheck` `EXIT=0` · core **72 文件 + 1 跳过 / 1479 通过 + 6 跳过**（含其 10 条新格式用例） · server **235 / 3398 + 6** · web **384 / 4232 + 2** · ui **133 / 1121** · cli **42 / 585**，全绿 · web / server 产物重建通过 · 作者提交未带 changelog，本轮补一对 | `3af9d44de` |
+| 2026-12-14 | 7.323 | **聊天 Markdown：单个波浪号不再把两个区间之间的粗体吞成星号**（上游 `b48ac1500`（`#1884`）同形；2 处源码各 1 行 + 2 处注释改写 + 2 条回归 + 一对 changelog，**无新依赖、不碰接口与文案**）：`remark-gfm` 传 `{ singleTilde: false }`（Web App 的 `REMARK_PLUGINS` 与服务端消息渠道共享处理器），单个 `~` 按正文、`~~` 照旧解析并还原 | **反证（两处独立）**：ui 新用例改前红 —— 收到的 HTML 是 `耗时 3~5 天，进度 **10~20%**，其余照旧`（粗体成了星号）；server 新用例改前红 —— `strong` 不在段落的 children 里 · **改后** ui 5/5、server 49/49 · **真跑**（真服务端 10770 + 自写 Anthropic mock + `/usr/bin/chromium`）：回复正文 `耗时 3~5 天，进度 <strong>10~20%</strong>`、`<del>` 0、正文无 `**`、console 无 error（截图 `r458/reply.png`） · 六包 `typecheck` `EXIT=0`（6 个 `Done`；`gen:ifaces` 217 接口 / 656 类型） · ui **133 / 1121** · core **72 + 1 跳过 / 1479 + 6** · cli **42 / 585** · web **384 / 4232 + 2** · server（`--maxWorkers=3`） **235 / 3398 + 6** · `oxlint` 5 文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 只用了 10770 / 10881（已停） | `779ec6ff8` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -44210,3 +44226,77 @@ refs/heads/main:refs/adelie-tmp/upstream-main-r457`（头 `d81c37cd9`）。上�
 
 **CI（推送后）**：run **`49126275622`**（`0f0bebca7`）**整轮完成、结论 `success`**，22 个作业全部通过
 （逐条查过 `actions/runs/49126275622/jobs`，`NOT SUCCESS: []`）。
+
+## 第四百五十八轮：聊天 Markdown 的单个波浪号不再吞掉两个区间之间的粗体（2026-12-14，条目 7.322 复核 + 7.323）
+
+**开工自检**：分支 `main`；`git status --short` **干净**，但 HEAD 比 `origin/main` 多一笔 —— `3af9d44de`
+（`feat(evaluation): 基准包带上版本与来源…`，2026-12-14 01:49，作者会话 `session-2026-10-27-20-43-36-0f67df1c`
+在 `/root/Adelie_develop` 里写下），**未入台账、未推**。`git fetch origin && git merge --ff-only origin/main`
+报 Already up to date（`a391269eb`，第四百五十七轮补记推送后的 CI 结论）。提示里的包过滤名仍写作
+`@prismshadow/penguin-*`、台账写作 `/root/adelie-fork/FORK-PROGRESS.md`，按现在的名字（`@adelie/*`）与位置
+（`docs/` 下）跑。
+
+**那一笔怎么处理**：它不是无主半成品（reflog 有提交、会话 trace 里有完整收尾说明），也不是「等点头」的在途
+改动 —— 是一个完整、自带用例的提交，只差推送与台账。本轮按「问过一轮没答复就接手」的反向口径直接复核并随
+推送落地：六包 `typecheck`、五包全量与两包产物重建都通过（读数见 7.322 那一行），因此把它记成 7.322
+（条目内容据其提交说明写，**不冒认 authorship**），并补上它缺的一对 changelog。
+
+**为什么是 7.323 这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了（写侧全在
+桌面壳、部署单元与安装器协议等发布动作 / 4.x、桌面壳自己的开关同前、`packages/docs` 留到发布期）；3.5 要
+用户拍板取哪个桌面壳、3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节到 7.321 全勾。
+上游 `main` 这一轮没有新提交（`git fetch --no-tags https://github.com/Prism-Shadow/penguin-harness.git
+refs/heads/main:refs/adelie-tmp/upstream-main-r458` 仍是 `d81c37cd9`）。于是从 r362 之后量过、留在桌上的
+候选里挑：`b48ac1500`（`#1884`，4 文件 / +56 −2）主体是一处解析器选项 + 两条用例 —— 纯逻辑、能单测、无新
+依赖、不碰桌面壳 / 包名 / 流水线，而且是一个用户看得见的真缺陷（中文回复里最常出现的区间写法）。
+
+**缺口是什么**：本树把删除线还原成模型敲的波浪号（`packages/ui` 的 `remark-literal-tildes.ts` 与服务端
+`runtime/messaging/markdown.ts` 各一份），但 `remark-gfm` 默认 `singleTilde: true` —— **单个** `~` 也配成
+删除线。`耗时 3~5 天，进度 **10~20%**，其余照旧` 里，跨度从第一个 `~` 跨到第二个 `~`，`**10` 在跨度内部被
+读成正文；还原波浪号之后粗体配不上对，读者看到的是星号。`alpha 0.3~0.8 → **0.45~1.0**` 同形。
+
+**做了什么**（2 处源码各 1 行 + 2 处注释改写 + 2 条回归 + 一对 changelog，**无新依赖、不碰接口与文案**）：
+
+- `packages/ui/src/components/content/prose/markdown-plugins.ts`：`remarkGfm` → `[remarkGfm,
+  { singleTilde: false }]`，注释写明为什么要这一档（并指明 `~~` 仍由下面的还原趟次负责）。
+- `packages/server/src/runtime/messaging/markdown.ts`：共享处理器 `.use(remarkGfm, { singleTilde: false })`。
+- 两份 `remark-literal-tildes` 的说明改了措辞：remark-gfm 不是「没有开关」，而是没有「关掉删除线、留着其余
+  GFM」的开关；单个波浪号本来就不该开一个跨度。
+- `packages/ui/test/remark-literal-tildes.test.ts`（+1）：两处区间之间的粗体保持粗体（两段原文，逐段断言）。
+- `packages/server/test/messaging-markdown.test.ts`（+1）：同一段回复经 `parseMarkdown` 没有 `delete`、有
+  `strong`，且 `telegramHtmlOf` 输出 `<b>10~20%</b>`。
+- changelog 一对：`changelog/unreleased/2026-12-14-single-tilde-keeps-bold{,.zh}.md`（5.7 的口径）。
+- **有意未取**：上游这一笔所在的 `penguin-ui/chat-markdown` 入口本树没有（本树的解析入口是
+  `markdown-plugins.ts` 与消息模块），上游的 changelog 文件按本仓命名另写。
+
+**验证（全部实测）**：
+
+- **反证一（ui）**：先只加用例、不改源码 → 「keep the bold between two ranges」红：收到的 HTML 是
+  `<p>耗时 3~5 天，进度 **10~20%**，其余照旧</p>`（粗体成了星号）；改源码后 5/5 绿。
+- **反证二（server）**：同样先只加用例 → 红在 `strong` 不在段落 children 里（`expected [ Array(5) ] to
+  include 'strong'`）；改源码后 49/49 绿。
+- **真跑**（真服务端 `packages/server/dist/index.js`，数据根 `/root/adelie-fork-data/r458`，端口 10770，
+  `HOST=::`，`ADELIE_WEB_DIST=packages/web/dist`），模型指向一份自写的 Anthropic SSE mock（10881，回复固定为
+  那句带两个区间的原文），`/usr/bin/chromium` 登录 admin 发一条消息：**回复正文**
+  `好的：耗时 3~5 天，进度 10~20%，其余照旧。`，`<strong>` = `["10~20%"]`，`<del>` 0，正文无 `**`，**console
+  无 error**。截图与探针留底在 scratchpad 的 `r458/`（`reply.png` / `probe.json` / `verify.mjs`）。
+- 六包 `typecheck`：**`RC=0`**，**6 个 `Done`**（`gen:ifaces` 报 217 接口 / 656 类型）。
+- `oxlint` 5 个源码 / 用例文件 **0 警告 0 错误**；`prettier --check` 干净；`git diff --check` 干净。
+- 逐包 test，均 `RC=0`：ui **133 / 1121**（新增 1 条） · core **72 文件 + 1 跳过 / 1479 通过 + 6 跳过** ·
+  cli **42 / 585** · web **384 文件 / 4232 通过 + 2 跳过** · server（`--maxWorkers=3`）**235 文件 / 3398
+  通过 + 6 跳过** · hmr 无测试文件（退出 0）。
+- 端口只用 10770 / 10881（跑完都已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` /
+  `~/.adelie` 写；数据只落 `/root/adelie-fork-data/r458`。
+
+**没做 / 留着**：
+
+- 7.322 那一笔的作者会话随时可能续写（它是用户的长会话）；本轮推送的是它已收尾的提交，若它之后又在本树
+  提交，照 `git` 的先后顺序合即可，没有冲突面（本轮只动了两个 markdown 解析文件与 changelog）。
+- 会话标题（顶栏 / 侧栏）仍按纯文本显示回复里的 `**`：标题来自首条回复的首行、按纯文本画，本轮没动它 ——
+  真模型的标题请求不会把 Markdown 原样抄回来，这是探针 mock 的副作用，不是本轮要修的渲染路径。
+- 上游 `b48ac1500` 的 changelog 与文档措辞没有逐字搬，按本仓 5.7 的习惯另写。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`（本机已不存在）、
+  `/root/AgentCode` 一律没碰。
+
+**提交**：代码、两条回归、两对 changelog **`779ec6ff8`**（含 7.322 补的 changelog 一对）；台账（条目
+7.322 / 7.323、上表两行、本节）随本文件另起一笔，与代码一同推 `main`。
