@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Badge, NoticeStrip, Skeleton } from "@adelie/ui";
 import type { BadgeStyle } from "@adelie/ui";
 import * as api from "../../api/endpoints";
+import { refusalText } from "../../lib/api-error";
 import { S } from "../../lib/strings";
 
 interface Manifest {
@@ -199,7 +200,9 @@ export function ModuleTreeView({ hash }: { hash: string }) {
         if (!cancelled) setTable(data as Table);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : String(err));
+        // Same rule as the history it sits in: the server's message is English-only, so the
+        // table's read answers by the error's code in the app's language (lib/api-error.ts).
+        if (!cancelled) setError(refusalText(err));
       });
     return () => {
       cancelled = true;

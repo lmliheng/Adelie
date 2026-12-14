@@ -22,6 +22,7 @@ import type {
   VersionHistoryResponse,
 } from "@adelie/server/api";
 import * as api from "../../api/endpoints";
+import { refusalText } from "../../lib/api-error";
 import { formatDateTime } from "../../lib/format";
 import { S } from "../../lib/strings";
 import { ModuleTreeView } from "./module-tree-view";
@@ -150,7 +151,9 @@ export function HarnessHistoryOverlay({ open, onClose }: { open: boolean; onClos
         if (!cancelled) setHistory(data);
       })
       .catch((err: unknown) => {
-        if (!cancelled) setError(err instanceof Error ? err.message : String(err));
+        // The server's message is English-only; `refusalText` answers by the error's code in the
+        // app's language (lib/api-error.ts's rule), like every other read/write that can be refused.
+        if (!cancelled) setError(refusalText(err));
       });
     return () => {
       cancelled = true;
@@ -167,7 +170,7 @@ export function HarnessHistoryOverlay({ open, onClose }: { open: boolean; onClos
     api
       .getVersionHistory()
       .then((data) => setHistory(data))
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : String(err)));
+      .catch((err: unknown) => setError(refusalText(err)));
 
   const startRollback = async (id: string) => {
     setRollback({ state: "pushing", id });
@@ -190,7 +193,7 @@ export function HarnessHistoryOverlay({ open, onClose }: { open: boolean; onClos
       setRollback({ state: "error", message: S.harnessHistory.rollbackTimeout });
       await reload();
     } catch (err) {
-      setRollback({ state: "error", message: err instanceof Error ? err.message : String(err) });
+      setRollback({ state: "error", message: refusalText(err) });
     }
   };
 
@@ -213,8 +216,7 @@ export function HarnessHistoryOverlay({ open, onClose }: { open: boolean; onClos
         if (!cancelled) setDiff({ state: "ready", diff: d });
       })
       .catch((err: unknown) => {
-        if (!cancelled)
-          setDiff({ state: "error", message: err instanceof Error ? err.message : String(err) });
+        if (!cancelled) setDiff({ state: "error", message: refusalText(err) });
       });
     return () => {
       cancelled = true;
