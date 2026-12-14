@@ -44450,3 +44450,7 @@ JavaScript 的原始错误文本。
 
 **提交**：代码与 changelog **`208d59671`**；台账（条目 7.325、上表那一行、本节）随本文件另起一笔，
 与代码一同推 `main`。
+
+**CI（推送后）**：run **`49204702614`**（`5e8101e08`）整轮 **success**，22 个作业全绿（含
+`test (server)`、`test (core)`、`test (web-cli)`、`style (prettier)`、`typecheck` 与三平台 runtime）。
+作者线的在途改动没有进这一笔，所以 CI 上看到的 server 是齐的。
