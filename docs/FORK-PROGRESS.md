@@ -5082,6 +5082,17 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       时对话区原先印 `历史消息加载失败：<服务端英文消息>`，往上补拉时 `older.error` 里也留着英文原文；
       现在服务端答的按错误码说成读者的语言，未收录的码仍退回服务端消息。见「第四百六十三轮」一节。
 
+- [x] **7.329 组件示例站的模拟接口补上应用中心与插件安装状态**
+      （**2026-12-15 第四百六十四轮**落地，提交见「已完成的轮次」；`packages/ui-gallery` 2 个源码文件
+      （`src/app/mock/fixtures.ts` 的已装列表加 `workflows`，`src/app/mock/routes.ts` 补
+      `GET …/agents/:agentId/plugins`、`GET …/app-center`、`GET …/app-center/hidden`、
+      `PUT …/app-center/layout`、`PATCH …/agents/:agentId/workflows/:workflowId/app-center` 五条路由，
+      安装插件时记下插件带的应用，布局按服务器的方式存进用户 prefs）+ 1 条新单测 ——
+      **不碰接口、无新依赖、没有新文案**）：应用中心与插件自带工作流那几笔给网页和服务器加了接口，
+      示例站的模拟接口没跟上，`mock-api.test.ts` 的「每个包装函数都要有模拟路由」在三个平台都红，
+      `@adelie/ui-gallery` 的 `typecheck` 还缺 `AgentPluginsInstallResponse.workflows`。
+      见「第四百六十四轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8436,6 +8447,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-14 | 7.326 | **Harness 历史的三处读取被拒时，原因说成应用自己的话（版本列表 / 表间变化 / 模块树）**（2 源码文件、5 处改用 `refusalText`；新 spec 3 条；changelog 一对，**不碰接口、无新依赖、没有新文案**）：`harness-history-overlay.tsx` 的版本列表首读、重读、回滚写与表间变化（4 处）和 `module-tree-view.tsx` 的模块树读取（1 处）原先直出 `err.message` —— 服务端的消息是英文的，中文界面印 `Internal server error`，没走到服务端的失败印 JavaScript 原始文本；现在都按错误码说成本地语言。`lastRollback.error` 是平台记下的话、没有码可依，有意保留原文 | **反证（真服务端 + 真浏览器）**：两个源码文件退回 `HEAD`、重建 Web 产物，同一份三条 spec → **3 failed**（每条都停在「找不到 `服务器内部错误，请稍后重试。`」）；放回、重建 → **3 passed（5.7 s）** · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`） · `oxlint` 3 个改动文件 0 警告 0 错误、`prettier --check` 干净（新 spec `--write` 一次后复检）、`git diff --check` 干净 · 逐包 test（本地 5s 档，`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **386 文件 / 4253 通过 + 2 跳过** · server（`--maxWorkers=3`）**237 文件 / 3414 通过 + 6 跳过** · 真服务端 8950（`ADELIE_HOME=/root/adelie-fork-data/r461`、`ADELIE_WEB_DIST` 指 `packages/web/dist`）+ mock LLM 8951 + Playwright chromium：截图里版本列表被拒时浮层里是「服务器内部错误，请稍后重试。」、模块树被拒时同样在「变化 / 模块树」这一行下面，两态都查不到 `RAW ENGLISH SERVER MESSAGE`，console 只有自己桩的 500、无 pageerror · 端口只用 8950 / 8951（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落在 `/root/adelie-fork-data/r461`，截图与探针留底在 scratchpad 的 `r461/` 下 | `7d84ae4f4` |
 | 2026-12-14 | 7.327 | **终端被拒时，原因说成应用自己的话（创建、连接与状态行）**（3 个既有源码文件 + 1 个新模块（`terminal-refusal.ts`：从 `HttpStatusError` 的 `METHOD /path → status <body>` 里读回 JSON，支持嵌套 `error` 与扁平形状，码在词典里就返回本地化句子，否则退回服务端消息）+ 两本词典各补 6 个终端错误码（`terminal_limit_reached` / `terminal_exited` / `terminal_spawn_failed` / `cwd_not_absolute` / `cwd_not_found` / `cwd_not_a_dir`）+ 停靠创建拒绝、通知与状态行改用助手，硬编码英文状态详情也本地化 + 1 个新单测（5 条）+ 3 个既有单测补/改 + 2 个既有 e2e 断言跟上 + changelog 一对，**不碰接口、无新依赖**）：7.215 的停靠选择器之前把服务端英文 `error.message` 原样念进中文界面，独立终端页状态行还会印整行 wire 详情，另有 `terminal is gone` / `Terminal no longer exists.` 两句英文详情 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 改动文件 `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test **`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **388 文件 / 4269 通过 + 2 跳过**（含另一条线 `c2b4bf0bc` 的 `image-shrink.test.ts` 与本笔新文件） · server（`--maxWorkers=3`）**237 文件 / 3414 通过 + 6 跳过** · 目标单测 4 文件 **49 passed** · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r462`、端口 **8955**、`ADELIE_WEB_DIST=packages/web/dist`、Playwright chromium 1280×900，桩住 `POST /api/terminals` 答 500 `{error:{code:"terminal_spawn_failed",message:"RAW ENGLISH SERVER MESSAGE"}}` → `/terminal` 状态行逐字「连接错误 — 服务器没能启动 shell。若反复出现，请检查服务器上的终端依赖（node-pty 与它的 spawn-helper）是否完整可用。」，屏幕无 `RAW ENGLISH SERVER MESSAGE`，console 只有桩出的那一条 500、无 pageerror（截图 `r462/shots/terminal-refused-zh.png`） · 既有 e2e 两条实跑：`dock-terminal-create-refusal.spec.mjs` **1 passed（13.7 s）**、`dock.spec.mjs -g "a failed shell create surfaces as a toast"` **1 passed（3.5 s）** · 端口只用 8955（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r462` | `9fe6c71a3` |
 | 2026-12-14 | 7.328 | **会话历史加载失败时，原因说成应用自己的话（首次加载与往上补拉）**（1 源码文件 2 处改用 `refusalText` + 2 条新单测 + changelog 一对，**不碰接口、无新依赖、没有新文案**）：`lib/omni/stream-controller.ts` 的首次加载与 `loadOlder` 都把 `e instanceof Error ? e.message : String(e)` 改成 `refusalText(e)` —— 历史读抛的是 `ApiError`，服务端消息只有英文，中文界面在对话区印 `历史消息加载失败：Internal server error`，补拉时的 `older.error` 也留英文原文；现在按错误码说成读者的语言 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 改动文件 `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test **`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **388 文件 / 4271 通过 + 2 跳过**（+2 即本笔新用例） · server（`--maxWorkers=3`）**237 文件 / 3414 通过 + 6 跳过** · hmr 无测试文件 · 目标单测 46 passed · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r463`、端口 **8956**、`ADELIE_WEB_DIST=packages/web/dist`、Playwright chromium 1280×900，桩住 `GET /api/sessions/s-r463-history/messages*` 答 404 `{error:{code:"session_not_found",message:"RAW ENGLISH SERVER MESSAGE"}}` → 对话区逐字「历史消息加载失败：该 Session 已不存在，或你没有访问权限。」，页面无 `RAW ENGLISH SERVER MESSAGE`，console 只有桩出的那一条 404、无 pageerror（截图 `r463/shots/history-refused-zh.png`） · 端口只用 8956（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r463` | `faac5b341` |
+| 2026-12-15 | 7.329 | **组件示例站的模拟接口补上应用中心与插件安装状态**（`packages/ui-gallery` 2 个源码文件 + 1 条新单测，**不碰接口、无新依赖、没有新文案、不带 changelog**）：应用中心与插件自带工作流那几笔给网页和服务器加了接口，示例站的模拟接口没跟上 —— `mock-api.test.ts` 的「每个包装函数都要有模拟路由」点名缺了 `getAgentPluginInstalls`、`getAppCenter`、`getAppCenterHidden`、`putAppCenterLayout`、`setWorkflowAppCenter` 五条，typecheck 作业与 Linux / Windows 的 rest 测试作业都红（macOS 两个作业被矩阵取消），`@adelie/ui-gallery` 的 `typecheck` 另外缺 `AgentPluginsInstallResponse.workflows`。`fixtures.ts` 的已装列表加 `workflows`（两台 Agent 都是空数组，demo 没有工作流目录）；`routes.ts` 补上述五条路由、安装插件时把 `plugin.workflows` 记进已装列表（带插件版本）、`PUT layout` 按服务器的方式校验并写进 `prefs.appCenterLayouts`、`PATCH …/app-center` 与既有工作流写路由一样答 404；新增一条用例覆盖已装状态与布局的存取 | `@adelie/ui-gallery` `typecheck` **`EXIT=0`**、`test` **20 文件 / 142 通过**（+1 即本笔新用例）· 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 三个改动文件 `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test（本地 5s 档，`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **388 文件 / 4271 通过 + 2 跳过** · server **237 文件 / 3414 通过 + 6 跳过** · hmr 无测试文件 · **真浏览器看示例站**（gallery dev `vite --port 8962`，Playwright chromium 1280×900，`app.html?route=/plugins&lang=zh` 与 `?route=/apps&lang=zh`）：插件页「已安装的插件 (5)」（新的已装状态读取生效）、应用页显示空状态「还没有应用…」，两页 console **0 error**、无 pageerror；截图 `r464/shots/{plugins,apps}.png` 与探针 `r464/probe.mjs` 留在 scratchpad · 端口只用 8962（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据没往 `~/.penguin` / `~/.adelie` 写 | `6b0e0f848` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -44664,3 +44676,65 @@ origin/main` 报 Already up to date（`3a56a663e`）。HEAD 比第四百六十�
 
 **提交**：代码、测试与 changelog **`faac5b341`**；台账（条目 7.328、上表那一行、本节）随本文件另起一笔，
 与代码一同推 `main`。
+
+## 第四百六十四轮：组件示例站的模拟接口补上应用中心与插件安装状态（2026-12-15，条目 7.329）
+
+**开工自检**：分支 `main`；`git status --short` **干净**；`git fetch origin && git merge --ff-only origin/main`
+报 Already up to date（`2294b6136`，第四百六十三轮台账）。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了（写侧全在
+桌面壳、部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、`packages/docs/**` 留到发布期）；
+3.5 要用户拍板取哪个桌面壳、3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节到
+7.328 全勾。于是先看 main 的 CI：最新一次 run（`49318446732`，`2294b6136`）是红的 —— `typecheck`
+红在 `packages/ui-gallery/src/app/mock/routes.ts(2842,60): error TS1360`，说 `{ skills, hooks }` 缺
+`AgentPluginsInstallResponse.workflows`；`test (rest)` 与 `test-windows (rest)` 红在
+`packages/ui-gallery/test/mock-api.test.ts > routes every endpoint the app's wrappers name`，点名五个
+没有模拟路由的包装函数：`getAgentPluginInstalls`、`getAppCenter`、`getAppCenterHidden`、
+`putAppCenterLayout`、`setWorkflowAppCenter`。它们是作者线 12-14 那几笔（应用中心、插件自带应用）在网页与
+服务器上加的接口，示例站自己的模拟接口没跟上 —— 与 `780591916` / `a7a8e4d41` 同一形状。
+
+**做了什么**（`packages/ui-gallery` 2 个源码文件 + 1 条新单测，**不碰接口与文案、无新依赖、不带 changelog**）：
+
+- `packages/ui-gallery/src/app/mock/fixtures.ts`：`DemoFixtures.installed` 每台 Agent 的已装列表加
+  `workflows: InstalledWorkflowItem[]`；两台夹具 Agent 都是 `[]`（demo 没有工作流目录，工作流列表路由
+  本来也答 `[]`）。
+- `packages/ui-gallery/src/app/mock/routes.ts`：
+  - `installedOf` 的默认值、新建 Agent 的已装列表补 `workflows: []`；抽出 `installedParts()` 统一
+    回答已装的 skills / hooks / 工作流。
+  - 补 `GET /api/projects/:projectId/agents/:agentId/plugins`（已装状态读取），与安装 POST 同一个形状。
+  - 安装 POST 把 `plugin.workflows` 记进已装列表（`{ id, plugin: { name, version } }`），覆盖同名项。
+  - 补应用中心四条：`GET …/app-center`（从各 Agent 的已装工作流组 tiles，stock 夹具因此为空）、
+    `GET …/app-center/hidden`（空）、`PUT …/app-center/layout`（校验 `{v:1, items}` 或 null，存进
+    `prefs.appCenterLayouts`，按 Project id，与服务器存的位置相同）、`PATCH …/workflows/:workflowId/app-center`
+    （与既有工作流写路由一样，先 `agentOf` 再答 404 Workflow）。
+- `packages/ui-gallery/test/mock-api.test.ts`：新增一条用例 —— 已装状态路由带 `workflows`、两个应用中心
+  列表都是空、布局写进去能读回来、传 null 清掉。
+
+**验证（全部实测）**：
+
+- `pnpm --filter @adelie/ui-gallery typecheck` **`EXIT=0`**；`test` **20 文件 / 142 通过**（+1 即本笔
+  新用例，`mock-api.test.ts` 16 条含那条遍历）；`oxlint` 三个改动文件 **0 警告 0 错误**；
+  `prettier --check` 干净；`git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 /
+  662 类型 —— 本笔不碰接口）。
+- 逐包 test（本地 5s 档，`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** ·
+  ui **133 / 1121** · cli **42 / 585** · web **388 文件 / 4271 通过 + 2 跳过** · server **237 文件 /
+  3414 通过 + 6 跳过** · hmr 无测试文件。
+- **改后真看一眼（真浏览器看示例站）**：`pnpm --filter @adelie/ui-gallery exec vite --port 8962`，
+  Playwright chromium 1280×900 依次打开 `app.html?route=/plugins&lang=zh` 与 `?route=/apps&lang=zh`：
+  插件页显示「已安装的插件 (5)」（新的 `getAgentPluginInstalls` 生效，之前会因路由未模拟而读成一台都没装）、
+  应用页显示空状态「还没有应用。Agent 写下的、带页面的工作流会出现在这里。」；两页 console **0 error**、
+  无 pageerror。截图 `r464/shots/{plugins,apps}.png`、探针 `r464/probe.mjs` 都在 scratchpad。
+- 端口只用 8962（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；没往 `~/.penguin` / `~/.adelie` 写；
+  `packages/*/dist` 是产物，未 `git add`。
+
+**没做 / 留着**：
+
+- 示例站的 demo 世界仍没有工作流目录，应用中心与「工作流」页在画廊里是空状态 —— 本笔只补上模拟接口、
+  让包装函数都有路由；要摆出一张真卡片得给 mock store 造工作流夹具（另一件事）。
+- 安装 POST 里 `plugin.workflows` 的写入分支按类型写好，但现成夹具插件没带 `workflows`，没有夹具真跑到。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+
+**提交**：代码、测试 `6b0e0f848`；台账（条目 7.329、上表那一行、本节）随本文件另起一笔，与代码一同推
+`main`。推送后的 CI 由推送本身触发。
