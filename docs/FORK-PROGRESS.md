@@ -5054,6 +5054,16 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       套件里「移除后标签条整条消失」那条的假设也被今早的「插件能自带一页」推翻（agent-tuning 的「评测」
       页现在每个新 Agent 都有），改成只断言 demo 自己的标签与目录消失。见「第四百六十轮」一节。
 
+- [x] **7.326 Harness 历史的三处读取被拒时，原因说成应用自己的话（版本列表、表间变化、模块树）**
+      （**2026-12-14 第四百六十一轮**落地，提交见「已完成的轮次」；`packages/web` 2 个源码文件（5 处
+      改用 `refusalText`）＋ 新 spec 三条 ＋ changelog 一对 —— **不碰接口、无新依赖、没有新文案**）：
+      第四百六十轮「没做 / 留着」点名的同一族最后五处。命令面板里的「Harness 历史」读版本列表、
+      两次记录之间的表间变化、一个版本的模块树，原先都写 `err instanceof Error ? err.message : String(err)`
+      —— 服务端的消息只有英文，中文界面上一次被拒的历史读取印 `Internal server error`，没走到服务端的
+      失败还会印出 JavaScript 的原始错误文本。五处改走 `refusalText(err)`：服务端答的按码本地化，页面
+      自己发现的条件保留它自己的话。回滚被拒时那一句来自运行时记下的 `lastRollback.error`（平台自己的话、
+      没有错误码可依），**有意保留原文**，不在这一族里。见「第四百六十一轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8405,6 +8415,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-14 | 7.323 | **聊天 Markdown：单个波浪号不再把两个区间之间的粗体吞成星号**（上游 `b48ac1500`（`#1884`）同形；2 处源码各 1 行 + 2 处注释改写 + 2 条回归 + 一对 changelog，**无新依赖、不碰接口与文案**）：`remark-gfm` 传 `{ singleTilde: false }`（Web App 的 `REMARK_PLUGINS` 与服务端消息渠道共享处理器），单个 `~` 按正文、`~~` 照旧解析并还原 | **反证（两处独立）**：ui 新用例改前红 —— 收到的 HTML 是 `耗时 3~5 天，进度 **10~20%**，其余照旧`（粗体成了星号）；server 新用例改前红 —— `strong` 不在段落的 children 里 · **改后** ui 5/5、server 49/49 · **真跑**（真服务端 10770 + 自写 Anthropic mock + `/usr/bin/chromium`）：回复正文 `耗时 3~5 天，进度 <strong>10~20%</strong>`、`<del>` 0、正文无 `**`、console 无 error（截图 `r458/reply.png`） · 六包 `typecheck` `EXIT=0`（6 个 `Done`；`gen:ifaces` 217 接口 / 656 类型） · ui **133 / 1121** · core **72 + 1 跳过 / 1479 + 6** · cli **42 / 585** · web **384 / 4232 + 2** · server（`--maxWorkers=3`） **235 / 3398 + 6** · `oxlint` 5 文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 只用了 10770 / 10881（已停） | `779ec6ff8` |
 | 2026-12-14 | 7.324 | **core 的测试截止在 CI 上按 30 秒计：Linux 满载下两个组合层用例 7.3 秒 / 5.9 秒撞穿 5 秒默认**（1 配置文件 2 处、**没有源码 / 接口 / 文案改动、无新依赖、不带 changelog（与 7.316–7.320 那几笔同类测试加固同一口径）**）：`test (core)` 在 run `49153596270`（`3667f9249`，纯台账提交）红在 `agent.test.ts` 的 `Session.switchModel on a real Agent` 两条 —— `a Session that never ran…` 7288ms、`refuses a target…` 5886ms，都越过 vitest 的 5s 默认；同一文件本机空载 136ms / 82ms（整文件 6.2s 对 CI 的 41.8s），是整包单作业与其它矩阵腿争核的调度饥饿。`testTimeout` 改为 `win32 → 120s`、`CI → 30s`、其余 5s（本地仍 fail-fast，CI 与 ui / web / server 同为 30s） | **反证（配置分支，确定性）**：临时 6 秒用例——本地（CI 未设）**红**在 `Test timed out in 5000ms`（5.51s），`CI=true` **绿**（6.49s）；跑完即删 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`）· `oxlint` 该文件 0 警告 0 错误、`prettier --check` 干净（`--write` 一次）、`git diff --check` 干净 · 逐包 test（本地 5s 档）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1484 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **384 文件 / 4234 通过 + 2 跳过** · server（`--maxWorkers=3`）**236 文件 / 3400 通过 + 6 跳过** · hmr 无测试文件（`--passWithNoTests`，退出 0）· 本笔无界面改动，未起服务、未动端口 | `3f648be40` |
 | 2026-12-14 | 7.325 | **插件自带页的四条写操作与整页加载被拒时，原因说成应用自己的话（不再是服务端英文原文）**（2 源码文件、5 处改用 `refusalText`；`e2e/workflow-tabs.spec.mjs` 加 1 条、改 1 条；changelog 一对，**不碰接口、无新依赖、没有新文案**）：`workflow-tabs.tsx` 的重新加载 / 恢复 / 移除 / 历史读取与 `workflow-app-page.tsx` 的整页列表读取原先写 `err instanceof Error ? err.message : String(err)` —— 服务端的 message 是英文的，规矩是按错误码本地化（`lib/api-error.ts`），于是中文界面上一次被拒的重新加载在栏下面印 `Internal server error`，没走到服务端的失败印出 JavaScript 原始文本。同一份套件里「移除后标签条整条消失」那条的假设被今早的「插件能自带一页」推翻（agent-tuning 的「评测」页每个新 Agent 都有），改成只断言 demo 自己的标签与目录消失 | **反证（真服务端 + 真浏览器）**：两个源码文件退回 `HEAD`、重建 Web 产物、同一份用例 → **1 failed**，红字逐字就是 `Internal server error`（`toHaveText` 拿到 `<div class="ui-notice …">Internal server error</div>`）；放回、重建 → **4 passed（29.1 s，整份 spec）** · **改后真看一眼**：截图里栏下红字是「服务器内部错误，请稍后重试。」、页面仍是 `看板 v1`、console 只有这一轮自己桩的 500 · 六包 `typecheck` **`EXIT=0`**（11:01 跑的，此时工作区只有本笔的两个 web 文件；作者线 11:06 起的在途改动不在其中）＋ 提交后 `@adelie/web` 单独再跑一次 `tsc` **`EXIT=0`** · `oxlint` 3 文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test（本地 5s 档）：web **384 文件 / 4234 通过 + 2 跳过** · core 首跑 rc=1（读数未留存）、复跑 **73 文件 + 1 跳过 / 1484 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · server（`--maxWorkers=3`）**236 文件 / 3392 通过 + 8 跳过、6 条红** —— 原因不在本笔：作者线在途改动里 `routes/plugins.ts` 新 import 的 `listInstalledWorkflows` 在 core 尚无导出（`HEAD` 没有这个名字），服务端抛 `TypeError` 变 500，红的正是 plugins / skills / hooks 三份安装类用例 · 端口只用 8940 / 8941（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰 | `208d59671` |
+| 2026-12-14 | 7.326 | **Harness 历史的三处读取被拒时，原因说成应用自己的话（版本列表 / 表间变化 / 模块树）**（2 源码文件、5 处改用 `refusalText`；新 spec 3 条；changelog 一对，**不碰接口、无新依赖、没有新文案**）：`harness-history-overlay.tsx` 的版本列表首读、重读、回滚写与表间变化（4 处）和 `module-tree-view.tsx` 的模块树读取（1 处）原先直出 `err.message` —— 服务端的消息是英文的，中文界面印 `Internal server error`，没走到服务端的失败印 JavaScript 原始文本；现在都按错误码说成本地语言。`lastRollback.error` 是平台记下的话、没有码可依，有意保留原文 | **反证（真服务端 + 真浏览器）**：两个源码文件退回 `HEAD`、重建 Web 产物，同一份三条 spec → **3 failed**（每条都停在「找不到 `服务器内部错误，请稍后重试。`」）；放回、重建 → **3 passed（5.7 s）** · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`） · `oxlint` 3 个改动文件 0 警告 0 错误、`prettier --check` 干净（新 spec `--write` 一次后复检）、`git diff --check` 干净 · 逐包 test（本地 5s 档，`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **386 文件 / 4253 通过 + 2 跳过** · server（`--maxWorkers=3`）**237 文件 / 3414 通过 + 6 跳过** · 真服务端 8950（`ADELIE_HOME=/root/adelie-fork-data/r461`、`ADELIE_WEB_DIST` 指 `packages/web/dist`）+ mock LLM 8951 + Playwright chromium：截图里版本列表被拒时浮层里是「服务器内部错误，请稍后重试。」、模块树被拒时同样在「变化 / 模块树」这一行下面，两态都查不到 `RAW ENGLISH SERVER MESSAGE`，console 只有自己桩的 500、无 pageerror · 端口只用 8950 / 8951（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落在 `/root/adelie-fork-data/r461`，截图与探针留底在 scratchpad 的 `r461/` 下 | `7d84ae4f4` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -44454,3 +44465,61 @@ JavaScript 的原始错误文本。
 **CI（推送后）**：run **`49204702614`**（`5e8101e08`）整轮 **success**，22 个作业全绿（含
 `test (server)`、`test (core)`、`test (web-cli)`、`style (prettier)`、`typecheck` 与三平台 runtime）。
 作者线的在途改动没有进这一笔，所以 CI 上看到的 server 是齐的。
+
+## 第四百六十一轮：Harness 历史的三处读取被拒时，原因说成应用自己的话（2026-12-14，条目 7.326）
+
+**开工自检**：分支 `main`；`git status --short` **干净**；`git fetch origin && git merge --ff-only
+origin/main` 报 Already up to date（`3a56a663e`）。HEAD 比第四百六十轮的推送多四笔 —— 作者线 14:45 前后
+提交的「项目多了应用页」（`952be6c59`）、「应用页能搜索」（`3a56a663e`）、价格显示（`a47809e95`）与
+工作流主题（`c27c8edb1`），它们都不改本轮碰的文件，本轮不改它们。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了（写侧全在
+桌面壳、部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、`packages/docs` 留到发布期）；
+3.5 要用户拍板取哪个桌面壳、3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节到
+7.325 全勾。第四百六十轮的「没做 / 留着」点名了同一族最后五处：`harness/module-tree-view.tsx` 1 处、
+`harness/harness-history-overlay.tsx` 4 处，依然直出 `err.message`。它们不在「插件自带页」那条线上，
+所以那一轮留着，这一轮同形收掉。
+
+**缺口是什么**：命令面板里的「Harness 历史」读三样东西 —— 版本列表（首读与重读）、两次记录之间的表间
+变化、一个版本的整棵模块树。五处都写 `err instanceof Error ? err.message : String(err)`，而服务端的
+`{error:{code,message}}` 里的 `message` 是英文的（`lib/api-error.ts` 顶部就写着「按 code 说成本地语言」）：
+中文界面上一次被拒的历史读取在浮层里印 `Internal server error`，没走到服务端的失败（网络断掉、页面
+自己抛的 `Error`）则印出 JavaScript 的原始错误文本。
+
+**做了什么**（2 个源码文件、5 处 + 一句注释）：五处都改走 `refusalText(err)` —— 与 7.19 那一族同一个入口，
+服务端答的按码本地化，页面自己发现的条件保留它自己的话；注释写明为什么不再直接用 `err.message`。
+**有意未改**：回滚被拒时那一句来自运行时记下的 `lastRollback.error`（`services/harness-history.ts` 把
+推回去失败的 `err.message` 存进了历史），它不是一次请求的答复、没有错误码可依，要本地化得给平台侧的
+失败加码 —— 那是接口改动，不在这一条里。
+
+**验证（全部实测）**：
+
+- **反证（真服务端 + 真浏览器，确定性）**：两个源码文件 `git stash push` 掉、重建 `@adelie/web` 产物、
+  同一份新 spec（3 条）→ **3 failed**，每条都停在 `getByText('服务器内部错误，请稍后重试。')` 的
+  `toBeVisible` 上（改动前浮层里没有这句）；`git stash pop` + 重建 → **3 passed（5.7 s）**。
+- 六包 `typecheck`：**`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 /
+  662 类型 —— 本笔不碰接口）。
+- `oxlint` 3 个改动文件 **0 警告 0 错误**；`prettier --check` 干净（新 spec `--write` 一次后复检）；
+  `git diff --check` 干净。
+- 逐包 test（本地 5s 档，`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过**
+  · ui **133 / 1121** · cli **42 / 585** · web **386 文件 / 4253 通过 + 2 跳过** · server
+  （`--maxWorkers=3`）**237 文件 / 3414 通过 + 6 跳过** · hmr 无测试文件（`--no-such` 不适用，本笔未跑它）。
+- **改后真看一眼**：真服务端 **8950**（`ADELIE_HOME=/root/adelie-fork-data/r461`、`ADELIE_WEB_DIST`
+  指 `packages/web/dist`）+ 仓库自带 mock LLM **8951** + Playwright 自带 chromium，1280×900。两态截图：
+  版本列表被拒时浮层里是「服务器内部错误，请稍后重试。」（`RAW ENGLISH SERVER MESSAGE` 计数 0）；模块树
+  被拒时同一句就在「变化 / 模块树」这一行下面。console 只有本轮自己桩出的 500（按 URL 与状态过滤），
+  无 pageerror。截图在 scratchpad 的 `r461/shots/{history-refused,tree-refused}.png`。
+- 端口只用 8950 / 8951（跑完都已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落在
+  `/root/adelie-fork-data/r461`，没往 `~/.penguin` / `~/.adelie` 写；探针与截图留底在 scratchpad 的
+  `r461/` 下（`packages/web/dist`、`test-results` 都是产物，未 `git add`）。
+
+**没做 / 留着**：
+
+- 回滚被拒那句 `lastRollback.error` 仍是平台原文（见上「有意未改」）。
+- e2e 里踩到一个坑，已写进 spec 注释：`page.goto` 之后立刻按 `Control+Alt+KeyP` 会丢 —— 面板的处理器
+  要等应用挂载后才注册，先等 `/agents` 的标题出现再按。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+
+**提交**：代码、新 spec 与 changelog **`7d84ae4f4`**；台账（条目 7.326、上表那一行、本节）随本文件另起
+一笔，与代码一同推 `main`。
