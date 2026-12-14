@@ -5075,6 +5075,13 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       `METHOD /path → status <JSON>`，另外两处硬编码的英文状态详情（`terminal is gone` /
       `Terminal no longer exists.`）也一并本地化；未收录的码仍退回服务端消息。见「第四百六十二轮」一节。
 
+- [x] **7.328 会话历史加载失败时，原因说成应用自己的话（首次加载与往上补拉）**
+      （**2026-12-14 第四百六十三轮**落地，提交见「已完成的轮次」；`packages/web` 1 个源码文件
+      （`lib/omni/stream-controller.ts`：首次加载与 `loadOlder` 两处 catch 改走 `refusalText(e)` 而不是
+      `e.message`）+ 2 条新单测 + changelog 一对 —— **不碰接口、无新依赖、没有新文案**）：会话历史读被拒
+      时对话区原先印 `历史消息加载失败：<服务端英文消息>`，往上补拉时 `older.error` 里也留着英文原文；
+      现在服务端答的按错误码说成读者的语言，未收录的码仍退回服务端消息。见「第四百六十三轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8428,6 +8435,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-14 | 7.325 | **插件自带页的四条写操作与整页加载被拒时，原因说成应用自己的话（不再是服务端英文原文）**（2 源码文件、5 处改用 `refusalText`；`e2e/workflow-tabs.spec.mjs` 加 1 条、改 1 条；changelog 一对，**不碰接口、无新依赖、没有新文案**）：`workflow-tabs.tsx` 的重新加载 / 恢复 / 移除 / 历史读取与 `workflow-app-page.tsx` 的整页列表读取原先写 `err instanceof Error ? err.message : String(err)` —— 服务端的 message 是英文的，规矩是按错误码本地化（`lib/api-error.ts`），于是中文界面上一次被拒的重新加载在栏下面印 `Internal server error`，没走到服务端的失败印出 JavaScript 原始文本。同一份套件里「移除后标签条整条消失」那条的假设被今早的「插件能自带一页」推翻（agent-tuning 的「评测」页每个新 Agent 都有），改成只断言 demo 自己的标签与目录消失 | **反证（真服务端 + 真浏览器）**：两个源码文件退回 `HEAD`、重建 Web 产物、同一份用例 → **1 failed**，红字逐字就是 `Internal server error`（`toHaveText` 拿到 `<div class="ui-notice …">Internal server error</div>`）；放回、重建 → **4 passed（29.1 s，整份 spec）** · **改后真看一眼**：截图里栏下红字是「服务器内部错误，请稍后重试。」、页面仍是 `看板 v1`、console 只有这一轮自己桩的 500 · 六包 `typecheck` **`EXIT=0`**（11:01 跑的，此时工作区只有本笔的两个 web 文件；作者线 11:06 起的在途改动不在其中）＋ 提交后 `@adelie/web` 单独再跑一次 `tsc` **`EXIT=0`** · `oxlint` 3 文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test（本地 5s 档）：web **384 文件 / 4234 通过 + 2 跳过** · core 首跑 rc=1（读数未留存）、复跑 **73 文件 + 1 跳过 / 1484 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · server（`--maxWorkers=3`）**236 文件 / 3392 通过 + 8 跳过、6 条红** —— 原因不在本笔：作者线在途改动里 `routes/plugins.ts` 新 import 的 `listInstalledWorkflows` 在 core 尚无导出（`HEAD` 没有这个名字），服务端抛 `TypeError` 变 500，红的正是 plugins / skills / hooks 三份安装类用例 · 端口只用 8940 / 8941（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰 | `208d59671` |
 | 2026-12-14 | 7.326 | **Harness 历史的三处读取被拒时，原因说成应用自己的话（版本列表 / 表间变化 / 模块树）**（2 源码文件、5 处改用 `refusalText`；新 spec 3 条；changelog 一对，**不碰接口、无新依赖、没有新文案**）：`harness-history-overlay.tsx` 的版本列表首读、重读、回滚写与表间变化（4 处）和 `module-tree-view.tsx` 的模块树读取（1 处）原先直出 `err.message` —— 服务端的消息是英文的，中文界面印 `Internal server error`，没走到服务端的失败印 JavaScript 原始文本；现在都按错误码说成本地语言。`lastRollback.error` 是平台记下的话、没有码可依，有意保留原文 | **反证（真服务端 + 真浏览器）**：两个源码文件退回 `HEAD`、重建 Web 产物，同一份三条 spec → **3 failed**（每条都停在「找不到 `服务器内部错误，请稍后重试。`」）；放回、重建 → **3 passed（5.7 s）** · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`） · `oxlint` 3 个改动文件 0 警告 0 错误、`prettier --check` 干净（新 spec `--write` 一次后复检）、`git diff --check` 干净 · 逐包 test（本地 5s 档，`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **386 文件 / 4253 通过 + 2 跳过** · server（`--maxWorkers=3`）**237 文件 / 3414 通过 + 6 跳过** · 真服务端 8950（`ADELIE_HOME=/root/adelie-fork-data/r461`、`ADELIE_WEB_DIST` 指 `packages/web/dist`）+ mock LLM 8951 + Playwright chromium：截图里版本列表被拒时浮层里是「服务器内部错误，请稍后重试。」、模块树被拒时同样在「变化 / 模块树」这一行下面，两态都查不到 `RAW ENGLISH SERVER MESSAGE`，console 只有自己桩的 500、无 pageerror · 端口只用 8950 / 8951（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落在 `/root/adelie-fork-data/r461`，截图与探针留底在 scratchpad 的 `r461/` 下 | `7d84ae4f4` |
 | 2026-12-14 | 7.327 | **终端被拒时，原因说成应用自己的话（创建、连接与状态行）**（3 个既有源码文件 + 1 个新模块（`terminal-refusal.ts`：从 `HttpStatusError` 的 `METHOD /path → status <body>` 里读回 JSON，支持嵌套 `error` 与扁平形状，码在词典里就返回本地化句子，否则退回服务端消息）+ 两本词典各补 6 个终端错误码（`terminal_limit_reached` / `terminal_exited` / `terminal_spawn_failed` / `cwd_not_absolute` / `cwd_not_found` / `cwd_not_a_dir`）+ 停靠创建拒绝、通知与状态行改用助手，硬编码英文状态详情也本地化 + 1 个新单测（5 条）+ 3 个既有单测补/改 + 2 个既有 e2e 断言跟上 + changelog 一对，**不碰接口、无新依赖**）：7.215 的停靠选择器之前把服务端英文 `error.message` 原样念进中文界面，独立终端页状态行还会印整行 wire 详情，另有 `terminal is gone` / `Terminal no longer exists.` 两句英文详情 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 改动文件 `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test **`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **388 文件 / 4269 通过 + 2 跳过**（含另一条线 `c2b4bf0bc` 的 `image-shrink.test.ts` 与本笔新文件） · server（`--maxWorkers=3`）**237 文件 / 3414 通过 + 6 跳过** · 目标单测 4 文件 **49 passed** · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r462`、端口 **8955**、`ADELIE_WEB_DIST=packages/web/dist`、Playwright chromium 1280×900，桩住 `POST /api/terminals` 答 500 `{error:{code:"terminal_spawn_failed",message:"RAW ENGLISH SERVER MESSAGE"}}` → `/terminal` 状态行逐字「连接错误 — 服务器没能启动 shell。若反复出现，请检查服务器上的终端依赖（node-pty 与它的 spawn-helper）是否完整可用。」，屏幕无 `RAW ENGLISH SERVER MESSAGE`，console 只有桩出的那一条 500、无 pageerror（截图 `r462/shots/terminal-refused-zh.png`） · 既有 e2e 两条实跑：`dock-terminal-create-refusal.spec.mjs` **1 passed（13.7 s）**、`dock.spec.mjs -g "a failed shell create surfaces as a toast"` **1 passed（3.5 s）** · 端口只用 8955（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r462` | `9fe6c71a3` |
+| 2026-12-14 | 7.328 | **会话历史加载失败时，原因说成应用自己的话（首次加载与往上补拉）**（1 源码文件 2 处改用 `refusalText` + 2 条新单测 + changelog 一对，**不碰接口、无新依赖、没有新文案**）：`lib/omni/stream-controller.ts` 的首次加载与 `loadOlder` 都把 `e instanceof Error ? e.message : String(e)` 改成 `refusalText(e)` —— 历史读抛的是 `ApiError`，服务端消息只有英文，中文界面在对话区印 `历史消息加载失败：Internal server error`，补拉时的 `older.error` 也留英文原文；现在按错误码说成读者的语言 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 改动文件 `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test **`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **388 文件 / 4271 通过 + 2 跳过**（+2 即本笔新用例） · server（`--maxWorkers=3`）**237 文件 / 3414 通过 + 6 跳过** · hmr 无测试文件 · 目标单测 46 passed · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r463`、端口 **8956**、`ADELIE_WEB_DIST=packages/web/dist`、Playwright chromium 1280×900，桩住 `GET /api/sessions/s-r463-history/messages*` 答 404 `{error:{code:"session_not_found",message:"RAW ENGLISH SERVER MESSAGE"}}` → 对话区逐字「历史消息加载失败：该 Session 已不存在，或你没有访问权限。」，页面无 `RAW ENGLISH SERVER MESSAGE`，console 只有桩出的那一条 404、无 pageerror（截图 `r463/shots/history-refused-zh.png`） · 端口只用 8956（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r463` | `faac5b341` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -44604,4 +44612,55 @@ origin/main` 报 Already up to date（`3a56a663e`）。HEAD 比第四百六十�
 - 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
 
 **提交**：代码、测试与 changelog **`9fe6c71a3`**；台账（条目 7.327、上表那一行、本节）随本文件另起一笔，
+与代码一同推 `main`。
+
+## 第四百六十三轮：会话历史加载失败时，原因说成应用自己的话（2026-12-14，条目 7.328）
+
+**开工自检**：分支 `main`；`git status --short` **干净**；`git fetch origin && git merge --ff-only origin/main`
+报 Already up to date（`df8f57ea9`，第四百六十二轮台账）。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了（写侧全在
+桌面壳、部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、`packages/docs/**` 留到发布期）；
+3.5 要用户拍板取哪个桌面壳、3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节到
+7.327 全勾。上一轮收掉了终端面的 `err.message`，这一轮接着扫会话流：`stream-controller.ts` 的首次历史
+加载与往上补拉两处 catch 都写 `e.message`，而 `getMessages` 抛的是 `ApiError`（服务端消息只有英文）——
+对话区于是印出 `历史消息加载失败：Internal server error`，补拉时的 `older.error` 里也留着英文原文。
+
+**做了什么**（1 个源码文件 2 处 + 2 条新单测 + changelog 一对）：
+
+- `packages/web/src/lib/omni/stream-controller.ts`：首次加载的 `onError` 与 `loadOlder` 的
+  `older.error` 都改走 `refusalText(e)` —— 服务端答的按错误码本地化，页面自己发现的条件保留自己的话，
+  未收录的码退回服务端消息（与 7.19 起的全应用规矩一致）。
+- `packages/web/test/stream-controller.test.ts`：新增两条用例，分别覆盖首次加载与补拉遇上 `ApiError`
+  时在中文与英文词典下都给出对应错误码的句子、而不是 `RAW ENGLISH SERVER MESSAGE`。
+
+**验证（全部实测）**：
+
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 /
+  662 类型 —— 本笔不碰接口）。
+- `oxlint` 2 个改动文件 **0 警告 0 错误**；`prettier --check` 4 个文件干净；`git diff --check` 干净。
+- 目标单测 `test/stream-controller.test.ts` **46 passed**；逐包 test（本地 5s 档，`env -u CI`）
+  **`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** ·
+  cli **42 / 585** · web **388 文件 / 4271 通过 + 2 跳过**（+2 即本笔新用例） · server
+  （`--maxWorkers=3`）**237 文件 / 3414 通过 + 6 跳过** · hmr 无测试文件。
+- **改后真看一眼（真服务端 + 真浏览器）**：重建 `@adelie/web` 产物；一次性数据根
+  `/root/adelie-fork-data/r463`、服务端 **8956**（`ADELIE_HOME`、`ADELIE_PROFILE=dev`、
+  `ADELIE_WEB_DIST` 指 `packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`）起真服务，
+  往 `web.db` 插一条会话夹具 `s-r463-history`，Playwright chromium 1280×900，桩住
+  `GET /api/sessions/s-r463-history/messages*` 答 404
+  `{error:{code:"session_not_found",message:"RAW ENGLISH SERVER MESSAGE"}}`：对话区逐字显示
+  「历史消息加载失败：该 Session 已不存在，或你没有访问权限。」；页面不含 `RAW ENGLISH SERVER MESSAGE`；
+  console 只有本轮自己桩出的那一条 404（`/api/sessions/s-r463-history/messages?tailLimit=20`），无其它
+  error、无 pageerror。截图在 scratchpad 的 `r463/shots/history-refused-zh.png`，探针 `r463/probe.mjs`。
+- 端口只用 8956（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落在
+  `/root/adelie-fork-data/r463`，没往 `~/.penguin` / `~/.adelie` 写；`packages/web/dist` 是产物，未 `git add`。
+
+**没做 / 留着**：
+
+- `older.error` 仍然只在界面里决定「显示重试行」，没有把原因画在重试行旁边（本轮只本地化文本，未改
+  布局）。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+
+**提交**：代码、测试与 changelog **`faac5b341`**；台账（条目 7.328、上表那一行、本节）随本文件另起一笔，
 与代码一同推 `main`。
