@@ -191,7 +191,7 @@ Only the Project owner can delete a Benchmark, and only from its card in the lis
 
 A Harbor task finds its agent through the line already written in the statement, `-a penguin_agent:PenguinAgent`. The `agent-tuning` plugin ships an adapter for it (`plugins/agent-tuning/harbor/`) that keeps the module name, class name and `--ak` option names, so that line runs unchanged: the container installs `@adelie/cli`, and the data root, Project directory and config layout follow Adelie.
 
-It has not run inside a real Harbor container yet: prove the install and the submission on one small task before running a whole task set. Usage and the point-by-point differences from upstream are in that directory's `README.md`.
+It has run once in a real Harbor container (0.23.0, Docker 26.1.5) on one small task: the container installed `@adelie/cli@0.9.5`, the copied model row reached `deepseek/deepseek-flash`, the agent wrote the file and the verifier scored it, full marks — with the install record, cost, key-scrub report and Traces left under `agent/`. A whole task set is untested: every task's image and verifier has to pass on its own. Usage and the point-by-point differences from upstream are in that directory's `README.md`.
 
 ## How it works
 

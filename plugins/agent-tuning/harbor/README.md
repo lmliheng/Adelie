@@ -54,7 +54,7 @@ credential.
 ### Offline install bundle
 
 ```bash
-sh make_install_bundle.sh /tmp/adelie-bundle.tar.gz 0.9.4 24.18.0
+sh make_install_bundle.sh /tmp/adelie-bundle.tar.gz 0.9.5 24.18.0
 ```
 
 Then pass `--ak install_bundle=/tmp/adelie-bundle.tar.gz`. The bundle unpacks at
@@ -66,7 +66,7 @@ checks before using it.
 | | Upstream | This adapter |
 | --- | --- | --- |
 | npm package | `@prismshadow/penguin-cli` | `@adelie/cli` (command is still `penguin`; bin entry `dist/penguin.js`) |
-| Default version | `0.2.13` | `0.9.4` (`packages/cli/package.json` at the time of porting) |
+| Default version | `0.2.13` | `0.9.5` (`packages/cli/package.json` at the time of porting) |
 | Data root | `$PENGUIN_HOME`, else `~/.penguin/data` | `$ADELIE_HOME`, else `$PENGUIN_HOME`, else `~/.adelie/data` |
 | Project id env | `PENGUIN_PROJECT_ID` | `ADELIE_PROJECT_ID`, else `PENGUIN_PROJECT_ID` |
 | Project directory | `<root>/projects/<project>/` (0.2.20+) | `<root>/<project>/`; the upstream path is tried second when reading the host config |
@@ -88,12 +88,19 @@ Everything else — timeout budgeting, the opt-in absolute deadline supervisor, 
 API call, the key scrubbing, the cost/Trace collection — behaves as upstream.
 
 A statement ported from PenguinHarness that pins `--ak penguin_version=0.2.13` has to be
-updated to an Adelie version: `@adelie/cli` has no 0.2.x releases.
+updated to an Adelie version: `@adelie/cli` has no 0.2.x releases. Most statements leave it
+as `<penguin version>` and take the number at run time; the adapter's own default is an
+Adelie version (`DEFAULT_PENGUIN_VERSION`, checked against `packages/cli/package.json`), so
+the flag can be left out.
 
 ## Checks
 
-- Not verified inside a real Harbor container, and not run end to end against a live model:
-  this machine has no Docker and no `uv`.
+- Run in a real Harbor container once, on 2026-12-14: Harbor 0.23.0, Docker 26.1.5 and
+  Compose 2.26.1 on this machine, one small task (write one file, verify its text) with
+  `deepseek/deepseek-flash`. The trial installed `@adelie/cli@0.9.5` on Node 24.18.0,
+  completed the turn, passed the verifier with reward 1.0, and recorded 22.8k input tokens,
+  167 output tokens and $0.0026 of cost; the key scrub scanned 11 files and redacted none.
+  A whole task set is untested: each task's image and verifier still have to be run.
 - Locally checked with `python3 -m py_compile` on every `.py`, `python3 -m unittest discover
   -s test -v` from this directory, `node --check` on every `.mjs`, and `bash -n` on every
   `.sh`. The tests drive `deadline.mjs` and `run.sh` with a stub `penguin` binary on the

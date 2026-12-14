@@ -191,7 +191,7 @@ Benchmark 一经创建，题目就冻结了。Web App 和服务端接口都不�
 
 Harbor 的题集按题目里写好的 `-a penguin_agent:PenguinAgent` 找被测 Agent。`agent-tuning` 插件带一份适配器（`plugins/agent-tuning/harbor/`），沿用同一套模块名、类名和 `--ak` 选项名，所以上游题面的那一行不用改：容器里安装的是 `@adelie/cli`，数据根、项目目录和配置布局都按 Adelie 的写法来。
 
-它没有在真实 Harbor 容器里跑过：先用一道小题确认安装与提交都能走通，再拿来跑整份题集。用法和与上游的逐项差异见该目录下的 `README.md`。
+它已经在真实 Harbor 容器（0.23.0，Docker 26.1.5）里跑通过一道小题：容器里装 `@adelie/cli@0.9.5`、模型行连 `deepseek/deepseek-flash`、改完文件由验证脚本判分，满分通过，`agent/` 下留着安装记录、成本、脱敏报告与轨迹。整份题集还没跑过——每道题的镜像与验证脚本都要各自过一遍。用法和与上游的逐项差异见该目录下的 `README.md`。
 
 ## 工作原理
 

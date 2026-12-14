@@ -6,14 +6,14 @@
 # containers cannot reach the Debian/Ubuntu mirrors, nodejs.org or the npm registry
 # reliably; it also saves about two minutes per trial.
 #
-#   make_install_bundle.sh <out.tar.gz> [penguin_version (0.9.4)] [node_version (24.18.0)]
+#   make_install_bundle.sh <out.tar.gz> [penguin_version (0.9.5)] [node_version (24.18.0)]
 #
 # Run it on a host with the same architecture as the containers (linux x64 or arm64), with
 # curl, tar, xz, gzip and sha256sum; it needs nodejs.org and the npm registry once.
 set -eu
 
 OUT="$1"
-PENGUIN_VERSION="${2:-0.9.4}"
+PENGUIN_VERSION="${2:-0.9.5}"
 NODE_VERSION="${3:-24.18.0}"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
