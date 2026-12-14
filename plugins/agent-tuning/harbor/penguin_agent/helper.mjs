@@ -69,7 +69,8 @@ async function api(root, method, apiPath, body) {
         },
         ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
       });
-      if (last.status !== 401 && !(last.status === 503 && last.headers.has("retry-after"))) return last;
+      if (last.status !== 401 && !(last.status === 503 && last.headers.has("retry-after")))
+        return last;
     }
     await sleep(500);
   }

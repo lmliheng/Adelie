@@ -6,8 +6,15 @@
     "modules": [
       {
         "name": "Workflow",
-        "requires": { "host": { "iface": "@adelie/server#WorkflowHost", "from": "Host" } },
-        "provides": { "main": "@adelie/server#WorkflowMain" },
+        "requires": {
+          "host": {
+            "iface": "@adelie/server#WorkflowHost",
+            "from": "Host"
+          }
+        },
+        "provides": {
+          "main": "@adelie/server#WorkflowMain"
+        },
         "contributes": {
           "WebModule.sessionTabs": [
             {
@@ -15,7 +22,11 @@
               "key": "evaluation",
               "title": "Evaluation",
               "titleZh": "评测",
-              "renderer": { "iframe": { "src": "ui/index.html" } }
+              "renderer": {
+                "iframe": {
+                  "src": "ui/index.html"
+                }
+              }
             }
           ]
         },

@@ -30,7 +30,13 @@
       runs: function (n) {
         return n > 1 ? "每题 " + n + " 次" : "";
       },
-      origin: { builtin: "内置", manual: "手动创建", agent: "AI 设计", git: "从 git 导入", zip: "从 zip 导入" },
+      origin: {
+        builtin: "内置",
+        manual: "手动创建",
+        agent: "AI 设计",
+        git: "从 git 导入",
+        zip: "从 zip 导入",
+      },
       status: { published: "已发布", draft: "构建中", failed: "创建失败" },
       noScore: "还没有评估记录",
       latest: function (score) {
@@ -46,7 +52,8 @@
       count: function (n) {
         return n === 1 ? "1 Benchmark" : n + " Benchmarks";
       },
-      empty: "This Project has no Benchmarks yet. Create one in the Evaluation Center, or have AI design one.",
+      empty:
+        "This Project has no Benchmarks yet. Create one in the Evaluation Center, or have AI design one.",
       loadFailed: "Could not read the Benchmark list: ",
       cases: function (n) {
         return n === 1 ? "1 case" : n + " cases";
@@ -54,7 +61,13 @@
       runs: function (n) {
         return n > 1 ? n + " runs each" : "";
       },
-      origin: { builtin: "built in", manual: "made by hand", agent: "designed by AI", git: "imported from git", zip: "imported from zip" },
+      origin: {
+        builtin: "built in",
+        manual: "made by hand",
+        agent: "designed by AI",
+        git: "imported from git",
+        zip: "imported from zip",
+      },
       status: { published: "Published", draft: "Being built", failed: "Creation failed" },
       noScore: "Not evaluated yet",
       latest: function (score) {
@@ -89,14 +102,27 @@
     var pad = function (n) {
       return n < 10 ? "0" + n : String(n);
     };
-    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+    return (
+      d.getFullYear() +
+      "-" +
+      pad(d.getMonth() + 1) +
+      "-" +
+      pad(d.getDate()) +
+      " " +
+      pad(d.getHours()) +
+      ":" +
+      pad(d.getMinutes())
+    );
   }
 
   function renderCard(benchmark) {
     var card = el("div", "card");
     var row = el("div", "row");
     row.appendChild(el("span", "title", benchmark.title || benchmark.id));
-    var status = benchmark.status === "draft" || benchmark.status === "failed" ? benchmark.status : "published";
+    var status =
+      benchmark.status === "draft" || benchmark.status === "failed"
+        ? benchmark.status
+        : "published";
     row.appendChild(el("span", "badge " + status, t.status[status]));
     card.appendChild(row);
     card.appendChild(el("div", "id", benchmark.id));
@@ -105,7 +131,8 @@
     var runs = t.runs(benchmark.runs || 1);
     if (runs) facts.push(runs);
     if (benchmark.version) facts.push("v" + benchmark.version);
-    if (benchmark.origin && t.origin[benchmark.origin.kind]) facts.push(t.origin[benchmark.origin.kind]);
+    if (benchmark.origin && t.origin[benchmark.origin.kind])
+      facts.push(t.origin[benchmark.origin.kind]);
     card.appendChild(el("div", "meta", facts.join(" · ")));
 
     var evaluations = Array.isArray(benchmark.evaluations) ? benchmark.evaluations : [];
@@ -116,7 +143,10 @@
       var score = el("div", "score", String(latest.score));
       score.appendChild(el("small", null, "/ 100"));
       card.appendChild(score);
-      var by = latest.provider && latest.modelId ? latest.provider + "/" + latest.modelId : latest.modelId || "";
+      var by =
+        latest.provider && latest.modelId
+          ? latest.provider + "/" + latest.modelId
+          : latest.modelId || "";
       var who = latest.agentId ? latest.agentId + " · " : "";
       card.appendChild(el("div", "last", who + t.at(formatTime(latest.time), by)));
     }
@@ -158,7 +188,8 @@
       .catch(function (error) {
         count.textContent = "";
         content.className = "error";
-        content.textContent = t.loadFailed + (error && error.message ? error.message : String(error));
+        content.textContent =
+          t.loadFailed + (error && error.message ? error.message : String(error));
       });
   }
 

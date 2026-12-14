@@ -32,17 +32,38 @@
           --bad: #f85149;
         }
       }
-      * { box-sizing: border-box; }
+      * {
+        box-sizing: border-box;
+      }
       body {
         margin: 0;
         padding: 20px;
         background: var(--bg);
         color: var(--fg);
-        font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        font:
+          14px/1.5 ui-sans-serif,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          "PingFang SC",
+          "Microsoft YaHei",
+          sans-serif;
       }
-      header { display: flex; align-items: baseline; gap: 12px; margin-bottom: 16px; }
-      h1 { font-size: 18px; font-weight: 600; margin: 0; }
-      .count { color: var(--muted); font-size: 13px; }
+      header {
+        display: flex;
+        align-items: baseline;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      h1 {
+        font-size: 18px;
+        font-weight: 600;
+        margin: 0;
+      }
+      .count {
+        color: var(--muted);
+        font-size: 13px;
+      }
       button {
         margin-left: auto;
         font: inherit;
@@ -54,17 +75,37 @@
         padding: 4px 10px;
         cursor: pointer;
       }
-      button:hover { border-color: var(--accent); }
-      .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+      button:hover {
+        border-color: var(--accent);
+      }
+      .grid {
+        display: grid;
+        gap: 12px;
+        grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      }
       .card {
         background: var(--card);
         border: 1px solid var(--line);
         border-radius: 10px;
         padding: 14px 16px;
       }
-      .row { display: flex; align-items: baseline; gap: 8px; }
-      .title { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .id { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+      .row {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+      .title {
+        font-weight: 600;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .id {
+        color: var(--muted);
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 12px;
+      }
       .badge {
         margin-left: auto;
         flex: none;
@@ -73,15 +114,46 @@
         border-radius: 999px;
         border: 1px solid currentColor;
       }
-      .badge.published { color: var(--ok); }
-      .badge.draft { color: var(--warn); }
-      .badge.failed { color: var(--bad); }
-      .meta { color: var(--muted); font-size: 12px; margin-top: 4px; }
-      .score { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; margin-top: 10px; }
-      .score small { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 6px; }
-      .last { color: var(--muted); font-size: 12px; margin-top: 2px; }
-      .empty, .error { color: var(--muted); padding: 32px 0; text-align: center; }
-      .error { color: var(--bad); }
+      .badge.published {
+        color: var(--ok);
+      }
+      .badge.draft {
+        color: var(--warn);
+      }
+      .badge.failed {
+        color: var(--bad);
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 4px;
+      }
+      .score {
+        font-size: 26px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        margin-top: 10px;
+      }
+      .score small {
+        font-size: 12px;
+        font-weight: 400;
+        color: var(--muted);
+        margin-left: 6px;
+      }
+      .last {
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 2px;
+      }
+      .empty,
+      .error {
+        color: var(--muted);
+        padding: 32px 0;
+        text-align: center;
+      }
+      .error {
+        color: var(--bad);
+      }
     </style>
   </head>
   <body>
