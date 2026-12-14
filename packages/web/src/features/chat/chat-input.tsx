@@ -161,6 +161,8 @@ import {
 } from "./input-history";
 import type { HistoryStep } from "./input-history";
 import { isStopAction, midRunAction } from "./composer-send";
+import { readDataUrl } from "./image-read";
+import { prepareImages } from "./image-shrink";
 import { steeringSummary } from "./queued-summary";
 import { PAPERCLIP_ICON } from "./attached-files-banner";
 import { useDictation } from "./use-asr-recorder";
@@ -480,16 +482,6 @@ const VIDEO_ICON =
  * base64 encode, an upload 33% larger than the file, and a 413 to learn the same thing. The
  * partition itself lives in lib/upload-limits (splitBySize), shared by all three intakes.
  */
-
-/** Reads one file as a base64 data URL; resolves to null on a read error rather than rejecting, so one unreadable file cannot drop the rest of the batch. */
-function readDataUrl(file: File): Promise<string | null> {
-  return new Promise((resolve) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(typeof reader.result === "string" ? reader.result : null);
-    reader.onerror = () => resolve(null);
-    reader.readAsDataURL(file);
-  });
-}
 
 /**
  * One queued-message hint line (undelivered steering / queued follow-up) with its recall
@@ -1005,6 +997,8 @@ export function ChatInput({
     ),
   );
   const [images, setImages] = useState<string[]>([]);
+  /** Images still being shrunk for the composer; the chips land together once the batch is ready. */
+  const [pendingImages, setPendingImages] = useState(0);
   /**
    * The staged images as one batch for the lightbox: opening any of them lets the reader step
    * through the rest of the strip, instead of closing and hunting for the next thumbnail.
@@ -2070,19 +2064,24 @@ export function ChatInput({
    * paid again on every history page and every resume — and the ceiling is named in the refusal line
    * above the card, so what the composer refuses is what the server would.
    *
+   * The pixels are shrunk before they are staged (see image-shrink): a phone photo is re-encoded to
+   * at most 2048 px on its long edge in an OffscreenCanvas, at most two at a time, and the whole
+   * batch lands in picking order. Without it a paste of a dozen photos froze the tab on ten
+   * full-size decodes and shipped tens of megabytes of base64.
+   *
    * Returns what it refused, so a whole gesture (images and clips arrive together) can be said in
    * one line instead of one per intake.
    */
   const stageImages = (files: readonly File[]): RefusedFile[] => {
     const { accepted, rejected } = splitBySize(files, uploadLimits.imageMaxMb);
-    for (const file of accepted) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === "string") {
-          setImages((prev) => [...prev, reader.result as string]);
-        }
-      };
-      reader.readAsDataURL(file);
+    if (accepted.length > 0) {
+      setPendingImages((n) => n + accepted.length);
+      void prepareImages(accepted)
+        .then((prepared) => {
+          const urls = prepared.filter((url): url is string => url !== null);
+          if (urls.length > 0) setImages((prev) => [...prev, ...urls]);
+        })
+        .finally(() => setPendingImages((n) => Math.max(0, n - accepted.length)));
     }
     return rejected.map((file) => ({ name: file.name, limitMb: uploadLimits.imageMaxMb }));
   };
@@ -2432,6 +2431,10 @@ export function ChatInput({
             onPick={pickHandoffTarget}
           />
         </SlashPicker>
+      )}
+
+      {pendingImages > 0 && (
+        <div className="mb-2 text-xs text-fg-muted">{S.chat.preparingImages(pendingImages)}</div>
       )}
 
       {images.length > 0 && (

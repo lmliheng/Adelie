@@ -4502,6 +4502,7 @@ export const zh = {
     historyLoadFailed: "历史消息加载失败",
     statsLabel: "统计信息",
     removeImage: "移除图片",
+    preparingImages: (n: number) => `正在处理 ${n} 张图片…`,
     removeVideo: "移除视频",
     openAgents: "智能体面板",
     workspacePanel: "文件浏览",

@@ -4383,6 +4383,7 @@ export const en: Strings = {
     historyLoadFailed: "Failed to load history",
     statsLabel: "Stats",
     removeImage: "Remove image",
+    preparingImages: (n: number) => (n === 1 ? "Preparing 1 image…" : `Preparing ${n} images…`),
     removeVideo: "Remove video",
     openAgents: "Agents panel",
     /** Panel switcher (chat toolbar top-right): the "create" dropdown and its pin toggles. */
