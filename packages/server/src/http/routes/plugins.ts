@@ -41,6 +41,7 @@ import {
   libraryPlugin,
   listInstalledHooks,
   listInstalledSkills,
+  listInstalledWorkflows,
   loadPluginGroups,
   removeUserPlugin,
   userPluginInstalled,
@@ -473,20 +474,40 @@ export function agentPluginsRoutes(deps: PluginsRouteDeps): Hono<AppEnv> {
     // would keep the old set — or none — until its next compaction. Rebuilding the runtime
     // re-reads them on its next idle access, so the plugin works from the next Task.
     deps.manager.invalidateAgentRuntimes(projectId, agentId);
-    const [skills, hooks] = await Promise.all([
-      listInstalledSkills(deps.config.root, projectId, agentId),
-      listInstalledHooks(deps.config.root, projectId, agentId),
-    ]);
-    return c.json(
-      {
-        skills: skills.map(toSkillItem),
-        hooks: hooks.map(toHookItem),
-      } satisfies AgentPluginsInstallResponse,
-      201,
-    );
+    return c.json(await installedParts(deps, projectId, agentId), 201);
+  });
+
+  // What this Agent holds, part by part, with the plugin version each part came from: the
+  // library page's install state and its "an update is available" both read this. Its own
+  // reads, one call instead of one per kind — and the workflows' list comes from the install
+  // markers on disk, so listing them never boots (or compiles) a workflow.
+  app.get("/", async (c) => {
+    const projectId = requireValidId(c, "projectId");
+    const agentId = requireValidId(c, "agentId");
+    deps.access.requireProjectAccess(c.var.user.userId, projectId);
+    await deps.agentConfigService.requireExists(projectId, agentId);
+    return c.json(await installedParts(deps, projectId, agentId));
   });
 
   return app;
+}
+
+/** Everything one Agent holds of the plugin library, as the page's DTO spells it. */
+async function installedParts(
+  deps: PluginsRouteDeps,
+  projectId: string,
+  agentId: string,
+): Promise<AgentPluginsInstallResponse> {
+  const [skills, hooks, workflows] = await Promise.all([
+    listInstalledSkills(deps.config.root, projectId, agentId),
+    listInstalledHooks(deps.config.root, projectId, agentId),
+    listInstalledWorkflows(deps.config.root, projectId, agentId),
+  ]);
+  return {
+    skills: skills.map(toSkillItem),
+    hooks: hooks.map(toHookItem),
+    workflows,
+  };
 }
 
 /** The plugin library and the Agent-scoped install/uninstall groups, as one route component. */

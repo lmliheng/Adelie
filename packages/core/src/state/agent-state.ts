@@ -728,21 +728,32 @@ export async function installPlugin(
     );
   }
   for (const workflow of plugin.workflows ?? []) {
-    await installWorkflow(root, projectId, agentId, workflow);
+    await installWorkflow(root, projectId, agentId, workflow, plugin);
   }
 }
 
 /**
- * Installs one workflow a plugin ships: its files into `<agent_state>/workflows/<name>/`,
- * replacing the folder whole so no file of an older version survives. The workflow's own
- * `state.json` is carried over untouched — it is the app's data, not part of the package — and
- * the server's workflow watcher then loads the folder the way it loads one written by hand.
+ * The marker an install leaves beside a workflow it wrote: which plugin, and which version of
+ * it. It is a dot file, so the server's workflow folder treats it as the install's own record —
+ * not part of the revision, not something a rollback restores — and it is what says a folder
+ * belongs to a plugin at all: uninstalling that plugin removes the folders carrying its marker
+ * and leaves one the user wrote by hand alone.
+ */
+export const WORKFLOW_PLUGIN_MARKER = ".plugin.json";
+
+/**
+ * Installs one workflow a plugin ships: its files into `<agent>/workflows/<name>/`, replacing
+ * the folder whole so no file of an older version survives, and the plugin's marker beside
+ * them. The workflow's own `state.json` is carried over untouched — it is the app's data, not
+ * part of the package — and the server's workflow watcher then loads the folder the way it
+ * loads one written by hand.
  */
 async function installWorkflow(
   root: string,
   projectId: string,
   agentId: string,
   workflow: LibraryWorkflow,
+  plugin: LibraryPlugin,
 ): Promise<void> {
   if (!isValidId(workflow.name)) {
     throw new Error(
@@ -763,7 +774,53 @@ async function installWorkflow(
   await replaceSkillDirectory(dir, [
     ...Object.entries(workflow.files),
     ...(state !== undefined ? ([["state.json", state]] as Array<[string, string]>) : []),
+    [
+      WORKFLOW_PLUGIN_MARKER,
+      `${JSON.stringify({ name: plugin.name, version: plugin.version }, null, 2)}\n`,
+    ],
   ]);
+}
+
+/** One workflow folder an Agent holds, and the plugin that installed it (null for a hand-written one). */
+export interface InstalledWorkflow {
+  id: string;
+  plugin: { name: string; version: string } | null;
+}
+
+/**
+ * The workflows an Agent holds on disk, with the plugin each came from — read from the
+ * installs' markers, not from the server's loaded state, so a listing costs the same whether
+ * or not anything is running. A folder the install did not write (no marker, or a broken one)
+ * is a hand-written workflow: its `plugin` is null.
+ */
+export async function listInstalledWorkflows(
+  root: string,
+  projectId: string,
+  agentId: string,
+): Promise<InstalledWorkflow[]> {
+  const dir = path.join(agentDir(root, projectId, agentId), "workflows");
+  const entries = await fs.readdir(dir, { withFileTypes: true }).catch(() => []);
+  const workflows: InstalledWorkflow[] = [];
+  for (const entry of entries) {
+    if (!entry.isDirectory() || entry.name.startsWith(".")) continue;
+    let marker: unknown;
+    try {
+      marker = JSON.parse(
+        await fs.readFile(path.join(dir, entry.name, WORKFLOW_PLUGIN_MARKER), "utf8"),
+      );
+    } catch {
+      marker = null;
+    }
+    const { name, version } = (marker ?? {}) as { name?: unknown; version?: unknown };
+    workflows.push({
+      id: entry.name,
+      plugin:
+        typeof name === "string" && name !== "" && typeof version === "string" && version !== ""
+          ? { name, version }
+          : null,
+    });
+  }
+  return workflows.sort((a, b) => a.id.localeCompare(b.id));
 }
 
 /**

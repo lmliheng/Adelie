@@ -46,6 +46,7 @@ import {
   rowFacets,
   rowMatches,
   splitPluginRows,
+  workflowsToRemove,
   type AgentInstalls,
   type MarketState,
   type PickedFacets,
@@ -221,9 +222,11 @@ const HOOK_ONLY: PluginParts = { name: "goal", skills: [], hooks: ["stop"] };
 const installs = (
   skills: Record<string, string>,
   hooks: Record<string, string>,
+  workflows: Record<string, { plugin: string | null; version: string }> = {},
 ): AgentInstalls => ({
   skills: new Map(Object.entries(skills)),
   hooks: new Map(Object.entries(hooks)),
+  workflows: new Map(Object.entries(workflows)),
 });
 
 describe("pluginInstalled", () => {
@@ -254,6 +257,26 @@ describe("pluginInstalled", () => {
   it("is false for an Agent with no snapshot yet, and for a plugin that ships nothing", () => {
     expect(pluginInstalled(SKILL_ONLY, undefined)).toBe(false);
     expect(pluginInstalled({ name: "empty", skills: [], hooks: [] }, installs({}, {}))).toBe(false);
+  });
+
+  it("counts a plugin whose payload is a workflow folder once that folder is there", () => {
+    const app: PluginParts = {
+      name: "agent-tuning",
+      skills: [],
+      hooks: [],
+      workflows: ["evaluation"],
+    };
+    expect(
+      pluginInstalled(
+        app,
+        installs({}, {}, { evaluation: { plugin: "agent-tuning", version: "2026.12.14.3" } }),
+      ),
+    ).toBe(true);
+    // Presence is what counts, as with a skill of the same name; the marker only says who may
+    // remove the folder (uninstall) and which version it is (installedPluginVersion).
+    expect(
+      pluginInstalled(app, installs({}, {}, { evaluation: { plugin: null, version: "" } })),
+    ).toBe(true);
   });
 });
 
@@ -302,6 +325,62 @@ describe("installedPluginVersion", () => {
         installs({ run: "2026.07.01.1" }, {}),
       ),
     ).toBe("2026.07.01.1");
+  });
+
+  it("falls back to a workflow's marker version, and only while that folder belongs to the plugin", () => {
+    const app: PluginParts = {
+      name: "agent-tuning",
+      skills: [],
+      hooks: [],
+      workflows: ["evaluation"],
+    };
+    expect(
+      installedPluginVersion(
+        app,
+        installs({}, {}, { evaluation: { plugin: "agent-tuning", version: "2026.12.14.2" } }),
+      ),
+    ).toBe("2026.12.14.2");
+    expect(
+      installedPluginVersion(app, installs({}, {}, { evaluation: { plugin: null, version: "" } })),
+    ).toBeUndefined();
+  });
+});
+
+describe("workflowsToRemove", () => {
+  const app: PluginParts = {
+    name: "agent-tuning",
+    skills: [],
+    hooks: [],
+    workflows: ["evaluation", "mine"],
+  };
+
+  it("takes the folders the plugin's marker claims, and leaves the rest of what it ships", () => {
+    expect(
+      workflowsToRemove(
+        app,
+        installs(
+          {},
+          {},
+          {
+            evaluation: { plugin: "agent-tuning", version: "2026.12.14.2" },
+            mine: { plugin: null, version: "" },
+          },
+        ),
+      ),
+    ).toEqual(["evaluation"]);
+    expect(
+      workflowsToRemove(app, installs({}, {}, { evaluation: { plugin: "other", version: "1" } })),
+    ).toEqual([]);
+  });
+
+  it("is empty for an Agent with no snapshot and for a plugin that ships no workflow", () => {
+    expect(workflowsToRemove(app, undefined)).toEqual([]);
+    expect(
+      workflowsToRemove(
+        SKILL_ONLY,
+        installs({}, {}, { evaluation: { plugin: null, version: "" } }),
+      ),
+    ).toEqual([]);
   });
 });
 

@@ -2234,6 +2234,12 @@ export const installAgentPlugins = (projectId: string, agentId: string, names: s
     { method: "POST", body: { names } satisfies PluginInstallRequest },
   );
 
+/** What one Agent holds of the plugin library: its skills, hook packages and workflow folders, each part with the version it came from. */
+export const getAgentPluginInstalls = (projectId: string, agentId: string) =>
+  apiFetch<AgentPluginsInstallResponse>(
+    `/api/projects/${encodeURIComponent(projectId)}/agents/${encodeURIComponent(agentId)}/plugins`,
+  );
+
 /** Plugin index (available to any logged-in user): the merged index of every configured registry. */
 export const getPluginIndex = () => apiFetch<PluginIndexResponse>("/api/plugins/registry");
 

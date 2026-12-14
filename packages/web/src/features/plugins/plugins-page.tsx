@@ -56,6 +56,7 @@ import type {
   AgentSummary,
   HookItem,
   InstalledPluginsResponse,
+  InstalledWorkflowItem,
   PluginDirectoryResponse,
   PluginGroupItem,
   PluginIndexEntry,
@@ -128,33 +129,48 @@ import { toneInk, toneSurface } from "../../lib/tone";
 
 /**
  * What one Agent has installed, by name → the installed copy's version (`YYYY.MM.DD.N`, or ""
- * when the files carry none): its skills and its hook packages, the two lists a plugin is
- * spread over.
+ * when the files carry none): its skills, its hook packages, and its workflow folders (apps).
+ * A workflow also carries the plugin that installed it, `null` for one written by hand — the
+ * marker the install leaves behind — which is what says an uninstall may remove it.
  */
 export interface AgentInstalls {
   skills: ReadonlyMap<string, string>;
   hooks: ReadonlyMap<string, string>;
+  workflows: ReadonlyMap<string, { plugin: string | null; version: string }>;
 }
 
 /** agentId → what is installed there; in-page install-state snapshot, rewritten in place by optimistic updates. */
 export type InstalledMap = ReadonlyMap<string, AgentInstalls>;
 
 /** The three fields of a plugin the install questions below read (the card passes the whole DTO; tests can pass just these). */
-export type PluginParts = Pick<PluginItem, "name" | "skills" | "hooks">;
+export type PluginParts = Pick<PluginItem, "name" | "skills" | "hooks" | "workflows">;
 
 /** "Manage installs" button icon (download into tray, 24×24 line path). */
 const INSTALL_ICON = "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3";
 
-const NO_INSTALLS: AgentInstalls = { skills: new Map(), hooks: new Map() };
+const NO_INSTALLS: AgentInstalls = {
+  skills: new Map(),
+  hooks: new Map(),
+  workflows: new Map(),
+};
 
-/** The two lists an install response carries, folded into one Agent's snapshot entry. */
+/** The lists an install response carries (a single-kind one passes no workflows), folded into one Agent's snapshot entry. */
 function installsOf(
   skills: readonly SkillMetadataItem[],
   hooks: readonly HookItem[],
+  workflows: readonly InstalledWorkflowItem[] = [],
 ): AgentInstalls {
   return {
     skills: new Map(skills.map((s) => [s.name, s.version])),
     hooks: new Map(hooks.map((h) => [h.name, h.version])),
+    workflows: new Map(
+      workflows.map((w) => [
+        w.id,
+        w.plugin
+          ? { plugin: w.plugin.name, version: w.plugin.version }
+          : { plugin: null, version: "" },
+      ]),
+    ),
   };
 }
 
@@ -170,7 +186,23 @@ export function pluginInstalled(plugin: PluginParts, installs: AgentInstalls | u
   if (installs === undefined) return false;
   return (
     plugin.skills.some((skill) => installs.skills.has(skill.name)) ||
-    (plugin.hooks.length > 0 && installs.hooks.has(plugin.name))
+    (plugin.hooks.length > 0 && installs.hooks.has(plugin.name)) ||
+    (plugin.workflows ?? []).some((id) => installs.workflows.has(id))
+  );
+}
+
+/**
+ * The workflow folders an uninstall of a plugin removes with its skills and hook package: the
+ * ones carrying this plugin's marker. A folder of the same name the user wrote stays, and so does
+ * one an older copy left without a marker — the plugin cannot prove it made it.
+ */
+export function workflowsToRemove(
+  plugin: PluginParts,
+  installs: AgentInstalls | undefined,
+): string[] {
+  if (installs === undefined) return [];
+  return (plugin.workflows ?? []).filter(
+    (id) => installs.workflows.get(id)?.plugin === plugin.name,
   );
 }
 
@@ -185,7 +217,14 @@ export function installedPluginVersion(
   installs: AgentInstalls | undefined,
 ): string | undefined {
   if (installs === undefined) return undefined;
-  if (plugin.hooks.length > 0) return installs.hooks.get(plugin.name);
+  if (plugin.hooks.length > 0) {
+    const version = installs.hooks.get(plugin.name);
+    if (version !== undefined) return version;
+  }
+  for (const id of plugin.workflows ?? []) {
+    const entry = installs.workflows.get(id);
+    if (entry !== undefined && entry.plugin === plugin.name) return entry.version;
+  }
   for (const skill of plugin.skills) {
     const version = installs.skills.get(skill.name);
     if (version !== undefined) return version;
@@ -534,11 +573,8 @@ export function PluginsPage() {
     void Promise.all(
       ids.map(async (agentId) => {
         try {
-          const [skills, hooks] = await Promise.all([
-            api.getAgentSkills(projectId, agentId),
-            api.getAgentHooks(projectId, agentId),
-          ]);
-          return [agentId, installsOf(skills.skills, hooks.hooks)] as const;
+          const held = await api.getAgentPluginInstalls(projectId, agentId);
+          return [agentId, installsOf(held.skills, held.hooks, held.workflows)] as const;
         } catch {
           return [agentId, NO_INSTALLS] as const;
         }
@@ -580,7 +616,12 @@ export function PluginsPage() {
       if (on) hooks.set(plugin.name, plugin.version);
       else hooks.delete(plugin.name);
     }
-    return { skills, hooks };
+    const workflows = new Map(installs.workflows);
+    for (const id of plugin.workflows ?? []) {
+      if (on) workflows.set(id, { plugin: plugin.name, version: plugin.version });
+      else workflows.delete(id);
+    }
+    return { skills, hooks, workflows };
   };
 
   /**
@@ -627,7 +668,7 @@ export function PluginsPage() {
     try {
       if (on) {
         const res = await api.installAgentPlugins(projectId, agentId, [plugin.name]);
-        setAgentInstalls(agentId, installsOf(res.skills, res.hooks));
+        setAgentInstalls(agentId, installsOf(res.skills, res.hooks, res.workflows));
         toastSuccess(
           `${S.plugins.installedToast(plugin.name, agentName)}${S.agent.takesEffectSuffix}`,
         );
@@ -646,6 +687,11 @@ export function PluginsPage() {
           ...(plugin.hooks.length > 0
             ? [api.uninstallAgentHook(projectId, agentId, plugin.name).catch(gone)]
             : []),
+          // An app the plugin installed goes with it — but only a folder carrying this
+          // plugin's marker: a workflow of the same name the user wrote stays.
+          ...workflowsToRemove(plugin, prev).map((id) =>
+            api.removeWorkflow(projectId, agentId, id).catch(gone),
+          ),
         ]);
         setAgentInstalls(agentId, withPlugin(prev, plugin, false));
         toastSuccess(
@@ -682,7 +728,7 @@ export function PluginsPage() {
     const results = await Promise.allSettled(
       agentIds.map(async (agentId) => {
         const res = await api.installAgentPlugins(projectId, agentId, [name]);
-        setAgentInstalls(agentId, installsOf(res.skills, res.hooks));
+        setAgentInstalls(agentId, installsOf(res.skills, res.hooks, res.workflows));
       }),
     );
     // The outdated marks and the nav badge are both read off `AgentSummary.pluginUpdates`,
@@ -723,7 +769,7 @@ export function PluginsPage() {
     const results = await Promise.allSettled(
       plan.perAgent.map(async ({ agentId, names }) => {
         const res = await api.installAgentPlugins(projectId, agentId, names);
-        setAgentInstalls(agentId, installsOf(res.skills, res.hooks));
+        setAgentInstalls(agentId, installsOf(res.skills, res.hooks, res.workflows));
       }),
     );
     const outcome = bulkOutcome(labels, results);

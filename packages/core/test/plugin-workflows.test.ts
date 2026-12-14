@@ -13,8 +13,10 @@ import { readPluginDir, type LibraryPlugin } from "../src/plugins/index.js";
 import {
   DEFAULT_AGENT_ID,
   DEFAULT_PROJECT_ID,
+  WORKFLOW_PLUGIN_MARKER,
   agentDir,
   installPlugin,
+  listInstalledWorkflows,
 } from "../src/state/index.js";
 
 let tmpRoot: string;
@@ -125,5 +127,53 @@ describe("installPlugin workflows", () => {
       installPlugin(tmpRoot, DEFAULT_PROJECT_ID, DEFAULT_AGENT_ID, plugin),
     ).rejects.toThrow(/Invalid workflow file path/);
     await expect(fs.access(path.join(tmpRoot, "escape.ts"))).rejects.toThrow();
+  });
+
+  it("leaves a marker beside the workflow saying which plugin and version wrote it", async () => {
+    await makePlugin({ "workflows/demo/index.ts": "x" });
+    await installPlugin(tmpRoot, DEFAULT_PROJECT_ID, DEFAULT_AGENT_ID, read());
+    const marker = JSON.parse(
+      await fs.readFile(path.join(installedDir("demo"), WORKFLOW_PLUGIN_MARKER), "utf8"),
+    );
+    expect(marker).toEqual({ name: "demo", version: "2026.12.14.1" });
+  });
+});
+
+describe("listInstalledWorkflows", () => {
+  it("reads each folder's marker, and calls a hand-written folder plugin-less", async () => {
+    await makePlugin({
+      "workflows/from-plugin/index.ts": "x",
+      "workflows/second/index.ts": "y",
+      // Also marks the loader as writing folders in the Agent's order, not the plugin's.
+      "workflows/aaa/index.ts": "z",
+    });
+    await installPlugin(tmpRoot, DEFAULT_PROJECT_ID, DEFAULT_AGENT_ID, read());
+
+    const workflowsDir = path.join(
+      agentDir(tmpRoot, DEFAULT_PROJECT_ID, DEFAULT_AGENT_ID),
+      "workflows",
+    );
+    await fs.mkdir(path.join(workflowsDir, "by-hand"), { recursive: true });
+    await fs.writeFile(path.join(workflowsDir, "by-hand", "index.ts"), "hand");
+    // A dot entry beside the workflows is the install's own bookkeeping, not a workflow.
+    await fs.mkdir(path.join(workflowsDir, ".history"), { recursive: true });
+
+    expect(await listInstalledWorkflows(tmpRoot, DEFAULT_PROJECT_ID, DEFAULT_AGENT_ID)).toEqual([
+      { id: "aaa", plugin: { name: "demo", version: "2026.12.14.1" } },
+      { id: "by-hand", plugin: null },
+      { id: "from-plugin", plugin: { name: "demo", version: "2026.12.14.1" } },
+      { id: "second", plugin: { name: "demo", version: "2026.12.14.1" } },
+    ]);
+  });
+
+  it("is empty before anything is installed, and calls an unreadable marker plugin-less", async () => {
+    expect(await listInstalledWorkflows(tmpRoot, DEFAULT_PROJECT_ID, DEFAULT_AGENT_ID)).toEqual([]);
+
+    const dir = installedDir("broken");
+    await fs.mkdir(dir, { recursive: true });
+    await fs.writeFile(path.join(dir, WORKFLOW_PLUGIN_MARKER), "{not json");
+    expect(await listInstalledWorkflows(tmpRoot, DEFAULT_PROJECT_ID, DEFAULT_AGENT_ID)).toEqual([
+      { id: "broken", plugin: null },
+    ]);
   });
 });

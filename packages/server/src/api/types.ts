@@ -5353,6 +5353,18 @@ export interface PluginInstallRequest {
 export interface AgentPluginsInstallResponse {
   skills: SkillMetadataItem[];
   hooks: HookItem[];
+  /**
+   * The Agent's workflow folders — the apps it holds — each with the plugin that installed it
+   * (`null` for one written by hand). Read from the install markers, so this needs no boot.
+   */
+  workflows: InstalledWorkflowItem[];
+}
+
+/** One workflow folder of an Agent, as a plugin listing names it. */
+export interface InstalledWorkflowItem {
+  id: string;
+  /** The plugin whose install wrote this folder, and the version it wrote; null when hand-written. */
+  plugin: { name: string; version: string } | null;
 }
 
 /**
