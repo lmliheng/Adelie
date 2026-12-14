@@ -1,9 +1,10 @@
 /**
- * The evaluation tab: the Project's Benchmarks, read from the app's own API.
+ * The evaluation tab: the Project's Benchmarks, read through the workflow's own API.
  *
- * The page is served from `/api/projects/<project>/agents/<agent>/workflows/<id>/ui/`, inside
- * the Web App's origin, so the Project id is in its own URL and the user's session cookie comes
- * along with a plain `fetch` — no handler round trip and no credential in this file.
+ * The page is served from `/api/projects/<p>/agents/<a>/workflows/<id>/ui/`, inside the Web
+ * App's origin, so a plain same-origin `fetch` to `../api/benchmarks` reaches the workflow's
+ * handler, and the handler asks the host for the Project's list. The page therefore names no
+ * Project route and no Project id — the URL it was served from already scopes everything.
  */
 (function () {
   "use strict";
@@ -45,6 +46,9 @@
       at: function (when, model) {
         return when + " · " + model;
       },
+      spend: function (cost, lowerBound) {
+        return "累计花费 $" + cost.toFixed(2) + (lowerBound ? "（下限）" : "");
+      },
     },
     en: {
       heading: "Evaluation",
@@ -76,18 +80,15 @@
       at: function (when, model) {
         return when + " · " + model;
       },
+      spend: function (cost, lowerBound) {
+        return "Spent so far $" + cost.toFixed(2) + (lowerBound ? " (lower bound)" : "");
+      },
     },
   };
   var t = TEXT[lang];
   document.documentElement.lang = lang;
   document.getElementById("heading").textContent = t.heading;
   document.getElementById("refresh").textContent = t.refresh;
-
-  /** The Project whose Benchmarks this page reads, from the URL it was served at. */
-  function projectId() {
-    var m = /^\/api\/projects\/([^/]+)\//.exec(window.location.pathname);
-    return m === null ? null : decodeURIComponent(m[1]);
-  }
 
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -157,13 +158,7 @@
   function load() {
     var content = document.getElementById("content");
     var count = document.getElementById("count");
-    var project = projectId();
-    if (project === null) {
-      content.className = "error";
-      content.textContent = t.loadFailed + "no Project in this page's URL";
-      return;
-    }
-    fetch("/api/projects/" + encodeURIComponent(project) + "/benchmarks", {
+    fetch("../api/benchmarks", {
       credentials: "same-origin",
       headers: { accept: "application/json" },
     })
@@ -193,6 +188,30 @@
       });
   }
 
-  document.getElementById("refresh").addEventListener("click", load);
+  /** What the Project has spent, read through the same handler; hidden until something priced ran. */
+  function loadSpend() {
+    var node = document.getElementById("spend");
+    fetch("../api/cost", {
+      credentials: "same-origin",
+      headers: { accept: "application/json" },
+    })
+      .then(function (response) {
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return response.json();
+      })
+      .then(function (data) {
+        node.textContent =
+          typeof data.cost === "number" ? t.spend(data.cost, data.unpriced === true) : "";
+      })
+      .catch(function () {
+        node.textContent = "";
+      });
+  }
+
+  document.getElementById("refresh").addEventListener("click", function () {
+    load();
+    loadSpend();
+  });
   load();
+  loadSpend();
 })();

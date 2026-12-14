@@ -32,6 +32,11 @@
         },
         "children": []
       }
-    ]
+    ],
+    "appCenter": {
+      "titleZh": "评测",
+      "title": "Evaluation",
+      "icon": "ui/icon.svg"
+    }
   }
 }

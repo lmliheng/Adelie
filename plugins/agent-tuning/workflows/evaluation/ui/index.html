@@ -4,33 +4,30 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>评测 · Evaluation</title>
+    <!-- The app's shared page stylesheet: it carries the appearance (light/dark, accent, font)
+         the app resolved, so this page follows the theme instead of holding a second palette.
+         Inside the app the frame already has this link (the app injects it first); a page
+         opened on its own reads it here. The page's own rules below still win over it. -->
+    <link rel="stylesheet" href="/workflow-ui.css" />
     <style>
       :root {
-        color-scheme: light dark;
-        --fg: #1f2328;
-        --muted: #6b7280;
-        --line: #d8dee4;
-        --bg: #ffffff;
-        --card: #ffffff;
-        --fill: #f6f8fa;
-        --accent: #0969da;
+        /* The app's tokens, with a plain light palette for a page opened outside it. */
+        --fg: var(--wf-fg, #1f2328);
+        --muted: var(--wf-muted, #6b7280);
+        --line: var(--wf-border, #d8dee4);
+        --bg: var(--wf-bg, #ffffff);
+        --card: var(--wf-surface, #ffffff);
+        --fill: var(--wf-hover, #f6f8fa);
+        --accent: var(--wf-accent, #0969da);
+        --radius: var(--wf-radius, 10px);
+        /* Status hues the app's tokens do not name; light-dark() reads the color scheme the
+           shared sheet settled on, so they follow the app into dark mode too. */
         --ok: #1a7f37;
+        --ok: light-dark(#1a7f37, #3fb950);
         --warn: #9a6700;
+        --warn: light-dark(#9a6700, #d29922);
         --bad: #cf222e;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --fg: #e6edf3;
-          --muted: #8d96a0;
-          --line: #30363d;
-          --bg: #0d1117;
-          --card: #161b22;
-          --fill: #21262d;
-          --accent: #4493f8;
-          --ok: #3fb950;
-          --warn: #d29922;
-          --bad: #f85149;
-        }
+        --bad: light-dark(#cf222e, #f85149);
       }
       * {
         box-sizing: border-box;
@@ -40,14 +37,18 @@
         padding: 20px;
         background: var(--bg);
         color: var(--fg);
-        font:
-          14px/1.5 ui-sans-serif,
+        font-family: var(
+          --wf-font,
+          ui-sans-serif,
           system-ui,
           -apple-system,
           "Segoe UI",
           "PingFang SC",
           "Microsoft YaHei",
-          sans-serif;
+          sans-serif
+        );
+        font-size: 14px;
+        line-height: 1.5;
       }
       header {
         display: flex;
@@ -71,7 +72,7 @@
         color: var(--fg);
         background: var(--fill);
         border: 1px solid var(--line);
-        border-radius: 6px;
+        border-radius: var(--wf-radius, 6px);
         padding: 4px 10px;
         cursor: pointer;
       }
@@ -86,7 +87,7 @@
       .card {
         background: var(--card);
         border: 1px solid var(--line);
-        border-radius: 10px;
+        border-radius: var(--radius);
         padding: 14px 16px;
       }
       .row {
@@ -103,7 +104,7 @@
       }
       .id {
         color: var(--muted);
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-family: var(--wf-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
         font-size: 12px;
       }
       .badge {
@@ -160,6 +161,7 @@
     <header>
       <h1 id="heading">评测</h1>
       <span class="count" id="count"></span>
+      <span class="count" id="spend"></span>
       <button id="refresh" type="button">刷新</button>
     </header>
     <div id="content" class="grid"></div>

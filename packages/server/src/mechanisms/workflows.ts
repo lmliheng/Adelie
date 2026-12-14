@@ -6,7 +6,8 @@
  *
  * - `WorkflowHost` is what the server PUBLISHES into every workflow tree (the workflow's
  *   manifest requires it `from: "Host"`): Sessions of the Project's Agents, opened and run
- *   the way the SDK does it, a small state document, a log line.
+ *   the way the SDK does it, a small state document, a log line — and the Project's
+ *   Benchmarks and spend, read-only, for a page that draws itself from its handler.
  * - `WorkflowMain` is what a workflow PROVIDES: a JSON request handler the server mounts
  *   under `/api/projects/:p/agents/:a/workflows/:id/api/*`, which the workflow's own UI
  *   (served from its `ui/` folder) calls.
@@ -16,6 +17,7 @@
  * what makes an Agent's own edits to its workflow reversible.
  */
 import { Interface } from "@adelie/core/kernel";
+import type { BenchmarksResponse } from "../api/types.js";
 
 /** A request the workflow's handler receives (the HTTP shape, minus the transport). */
 export interface WorkflowRequest {
@@ -96,6 +98,17 @@ export abstract class WorkflowHost {
   /** The workflow's own document (`state.json`, kept by the server across reloads and rollbacks). */
   abstract getState(): unknown;
   abstract setState(state: unknown): Promise<void>;
+  /**
+   * The Project's Benchmarks, read-only — the same list `/api/projects/<id>/benchmarks` serves,
+   * so a page can be drawn from its handler instead of reaching the Project routes itself.
+   */
+  abstract listBenchmarks(): Promise<BenchmarksResponse>;
+  /**
+   * What this Project has spent so far, in the currency the usage ledger records: `cost` is
+   * null only when nothing was ever priced, and `unpriced` says a lower bound is all it can be
+   * because some usage ran on a model the Project has no price for.
+   */
+  abstract projectCost(): Promise<{ cost: number | null; unpriced: boolean }>;
   abstract log(message: string): void;
 }
 

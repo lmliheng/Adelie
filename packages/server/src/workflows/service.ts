@@ -39,6 +39,8 @@ import type { ServerEvent } from "../api/types.js";
 import type { Channels, Clock, Hmr, Log, Paths } from "../hmr/capabilities.js";
 import { userChannelKey } from "../http/routes/events.js";
 import type { AgentIndex, Members, Projects } from "../mechanisms/projects.js";
+import type { Benchmarks } from "../mechanisms/agents.js";
+import type { UsageQueries } from "../mechanisms/observability.js";
 import type { SessionIndex } from "../mechanisms/sessions.js";
 import type {
   AppCenterListing,
@@ -245,6 +247,8 @@ export class WorkflowService implements Workflows {
   @Use() private readonly sessionIndex!: SessionIndex;
   @Use() private readonly runner!: ScheduleTaskRunner;
   @Use() private readonly sessions!: ScheduleSessionCreator;
+  @Use() private readonly benchmarks!: Benchmarks;
+  @Use() private readonly usage!: UsageQueries;
 
   private readonly loaded = new Map<string, Loaded>();
   private readonly watchers = new Map<string, fs.FSWatcher>();
@@ -654,6 +658,11 @@ export class WorkflowService implements Workflows {
         await ensureState();
         state = next ?? null;
         await writeState(folder.dir, state);
+      },
+      listBenchmarks: () => service.benchmarks.list(projectId),
+      async projectCost() {
+        const { cost, unpriced } = await service.usage.lifetimeCost(projectId);
+        return { cost, unpriced };
       },
       log: (message: string) => service.log.line(`[workflow ${folder.id}] ${message}`),
     };
