@@ -14,6 +14,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import type { PaletteAction } from "@adelie/ui";
 import * as api from "../../api/endpoints";
+import { refusalText } from "../../lib/api-error";
 import { useShortcutLabel } from "../../lib/shortcuts/use-keymap";
 import { S } from "../../lib/strings";
 import {
@@ -49,7 +50,9 @@ export function WorkflowAppPage() {
         setTab(appPageTab(workflowTabsOf(res.workflows, machineId), workflowId, tabKey));
         setFailure(null);
       } catch (err) {
-        if (alive) setFailure(err instanceof Error ? err.message : String(err));
+        // The sentence stands on this page in the reader's language: the server's message is
+        // English-only, so it goes through the same code → text rule as every other refusal.
+        if (alive) setFailure(refusalText(err));
       }
     };
     void load();

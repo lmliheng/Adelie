@@ -13,6 +13,7 @@ import { useNavigate } from "react-router";
 import type { WorkflowInfo, WorkflowVersion } from "@adelie/server/api";
 import { Button, NoticeStrip } from "@adelie/ui";
 import * as api from "../../api/endpoints";
+import { refusalText } from "../../lib/api-error";
 import { formatDateTime } from "../../lib/format";
 import { useShortcutLabel } from "../../lib/shortcuts/use-keymap";
 import { S } from "../../lib/strings";
@@ -192,6 +193,9 @@ export function WorkflowFrame({
   // Removal is armed by a first click and sent by the second; the arm drops when the tab changes.
   const [removeArmed, setRemoveArmed] = useState(false);
   useEffect(() => setRemoveArmed(false), [tab.workflowId]);
+  // Every refusal here is a sentence the reader sees, and the server's own message is
+  // English-only: `refusalText` answers by the error's code in the app's language instead
+  // (lib/api-error.ts), keeping a locally raised condition's own words as they are.
   const [failure, setFailure] = useState<string | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [versions, setVersions] = useState<WorkflowVersion[] | null>(null);
@@ -202,7 +206,7 @@ export function WorkflowFrame({
         (await api.getWorkflowHistory(projectId, agentId, tab.workflowId, tab.machineId)).versions,
       );
     } catch (err) {
-      setFailure(err instanceof Error ? err.message : String(err));
+      setFailure(refusalText(err));
     }
   }, [projectId, agentId, tab.workflowId]);
 
@@ -218,7 +222,7 @@ export function WorkflowFrame({
         (await api.reloadWorkflow(projectId, agentId, tab.workflowId, tab.machineId)).workflow,
       );
     } catch (err) {
-      setFailure(err instanceof Error ? err.message : String(err));
+      setFailure(refusalText(err));
     } finally {
       setBusy(null);
     }
@@ -233,7 +237,7 @@ export function WorkflowFrame({
           .workflow,
       );
     } catch (err) {
-      setFailure(err instanceof Error ? err.message : String(err));
+      setFailure(refusalText(err));
     } finally {
       setBusy(null);
     }
@@ -280,7 +284,7 @@ export function WorkflowFrame({
       await api.removeWorkflow(projectId, agentId, tab.workflowId, tab.machineId);
       onRemoved();
     } catch (err) {
-      setFailure(err instanceof Error ? err.message : String(err));
+      setFailure(refusalText(err));
       setBusy(null);
       setRemoveArmed(false);
     }

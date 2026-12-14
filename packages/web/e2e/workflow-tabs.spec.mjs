@@ -310,13 +310,60 @@ test("removing a workflow takes two clicks: cancel keeps the tab and the folder"
   await expect(page.locator('iframe[title="Board"]')).toHaveCount(1);
   expect(await fs.access(path.join(w.dir, "package.json")).then(() => true)).toBe(true);
 
-  // The second visit and the confirm: the tab goes, the strip goes with it (that was the last
-  // page the Agent contributed), the chat is what is left, and the folder is gone.
+  // The second visit and the confirm: the demo tab goes, the chat is what is left of it, and
+  // the folder is gone. The strip itself stays: since the agent-tuning plugin ships its own
+  // page, a new Agent has another tab beside the chat, so only the demo's own tab may leave.
   await remove.click();
   await page.getByRole("button", { name: "确认移除", exact: true }).click();
-  await expect(strip).toHaveCount(0);
+  await expect(board).toHaveCount(0);
+  await expect(strip.getByRole("tab", { name: "聊天", exact: true })).toBeVisible();
   await expect(page.locator('iframe[title="Board"]')).toHaveCount(0);
   await expect(page.getByPlaceholder(/输入消息/)).toBeVisible();
   await expect(fs.access(path.join(w.dir, "package.json"))).rejects.toThrow();
   expect(console_.unexpected()).toEqual([]);
+});
+
+test("a refused reload, and a refused full-page load, say why in the app's own words", async ({
+  page,
+}) => {
+  // The server's message is English-only, so a failure is worth a sentence only when it went
+  // through the code → text rule; the stub answers a code the app knows, in English, and the
+  // page has to print the app's own sentence — never that message. The one console error is
+  // the 500 this test itself puts in the way.
+  const console_ = watchConsole(page);
+  const crashes = [];
+  page.on("pageerror", (err) => crashes.push(err.message));
+
+  const refused = (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({ error: { code: "internal", message: "Internal server error" } }),
+    });
+
+  const w = await seed(page, "refuse");
+  const { frame } = await openBoard(page, w);
+
+  // Reload refused: the sentence is under the bar, the page on screen is the one that was
+  // there, and the English message did not reach the screen.
+  const reload = "**/api/projects/*/agents/*/workflows/demo/reload";
+  await page.route(reload, refused);
+  const failure = page.locator('div:has(> iframe[title="Board"]) > .ui-notice[data-tone="danger"]');
+  await page.getByRole("button", { name: "重新加载", exact: true }).click();
+  await expect(failure).toHaveText("服务器内部错误，请稍后重试。");
+  await expect(frame.locator("h1")).toHaveText("看板 v1");
+  await expect(page.getByText("Internal server error")).toHaveCount(0);
+  await page.unroute(reload);
+
+  // The full-page route: its list read refused says the same thing in the middle of the page.
+  await page.route(/\/api\/projects\/[^/]+\/agents\/[^/]+\/workflows$/, refused);
+  await page.goto(`/app/${w.projectId}/${w.agentId}/demo/board`);
+  await expect(page.getByText("服务器内部错误，请稍后重试。")).toBeVisible();
+  await expect(page.getByText("Internal server error")).toHaveCount(0);
+
+  // Every console error left is the 500 this test staged; nothing crashed.
+  const unexpected = console_.unexpected();
+  expect(unexpected.filter((e) => !e.text.includes("500"))).toEqual([]);
+  expect(unexpected.some((e) => e.text.includes("500"))).toBe(true);
+  expect(crashes).toEqual([]);
 });
