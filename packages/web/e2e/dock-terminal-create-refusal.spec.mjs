@@ -6,10 +6,11 @@
  * An open dock with no tabs is the picker ("choose what to open here"), and pressing its
  * terminal row is a click that used to leave the screen exactly as it was — the row still
  * there, the shell still absent, and the reason in a toast. Now the sentence stays under the
- * picker, with the server's own words, until the next attempt; a create that lands takes it
- * away. The keyboard path with the dock hidden is unchanged (no surface of its own there —
- * dock.spec.mjs pins that one as a toast). The picker is the surface that asked, and the
- * sentence is where the next attempt is made.
+ * picker, in the reader's language (the refusal code's sentence, not the server's English
+ * message), until the next attempt; a create that lands takes it away. The keyboard path
+ * with the dock hidden is unchanged (no surface of its own there — dock.spec.mjs pins that
+ * one as a toast). The picker is the surface that asked, and the sentence is where the next
+ * attempt is made.
  */
 import { test, expect } from "@playwright/test";
 import { provisionAndLogin } from "./auth.mjs";
@@ -19,8 +20,9 @@ const MOCK = process.env.MOCK_URL;
 const U = "dockuser";
 const P = "password123";
 
-/** The sentence the picker draws: the app's words plus the server's `error.message`. */
-const REFUSED = "无法打开终端：Could not start a shell: posix_spawn failed (mock)";
+/** The sentence the picker draws: the app's words plus the localized text for the code. */
+const REFUSED =
+  "无法打开终端：服务器没能启动 shell。若反复出现，请检查服务器上的终端依赖（node-pty 与它的 spawn-helper）是否完整可用。";
 
 /**
  * A Project without model credentials pops the onboarding overlay (fixed inset-0) as soon as

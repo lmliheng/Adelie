@@ -15,7 +15,9 @@
  * A retry first asks whether the terminal is still there, because a gone terminal is the
  * one failure worth stopping on.
  */
+import { S } from "../../lib/strings";
 import { TerminalOpcode, decodeFrame, encodeFrame, type DecodedFrame } from "./terminal-frames";
+import { terminalRefusalReason } from "./terminal-refusal";
 
 /**
  * How the client probes: one Ping per interval, and silence past the limit is a dead socket
@@ -179,13 +181,16 @@ export class TerminalConnection {
           if (this.stopped) return; // a stop that landed while the probe was out
           if (!present) {
             this.stopped = true;
-            this.deps.onStatus("error", "terminal is gone");
+            // The sentence the status pill shows; read at call time so a locale switch is followed.
+            this.deps.onStatus("error", S.errors.byCode.terminal_not_found);
             return;
           }
         }
       } catch (err) {
         if (this.stopped) return;
-        const detail = err instanceof Error ? err.message : String(err);
+        // A failed terminal call carries the wire detail (`METHOD /path → status <body>`);
+        // say a mapped refusal code in the reader's language instead of showing the body raw.
+        const detail = terminalRefusalReason(err instanceof Error ? err.message : String(err));
         // A first attach is the host's policy failing, and is fatal. A recheck is just this
         // link being down again — the same thing the retry is for, and so is its timeout.
         if (this.terminalId === null) {

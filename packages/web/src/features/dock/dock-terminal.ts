@@ -13,6 +13,7 @@ import {
   type TerminalInfo,
 } from "../terminal/terminal-view";
 import { liveTerminals, noteTerminalCreated, refreshTerminals } from "../terminal/terminal-list";
+import { terminalRefusalReason } from "../terminal/terminal-refusal";
 import { machineForTerminal, rememberTerminalMachine } from "../../lib/terminal-machines";
 import {
   addTerminalTab,
@@ -120,28 +121,13 @@ function setCreateRefusal(text: string): void {
  * The line a refused create is reported with, built from the failure's own detail
  * ("POST /api/terminals → 500 {"error":{"code":…,"message":…}}", see HttpStatusError).
  *
- * The picker's sentence stays on screen until the next attempt, so it carries the server's
- * reason and not the wire truth: the message inside the body when there is one (every API
- * refusal has `error.message`), and the whole detail when the body is not that shape (an
- * HTML error page, a dropped connection). Exported for its own test.
+ * The picker's sentence stays on screen until the next attempt. It says what happened in
+ * the reader's language: `terminalRefusalReason` uses the localized sentence for the
+ * refusal's code when the dictionary has one, else the server's message inside the body,
+ * else the whole detail (an HTML error page, a dropped connection). Exported for its own test.
  */
 export function terminalCreateRefused(detail: string): string {
-  const body = detail.slice(detail.indexOf("{"));
-  if (body.startsWith("{")) {
-    try {
-      const parsed = JSON.parse(body) as {
-        error?: { message?: unknown };
-        message?: unknown;
-      };
-      const message = parsed.error?.message ?? parsed.message;
-      if (typeof message === "string" && message.trim() !== "") {
-        return S.terminal.createRefused(message.trim());
-      }
-    } catch {
-      // Not JSON after all (a proxy's HTML page, half a body): the detail as it came.
-    }
-  }
-  return S.terminal.createRefused(detail);
+  return S.terminal.createRefused(terminalRefusalReason(detail));
 }
 
 /**
@@ -191,7 +177,7 @@ export async function createShellInDock(position?: DockPosition): Promise<void> 
     noteTerminalCreated(created);
     addTerminalTab(created.id, position);
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    const message = terminalRefusalReason(err instanceof Error ? err.message : String(err));
     // A 404 here is not "this terminal is gone" — the endpoint itself is absent, which
     // means the server answering is older than the terminal API (the desktop shell also
     // attaches to an already-running server rather than starting its own).

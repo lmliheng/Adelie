@@ -588,8 +588,9 @@ test("a failed shell create surfaces as a toast, and a later attempt recovers", 
   await page.getByPlaceholder(/输入消息/).waitFor();
   await page.keyboard.press("Control+Backquote");
 
-  // The failure says WHY instead of doing nothing — the server's message included.
-  await expect(page.getByText("posix_spawn failed (mock)")).toBeVisible({ timeout: 10000 });
+  // The failure says WHY instead of doing nothing — the sentence for the refusal code, in the
+  // reader's language (the server's English `message` stays out of the Chinese UI).
+  await expect(page.getByText("服务器没能启动 shell")).toBeVisible({ timeout: 10000 });
   await expect(anyDock(page)).toHaveCount(0);
 
   // Server recovers (unroute) → the next attempt starts a real shell.

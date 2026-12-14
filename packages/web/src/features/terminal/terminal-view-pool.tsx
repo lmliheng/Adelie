@@ -16,6 +16,7 @@ import { createPortal } from "react-dom";
 import { TerminalView, probeJson, type TerminalInfo, type TerminalStatus } from "./terminal-view";
 import { dockActiveKey, isDockVisible, subscribeDock } from "../dock/dock-state";
 import { noteTerminalTitle, refreshTerminals } from "./terminal-list";
+import { S } from "../../lib/strings";
 
 export interface TerminalViewState {
   status: TerminalStatus;
@@ -79,7 +80,7 @@ function setViewState(id: string, patch: Partial<TerminalViewState>): void {
 function attachById(id: string) {
   return async (): Promise<TerminalInfo> => {
     const info = await probeJson<TerminalInfo>(`/api/terminals/${encodeURIComponent(id)}`);
-    if (!info) throw new Error("Terminal no longer exists.");
+    if (!info) throw new Error(S.errors.byCode.terminal_not_found);
     return info;
   };
 }

@@ -6763,6 +6763,14 @@ export const en: Strings = {
       process_not_found: "This background process already exited, or was removed.",
       process_running: "This background process is still running — stop it before removing it.",
       terminal_not_found: "This terminal no longer exists, or it has been closed.",
+      terminal_limit_reached:
+        "You have reached the limit of terminals open at once. Close one and try again.",
+      terminal_exited: "This terminal's shell has exited.",
+      terminal_spawn_failed:
+        "The server could not start a shell. If this keeps happening, check that the server's terminal dependencies (node-pty and its spawn-helper) are intact and executable.",
+      cwd_not_absolute: "The working directory must be an absolute path.",
+      cwd_not_found: "That working directory does not exist.",
+      cwd_not_a_dir: "That path is not a directory.",
       memory_file_not_found: "This memory file no longer exists.",
       memory_scope_not_found: "This memory scope no longer exists.",
       task_in_progress: "This Session already has a task running.",

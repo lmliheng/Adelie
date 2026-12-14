@@ -6871,6 +6871,13 @@ export const zh = {
       process_not_found: "该后台进程已结束或已被移除。",
       process_running: "该后台进程仍在运行，请先结束再移除。",
       terminal_not_found: "该终端已不存在或已被关闭。",
+      terminal_limit_reached: "同时打开的终端已经到了上限，先关掉一个再开新的。",
+      terminal_exited: "这个终端的 shell 已经退出了。",
+      terminal_spawn_failed:
+        "服务器没能启动 shell。若反复出现，请检查服务器上的终端依赖（node-pty 与它的 spawn-helper）是否完整可用。",
+      cwd_not_absolute: "工作目录必须是绝对路径。",
+      cwd_not_found: "这个工作目录不存在。",
+      cwd_not_a_dir: "这个路径不是目录。",
       memory_file_not_found: "该记忆文件已不存在。",
       memory_scope_not_found: "该记忆范围已不存在。",
       task_in_progress: "该 Session 已有任务在运行。",

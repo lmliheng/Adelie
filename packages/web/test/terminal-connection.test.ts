@@ -7,6 +7,7 @@
  * probes it.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { S, setActiveStrings, zh as ZH } from "../src/lib/strings";
 import {
   RETRY_DELAYS_MS,
   TerminalConnection,
@@ -102,7 +103,10 @@ function deferred<T>(): Deferred<T> {
   return { promise, resolve, reject };
 }
 
-afterEach(() => vi.useRealTimers());
+afterEach(() => {
+  vi.useRealTimers();
+  setActiveStrings(ZH);
+});
 
 describe("terminal connection", () => {
   it("reports ready once the socket opens", async () => {
@@ -161,7 +165,25 @@ describe("terminal connection", () => {
     await vi.advanceTimersByTimeAsync(60_000);
 
     expect(h.sockets).toHaveLength(1);
-    expect(h.statuses.at(-1)).toEqual({ status: "error", detail: "terminal is gone" });
+    expect(h.statuses.at(-1)).toEqual({
+      status: "error",
+      detail: S.errors.byCode.terminal_not_found,
+    });
+  });
+
+  it("says a refusal code from the first attach in the reader's language", async () => {
+    vi.useFakeTimers();
+    const wire = new Error(
+      'POST /api/terminals → 500 {"error":{"code":"terminal_spawn_failed","message":"RAW ENGLISH SERVER MESSAGE"}}',
+    );
+    const h = harness({ first: () => Promise.reject(wire) });
+    h.connection.start();
+    await settle();
+
+    expect(h.statuses.at(-1)).toEqual({
+      status: "error",
+      detail: S.errors.byCode.terminal_spawn_failed,
+    });
   });
 
   it("keeps the first attach fatal: the host's policy is not retried", async () => {

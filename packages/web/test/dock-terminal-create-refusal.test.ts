@@ -40,6 +40,10 @@ beforeEach(() => {
   toastStore.setState({ items: [] });
 });
 
+/** What the Chinese UI says for that refusal code (the server's own sentence is English-only). */
+const SPAWN_REFUSED =
+  "服务器没能启动 shell。若反复出现，请检查服务器上的终端依赖（node-pty 与它的 spawn-helper）是否完整可用。";
+
 /** The server's refusal as a failed spawn arrives: a 500 whose body names the reason. */
 function spawnFailure(): Response {
   return apiError(
@@ -60,11 +64,9 @@ describe("a shell create the server refused", () => {
 
     await terminal.createShellInDock("bottom");
 
-    // The sentence the panel draws: ours, with the server's own words — the body's
-    // `error.message`, not the wire line with the JSON still in it.
-    expect(terminal.readTerminalCreateRefusal()).toBe(
-      "无法打开终端：Could not start a shell: posix_spawn failed (mock)",
-    );
+    // The sentence the panel draws: ours, with the reader's sentence for the refusal code —
+    // the body's English `error.message` never reaches the Chinese UI.
+    expect(terminal.readTerminalCreateRefusal()).toBe(`无法打开终端：${SPAWN_REFUSED}`);
     // No tab was created, so the picker is still what the reader faces.
     expect(dock.dockTabs("bottom")).toHaveLength(0);
     // ... and the reason is not ALSO a notice that would dismiss itself.
@@ -105,18 +107,32 @@ describe("a shell create the server refused", () => {
     const toasts = toastStore.getState().items.map((item) => item.text);
     expect(toasts).toHaveLength(1);
     expect(toasts[0]).toContain("终端创建失败");
-    expect(toasts[0]).toContain("posix_spawn failed (mock)");
+    expect(toasts[0]).toContain(SPAWN_REFUSED);
   });
 });
 
 describe("the words of a refused create", () => {
-  it("says the server's own message from an API refusal's body", () => {
+  it("says a mapped refusal code in the reader's language, not the server's message", () => {
     expect(
       terminal.terminalCreateRefused(
         'POST /api/terminals → 500 {"error":{"code":"terminal_spawn_failed","message":"Could not start a shell: posix_spawn failed (mock)"}}',
       ),
-    ).toBe("无法打开终端：Could not start a shell: posix_spawn failed (mock)");
-    // The flat shape a reverse proxy or an older route may answer with.
+    ).toBe(`无法打开终端：${SPAWN_REFUSED}`);
+    // The flat shape a reverse proxy or an older route may answer with, with the code mapped too.
+    expect(
+      terminal.terminalCreateRefused(
+        'POST /api/terminals → 429 {"code":"terminal_limit_reached","message":"Too many."}',
+      ),
+    ).toBe("无法打开终端：同时打开的终端已经到了上限，先关掉一个再开新的。");
+  });
+
+  it("falls back to the server's own message when the code has no sentence", () => {
+    expect(
+      terminal.terminalCreateRefused(
+        'POST /api/terminals → 500 {"error":{"code":"some_code_from_the_future","message":"server words"}}',
+      ),
+    ).toBe("无法打开终端：server words");
+    // The flat shape with no code at all.
     expect(terminal.terminalCreateRefused('POST /api/terminals → 400 {"message":"bad cwd"}')).toBe(
       "无法打开终端：bad cwd",
     );

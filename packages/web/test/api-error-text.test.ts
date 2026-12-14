@@ -272,6 +272,43 @@ describe("authorization refusals", () => {
   });
 });
 
+/**
+ * The terminal family (packages/server/src/terminal/{manager,routes}.ts): a shell the dock or
+ * standalone terminal page asked to create / attach / kill. Terminal requests do not use
+ * `apiFetch`, but the same refusal codes can still reach `apiErrorText` (the kill path is an
+ * ApiError) and the refusal helpers read this table directly — each code needs a sentence in
+ * the reader's language, or a Chinese screen ends in the server's English line.
+ */
+describe("terminal refusals", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  const terminalCodes = [
+    "terminal_not_found",
+    "terminal_limit_reached",
+    "terminal_exited",
+    "terminal_spawn_failed",
+    "cwd_not_absolute",
+    "cwd_not_found",
+    "cwd_not_a_dir",
+  ];
+
+  it("names every terminal refusal in both locales, each with its own explanation", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const texts = terminalCodes.map((code) => apiErrorText(serverError(code)));
+      terminalCodes.forEach((code, index) => {
+        expect(texts[index], `${code} is not localized`).not.toBe("RAW ENGLISH SERVER MESSAGE");
+      });
+      expect(new Set(texts).size).toBe(terminalCodes.length);
+      if (dict === ZH) {
+        for (const text of texts) expect(text).toMatch(/[一-鿿]/);
+      }
+    }
+  });
+});
+
 describe("refusalText (what a dialog puts in its refusal slot)", () => {
   afterEach(() => {
     setActiveStrings(ZH);
