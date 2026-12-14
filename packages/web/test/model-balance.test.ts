@@ -45,7 +45,8 @@ describe("a balance in the display currency", () => {
     expect(displayBalance(single("128.46", "CNY"), "CNY")).toBe("¥128");
     expect(displayBalance(single("128.46", "CNY"), "USD")).toBe("$18.35");
     expect(displayBalance(single("12.5", "USD"), "CNY")).toBe("¥87.50");
-    expect(displayBalance(single("0.162811", "CNY"), "CNY")).toBe("¥0.1628");
+    // Money shows at most three decimals below a unit (formatMoney), so a balance does too.
+    expect(displayBalance(single("0.162811", "CNY"), "CNY")).toBe("¥0.163");
   });
 
   it("sums every currency the account holds into one amount", () => {
