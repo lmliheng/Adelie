@@ -5043,6 +5043,17 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       `win32 → 120s`、`CI → 30s`、其余 5s：本地仍 fail-fast，CI 拿到与 ui / web / server 相同的 30s。见
       「第四百五十九轮」一节。
 
+- [x] **7.325 插件自带页的四条写操作与整页加载被拒时，原因说成应用自己的话（不再是服务端英文原文）**
+      （**2026-12-14 第四百六十轮**落地，提交见「已完成的轮次」；`packages/web` 2 个源码文件全改（5 处
+      改用 `refusalText`）＋ `e2e/workflow-tabs.spec.mjs` 加一条、改一条 ＋ changelog 一对 —— **不碰接口、
+      无新依赖、没有新文案**）：`workflow-tabs.tsx` 的重新加载 / 恢复 / 移除 / 历史读取与
+      `workflow-app-page.tsx` 的整页列表读取原先都写 `err instanceof Error ? err.message : String(err)`，
+      而服务端的消息是英文的（`lib/api-error.ts` 的规矩是按错误码说成本地语言）—— 中文界面上，一次被拒的
+      重新加载在栏下面印 `Internal server error`，没走到服务端的失败还会印出 JavaScript 的原始错误文本。
+      现在五处都走 `refusalText(err)`：服务端答的按码本地化，页面自己发现的条件保留它自己的话。同一份
+      套件里「移除后标签条整条消失」那条的假设也被今早的「插件能自带一页」推翻（agent-tuning 的「评测」
+      页现在每个新 Agent 都有），改成只断言 demo 自己的标签与目录消失。见「第四百六十轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8393,6 +8404,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-14 | 7.322 | **基准包带上版本与来源（评估中心按上游 0.2.22 的包格式）** —— 提交由作者会话在 01:49 写下、**未入台账也未推**，本轮只做独立复核与随推送落地（22 文件 / +1207 −37：内核新格式 6 份源码 + 10 条用例、服务端清单读写、详情页元信息、两套评测技能说明；**不是本轮写的**） | **复核（本轮实测）**：六包 `typecheck` `EXIT=0` · core **72 文件 + 1 跳过 / 1479 通过 + 6 跳过**（含其 10 条新格式用例） · server **235 / 3398 + 6** · web **384 / 4232 + 2** · ui **133 / 1121** · cli **42 / 585**，全绿 · web / server 产物重建通过 · 作者提交未带 changelog，本轮补一对 | `3af9d44de` |
 | 2026-12-14 | 7.323 | **聊天 Markdown：单个波浪号不再把两个区间之间的粗体吞成星号**（上游 `b48ac1500`（`#1884`）同形；2 处源码各 1 行 + 2 处注释改写 + 2 条回归 + 一对 changelog，**无新依赖、不碰接口与文案**）：`remark-gfm` 传 `{ singleTilde: false }`（Web App 的 `REMARK_PLUGINS` 与服务端消息渠道共享处理器），单个 `~` 按正文、`~~` 照旧解析并还原 | **反证（两处独立）**：ui 新用例改前红 —— 收到的 HTML 是 `耗时 3~5 天，进度 **10~20%**，其余照旧`（粗体成了星号）；server 新用例改前红 —— `strong` 不在段落的 children 里 · **改后** ui 5/5、server 49/49 · **真跑**（真服务端 10770 + 自写 Anthropic mock + `/usr/bin/chromium`）：回复正文 `耗时 3~5 天，进度 <strong>10~20%</strong>`、`<del>` 0、正文无 `**`、console 无 error（截图 `r458/reply.png`） · 六包 `typecheck` `EXIT=0`（6 个 `Done`；`gen:ifaces` 217 接口 / 656 类型） · ui **133 / 1121** · core **72 + 1 跳过 / 1479 + 6** · cli **42 / 585** · web **384 / 4232 + 2** · server（`--maxWorkers=3`） **235 / 3398 + 6** · `oxlint` 5 文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 只用了 10770 / 10881（已停） | `779ec6ff8` |
 | 2026-12-14 | 7.324 | **core 的测试截止在 CI 上按 30 秒计：Linux 满载下两个组合层用例 7.3 秒 / 5.9 秒撞穿 5 秒默认**（1 配置文件 2 处、**没有源码 / 接口 / 文案改动、无新依赖、不带 changelog（与 7.316–7.320 那几笔同类测试加固同一口径）**）：`test (core)` 在 run `49153596270`（`3667f9249`，纯台账提交）红在 `agent.test.ts` 的 `Session.switchModel on a real Agent` 两条 —— `a Session that never ran…` 7288ms、`refuses a target…` 5886ms，都越过 vitest 的 5s 默认；同一文件本机空载 136ms / 82ms（整文件 6.2s 对 CI 的 41.8s），是整包单作业与其它矩阵腿争核的调度饥饿。`testTimeout` 改为 `win32 → 120s`、`CI → 30s`、其余 5s（本地仍 fail-fast，CI 与 ui / web / server 同为 30s） | **反证（配置分支，确定性）**：临时 6 秒用例——本地（CI 未设）**红**在 `Test timed out in 5000ms`（5.51s），`CI=true` **绿**（6.49s）；跑完即删 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`）· `oxlint` 该文件 0 警告 0 错误、`prettier --check` 干净（`--write` 一次）、`git diff --check` 干净 · 逐包 test（本地 5s 档）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1484 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **384 文件 / 4234 通过 + 2 跳过** · server（`--maxWorkers=3`）**236 文件 / 3400 通过 + 6 跳过** · hmr 无测试文件（`--passWithNoTests`，退出 0）· 本笔无界面改动，未起服务、未动端口 | `3f648be40` |
+| 2026-12-14 | 7.325 | **插件自带页的四条写操作与整页加载被拒时，原因说成应用自己的话（不再是服务端英文原文）**（2 源码文件、5 处改用 `refusalText`；`e2e/workflow-tabs.spec.mjs` 加 1 条、改 1 条；changelog 一对，**不碰接口、无新依赖、没有新文案**）：`workflow-tabs.tsx` 的重新加载 / 恢复 / 移除 / 历史读取与 `workflow-app-page.tsx` 的整页列表读取原先写 `err instanceof Error ? err.message : String(err)` —— 服务端的 message 是英文的，规矩是按错误码本地化（`lib/api-error.ts`），于是中文界面上一次被拒的重新加载在栏下面印 `Internal server error`，没走到服务端的失败印出 JavaScript 原始文本。同一份套件里「移除后标签条整条消失」那条的假设被今早的「插件能自带一页」推翻（agent-tuning 的「评测」页每个新 Agent 都有），改成只断言 demo 自己的标签与目录消失 | **反证（真服务端 + 真浏览器）**：两个源码文件退回 `HEAD`、重建 Web 产物、同一份用例 → **1 failed**，红字逐字就是 `Internal server error`（`toHaveText` 拿到 `<div class="ui-notice …">Internal server error</div>`）；放回、重建 → **4 passed（29.1 s，整份 spec）** · **改后真看一眼**：截图里栏下红字是「服务器内部错误，请稍后重试。」、页面仍是 `看板 v1`、console 只有这一轮自己桩的 500 · 六包 `typecheck` **`EXIT=0`**（11:01 跑的，此时工作区只有本笔的两个 web 文件；作者线 11:06 起的在途改动不在其中）＋ 提交后 `@adelie/web` 单独再跑一次 `tsc` **`EXIT=0`** · `oxlint` 3 文件 0 警告 0 错误、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test（本地 5s 档）：web **384 文件 / 4234 通过 + 2 跳过** · core 首跑 rc=1（读数未留存）、复跑 **73 文件 + 1 跳过 / 1484 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · server（`--maxWorkers=3`）**236 文件 / 3392 通过 + 8 跳过、6 条红** —— 原因不在本笔：作者线在途改动里 `routes/plugins.ts` 新 import 的 `listInstalledWorkflows` 在 core 尚无导出（`HEAD` 没有这个名字），服务端抛 `TypeError` 变 500，红的正是 plugins / skills / hooks 三份安装类用例 · 端口只用 8940 / 8941（跑完都已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰 | `208d59671` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -44373,3 +44385,68 @@ penguin_agent/{deadline,helper}.mjs`、`plugins/agent-tuning/workflows/evaluatio
 `plugins/agent-tuning/workflows/evaluation/ui/{app.js,index.html}`），与本轮改的
 `packages/core/vitest.config.ts` 无关（该文件不在 style 的告警列表里，本机 `prettier --check` 也干净）。
 按「只动这一条、不动无关文件」的纪律，这 5 个文件的格式留给作者线 / 下一轮处理。
+
+## 第四百六十轮：插件自带页被拒时，原因说成应用自己的话（2026-12-14，条目 7.325）
+
+**开工自检**：分支 `main`；`git status --short` **干净**；`git fetch origin && git merge --ff-only
+origin/main` 与远端无差（HEAD 是 `bff418644`，0.9.5 那笔发布）。开工后作者线 11:06–11:10 在同一棵树上
+写了插件与 Harbor 的改动并提交 `a1aa4613e` 推上远端，11:15 起又有一批在途改动（core 的 `agent-state.ts`、
+server 的 `plugins.ts` / `types.ts`、web 的 `endpoints.ts` / `plugins-page.tsx` 与它的用例）—— 本轮每笔只带
+自己的路径，未提交也未改动它的文件。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了（写侧全在
+桌面壳、部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、`packages/docs` 留到发布期）；3.5 要
+用户拍板、3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节到 7.324 全勾。开工时
+先把上一轮之后的两处已知 server 红核对了一遍 —— 7.316 的计时断言（`4966941d4`）与 macOS 的钥匙解析
+（`15ffa5459`）都已由别的轮次修掉，`main` 的最新 CI（run `49189732671`，`bff418644`）22 个作业全绿。
+于是照这一族的既定做法扫一遍「拒绝留在尝试发生的地方」：web 里剩的 `toastError` 都是没有槽位可画的
+（系统设置、后台刷新、菜单行），新写的机器密码弹窗、插件导入、工作流标签页都已经把原因画在原地；
+真正剩下的一处是**今早刚上线的「插件能自带一页」**——它的失败句子直接印服务端的英文原文。
+
+**缺口是什么**：`packages/web/src/features/workflows/workflow-tabs.tsx` 的四个 `catch`（重新加载、
+版本恢复、移除、历史读取）与 `workflow-app-page.tsx` 的整页列表读取，都写
+`setFailure(err instanceof Error ? err.message : String(err))`。服务端的 `{error:{code,message}}` 的
+`message` 是英文的（`lib/api-error.ts` 顶部写着这条规矩：按 code 说成本地语言），所以中文界面上一次被拒的
+重新加载在栏下面印 `Internal server error`；没走到服务端的失败（页面自己抛的 `Error`）则会印出
+JavaScript 的原始错误文本。
+
+**做了什么**（2 个源码文件、5 处）：五处都改走 `refusalText(err)` —— 服务端答的按码本地化，页面自己
+发现的条件保留它自己的话（与 7.19 那一族全用同一个入口）。注释写明为什么不再直接用 `err.message`。
+顺带修同一份 spec 里一条被今早的提交推翻的假设：`agent-tuning` 插件现在会给每个新 Agent 装上自己的
+「评测」页，所以移除 demo 之后标签条本来就还在；那条改成只断言 demo 自己的标签、目录与 iframe 消失
+（原来断言整条 `tablist` 消失）。
+
+**验证（全部实测）**：
+
+- **反证（真服务端 + 真浏览器，确定性）**：两个源码文件退回 `HEAD`、`@adelie/web` 重建、同一份新用例
+  → **1 failed**，报的是 `toHaveText` 拿到 `<div data-tone="danger" class="ui-notice …">Internal server
+  error</div>`——即改前界面上逐字的英文原文。放回、重建 → 新用例 **1 passed**，整份 spec **4 passed
+  （29.1s）**。
+- **改后真看一眼**：真服务端 8940（`ADELIE_HOME=/root/adelie-fork-data/r460`、`ADELIE_WEB_DIST` 指
+  `packages/web/dist`）+ 仓库自带 mock LLM 8941 + Playwright 自带 chromium；截图里「重新加载」被桩成
+  500 后，栏下面那条红字是「服务器内部错误，请稍后重试。」，页面仍是 `看板 v1`，bar 上的 revision 未变；
+  console 只有这一轮自己桩出的 500，无 pageerror（截图在 scratchpad 的 `r460/refused-reload.png`）。
+- 六包 `typecheck`：**`EXIT=0`**（11:01 跑的，当时工作区只有本笔的两个 web 文件，作者线 11:06 起的在途
+  改动不在其中）；提交后在已提交状态上单独再跑 `@adelie/web` 的 `tsc` **`EXIT=0`**。
+- `oxlint` 3 个改动文件 **0 警告 0 错误**；`prettier --check` 干净；`git diff --check` 干净。
+- 逐包 test（本地 5s 档，`env -u CI`）：web **384 文件 / 4234 通过 + 2 跳过** · core 首跑 rc=1（读数
+  未留存）、复跑 **73 文件 + 1 跳过 / 1484 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** ·
+  server（`--maxWorkers=3`）**236 文件 / 3392 通过 + 8 跳过、6 条红**——**原因不在本笔**：作者线在途的
+  `routes/plugins.ts` 新 import 了 `listInstalledWorkflows`，而 core 还没有导出它（`HEAD` 里没有这个
+  名字），服务端抛 `TypeError: … is not a function` 变成 500，红的正是 plugins / skills / hooks 三份
+  安装类用例（`git show HEAD:…plugins.ts` 里没有这行 import，可逐字核对）。
+- 端口只用 8940 / 8941（跑完都已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落在
+  `/root/adelie-fork-data/r460`，没往 `~/.penguin` / `~/.adelie` 写；截图与临时 spec 留底在 scratchpad
+  的 `r460/` 下（`packages/web/dist`、`test-results` 都是产物，未 `git add`）。
+
+**没做 / 留着**：
+
+- 同一族的另外五处（`harness/module-tree-view.tsx` 1 处、`harness/harness-history-overlay.tsx` 4 处）同样
+  直出 `err.message`；它们不在「插件自带页」这条线上，留给下一轮同形收掉。
+- server 那 6 条红要等作者线把 `listInstalledWorkflows` 的导出补齐后再跑一遍才算数；本笔只动 web，
+  这 6 条与本笔无因果。
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+
+**提交**：代码与 changelog **`208d59671`**；台账（条目 7.325、上表那一行、本节）随本文件另起一笔，
+与代码一同推 `main`。
