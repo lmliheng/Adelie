@@ -1016,7 +1016,7 @@ export const en: Strings = {
     speechTest: "Test connection",
     speechTestRunning: "Testing…",
     speechTestOk: (endpoint: string): string => `Reachable, at ${endpoint}`,
-    /** Followed by the service's own sentence, untranslated. */
+    /** Followed by the localized reason, or the provider's own sentence when it refused. */
     speechTestFailed: (endpoint: string): string => `Not reachable, at ${endpoint}: `,
     realtimeTitle: "Real-time voice",
     /** Disclosed at the pane heading: what a call is, and where the key lives. */

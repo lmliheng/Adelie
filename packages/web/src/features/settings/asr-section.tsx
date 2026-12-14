@@ -26,6 +26,7 @@ import * as api from "../../api/endpoints";
 import { apiErrorText } from "../../lib/api-error";
 import { S } from "../../lib/strings";
 import { toneInk } from "../../lib/tone";
+import { speechProbeFailureText } from "./asr-probe";
 import { asrRefusal } from "./asr-save-refusal";
 
 export function AsrSection() {
@@ -98,7 +99,8 @@ export function AsrSection() {
 
   /**
    * Ask the service whether it will take what is on screen. `ok: false` comes back as a result
-   * rather than as a failure — the check ran, and what it found is the provider's own sentence.
+   * rather than as a failure — the check ran, and what it found is either the provider's own
+   * sentence or a code the app phrases in the reader's language (`asr-probe.ts`).
    */
   const runCheck = async () => {
     if (stored === null) return;
@@ -162,7 +164,7 @@ export function AsrSection() {
       ? ""
       : check.ok
         ? S.settings.speechTestOk(check.endpoint)
-        : S.settings.speechTestFailed(check.endpoint) + check.message;
+        : S.settings.speechTestFailed(check.endpoint) + speechProbeFailureText(check);
   return (
     <SettingsSection
       actions={

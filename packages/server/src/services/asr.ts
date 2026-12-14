@@ -19,6 +19,7 @@
  */
 import { setTimeout as sleep } from "node:timers/promises";
 import { WebSocket } from "undici";
+import type { AsrErrorCode } from "../api/types.js";
 
 /** Site the speech endpoint hangs off when nothing is configured. */
 export const DEFAULT_ASR_BASE_URL = "https://tokendance.space";
@@ -67,8 +68,7 @@ const PROBE_TIMEOUT_MS = 8_000;
 const OVERALL_SLACK_MS = 30_000;
 
 /** A failure the route turns into an HTTP answer. `code` is what the Web App localizes. */
-export type AsrErrorCode =
-  "asr_unreachable" | "asr_credential_refused" | "asr_upstream" | "asr_timeout";
+export type { AsrErrorCode };
 
 export class AsrError extends Error {
   constructor(
@@ -275,8 +275,17 @@ const PROBE_BYTES = ASR_SAMPLE_RATE;
 export interface AsrProbe {
   /** Whether the configured site answered a whole task with this model and key. */
   ok: boolean;
-  /** The provider's own words when it refused, this product's sentence when it was unreachable; empty when ok. */
+  /**
+   * The provider's own words when it refused; this product's English sentence when the failure
+   * was one it could name (unreachable, refused credential, timeout); empty when ok.
+   */
   message: string;
+  /**
+   * The code for a failure this product named, so the Web App can say it in the reader's
+   * language; absent when ok. `asr_upstream` still carries the provider's own sentence in
+   * `message`, which is the one the settings page shows as it came.
+   */
+  code?: AsrErrorCode;
 }
 
 /**
@@ -286,15 +295,16 @@ export interface AsrProbe {
  * utterance reaches a service that answers it.
  *
  * A refusal is an ANSWER, not a failure of the check: everything comes back as `ok: false`
- * carrying the sentence the provider sent, which is what the settings page puts in front of the
- * operator. Only a bug inside this file throws.
+ * carrying the sentence the provider sent and, when this product named the failure itself, its
+ * code so the settings page can say it in the reader's language. Only a bug inside this file
+ * throws.
  */
 export async function probeAsr(req: Omit<AsrRequest, "pcm" | "sampleRate">): Promise<AsrProbe> {
   try {
     await transcribe({ ...req, pcm: new Uint8Array(PROBE_BYTES), sampleRate: ASR_SAMPLE_RATE });
     return { ok: true, message: "" };
   } catch (err) {
-    if (err instanceof AsrError) return { ok: false, message: err.message };
+    if (err instanceof AsrError) return { ok: false, code: err.code, message: err.message };
     throw err;
   }
 }

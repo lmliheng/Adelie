@@ -39,6 +39,9 @@ const KEY_STORED = "已保存密钥";
 const KEY_MISSING = "尚未保存密钥，语音输入暂不可用";
 /** S.errors.byCode.invalid_asr_base_url. */
 const BASE_URL_REFUSED = "服务地址必须是完整的 http(s) 地址。";
+/** S.errors.byCode.asr_credential_refused. */
+const CREDENTIAL_REFUSED =
+  "语音服务不认这把密钥：到「设置 → 服务器 → 语音输入」检查 API 密钥，改完点「测试连通性」。";
 /** The endpoint the stubbed check reports, and the sentence it produces. */
 const ENDPOINT = "ws://127.0.0.1:9/asr/v1";
 const CHECK_OK = `连通正常，用的是 ${ENDPOINT}`;
@@ -248,6 +251,20 @@ test("the check probes the fields on screen, and an edit clears the verdict it i
   await stubCheck(page, { ok: false, message, endpoint: ENDPOINT });
   await probe.click();
   await expect(form.getByText(`连不通，用的是 ${ENDPOINT}：${message}`)).toBeVisible();
+  await expect(form.getByRole("alert")).toHaveCount(1);
+
+  // A failure this product named carries its code: the page says why in the reader's language
+  // instead of putting the server's English sentence beside the endpoint.
+  await page.unroute("**/api/asr/test");
+  await stubCheck(page, {
+    ok: false,
+    code: "asr_credential_refused",
+    message: "The speech service refused the credential (HTTP 401).",
+    endpoint: ENDPOINT,
+  });
+  await probe.click();
+  await expect(form.getByText(`连不通，用的是 ${ENDPOINT}：${CREDENTIAL_REFUSED}`)).toBeVisible();
+  await expect(form.getByText("refused the credential")).toHaveCount(0);
   await expect(form.getByRole("alert")).toHaveCount(1);
 
   // Nothing above was a save: the server still holds the pair it held when the page opened.

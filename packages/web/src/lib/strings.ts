@@ -1090,7 +1090,7 @@ export const zh = {
     speechTest: "测试连通性",
     speechTestRunning: "正在测试…",
     speechTestOk: (endpoint: string): string => `连通正常，用的是 ${endpoint}`,
-    /** Followed by the service's own sentence, untranslated. */
+    /** Followed by the localized reason, or the provider's own sentence when it refused. */
     speechTestFailed: (endpoint: string): string => `连不通，用的是 ${endpoint}：`,
     realtimeTitle: "实时语音",
     /** Disclosed at the pane heading: what a call is, and where the key lives. */

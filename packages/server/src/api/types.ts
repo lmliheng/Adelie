@@ -467,14 +467,26 @@ export interface AsrTestRequest {
 }
 
 /**
+ * The failure codes `POST /api/asr/test` and `POST /api/asr/transcribe` answer with. The Web App
+ * localizes a code it knows; `asr_upstream` is the provider's own refusal, so its message is the
+ * sentence to show as it came.
+ */
+export type AsrErrorCode =
+  "asr_unreachable" | "asr_credential_refused" | "asr_upstream" | "asr_timeout";
+
+/**
  * POST /api/asr/test result. `ok: false` is a check that RAN and found a problem, not a failed
- * request: `message` is then the provider's own words (nothing is translated in between), and
- * `endpoint` is the WebSocket the check actually used — the site setting resolves to two
- * different paths, so naming it is how the operator sees which one this site took.
+ * request: `message` is then the provider's own words when the service refused, or this
+ * product's English sentence for a failure named by `code` — the Web App answers a code it knows
+ * in the reader's language — and `endpoint` is the WebSocket the check actually used. The site
+ * setting resolves to two different paths, so naming it is how the operator sees which one this
+ * site took.
  */
 export interface AsrTestResponse {
   ok: boolean;
   message: string;
+  /** Why the check says not ok, when this product named the failure; absent on a successful check. */
+  code?: AsrErrorCode;
   endpoint: string;
 }
 

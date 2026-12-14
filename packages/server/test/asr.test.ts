@@ -380,6 +380,7 @@ describe("speech input", () => {
     const body = (await res.json()) as AsrTestResponse;
     expect(body.ok).toBe(true);
     expect(body.message).toBe("");
+    expect(body.code).toBeUndefined();
     // The endpoint reported says which of the two sites this address resolved to.
     expect(body.endpoint).toBe(
       `${upstream.url.replace(/^http/, "ws")}/gateway/alibaba/api-ws/v1/inference`,
@@ -419,6 +420,7 @@ describe("speech input", () => {
     expect(refused.status).toBe(200);
     const body = (await refused.json()) as AsrTestResponse;
     expect(body.ok).toBe(false);
+    expect(body.code).toBe("asr_upstream");
     expect(body.message).toContain("in good standing");
     await upstream.close();
     upstream = null;
@@ -428,6 +430,7 @@ describe("speech input", () => {
     expect(dead.status).toBe(200);
     const deadBody = (await dead.json()) as AsrTestResponse;
     expect(deadBody.ok).toBe(false);
+    expect(deadBody.code).toBe("asr_unreachable");
     expect(deadBody.message).toContain("Could not reach");
   });
 
@@ -447,6 +450,7 @@ describe("speech input", () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as AsrTestResponse;
     expect(body.ok).toBe(false);
+    expect(body.code).toBe("asr_credential_refused");
     expect(body.message).toContain("401");
     await refusing.close();
   });
