@@ -17,7 +17,10 @@
  * - Given an older page, loading it adds that page's updates without mixing them into the tail.
  * - Given a reconnect, rebuilding the tail preserves its updates without duplicating them.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { ApiError } from "../src/api/client";
+import { S, setActiveStrings, zh as ZH } from "../src/lib/strings";
+import { en as EN } from "../src/lib/strings-en";
 import {
   approvalDecision,
   assistantText,
@@ -52,6 +55,8 @@ import type {
   ToolCallItem,
   UserImageItem,
 } from "../src/lib/omni/stream-model";
+
+afterEach(() => setActiveStrings(ZH));
 
 /** Override a message timestamp (constructor defaults to the current time). */
 function at<M extends OmniMessage>(msg: M, ts: string): M {
@@ -800,6 +805,22 @@ describe("windowed history: tail-first load + scroll-up backfill", () => {
     expect(h.controller.older.error).toBeNull();
     expect(h.controller.prefixItems.length).toBeGreaterThan(0);
   });
+
+  it("a failed backfill's reason is phrased in the reader's language", async () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const h = createHarness();
+      const p = h.controller.load();
+      h.controller.handleServer({ type: "task_state", state: "idle" });
+      h.resolveLoad(HISTORY_TASK, undefined, null, pageInfo({ before: "1:8", earlierTurns: 1 }));
+      await p;
+      const older = h.controller.loadOlder();
+      h.rejectLoad(new ApiError(404, "session_not_found", "RAW ENGLISH SERVER MESSAGE"));
+      await older;
+      expect(h.controller.older.error).toBe(S.errors.byCode.session_not_found);
+      expect(h.controller.older.error).not.toBe("RAW ENGLISH SERVER MESSAGE");
+    }
+  });
 });
 
 describe("memory updates in paginated history", () => {
@@ -1001,6 +1022,18 @@ describe("history load failure and retry (#6)", () => {
     expect(h.errors[h.errors.length - 1]).toBeNull();
     // The idle snapshot in the buffer isn't lost: the history-closing stats row is produced.
     expect(h.controller.model.items.some((i) => i.kind === "task_stats")).toBe(true);
+  });
+
+  it("a server refusal to the history read is phrased by its code, not the English message", async () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const h = createHarness();
+      const p = h.controller.load();
+      h.rejectLoad(new ApiError(404, "session_not_found", "RAW ENGLISH SERVER MESSAGE"));
+      await p;
+      expect(h.errors[h.errors.length - 1]).toBe(S.errors.byCode.session_not_found);
+      expect(h.errors[h.errors.length - 1]).not.toBe("RAW ENGLISH SERVER MESSAGE");
+    }
   });
 
   it("retry without a failure is a no-op (history is not replayed twice)", async () => {

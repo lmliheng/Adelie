@@ -56,6 +56,7 @@ import {
 } from "./stream-model";
 import type { ChatItem, StreamModel } from "./stream-model";
 import { seedPriorStats } from "./task-stats";
+import { refusalText } from "../api-error";
 
 /** A single pending approval (keyed by approvalKey(origin, toolCallId)). */
 export interface PendingApproval {
@@ -521,7 +522,9 @@ export function createStreamController(deps: StreamControllerDeps): StreamContro
       if (disposed || currentEpoch !== epoch) return;
       failed = true;
       deps.onLoading(false);
-      deps.onError(e instanceof Error ? e.message : String(e));
+      // The history fetch throws ApiError, whose message is the server's English; the page shows
+      // this string as-is, so phrase a refusal the way every other refusal in the app is phrased.
+      deps.onError(refusalText(e));
     }
   };
 
@@ -567,7 +570,8 @@ export function createStreamController(deps: StreamControllerDeps): StreamContro
       outlineOffset = res.page.earlierTurns;
     } catch (e) {
       if (disposed || currentEpoch !== epoch) return;
-      older.error = e instanceof Error ? e.message : String(e);
+      // Same rule as the initial load: keep the user-facing reason in the reader's language.
+      older.error = refusalText(e);
     } finally {
       if (!disposed && currentEpoch === epoch) {
         older.loading = false;
