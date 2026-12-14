@@ -20,6 +20,7 @@ import type {
   DirListResponse,
   HookItem,
   InstalledPluginsResponse,
+  InstalledWorkflowItem,
   DevicesResponse,
   MachinesResponse,
   MeResponse,
@@ -160,7 +161,10 @@ export interface DemoFixtures {
   schedules: ProjectScheduleItem[];
   library: PluginLibraryResponse;
   pluginFiles: Record<string, Record<string, string>>;
-  installed: Record<string, { skills: SkillMetadataItem[]; hooks: HookItem[] }>;
+  installed: Record<
+    string,
+    { skills: SkillMetadataItem[]; hooks: HookItem[]; workflows: InstalledWorkflowItem[] }
+  >;
   installedPlugins: InstalledPluginsResponse;
   pluginIndex: PluginIndexResponse;
   readmes: Record<string, string>;
@@ -826,12 +830,16 @@ export function buildFixtures(lang: Lang, now: number): DemoFixtures {
           events: ["stop"],
         },
       ],
+      // The demo holds no workflow folders, so no installed app either (the workflows route
+      // answers an empty list too) — the App Center reads from here and shows no tiles.
+      workflows: [],
     },
     [IDS.agents.notes]: {
       skills: [
         skill("report-writer", "撰写结构化报告", "Write structured reports", "2026.09.02.1"),
       ],
       hooks: [],
+      workflows: [],
     },
   };
 

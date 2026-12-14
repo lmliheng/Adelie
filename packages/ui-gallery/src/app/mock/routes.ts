@@ -31,6 +31,10 @@ import type {
   AgentsResponse,
   AgentVaultConfigDto,
   AllProjectSchedulesResponse,
+  AppCenterLayout,
+  AppCenterLayoutResponse,
+  AppCenterResponse,
+  AppCenterShortcut,
   ApprovalMode,
   AsrConfigResponse,
   AsrTestResponse,
@@ -1201,7 +1205,7 @@ router
       stateDir: template.stateDir.replace(IDS.agents.notes, id),
       activeSessionCount: 0,
     };
-    store.f.installed[id] = { skills: [], hooks: [] };
+    store.f.installed[id] = { skills: [], hooks: [], workflows: [] };
     store.f.vault[id] = { entries: [] };
     store.f.memory[id] = {
       overview: { ...store.f.memory[IDS.agents.notes]!.overview, scopes: [] },
@@ -2763,8 +2767,17 @@ router
 
 const installedOf = (ctx: Ctx) => {
   const agent = agentOf(ctx);
-  return (ctx.store.f.installed[agent.agentId] ??= { skills: [], hooks: [] });
+  return (ctx.store.f.installed[agent.agentId] ??= { skills: [], hooks: [], workflows: [] });
 };
+
+/** What one Agent holds of the plugin library, as the server's install routes answer it. */
+const installedParts = (
+  installed: ReturnType<typeof installedOf>,
+): AgentPluginsInstallResponse => ({
+  skills: installed.skills,
+  hooks: installed.hooks,
+  workflows: installed.workflows,
+});
 
 const libraryPlugins = (store: DemoStore) => store.f.library.groups.flatMap((g) => g.plugins);
 
@@ -2810,6 +2823,9 @@ router
     group.plugins = group.plugins.filter((p) => !(p.name === params.plugin && p.source === "user"));
     return empty();
   })
+  .get("/api/projects/:projectId/agents/:agentId/plugins", (ctx): AgentPluginsInstallResponse =>
+    installedParts(installedOf(ctx)),
+  )
   .post("/api/projects/:projectId/agents/:agentId/plugins", (ctx): unknown => {
     const installed = installedOf(ctx);
     const agent = agentOf(ctx);
@@ -2834,14 +2850,17 @@ router
           events: [...plugin.hooks],
         });
       }
+      // The apps a plugin ships are installed beside its skills and hooks; each folder then
+      // names this plugin as the one that wrote it, the way the server's install marker says.
+      for (const id of plugin.workflows ?? []) {
+        installed.workflows = installed.workflows.filter((w) => w.id !== id);
+        installed.workflows.push({ id, plugin: { name: plugin.name, version: plugin.version } });
+      }
       agent.pluginUpdates = agent.pluginUpdates.filter((u) => u.name !== name);
     }
     agent.skillCount = installed.skills.length;
     agent.hookCount = installed.hooks.length;
-    return json(
-      { skills: installed.skills, hooks: installed.hooks } satisfies AgentPluginsInstallResponse,
-      201,
-    );
+    return json(installedParts(installed), 201);
   })
   .get("/api/projects/:projectId/agents/:agentId/skills", (ctx): AgentSkillsResponse => ({
     skills: installedOf(ctx).skills,
@@ -3277,10 +3296,71 @@ router
 // Workflows and the Project's plugin list
 // ---------------------------------------------------------------------------------------------
 
+const isAppCenterLayout = (value: unknown): value is AppCenterLayout =>
+  typeof value === "object" &&
+  value !== null &&
+  (value as { v?: unknown }).v === 1 &&
+  Array.isArray((value as { items?: unknown }).items);
+
+/**
+ * The App Center's tiles: every workflow folder its Agents hold in the demo, in Agent order.
+ * The demo's folders are those its plugin installs recorded (the workflows route above answers
+ * an empty list too), so the stock fixtures show no tiles. `hidden` lists the ones whose
+ * manifest keeps them off — the demo keeps none. The layout is the viewer's own, read from
+ * the prefs the server keeps it in (ui_prefs.appCenterLayouts, by Project id).
+ */
+function appCenterListing(store: DemoStore, projectId: string, hidden: boolean): AppCenterResponse {
+  const shortcuts: AppCenterShortcut[] = [];
+  if (!hidden) {
+    for (const agent of store.f.agents) {
+      for (const workflow of store.f.installed[agent.agentId]?.workflows ?? []) {
+        shortcuts.push({
+          agentId: agent.agentId,
+          workflowId: workflow.id,
+          title: workflow.id,
+          path: `/app/${projectId}/${agent.agentId}/${workflow.id}`,
+          build: "ready",
+          ...(workflow.plugin !== null ? { plugin: workflow.plugin.name } : {}),
+        });
+      }
+    }
+  }
+  return {
+    shortcuts,
+    unavailable: { agents: [] },
+    layout: store.f.prefs.appCenterLayouts?.[projectId] ?? null,
+  };
+}
+
 router
   .get("/api/projects/:projectId/agents/:agentId/workflows", (): { workflows: WorkflowInfo[] } => ({
     workflows: [],
   }))
+  .get("/api/projects/:projectId/app-center", ({ store, params }): AppCenterResponse =>
+    appCenterListing(store, params.projectId ?? "", false),
+  )
+  .get("/api/projects/:projectId/app-center/hidden", ({ store, params }): AppCenterResponse =>
+    appCenterListing(store, params.projectId ?? "", true),
+  )
+  .put(
+    "/api/projects/:projectId/app-center/layout",
+    ({ store, params, body }): AppCenterLayoutResponse => {
+      const projectId = params.projectId ?? "";
+      const layout = record(body).layout;
+      if (layout !== null && !isAppCenterLayout(layout)) {
+        fail(400, "bad_request", "layout must be { v: 1, items: [...] }, or null.");
+      }
+      const layouts = { ...(store.f.prefs.appCenterLayouts ?? {}) };
+      if (layout === null) delete layouts[projectId];
+      else layouts[projectId] = layout;
+      store.f.prefs = { ...store.f.prefs, appCenterLayouts: layouts };
+      return { layout: layouts[projectId] ?? null };
+    },
+  )
+  .patch("/api/projects/:projectId/agents/:agentId/workflows/:workflowId/app-center", (ctx) => {
+    agentOf(ctx);
+    return notFound("Workflow");
+  })
   .post("/api/projects/:projectId/agents/:agentId/workflows/:workflowId/reload", () =>
     notFound("Workflow"),
   )

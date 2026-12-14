@@ -350,6 +350,27 @@ describe("the mocked API", () => {
     expect(gone.status).toBe(404);
   });
 
+  it("answers the App Center and each Agent's installed plugin parts, keeping the layout in prefs", async () => {
+    const store = resetStore({ lang: "en", signedIn: true });
+    const project = store.f.project.projectId;
+    const agent = store.f.agents[0]!.agentId;
+    // The installs route has the same shape the install writes (skills, hooks, workflow folders).
+    expect((await api.getAgentPluginInstalls(project, agent)).workflows).toEqual([]);
+    // No workflow folders exist in the demo, so both App Center lists are empty — the layout
+    // still round-trips through the viewer's prefs as the server keeps it.
+    expect(await api.getAppCenter(project)).toEqual({
+      shortcuts: [],
+      unavailable: { agents: [] },
+      layout: null,
+    });
+    expect((await api.getAppCenterHidden(project)).shortcuts).toEqual([]);
+    const layout = { v: 1 as const, items: [{ type: "app" as const, app: `${agent}/board` }] };
+    await expect(api.putAppCenterLayout(project, layout)).resolves.toEqual({ layout });
+    expect((await api.getAppCenter(project)).layout).toEqual(layout);
+    await expect(api.putAppCenterLayout(project, null)).resolves.toEqual({ layout: null });
+    expect((await api.getAppCenter(project)).layout).toBeNull();
+  });
+
   it("refuses what needs a server behind it with one code the app turns into a toast", async () => {
     resetStore({ lang: "en", signedIn: true });
     await expect(api.createProject({ projectId: "x" })).rejects.toMatchObject({
