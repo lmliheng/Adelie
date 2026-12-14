@@ -28,6 +28,17 @@
         }
       },
       {
+        "id": "web.apps",
+        "key": "apps",
+        "path": "/apps",
+        "nav": "main",
+        "admin": false,
+        "released": true,
+        "renderer": {
+          "builtin": "AppsPage"
+        }
+      },
+      {
         "id": "web.agent-settings",
         "key": "agent-settings",
         "path": "/agents/:agentId",

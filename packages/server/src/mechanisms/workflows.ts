@@ -134,6 +134,87 @@ export interface WorkflowInfo {
    * — pages under `ui/` that no tab shows, say. Never a failure: `error` is that.
    */
   hints: string[];
+  /**
+   * What the current `package.json` declares for the App Center, with `show` as it takes
+   * effect: a manifest that declares nothing reads `show: true`. Absent when the declaration
+   * does not hold up — `appCenterHint` says why.
+   */
+  appCenter?: WorkflowAppCenter;
+  /** Why a `penguin.appCenter` that is there is not used, with the fix; absent when there is none. */
+  appCenterHint?: string;
+}
+
+/**
+ * How a workflow appears in its Project's App Center: `penguin.appCenter` in its own
+ * package.json, beside `penguin.version` and `penguin.modules`. Only `show: false` keeps it
+ * off; absent, or without `show`, the workflow has a tile there.
+ */
+export interface WorkflowAppCenter {
+  /** As read, the effective value: a manifest may leave it out, which reads `true`. */
+  show: boolean;
+  /** At most 60 characters; the first tab's title, else the package name, when absent. */
+  title?: string;
+  /** At most 60 characters; the first tab's `titleZh` when absent. */
+  titleZh?: string;
+  /**
+   * An image file under `ui/`, at most 256 KB: SVG, PNG, JPEG, WebP, GIF or AVIF, its
+   * extension naming the format its bytes are. A letter tile when absent.
+   */
+  icon?: string;
+  /** The key of the tab the tile opens; the first tab when absent. */
+  tab?: string;
+}
+
+/** An icon as a listing sends it: the URL its bytes are served from. */
+export interface IconRef {
+  url: string;
+}
+
+/** One tile of the App Center: a workflow whose manifest does not keep it off. */
+export interface AppCenterShortcut {
+  agentId: string;
+  /** The workflow package's declared name, independent of its folder. */
+  packageName?: string;
+  workflowId: string;
+  title: string;
+  titleZh?: string;
+  icon?: IconRef;
+  /** The library plugin that installed the workflow (its install marker); absent for one written by hand. */
+  plugin?: string;
+  /** The page the tile opens: `/app/<projectId>/<agentId>/<workflowId>[/<tab>]`. */
+  path: string;
+  /** The declared tab key when the manifest names one; else the workflow's first. */
+  tab?: string;
+  /**
+   * Where its build stands: `building` while a load of its files is under way, `failed` when
+   * the last load recorded an error, else `ready` (a folder this process has not loaded yet
+   * is ready — opening it loads it).
+   */
+  build: "ready" | "building" | "failed";
+  /** With `build: "failed"`: the load error `.build/status.json` records. */
+  error?: string;
+}
+
+/** One viewer's arrangement of a Project's App Center: the grid in order, apps and folders. */
+export interface AppCenterLayout {
+  v: 1;
+  items: AppCenterLayoutItem[];
+}
+
+/** A tile of the layout: one app by `<agentId>/<workflowId>`, or a folder of apps. */
+export type AppCenterLayoutItem =
+  { type: "app"; app: string } | { type: "folder"; id: string; name: string; apps: string[] };
+
+/** What a listing could not offer, so the page can say why a tile is missing. */
+export interface AppCenterUnavailable {
+  /** These Agents' folders could not be read. */
+  agents: string[];
+}
+
+/** One reading of the App Center: the tiles, what could not be offered, and nothing else. */
+export interface AppCenterListing {
+  shortcuts: AppCenterShortcut[];
+  unavailable: AppCenterUnavailable;
 }
 
 export interface WorkflowVersion {
@@ -176,4 +257,29 @@ export abstract class Workflows {
   ): Promise<WorkflowInfo>;
   /** Deletes the folder and its recorded versions; the instance goes with them. */
   abstract remove(projectId: string, agentId: string, workflowId: string): Promise<void>;
+  /**
+   * The App Center's tiles: every Agent's workflows whose manifest does not keep them off
+   * (`hidden: true` lists the ones that do), read from the files — nothing is loaded or
+   * compiled. Each tile's build state comes from what the last load recorded.
+   */
+  abstract appCenter(projectId: string, hidden: boolean): Promise<AppCenterListing>;
+  /**
+   * The bytes of one workflow's declared App Center icon, checked again on the way out;
+   * null when the declaration does not name one or the file no longer holds up.
+   */
+  abstract appCenterIcon(
+    projectId: string,
+    agentId: string,
+    workflowId: string,
+  ): Promise<{ bytes: Buffer; type: string } | null>;
+  /**
+   * Writes `penguin.appCenter.show` in the workflow's package.json (keeping every other key)
+   * and reloads it, so the answer is the workflow as the reload left it.
+   */
+  abstract setAppCenter(
+    projectId: string,
+    agentId: string,
+    workflowId: string,
+    show: boolean,
+  ): Promise<WorkflowInfo>;
 }

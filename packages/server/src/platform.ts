@@ -172,6 +172,7 @@ import { Schedules, Scheduling, SessionIndex, SessionOrigins } from "./mechanism
 import { Workflows } from "./mechanisms/workflows.js";
 import { WorkflowService } from "./workflows/service.js";
 import { WorkflowRoutes } from "./workflows/routes.js";
+import { AppCenterRoutes } from "./workflows/app-center-routes.js";
 import {
   ErrorLog,
   Errors,
@@ -537,7 +538,7 @@ export class CompanyModule {}
 export class ApiModule {}
 
 @Module({
-  children: [WorkflowService, WorkflowRoutes],
+  children: [WorkflowService, WorkflowRoutes, AppCenterRoutes],
   exports: [Workflows],
 })
 export class WorkflowsModule {}

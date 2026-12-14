@@ -15,6 +15,7 @@ export const en: Strings = {
     chat: "Chat",
     newChat: "New chat",
     agents: "Agents",
+    apps: "Apps",
     models: "Models",
     machines: "Machines",
     devices: "Devices",
@@ -1300,6 +1301,29 @@ export const en: Strings = {
     fileCount: (n: number) => `${n} files`,
     /** How many workflows (apps) a plugin ships, on its card's tag line. */
     count: (n: number): string => (n === 1 ? "1 workflow" : `${n} workflows`),
+  },
+  apps: {
+    title: "Apps",
+    pageDesc:
+      "Each Agent's workflows in this Project, read from their own manifests: open one in a window, fill the app, or hide it from the App Center here.",
+    loading: "Loading…",
+    empty: "No apps yet. Workflows an Agent writes that have a page show up here.",
+    loadFailed: "Could not read the app list: ",
+    unavailable: (agents: string) => `Could not read these Agents' folders: ${agents}`,
+    /** How many tiles this viewer sees. */
+    count: (n: number) => (n === 1 ? "1 app" : `${n} apps`),
+    open: "Open",
+    fullPage: "Fill the app",
+    hide: "Hide from the App Center",
+    close: "Close",
+    build: { building: "Building", failed: "Failed to load" },
+    hiddenTitle: "Hidden apps",
+    hiddenEmpty: "Nothing is hidden.",
+    restore: "Show again",
+    arrangeFailed: "The arrangement was not saved: ",
+    fromPlugin: (name: string) => `From the plugin ${name}`,
+    /** A tile without a declared icon: the first letter of the title. */
+    letterTile: (title: string) => [...title][0] ?? "?",
   },
   harnessHistory: {
     title: "Harness history",

@@ -244,6 +244,13 @@ export function meRoutes(deps: MeRouteDeps): Hono<AppEnv> {
     if (body.keybindings !== undefined) {
       body.keybindings = validateKeybindings(body.keybindings);
     }
+    // A structured document with bounds of its own: written only through the route that
+    // validates it, never merged blind here.
+    if (body.appCenterLayouts !== undefined) {
+      throw badRequest(
+        "appCenterLayouts is set by PUT /api/projects/:projectId/app-center/layout, not the prefs.",
+      );
+    }
     const raw = deps.prefsRepo.get(c.var.user.userId);
     let current: UiPrefs = {};
     if (raw !== null) {

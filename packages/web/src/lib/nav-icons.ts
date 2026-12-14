@@ -9,6 +9,8 @@ import { ICONS } from "@adelie/ui";
 export const NAV_ICONS = {
   /** Agents: the robot head, the one glyph in the app that means "agent". */
   agents: ICONS.robot,
+  /** The App Center (a home): every Agent's apps on one grid. */
+  apps: ICONS.house,
   /** Plugin library (the puzzle piece). */
   plugins: ICONS.puzzle,
   /** Model library (a chip). */

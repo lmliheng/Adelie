@@ -41,6 +41,7 @@ import { userChannelKey } from "../http/routes/events.js";
 import type { AgentIndex, Members, Projects } from "../mechanisms/projects.js";
 import type { SessionIndex } from "../mechanisms/sessions.js";
 import type {
+  AppCenterListing,
   WorkflowInfo,
   WorkflowInput,
   WorkflowRequest,
@@ -51,6 +52,8 @@ import type {
 } from "../mechanisms/workflows.js";
 import { ScheduleSessionCreator, ScheduleTaskRunner } from "../runtime/scheduler.js";
 import { compileWorkflow, pruneBuilds, writeLoadStatus } from "./compile.js";
+import { appCenterListing } from "./app-center.js";
+import { checkIcon, writeAppCenterShow } from "./app-center-manifest.js";
 import { installHarnessTypes, readHarnessTable } from "./harness-types.js";
 import { checkIfaces, ifaceQuestions } from "../plugin/iface-check.js";
 import { loadTypeScript } from "../plugin/typescript.js";
@@ -401,6 +404,43 @@ export class WorkflowService implements Workflows {
     this.forget(projectId, agentId, workflowId);
   }
 
+  async appCenter(projectId: string, hidden: boolean): Promise<AppCenterListing> {
+    return appCenterListing(
+      {
+        root: this.paths.root,
+        agents: this.agents.list(projectId).map((row) => row.agentId),
+        building: (agentId, workflowId) => this.loading.has(key(projectId, agentId, workflowId)),
+      },
+      projectId,
+      hidden,
+    );
+  }
+
+  async appCenterIcon(
+    projectId: string,
+    agentId: string,
+    workflowId: string,
+  ): Promise<{ bytes: Buffer; type: string } | null> {
+    const folder = await this.folder(projectId, agentId, workflowId);
+    if (folder.appCenterIcon === null) return null;
+    // Checked again on the way out: the file may have been replaced since the folder was read.
+    const checked = await checkIcon(folder.dir, folder.appCenterIcon);
+    return "icon" in checked ? { bytes: checked.icon.bytes, type: checked.icon.mime } : null;
+  }
+
+  async setAppCenter(
+    projectId: string,
+    agentId: string,
+    workflowId: string,
+    show: boolean,
+  ): Promise<WorkflowInfo> {
+    const folder = await this.folder(projectId, agentId, workflowId);
+    await writeAppCenterShow(folder.dir, show);
+    // The watcher reloads the folder a moment later; reloading here makes the answer the
+    // workflow as the edit left it, recorded as a version like any other load.
+    return this.reload(projectId, agentId, workflowId);
+  }
+
   // ---- internals ------------------------------------------------------------------
 
   private async folder(
@@ -434,6 +474,8 @@ export class WorkflowService implements Workflows {
       loadedAt: l.loadedAt,
       error: l.error,
       hints: loadHints(l.folder.uiRev, l.tabs, l.error),
+      ...(l.folder.appCenter !== undefined ? { appCenter: l.folder.appCenter } : {}),
+      ...(l.folder.appCenterHint !== null ? { appCenterHint: l.folder.appCenterHint } : {}),
     };
   }
 

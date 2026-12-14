@@ -297,6 +297,10 @@ import type {
   VersionHistoryResponse,
   WorkflowInfo,
   WorkflowVersion,
+  AppCenterLayout,
+  AppCenterLayoutResponse,
+  AppCenterResponse,
+  AppCenterWorkflowResponse,
   VersionRollbackResponse,
   VersionResponse,
   WeChatBindingPutRequest,
@@ -3021,6 +3025,33 @@ export const removeWorkflow = (
     method: "DELETE",
     server: machineId,
   });
+
+// ---- The App Center: the Project's workflows as tiles ----
+const appCenterBase = (projectId: string) =>
+  `/api/projects/${encodeURIComponent(projectId)}/app-center`;
+/** Every Agent's shown workflows as tiles, what could not be read, and this viewer's arrangement. */
+export const getAppCenter = (projectId: string) =>
+  apiFetch<AppCenterResponse>(appCenterBase(projectId));
+/** The workflows whose manifest says `show: false`, so a hidden one can be shown again. */
+export const getAppCenterHidden = (projectId: string) =>
+  apiFetch<AppCenterResponse>(`${appCenterBase(projectId)}/hidden`);
+/** Replaces this viewer's arrangement of the Project's App Center; null restores the server's order. */
+export const putAppCenterLayout = (projectId: string, layout: AppCenterLayout | null) =>
+  apiFetch<AppCenterLayoutResponse>(`${appCenterBase(projectId)}/layout`, {
+    method: "PUT",
+    body: { layout },
+  });
+/** Hides or shows one workflow in the App Center: rewrites `penguin.appCenter.show` and reloads. */
+export const setWorkflowAppCenter = (
+  projectId: string,
+  agentId: string,
+  workflowId: string,
+  show: boolean,
+) =>
+  apiFetch<AppCenterWorkflowResponse>(
+    `${workflowsBase(projectId, agentId)}/${encodeURIComponent(workflowId)}/app-center`,
+    { method: "PATCH", body: { show } },
+  );
 
 // ---- The plugins a Project asks for, and the confinement agent commands run under ----
 /**

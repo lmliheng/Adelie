@@ -19,7 +19,8 @@ import { createHash, randomBytes } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { agentDir } from "@adelie/core";
-import type { WorkflowVersion } from "../mechanisms/workflows.js";
+import type { WorkflowAppCenter, WorkflowVersion } from "../mechanisms/workflows.js";
+import { readAppCenterDeclaration } from "./app-center-manifest.js";
 
 export const STATE_FILE = "state.json";
 export const UI_DIR = "ui";
@@ -34,6 +35,12 @@ export interface WorkflowFolder {
   revision: string;
   uiRev: string | null;
   pkg: { name: string; version: string | null };
+  /** `penguin.appCenter` as it takes effect; undefined when the declaration does not hold up. */
+  appCenter?: WorkflowAppCenter;
+  /** Why a declaration that is there is not used; null when there is nothing to say. */
+  appCenterHint: string | null;
+  /** The declared App Center icon's path under `ui/`, already checked; null when it names none. */
+  appCenterIcon: string | null;
 }
 
 export function workflowsDir(root: string, projectId: string, agentId: string): string {
@@ -98,14 +105,23 @@ export async function readFolder(dir: string, id: string): Promise<WorkflowFolde
   } catch {
     return null;
   }
-  let pkg: { name?: unknown; version?: unknown } = {};
+  let pkg: Record<string, unknown> = {};
   try {
-    pkg = JSON.parse(raw) as typeof pkg;
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
+      pkg = parsed as Record<string, unknown>;
+    }
   } catch {
     // A broken package.json is still a workflow folder: the loader reports the error.
   }
   const files = (await walk(dir)).filter((f) => f !== STATE_FILE);
   const ui = files.filter((f) => f.startsWith(`${UI_DIR}/`));
+  // The App Center declaration is read here, with the folder, so a listing never has to
+  // open the manifest again — and the icon is checked once per read, its URL cache-busted
+  // by the revision this same read computes.
+  const appCenter = await readAppCenterDeclaration(dir, pkg, id);
+  const name = pkg["name"];
+  const version = pkg["version"];
   return {
     id,
     dir,
@@ -113,9 +129,12 @@ export async function readFolder(dir: string, id: string): Promise<WorkflowFolde
     revision: await hashFiles(dir, files),
     uiRev: ui.length === 0 ? null : await hashFiles(dir, ui),
     pkg: {
-      name: typeof pkg.name === "string" && pkg.name !== "" ? pkg.name : id,
-      version: typeof pkg.version === "string" ? pkg.version : null,
+      name: typeof name === "string" && name !== "" ? name : id,
+      version: typeof version === "string" ? version : null,
     },
+    ...(appCenter.appCenter !== undefined ? { appCenter: appCenter.appCenter } : {}),
+    appCenterHint: appCenter.hint,
+    appCenterIcon: appCenter.icon,
   };
 }
 

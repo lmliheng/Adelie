@@ -25,7 +25,8 @@
  */
 import { NAV_PAGE_KEYS, PAGES } from "./pages";
 
-export type NavGroupKey = "agents" | "plugins" | "models" | "machines" | "usage" | "benchmark";
+export type NavGroupKey =
+  "agents" | "apps" | "plugins" | "models" | "machines" | "usage" | "benchmark";
 /**
  * The manifest, derived from the app's own module.json (lib/pages.ts): every page whose
  * `nav` is "main", in manifest order. The literal key type above is the set the strings
@@ -80,6 +81,7 @@ export function navEntryKeysFor(isAdmin: boolean): readonly NavEntryKey[] {
 export const DEFAULT_PINNED_NAV_KEYS: ReadonlySet<NavEntryKey> = new Set<NavEntryKey>([
   "newChat",
   "agents",
+  "apps",
   "models",
   "plugins",
 ]);

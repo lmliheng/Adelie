@@ -22,6 +22,7 @@ export const zh = {
     chat: "对话",
     newChat: "新建对话",
     agents: "智能体",
+    apps: "应用",
     models: "模型库",
     machines: "机器管理",
     devices: "设备",
@@ -1375,6 +1376,29 @@ export const zh = {
     fileCount: (n: number) => `${n} 个文件`,
     /** How many workflows (apps) a plugin ships, on its card's tag line. */
     count: (n: number): string => `${n} 个工作流`,
+  },
+  apps: {
+    title: "应用",
+    pageDesc:
+      "这个 Project 里每个 Agent 的工作流，读的是各自的清单：点开就在窗口里用，全屏打开、或在应用中心隐藏也在这里。",
+    loading: "加载中…",
+    empty: "还没有应用。Agent 写下的、带页面的工作流会出现在这里。",
+    loadFailed: "读不到应用列表：",
+    unavailable: (agents: string) => `这些 Agent 的目录读不到：${agents}`,
+    /** How many tiles this viewer sees. */
+    count: (n: number) => `${n} 个应用`,
+    open: "打开",
+    fullPage: "全屏打开",
+    hide: "在应用中心隐藏",
+    close: "关闭",
+    build: { building: "正在构建", failed: "加载失败" },
+    hiddenTitle: "已隐藏的应用",
+    hiddenEmpty: "没有隐藏的应用。",
+    restore: "重新显示",
+    arrangeFailed: "排列没保存下来：",
+    fromPlugin: (name: string) => `来自插件 ${name}`,
+    /** A tile without a declared icon: the first letter of the title. */
+    letterTile: (title: string) => [...title][0] ?? "?",
   },
   harnessHistory: {
     title: "Harness 历史",

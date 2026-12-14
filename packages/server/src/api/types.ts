@@ -41,7 +41,12 @@ import type {
   RegistryThemeEntry,
 } from "@adelie/core";
 import type { IfacesDiff } from "@adelie/hmr";
-import type { WorkflowInfo } from "../mechanisms/workflows.js";
+import type {
+  AppCenterLayout,
+  AppCenterShortcut,
+  AppCenterUnavailable,
+  WorkflowInfo,
+} from "../mechanisms/workflows.js";
 
 // ---------------------------------------------------------------------------
 // General
@@ -909,6 +914,12 @@ export interface UiPrefs {
   lastOrgKey?: string;
   /** The one group balance shown beside the user name (pinned on the models page); null when unpinned. */
   pinnedBalance?: PinnedBalance | null;
+  /**
+   * The App Center's arrangement, per Project id — the viewer's own, and the only shape in
+   * `ui_prefs` with bounds of its own: written through PUT /api/projects/:p/app-center/layout
+   * (bounded there), never by the generic prefs merge.
+   */
+  appCenterLayouts?: Record<string, AppCenterLayout>;
   [key: string]: unknown;
 }
 
@@ -5534,7 +5545,34 @@ export type {
   WorkflowVersion,
   WorkflowRequest,
   WorkflowResponse,
+  WorkflowAppCenter,
+  AppCenterShortcut,
+  AppCenterLayout,
+  AppCenterLayoutItem,
+  AppCenterUnavailable,
 } from "../mechanisms/workflows.js";
+
+/**
+ * GET /api/projects/:p/app-center: the tiles (each Agent's shown workflows, read from their
+ * manifests), the Agents whose folders could not be read, and the viewer's own arrangement
+ * (null: the server's order). GET …/app-center/hidden answers the same with the workflows
+ * whose manifest says `show: false`, so a hidden app can be shown again.
+ */
+export interface AppCenterResponse {
+  shortcuts: AppCenterShortcut[];
+  unavailable: AppCenterUnavailable;
+  layout: AppCenterLayout | null;
+}
+
+/** PUT /api/projects/:p/app-center/layout `{ layout }`: the layout as stored; null clears it. */
+export interface AppCenterLayoutResponse {
+  layout: AppCenterLayout | null;
+}
+
+/** PATCH /api/projects/:p/agents/:a/workflows/:id/app-center `{ show }`: the workflow as the reload left it. */
+export interface AppCenterWorkflowResponse {
+  workflow: WorkflowInfo;
+}
 
 /** GET /api/version/history: the harness versions this data root has committed, newest first. */
 export type VersionHistoryResponse = HarnessHistory;

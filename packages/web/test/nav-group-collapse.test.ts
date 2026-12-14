@@ -81,16 +81,16 @@ describe("navKeysFor", () => {
 });
 
 describe("pinned vs. collapsible", () => {
-  it("defaults: New chat, Agents, Models and Plugins pinned; the rest collapsible", () => {
+  it("defaults: New chat, Agents, Apps, Models and Plugins pinned; the rest collapsible", () => {
     expect(splitNavEntries(navEntryKeysFor(true), {})).toEqual({
-      pinned: ["newChat", "agents", "models", "plugins"],
+      pinned: ["newChat", "agents", "apps", "models", "plugins"],
       collapsible: ["machines", "devices", "usage", "benchmark"],
     });
   });
 
   it("a member's areas are cut from their own entries: an admin-only page is in neither", () => {
     expect(splitNavEntries(navEntryKeysFor(false), {})).toEqual({
-      pinned: ["newChat", "agents", "models", "plugins"],
+      pinned: ["newChat", "agents", "apps", "models", "plugins"],
       collapsible: ["devices", "usage", "benchmark"],
     });
     // A choice stored for it (an admin signed in on this browser before) offers nothing.
@@ -104,7 +104,7 @@ describe("pinned vs. collapsible", () => {
     expect(isNavPinned("models", unpinned)).toBe(false);
     // Models lands ahead of Machines (its manifest place), not at the end it was moved to.
     expect(splitNavEntries(navEntryKeysFor(true), unpinned)).toEqual({
-      pinned: ["newChat", "agents", "plugins"],
+      pinned: ["newChat", "agents", "apps", "plugins"],
       collapsible: ["models", "machines", "devices", "usage", "benchmark"],
     });
   });
@@ -114,7 +114,7 @@ describe("pinned vs. collapsible", () => {
     const second = withNavPinned(withNavPinned({}, "usage", true), "benchmark", true);
     expect(first).toEqual(second);
     expect(splitNavEntries(navEntryKeysFor(true), first)).toEqual({
-      pinned: ["newChat", "agents", "models", "plugins", "usage", "benchmark"],
+      pinned: ["newChat", "agents", "apps", "models", "plugins", "usage", "benchmark"],
       collapsible: ["machines", "devices"],
     });
   });
@@ -166,9 +166,9 @@ describe("pinned vs. collapsible", () => {
 describe("visibleNavKeys", () => {
   it("expanded shows the viewer's every entry; collapsed leaves only the pinned ones visible and reachable (the sidebar renders the folded rows inert at zero height)", () => {
     expect(visibleNavKeys(false)).toEqual(navEntryKeysFor(true));
-    expect(visibleNavKeys(true)).toEqual(["newChat", "agents", "models", "plugins"]);
+    expect(visibleNavKeys(true)).toEqual(["newChat", "agents", "apps", "models", "plugins"]);
     expect(visibleNavKeys(false, false)).toEqual(navEntryKeysFor(false));
-    expect(visibleNavKeys(true, false)).toEqual(["newChat", "agents", "models", "plugins"]);
+    expect(visibleNavKeys(true, false)).toEqual(["newChat", "agents", "apps", "models", "plugins"]);
   });
 
   it("renders the pinned area first, then the collapsible one", () => {
@@ -176,6 +176,7 @@ describe("visibleNavKeys", () => {
     expect(visibleNavKeys(false, true, overrides)).toEqual([
       "newChat",
       "agents",
+      "apps",
       "plugins",
       "models",
       "machines",
@@ -183,7 +184,7 @@ describe("visibleNavKeys", () => {
       "usage",
       "benchmark",
     ]);
-    expect(visibleNavKeys(true, true, overrides)).toEqual(["newChat", "agents", "plugins"]);
+    expect(visibleNavKeys(true, true, overrides)).toEqual(["newChat", "agents", "apps", "plugins"]);
   });
 });
 
@@ -204,6 +205,7 @@ describe("persisted collapse state (one global localStorage key)", () => {
     expect(visibleNavKeys(initialNavGroupCollapsed(s))).toEqual([
       "newChat",
       "agents",
+      "apps",
       "models",
       "plugins",
     ]);
@@ -218,7 +220,7 @@ describe("persisted collapse state (one global localStorage key)", () => {
     const s = memoryStorage({ [NAV_GROUP_COLLAPSED_KEY]: "collapsed" });
     expect(initialNavGroupCollapsed(s)).toBe(true);
     const shown = visibleNavKeys(initialNavGroupCollapsed(s), true, initialNavPinOverrides(s));
-    expect(shown).toEqual(["newChat", "agents", "models", "plugins"]);
+    expect(shown).toEqual(["newChat", "agents", "apps", "models", "plugins"]);
   });
 
   it("unrecognized stored values fall back to expanded", () => {
@@ -256,7 +258,7 @@ describe("persisted pin choices (one global localStorage key)", () => {
     const restored = initialNavPinOverrides(s);
     expect(restored).toEqual(moved);
     expect(splitNavEntries(navEntryKeysFor(true), restored)).toEqual({
-      pinned: ["newChat", "agents", "plugins", "usage"],
+      pinned: ["newChat", "agents", "apps", "plugins", "usage"],
       collapsible: ["models", "machines", "devices", "benchmark"],
     });
   });
@@ -271,7 +273,7 @@ describe("persisted pin choices (one global localStorage key)", () => {
     const s = memoryStorage({
       [NAV_PINNED_KEY]: JSON.stringify({
         traces: true,
-        apps: false,
+        reports: false,
         models: false,
         machines: true,
       }),

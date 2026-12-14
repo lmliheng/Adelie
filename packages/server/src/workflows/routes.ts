@@ -23,6 +23,7 @@ import { requireValidId } from "../http/validate.js";
 import type { Access } from "../mechanisms/projects.js";
 import type { WorkflowRequest, WorkflowResponse, Workflows } from "../mechanisms/workflows.js";
 import { WorkflowNotFound } from "./service.js";
+import { AppCenterManifestInvalid } from "./app-center-manifest.js";
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -250,6 +251,37 @@ export function workflowRoutes(deps: WorkflowRouteDeps): Hono<AppEnv> {
     const { projectId, agentId } = scope(c);
     await deps.workflows.remove(projectId, agentId, c.req.param("id")).catch(notFound);
     return c.body(null, 204);
+  });
+
+  // The App Center switch: member-level, like reload and remove. It rewrites one key in the
+  // manifest and reloads, so the answer is the workflow as the edit left it.
+  app.patch("/:id/app-center", async (c) => {
+    const { projectId, agentId } = scope(c);
+    const body = (await c.req.json().catch(() => ({}))) as { show?: unknown };
+    if (typeof body.show !== "boolean")
+      throw new HttpError(400, "bad_request", "show must be true or false");
+    const workflow = await deps.workflows
+      .setAppCenter(projectId, agentId, c.req.param("id"), body.show)
+      .catch((err: unknown): never => {
+        if (err instanceof AppCenterManifestInvalid)
+          throw new HttpError(400, "bad_request", `package.json cannot be edited: ${err.message}`);
+        return notFound(err);
+      });
+    return c.json({ workflow });
+  });
+
+  // The icon a tile's URL names: kept for good, since the URL carries the folder's revision.
+  app.get("/:id/app-center/icon", async (c) => {
+    const { projectId, agentId } = scope(c);
+    const icon = await deps.workflows
+      .appCenterIcon(projectId, agentId, c.req.param("id"))
+      .catch(notFound);
+    if (icon === null)
+      throw new HttpError(404, "not_found", "This workflow declares no App Center icon.");
+    return c.body(new Uint8Array(icon.bytes), 200, {
+      "content-type": icon.type,
+      "cache-control": "public, max-age=31536000, immutable",
+    });
   });
 
   app.get("/:id/ui/*", async (c) => {
