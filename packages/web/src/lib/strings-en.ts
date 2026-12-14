@@ -1312,6 +1312,11 @@ export const en: Strings = {
     unavailable: (agents: string) => `Could not read these Agents' folders: ${agents}`,
     /** How many tiles this viewer sees. */
     count: (n: number) => (n === 1 ? "1 app" : `${n} apps`),
+    search: "Search apps",
+    searchPlaceholder: "Search by name, agent or plugin",
+    searchClear: "Clear search",
+    searchEmpty: (query: string) => `No app matches “${query}”.`,
+    recent: "Recently used",
     open: "Open",
     fullPage: "Fill the app",
     hide: "Hide from the App Center",

@@ -23,6 +23,7 @@ import {
   Notice,
   PageFrame,
   PageHeader,
+  SearchInput,
   Skeleton,
   toastError,
 } from "@adelie/ui";
@@ -34,12 +35,13 @@ import { agentDisplayName, useProject } from "../../state/project";
 import { useLocale } from "../../state/locale";
 import {
   appKey,
-  appsOf,
   arrangementOf,
+  filterViews,
   layoutOf,
   shortcutsByKey,
   type AppView,
 } from "./apps-arrangement";
+import { readRecent, rememberRecent } from "./apps-recent";
 
 const NO_SHORTCUTS: AppCenterResponse = {
   shortcuts: [],
@@ -47,21 +49,33 @@ const NO_SHORTCUTS: AppCenterResponse = {
   layout: null,
 };
 
-/** One tile's icon: the declared image, else the title's first letter. */
-function TileIcon({ shortcut, title }: { shortcut: AppCenterShortcut; title: string }) {
+/** One tile's icon: the declared image, else the title's first letter; `small` for the recent row. */
+function TileIcon({
+  shortcut,
+  title,
+  small = false,
+}: {
+  shortcut: AppCenterShortcut;
+  title: string;
+  small?: boolean;
+}) {
+  const box = small
+    ? "flex h-6 w-6 flex-none items-center justify-center rounded-md text-xs font-semibold"
+    : "flex h-10 w-10 flex-none items-center justify-center rounded-lg text-base font-semibold";
+  const image = small ? "h-6 w-6" : "h-10 w-10";
   if (shortcut.icon !== undefined) {
     return (
       <img
         src={shortcut.icon.url}
         alt=""
-        className="h-10 w-10 flex-none rounded-lg object-contain"
+        className={`${image} flex-none rounded-lg object-contain`}
       />
     );
   }
   return (
     <span
       aria-hidden="true"
-      className="flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-gray-100 text-base font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-200"
+      className={`${box} bg-gray-100 text-gray-700 dark:bg-fill-neutral dark:text-gray-300`}
     >
       {S.apps.letterTile(title)}
     </span>
@@ -88,8 +102,8 @@ function AppWindow({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-2 md:p-8">
-      <div className="flex h-full w-full flex-col overflow-hidden rounded-xl bg-white shadow-2xl dark:bg-gray-950">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-2 md:p-6">
+      <div className="flex h-full w-full flex-col overflow-hidden rounded-xl bg-white shadow-xl dark:bg-gray-950">
         <div className="flex items-center gap-3 border-b border-gray-200 px-4 py-2 dark:border-gray-800">
           <TileIcon shortcut={shortcut} title={title} />
           <div className="min-w-0">
@@ -122,6 +136,8 @@ export function AppsPage() {
   const [failure, setFailure] = useState<string | null>(null);
   const [opened, setOpened] = useState<string | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [query, setQuery] = useState("");
+  const [recent, setRecent] = useState<string[]>([]);
 
   const agentName = useCallback(
     (agentId: string) => {
@@ -148,8 +164,10 @@ export function AppsPage() {
 
   useEffect(() => {
     setListing(null);
+    setQuery("");
+    setRecent(projectId === "" ? [] : readRecent(projectId));
     void load();
-  }, [load]);
+  }, [load, projectId]);
 
   /** One tile's text in the reader's language: the declaration's titles, else the workflow's own. */
   const titleOf = useCallback(
@@ -163,6 +181,33 @@ export function AppsPage() {
   const listingNow = listing ?? NO_SHORTCUTS;
   const byKey = useMemo(() => shortcutsByKey(listingNow), [listingNow]);
   const views = useMemo(() => arrangementOf(listingNow), [listingNow]);
+
+  /** The Agent's display name joins a tile's search terms: people look apps up by who made them. */
+  const extraOf = useCallback(
+    (shortcut: AppCenterShortcut) => [agentName(shortcut.agentId)],
+    [agentName],
+  );
+  const searching = query.trim() !== "";
+  const shown = useMemo(
+    () => (searching ? filterViews(views, byKey, query, extraOf) : views),
+    [searching, views, byKey, query, extraOf],
+  );
+  /** The recent row, in the order they were opened, minus tiles that have since gone or been hidden. */
+  const recentTiles = useMemo(
+    () =>
+      searching
+        ? []
+        : recent
+            .map((key) => byKey.get(key))
+            .filter((shortcut): shortcut is AppCenterShortcut => shortcut !== undefined),
+    [searching, recent, byKey],
+  );
+
+  /** A tile is used by opening it — which is also what the recent row remembers. */
+  const openTile = (key: string) => {
+    setOpened(key);
+    if (projectId !== "") setRecent(rememberRecent(projectId, key));
+  };
 
   /** Stores the arrangement as the viewer's layout; a failure says so and keeps the old one. */
   const arrange = async (next: AppView[]) => {
@@ -193,15 +238,15 @@ export function AppsPage() {
           <div
             role="button"
             tabIndex={0}
-            onClick={() => setOpened(key)}
+            onClick={() => openTile(key)}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
-                setOpened(key);
+                openTile(key);
               }
             }}
-            className="group flex cursor-pointer flex-col gap-3 rounded-xl border border-gray-200 bg-white p-3 text-left transition hover:border-gray-300 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700"
-            title={S.apps.open}
+            className="group flex cursor-pointer flex-col gap-3 rounded-xl border border-gray-200 bg-white p-3 text-left transition-colors hover:border-gray-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700"
+            data-tooltip={S.apps.open}
           >
             <div className="flex items-start gap-3">
               <TileIcon shortcut={shortcut} title={titleOf(shortcut)} />
@@ -222,11 +267,11 @@ export function AppsPage() {
                 <Badge tone="neutral">{S.apps.build.building}</Badge>
               )}
               {shortcut.plugin !== undefined && (
-                <span className="truncate" title={S.apps.fromPlugin(shortcut.plugin)}>
+                <span className="truncate" data-tooltip={S.apps.fromPlugin(shortcut.plugin)}>
                   {S.apps.fromPlugin(shortcut.plugin)}
                 </span>
               )}
-              <span className="ml-auto flex flex-none items-center gap-1 opacity-0 transition group-hover:opacity-100 focus-within:opacity-100">
+              <span className="ml-auto flex flex-none items-center gap-1 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                 <Link
                   to={shortcut.path}
                   onClick={(e) => e.stopPropagation()}
@@ -243,7 +288,7 @@ export function AppsPage() {
                     void setShown(shortcut, false);
                   }}
                   className="rounded p-1 hover:bg-gray-100 dark:hover:bg-gray-800"
-                  title={S.apps.hide}
+                  data-tooltip={S.apps.hide}
                   aria-label={S.apps.hide}
                 >
                   <GlyphIcon d={ICONS.eyeOff} size={ICON_SIZE.rowLead} />
@@ -272,6 +317,19 @@ export function AppsPage() {
         </Notice>
       )}
 
+      {views.length > 0 && (
+        <div className="mb-4 max-w-sm">
+          <SearchInput
+            icon
+            value={query}
+            onChange={setQuery}
+            placeholder={S.apps.searchPlaceholder}
+            aria-label={S.apps.search}
+            clearLabel={S.apps.searchClear}
+          />
+        </div>
+      )}
+
       {listing === null && failure === null ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <Skeleton className="h-28" />
@@ -280,53 +338,79 @@ export function AppsPage() {
         </div>
       ) : views.length === 0 ? (
         <EmptyState title={S.apps.empty} />
+      ) : shown.length === 0 ? (
+        <EmptyState title={S.apps.searchEmpty(query.trim())} />
       ) : (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {views.map((view, index) =>
-            view.type === "app" ? (
-              <div
-                key={view.app}
-                draggable
-                onDragStart={() => setDragIndex(index)}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  if (dragIndex === null || dragIndex === index) return;
-                  const next = [...views];
-                  const [moved] = next.splice(dragIndex, 1);
-                  if (moved !== undefined) next.splice(index, 0, moved);
-                  setDragIndex(null);
-                  void arrange(next);
-                }}
-                className="min-w-0"
-              >
-                {grid([view.app])}
+        <>
+          {recentTiles.length > 0 && (
+            <section className="mb-6">
+              <h2 className="mb-2 text-xs font-medium text-gray-500 dark:text-gray-400">
+                {S.apps.recent}
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {recentTiles.map((shortcut) => (
+                  <button
+                    type="button"
+                    key={appKey(shortcut)}
+                    onClick={() => openTile(appKey(shortcut))}
+                    className="flex min-w-0 cursor-pointer items-center gap-2 rounded-lg border border-gray-200 bg-white py-1 pr-2.5 pl-1.5 text-left transition-colors hover:border-gray-300 focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:outline-none dark:border-gray-800 dark:bg-gray-900 dark:hover:border-gray-700"
+                    data-tooltip={S.apps.open}
+                    aria-label={S.apps.open}
+                  >
+                    <TileIcon shortcut={shortcut} title={titleOf(shortcut)} small />
+                    <span className="max-w-40 truncate text-sm">{titleOf(shortcut)}</span>
+                  </button>
+                ))}
               </div>
-            ) : (
-              <div
-                key={`folder-${view.id}`}
-                draggable
-                onDragStart={() => setDragIndex(index)}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  if (dragIndex === null || dragIndex === index) return;
-                  const next = [...views];
-                  const [moved] = next.splice(dragIndex, 1);
-                  if (moved !== undefined) next.splice(index, 0, moved);
-                  setDragIndex(null);
-                  void arrange(next);
-                }}
-                className="min-w-0 rounded-xl border border-dashed border-gray-300 p-2 sm:col-span-2 dark:border-gray-700"
-              >
-                <div className="mb-2 px-1 text-xs font-medium text-gray-500 dark:text-gray-400">
-                  {view.name}
-                </div>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">{grid(view.apps)}</div>
-              </div>
-            ),
+            </section>
           )}
-        </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {shown.map((view, index) =>
+              view.type === "app" ? (
+                <div
+                  key={view.app}
+                  draggable
+                  onDragStart={() => setDragIndex(index)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (dragIndex === null || dragIndex === index) return;
+                    const next = [...views];
+                    const [moved] = next.splice(dragIndex, 1);
+                    if (moved !== undefined) next.splice(index, 0, moved);
+                    setDragIndex(null);
+                    void arrange(next);
+                  }}
+                  className="min-w-0"
+                >
+                  {grid([view.app])}
+                </div>
+              ) : (
+                <div
+                  key={`folder-${view.id}`}
+                  draggable
+                  onDragStart={() => setDragIndex(index)}
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (dragIndex === null || dragIndex === index) return;
+                    const next = [...views];
+                    const [moved] = next.splice(dragIndex, 1);
+                    if (moved !== undefined) next.splice(index, 0, moved);
+                    setDragIndex(null);
+                    void arrange(next);
+                  }}
+                  className="min-w-0 rounded-xl border border-dashed border-gray-300 p-2 sm:col-span-2 dark:border-gray-700"
+                >
+                  <div className="mb-2 px-1 text-xs font-medium text-gray-500 dark:text-gray-400">
+                    {view.name}
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">{grid(view.apps)}</div>
+                </div>
+              ),
+            )}
+          </div>
+        </>
       )}
 
       {hidden.length > 0 && (

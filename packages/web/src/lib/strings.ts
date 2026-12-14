@@ -1387,6 +1387,11 @@ export const zh = {
     unavailable: (agents: string) => `这些 Agent 的目录读不到：${agents}`,
     /** How many tiles this viewer sees. */
     count: (n: number) => `${n} 个应用`,
+    search: "搜索应用",
+    searchPlaceholder: "按名称、智能体或插件搜索",
+    searchClear: "清除搜索",
+    searchEmpty: (query: string) => `没有找到与「${query}」匹配的应用。`,
+    recent: "最近使用",
     open: "打开",
     fullPage: "全屏打开",
     hide: "在应用中心隐藏",

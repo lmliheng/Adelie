@@ -70,3 +70,59 @@ export function appsOf(view: AppView): string[] {
 export function shortcutsByKey(listing: AppCenterResponse): Map<string, AppCenterShortcut> {
   return new Map(listing.shortcuts.map((s) => [appKey(s), s]));
 }
+
+/**
+ * Whether a tile answers a search: every word of the query appears in one of its names — either
+ * title, the workflow id, the Agent id or its display name, the plugin that installed it — in
+ * either case. An empty query answers everything, so the box being empty never hides a tile.
+ */
+export function matchesQuery(
+  shortcut: AppCenterShortcut,
+  query: string,
+  extra: readonly string[] = [],
+): boolean {
+  const words = query
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((word) => word !== "");
+  if (words.length === 0) return true;
+  const haystack = [
+    shortcut.title,
+    shortcut.titleZh ?? "",
+    shortcut.workflowId,
+    shortcut.agentId,
+    shortcut.plugin ?? "",
+    ...extra,
+  ]
+    .join(" ")
+    .toLowerCase();
+  return words.every((word) => haystack.includes(word));
+}
+
+/**
+ * The views a search leaves: an app stays when it answers, a folder keeps the apps that do and
+ * dissolves into its one remaining app when the rest are filtered out (the same rule a stored
+ * layout follows). Folders the query empties disappear rather than stand there with no tile.
+ */
+export function filterViews(
+  views: readonly AppView[],
+  byKey: ReadonlyMap<string, AppCenterShortcut>,
+  query: string,
+  extraOf: (shortcut: AppCenterShortcut) => readonly string[] = () => [],
+): AppView[] {
+  const hit = (key: string): boolean => {
+    const shortcut = byKey.get(key);
+    return shortcut !== undefined && matchesQuery(shortcut, query, extraOf(shortcut));
+  };
+  const out: AppView[] = [];
+  for (const view of views) {
+    if (view.type === "app") {
+      if (hit(view.app)) out.push(view);
+      continue;
+    }
+    const apps = view.apps.filter(hit);
+    if (apps.length >= 2) out.push({ type: "folder", id: view.id, name: view.name, apps });
+    else if (apps.length === 1) out.push({ type: "app", app: apps[0]! });
+  }
+  return out;
+}

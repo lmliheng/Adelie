@@ -9,7 +9,9 @@ import type { AppCenterResponse, AppCenterShortcut } from "@adelie/server/api";
 import {
   appKey,
   arrangementOf,
+  filterViews,
   layoutOf,
+  matchesQuery,
   shortcutsByKey,
 } from "../src/features/apps/apps-arrangement";
 
@@ -105,5 +107,79 @@ describe("shortcutsByKey", () => {
   it("keys each tile by the app key a layout names", () => {
     const map = shortcutsByKey(listing([tile("a", "x")]));
     expect(map.get(appKey(tile("a", "x")))?.workflowId).toBe("x");
+  });
+});
+
+describe("matchesQuery", () => {
+  const named = (): AppCenterShortcut => ({
+    ...tile("default_agent", "evaluation"),
+    title: "Evaluation",
+    titleZh: "评测",
+    plugin: "agent-tuning",
+  });
+
+  it("answers an empty query with everything, so an empty box hides nothing", () => {
+    expect(matchesQuery(named(), "")).toBe(true);
+    expect(matchesQuery(named(), "   ")).toBe(true);
+  });
+
+  it("finds a tile by either title, its workflow id, its Agent or the plugin that installed it", () => {
+    expect(matchesQuery(named(), "评测")).toBe(true);
+    expect(matchesQuery(named(), "eval")).toBe(true);
+    expect(matchesQuery(named(), "EVALUATION")).toBe(true);
+    expect(matchesQuery(named(), "agent-tuning")).toBe(true);
+    expect(matchesQuery(named(), "default_agent")).toBe(true);
+    // The Agent's display name is passed in, since the shortcut only carries its id.
+    expect(matchesQuery(named(), "阿德利", ["阿德利"])).toBe(true);
+  });
+
+  it("needs every word, and answers no for a name it does not carry", () => {
+    expect(matchesQuery(named(), "eval tuning")).toBe(true);
+    expect(matchesQuery(named(), "eval board")).toBe(false);
+    expect(matchesQuery(named(), "没有这个")).toBe(false);
+  });
+});
+
+describe("filterViews", () => {
+  const byKey = (shortcuts: AppCenterShortcut[]) => shortcutsByKey(listing(shortcuts));
+
+  it("keeps the apps that answer and drops the rest, folders included", () => {
+    const tiles = [
+      { ...tile("a", "alpha"), title: "Alpha" },
+      { ...tile("a", "beta"), title: "Beta" },
+      { ...tile("b", "zed"), title: "Zed" },
+    ];
+    const views = arrangementOf(
+      listing(tiles, {
+        v: 1,
+        items: [
+          { type: "folder", id: "f1", name: "Work", apps: ["a/alpha", "a/beta"] },
+          { type: "app", app: "b/zed" },
+        ],
+      }),
+    );
+    expect(filterViews(views, byKey(tiles), "zed")).toEqual([{ type: "app", app: "b/zed" }]);
+    // A folder that keeps two of its apps stays a folder; the third tile is filtered out.
+    expect(filterViews(views, byKey(tiles), "beta")).toEqual([{ type: "app", app: "a/beta" }]);
+    expect(filterViews(views, byKey(tiles), "a")).toEqual([
+      { type: "folder", id: "f1", name: "Work", apps: ["a/alpha", "a/beta"] },
+    ]);
+  });
+
+  it("dissolves a folder left with one app, and answers nothing for a query that matches none", () => {
+    const tiles = [
+      { ...tile("a", "board"), title: "Board" },
+      { ...tile("a", "evaluation"), title: "Evaluation" },
+    ];
+    const views = arrangementOf(
+      listing(tiles, {
+        v: 1,
+        items: [{ type: "folder", id: "f1", name: "Work", apps: ["a/board", "a/evaluation"] }],
+      }),
+    );
+    expect(filterViews(views, byKey(tiles), "eval")).toEqual([
+      { type: "app", app: "a/evaluation" },
+    ]);
+    expect(filterViews(views, byKey(tiles), "zzz")).toEqual([]);
   });
 });
