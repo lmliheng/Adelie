@@ -460,6 +460,45 @@ describe("messaging channel refusals", () => {
   });
 });
 
+/**
+ * The Workspace files panel and attachment upload routes (`dirs.ts`,
+ * `workspace-files-service.ts`, `upload-staging.ts`, `multipart-uploads.ts`, `sessions.ts`): the
+ * directory listing, folder move, message send and chunked upload refusals all go through
+ * `refusalText` / `apiErrorText`. Without a sentence here a Chinese screen would print the
+ * server's English line. The three preview codes are deliberately absent — the panel already
+ * answers them with its own localized copy.
+ */
+describe("workspace file and upload refusals", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  const workspaceUploadCodes = [
+    "dir_read_failed",
+    "cross_device",
+    "too_many_uploads",
+    "upload_missing",
+    "too_many_images",
+    "upload_not_found",
+    "upload_incomplete",
+    "video_too_large",
+  ];
+
+  it("names every workspace and upload code in both locales, each with its own explanation", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const texts = workspaceUploadCodes.map((code) => apiErrorText(serverError(code)));
+      workspaceUploadCodes.forEach((code, index) => {
+        expect(texts[index], `${code} is not localized`).not.toBe("RAW ENGLISH SERVER MESSAGE");
+      });
+      expect(new Set(texts).size).toBe(workspaceUploadCodes.length);
+      if (dict === ZH) {
+        for (const text of texts) expect(text).toMatch(/[一-鿿]/);
+      }
+    }
+  });
+});
+
 describe("refusalText (what a dialog puts in its refusal slot)", () => {
   afterEach(() => {
     setActiveStrings(ZH);

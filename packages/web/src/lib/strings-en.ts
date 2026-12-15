@@ -7038,6 +7038,23 @@ export const en: Strings = {
         "The workspace must be an existing directory inside the shared workspace — pick one there.",
       invalid_path:
         "That is not a valid handbook path — plain path segments only, no hidden files and no .. traversal.",
+      // The remaining Files panel and attachment upload codes (dirs.ts, workspace-files-service.ts,
+      // upload-staging.ts, multipart-uploads.ts, sessions.ts): their refusals are shown through
+      // apiErrorText, whose fallback is the server's English line. The three preview codes
+      // (doc_legacy / preview_unavailable / docx_unreadable) already have the panel's own copy.
+      dir_read_failed: "The filesystem returned an error — try again later.",
+      cross_device:
+        "The folder and its destination are on different filesystems, so nothing was moved — copy it there, then remove the original.",
+      too_many_uploads:
+        "Too many attachments are waiting to be sent — send or remove some first, then add more.",
+      upload_missing:
+        "That attachment is no longer on the server (it expired or was removed) — attach it again.",
+      too_many_images: "Too many images in one message — remove a few before sending.",
+      upload_not_found: "That upload no longer exists or has expired — attach the file again.",
+      upload_incomplete:
+        "The upload is missing some chunks and did not finish — send the file again.",
+      video_too_large:
+        "The inline video is too large for a message — shrink it or use a video link instead.",
     },
   },
   devices: {

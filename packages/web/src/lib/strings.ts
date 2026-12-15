@@ -7087,6 +7087,21 @@ export const zh = {
       invalid_workspace: "工作区必须是共享工作区之内、且已经存在的目录：换一个共享工作区里的目录。",
       invalid_path:
         "这不是有效的手册路径：只能由普通路径段组成，不能含隐藏文件，也不能用 .. 跳到上级。",
+      // 工作区文件面板与附件上传剩下的几个码（`http/routes/dirs.ts`、
+      // `services/workspace-files-service.ts`、`services/upload-staging.ts`、
+      // `services/multipart-uploads.ts`、`http/routes/sessions.ts`）：目录读取、文件移动与
+      // 上传 / 发送的拒绝都经 `apiErrorText` 显示，服务端句子只有英文。目录预览的三码
+      // （`doc_legacy` / `preview_unavailable` / `docx_unreadable`）面板已有自己的本地句子，
+      // 不在这里重复。
+      dir_read_failed: "文件系统出错，稍后再试。",
+      cross_device:
+        "文件夹和目标位置不在同一个文件系统上，没有移动它：复制到目标位置后再删除原文件夹。",
+      too_many_uploads: "正等着发送的附件太多了：先发送或移除一部分，再加新的。",
+      upload_missing: "这个附件在服务器上已经没有了（过期或被移除）：重新附加一次再发送。",
+      too_many_images: "一条消息里的图片太多了：减少几张再发送。",
+      upload_not_found: "这次上传已经不存在或过期了：重新附加这个文件再试。",
+      upload_incomplete: "这次上传少了几块数据，没有完成：重新发送这个附件。",
+      video_too_large: "内嵌视频太大，超出了随消息发送的上限：压缩一下，或改用视频链接。",
     },
   },
   devices: {

@@ -36,6 +36,15 @@ describe("sendRefusalReason", () => {
     expect(reason).toContain("deepseek-flash");
   });
 
+  it("speaks the attachment refusals in the app's own words", () => {
+    const codes = ["too_many_uploads", "upload_missing", "too_many_images"] as const;
+    for (const code of codes) {
+      const reason = sendRefusalReason(new ApiError(400, code, "RAW ENGLISH"));
+      expect(reason, code).toBe(S.errors.byCode[code]);
+      expect(reason, code).not.toContain("RAW ENGLISH");
+    }
+  });
+
   it("keeps what a send that never reached the route has to say", () => {
     expect(sendRefusalReason(new Error("Failed to fetch"))).toBe("Failed to fetch");
   });
