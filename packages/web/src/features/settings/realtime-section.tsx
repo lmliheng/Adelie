@@ -21,6 +21,7 @@ import * as api from "../../api/endpoints";
 import { apiErrorText } from "../../lib/api-error";
 import { S } from "../../lib/strings";
 import { toneInk } from "../../lib/tone";
+import { realtimeProbeFailureText } from "./realtime-probe";
 import { realtimeRefusal } from "./realtime-save-refusal";
 
 type Field = "baseUrl" | "model" | "voice" | "apiKey";
@@ -89,8 +90,9 @@ export function RealtimeSection() {
 
   /**
    * Ask the service whether it will open a session with what is on screen. `ok: false` comes back
-   * as a result rather than as a failure — the check ran, and what it found is the provider's own
-   * sentence.
+   * as a result rather than as a failure — the check ran, and what it found is either the
+   * provider's own sentence or a code the app phrases in the reader's language
+   * (`realtime-probe.ts`).
    */
   const runCheck = async () => {
     if (stored === null) return;
@@ -149,7 +151,7 @@ export function RealtimeSection() {
       ? ""
       : check.ok
         ? S.settings.realtimeTestOk(check.endpoint)
-        : S.settings.realtimeTestFailed(check.endpoint) + check.message;
+        : S.settings.realtimeTestFailed(check.endpoint) + realtimeProbeFailureText(check);
   return (
     <SettingsSection
       actions={
@@ -237,9 +239,9 @@ export function RealtimeSection() {
           {stored.hasKey ? S.settings.realtimeKeyStored : S.settings.realtimeKeyMissing}
         </p>
       )}
-      {/* What the last check found, under the state it is about. The failure carries the
-          provider's own sentence — nothing here translates it, because it names what is wrong at
-          the provider and that is where it is fixed. */}
+      {/* What the last check found, under the state it is about. A failure this product named is
+          phrased in the reader's language; the provider's own sentence is shown as it came,
+          because it names what is wrong at the provider and that is where it is fixed. */}
       {check !== null && (
         <p
           {...(check.ok ? {} : { role: "alert" })}

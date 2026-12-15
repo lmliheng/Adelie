@@ -281,6 +281,7 @@ describe("the realtime endpoint and session", () => {
         apiKey: "sk-ok",
       });
       expect(probe).toEqual({ ok: true, message: "" });
+      expect(probe.code).toBeUndefined();
       expect(provider.seen.authorization).toBe("Bearer sk-ok");
       expect(provider.seen.frames[0]?.type).toBe("session.update");
     } finally {
@@ -296,10 +297,25 @@ describe("the realtime endpoint and session", () => {
         apiKey: "sk-bad",
       });
       expect(probe.ok).toBe(false);
+      expect(probe.code).toBe("realtime_credential_refused");
       expect(probe.message).toContain("401");
     } finally {
       await refusing.close();
     }
+
+    const closed = createServer();
+    await new Promise<void>((resolve) => closed.listen(0, "127.0.0.1", resolve));
+    const { port } = closed.address() as AddressInfo;
+    await new Promise<void>((resolve) => closed.close(() => resolve()));
+    const unreachable = await probeRealtime({
+      baseUrl: `http://127.0.0.1:${port}`,
+      model: DEFAULT_REALTIME_MODEL,
+      voice: "Tina",
+      apiKey: "sk-bad",
+    });
+    expect(unreachable.ok).toBe(false);
+    expect(unreachable.code).toBe("realtime_unreachable");
+    expect(unreachable.message).toContain("Could not reach");
   });
 });
 

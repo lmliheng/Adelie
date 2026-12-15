@@ -16,6 +16,7 @@
  * connectivity check the settings page runs before anyone puts a microphone in front of it.
  */
 import { WebSocket } from "ws";
+import type { RealtimeErrorCode } from "../api/types.js";
 import type { RealtimeToolDefinition } from "../realtime/tools.js";
 
 /** Site the realtime endpoint hangs off when nothing is configured. */
@@ -77,14 +78,12 @@ const PROBE_TIMEOUT_MS = 10_000;
  */
 const ID_SHAPE = /^[A-Za-z0-9._:-]{1,64}$/;
 
-/** A failure the settings route turns into an answer. `message` is the provider's own sentence. */
+/** A failure the settings route turns into an answer. `code` is what the Web App localizes. */
+export type { RealtimeErrorCode };
+
 export class RealtimeError extends Error {
   constructor(
-    readonly code:
-      | "realtime_unreachable"
-      | "realtime_credential_refused"
-      | "realtime_upstream"
-      | "realtime_timeout",
+    readonly code: RealtimeErrorCode,
     message: string,
   ) {
     super(message);
@@ -179,8 +178,17 @@ export function realtimeSession(
 export interface RealtimeProbe {
   /** Whether the configured site opened a session with this model, voice and key. */
   ok: boolean;
-  /** The provider's own words when it refused, this product's sentence when it was unreachable. */
+  /**
+   * The provider's own words when it refused; this product's English sentence when the failure
+   * was one it could name (unreachable, refused credential, timeout); empty when ok.
+   */
   message: string;
+  /**
+   * The code for a failure this product named, so the Web App can say it in the reader's
+   * language; absent when ok. `realtime_upstream` still carries the provider's own sentence in
+   * `message`, which is the one the settings page shows as it came.
+   */
+  code?: RealtimeErrorCode;
 }
 
 /**
@@ -189,8 +197,9 @@ export interface RealtimeProbe {
  * makes minus the audio, so what it proves is what pressing the call button proves.
  *
  * A refusal is an ANSWER, not a failure of the check: everything comes back as `ok: false`
- * carrying the sentence the provider sent, which is what the settings page puts in front of the
- * operator. Only a bug inside this file throws.
+ * carrying the sentence the provider sent and, when this product named the failure itself, its
+ * code so the settings page can say it in the reader's language. Only a bug inside this file
+ * throws.
  */
 export async function probeRealtime(
   req: RealtimeTarget & { apiKey: string },
@@ -217,7 +226,12 @@ export async function probeRealtime(
       resolve(probe);
     };
     const timer = setTimeout(
-      () => finish({ ok: false, message: "The speech service did not answer in time." }),
+      () =>
+        finish({
+          ok: false,
+          code: "realtime_timeout",
+          message: "The speech service did not answer in time.",
+        }),
       PROBE_TIMEOUT_MS,
     );
     timer.unref();
@@ -235,6 +249,7 @@ export async function probeRealtime(
         const message = asRecord(frame.error)?.message;
         finish({
           ok: false,
+          code: "realtime_upstream",
           message:
             typeof message === "string" && message !== ""
               ? message
@@ -255,6 +270,7 @@ export async function probeRealtime(
         if (status === 401 || status === 403) {
           finish({
             ok: false,
+            code: "realtime_credential_refused",
             message: `The speech service refused the credential (HTTP ${status}).`,
           });
           return;
@@ -262,13 +278,24 @@ export async function probeRealtime(
         const detail = body.trim().slice(0, 200);
         finish({
           ok: false,
+          code: "realtime_upstream",
           message: `The speech service answered HTTP ${status}${detail === "" ? "" : `: ${detail}`} instead of upgrading the connection.`,
         });
       });
     });
-    socket.on("error", () => finish({ ok: false, message: "Could not reach the speech service." }));
+    socket.on("error", () =>
+      finish({
+        ok: false,
+        code: "realtime_unreachable",
+        message: "Could not reach the speech service.",
+      }),
+    );
     socket.on("close", () =>
-      finish({ ok: false, message: "The speech service closed the connection." }),
+      finish({
+        ok: false,
+        code: "realtime_unreachable",
+        message: "The speech service closed the connection.",
+      }),
     );
   });
 }

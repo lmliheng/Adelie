@@ -1043,7 +1043,7 @@ export const en: Strings = {
     realtimeTest: "Test connection",
     realtimeTestRunning: "Testing…",
     realtimeTestOk: (endpoint: string): string => `Reachable, at ${endpoint}`,
-    /** Followed by the service's own sentence, untranslated. */
+    /** Followed by the localized reason, or the provider's own sentence when it refused. */
     realtimeTestFailed: (endpoint: string): string => `Not reachable, at ${endpoint}: `,
     /** The fold holding the fields a settings group marks advanced. */
     pluginAdvanced: "Advanced",
@@ -6735,6 +6735,11 @@ export const en: Strings = {
       invalid_asr_api_key: "The API key cannot be empty.",
       realtime_not_configured:
         "No real-time voice model is configured — set one under Settings → Server → Real-time voice.",
+      realtime_unreachable:
+        "The speech service could not be reached; check the service address and the network.",
+      realtime_credential_refused:
+        "The speech service refused this key: check the API key under Settings → Server → Real-time voice, then run Test connection.",
+      realtime_timeout: "The speech service did not answer in time; please try again.",
       invalid_realtime_base_url: "The service address must be a full http(s) URL.",
       invalid_realtime_model: "The realtime model cannot be empty.",
       invalid_realtime_voice: "The voice cannot be empty.",

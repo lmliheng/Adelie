@@ -536,13 +536,25 @@ export interface RealtimeTestRequest {
 }
 
 /**
+ * The failure codes the real-time voice probe answers with. The Web App localizes a code it
+ * knows; `realtime_upstream` is the provider's own refusal, so its message is the sentence to
+ * show as it came.
+ */
+export type RealtimeErrorCode =
+  "realtime_unreachable" | "realtime_credential_refused" | "realtime_upstream" | "realtime_timeout";
+
+/**
  * POST /api/realtime/test result. `ok: false` is a check that RAN: `message` is then the
- * provider's own sentence (nothing is translated in between), and `endpoint` is the WebSocket the
- * check actually opened, so the operator can see which site the call would reach.
+ * provider's own sentence when the service refused, or this product's English sentence for a
+ * failure named by `code` — the Web App answers a code it knows in the reader's language — and
+ * `endpoint` is the WebSocket the check actually opened, so the operator can see which site the
+ * call would reach.
  */
 export interface RealtimeTestResponse {
   ok: boolean;
   message: string;
+  /** Why the check says not ok, when this product named the failure; absent on a successful check. */
+  code?: RealtimeErrorCode;
   endpoint: string;
 }
 

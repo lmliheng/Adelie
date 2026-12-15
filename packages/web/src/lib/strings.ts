@@ -1116,7 +1116,7 @@ export const zh = {
     realtimeTest: "测试连通性",
     realtimeTestRunning: "正在测试…",
     realtimeTestOk: (endpoint: string): string => `连通正常，用的是 ${endpoint}`,
-    /** Followed by the service's own sentence, untranslated. */
+    /** Followed by the localized reason, or the provider's own sentence when it refused. */
     realtimeTestFailed: (endpoint: string): string => `连不通，用的是 ${endpoint}：`,
     /** The fold holding the fields a settings group marks advanced. */
     pluginAdvanced: "高级选项",
@@ -6845,6 +6845,10 @@ export const zh = {
       invalid_asr_model: "识别模型不能为空。",
       invalid_asr_api_key: "API 密钥不能为空。",
       realtime_not_configured: "还没有配置实时语音模型，请在「设置 → 服务器 → 实时语音」里配置。",
+      realtime_unreachable: "连不上语音服务，请检查设置里的服务地址与网络。",
+      realtime_credential_refused:
+        "语音服务不认这把密钥：到「设置 → 服务器 → 实时语音」检查 API 密钥，改完点「测试连通性」。",
+      realtime_timeout: "语音服务没有及时返回结果，请再试一次。",
       invalid_realtime_base_url: "服务地址必须是完整的 http(s) 地址。",
       invalid_realtime_model: "实时模型不能为空。",
       invalid_realtime_voice: "音色不能为空。",
