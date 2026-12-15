@@ -5103,6 +5103,19 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       changelog 一对 —— **接口只加一个可选字段、无新依赖、没有新文案**）：`POST /api/asr/test` 的
       `ok: false` 只带 `message`，产品自己命名的失败（连不上、密钥被拒、超时）在中文设置页里印英文
       句子，而词典里同一批错误码早已为录音失败写好本地化句子。见「第四百六十五轮」一节。
+
+- [x] **7.331 实时语音的连通性检查失败时，原因说成应用自己的话（不再在中文页里印英文系统句子）**
+      （**2026-12-15 第四百六十六轮**落地，提交见「已完成的轮次」；`packages/server` 2 个源码文件
+      （`services/realtime.ts` 的 `RealtimeProbe` 带上产品自己命名的失败的 `code` 并在
+      `probeRealtime` 的 `ok: false` 里返回，`RealtimeErrorCode` 搬到 `api/types.ts`；
+      `api/types.ts` 的 `RealtimeTestResponse` 多一个可选 `code`）+ 1 个 web 新模块
+      （`features/settings/realtime-probe.ts` 的 `realtimeProbeFailureText`：认识的码取 `byCode`
+      的本地化句子，服务商自己的拒绝与没收录的码保留原消息）+ `realtime-section.tsx` 改用它
+      + 词典各补三条实时语音失败句 + 1 个新单测（3 条）+ 服务端用例补断言（成功无 code、服务商
+      拒绝 401、连不上）+ 既有 e2e 检查用例补一条带码的拒绝 + changelog 一对 ——
+      **接口只加一个可选字段、无新依赖、没有新文案**）：`POST /api/realtime/test` 的 `ok: false`
+      只带 `message`，产品自己命名的失败（连不上、密钥被拒、超时）在中文设置页里印英文句子，
+      而词典里同一批错误码早已写好本地化句子。见「第四百六十六轮」一节。
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8459,6 +8472,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-14 | 7.328 | **会话历史加载失败时，原因说成应用自己的话（首次加载与往上补拉）**（1 源码文件 2 处改用 `refusalText` + 2 条新单测 + changelog 一对，**不碰接口、无新依赖、没有新文案**）：`lib/omni/stream-controller.ts` 的首次加载与 `loadOlder` 都把 `e instanceof Error ? e.message : String(e)` 改成 `refusalText(e)` —— 历史读抛的是 `ApiError`，服务端消息只有英文，中文界面在对话区印 `历史消息加载失败：Internal server error`，补拉时的 `older.error` 也留英文原文；现在按错误码说成读者的语言 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 改动文件 `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test **`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **388 文件 / 4271 通过 + 2 跳过**（+2 即本笔新用例） · server（`--maxWorkers=3`）**237 文件 / 3414 通过 + 6 跳过** · hmr 无测试文件 · 目标单测 46 passed · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r463`、端口 **8956**、`ADELIE_WEB_DIST=packages/web/dist`、Playwright chromium 1280×900，桩住 `GET /api/sessions/s-r463-history/messages*` 答 404 `{error:{code:"session_not_found",message:"RAW ENGLISH SERVER MESSAGE"}}` → 对话区逐字「历史消息加载失败：该 Session 已不存在，或你没有访问权限。」，页面无 `RAW ENGLISH SERVER MESSAGE`，console 只有桩出的那一条 404、无 pageerror（截图 `r463/shots/history-refused-zh.png`） · 端口只用 8956（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r463` | `faac5b341` |
 | 2026-12-15 | 7.329 | **组件示例站的模拟接口补上应用中心与插件安装状态**（`packages/ui-gallery` 2 个源码文件 + 1 条新单测，**不碰接口、无新依赖、没有新文案、不带 changelog**）：应用中心与插件自带工作流那几笔给网页和服务器加了接口，示例站的模拟接口没跟上 —— `mock-api.test.ts` 的「每个包装函数都要有模拟路由」点名缺了 `getAgentPluginInstalls`、`getAppCenter`、`getAppCenterHidden`、`putAppCenterLayout`、`setWorkflowAppCenter` 五条，typecheck 作业与 Linux / Windows 的 rest 测试作业都红（macOS 两个作业被矩阵取消），`@adelie/ui-gallery` 的 `typecheck` 另外缺 `AgentPluginsInstallResponse.workflows`。`fixtures.ts` 的已装列表加 `workflows`（两台 Agent 都是空数组，demo 没有工作流目录）；`routes.ts` 补上述五条路由、安装插件时把 `plugin.workflows` 记进已装列表（带插件版本）、`PUT layout` 按服务器的方式校验并写进 `prefs.appCenterLayouts`、`PATCH …/app-center` 与既有工作流写路由一样答 404；新增一条用例覆盖已装状态与布局的存取 | `@adelie/ui-gallery` `typecheck` **`EXIT=0`**、`test` **20 文件 / 142 通过**（+1 即本笔新用例）· 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 三个改动文件 `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test（本地 5s 档，`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **388 文件 / 4271 通过 + 2 跳过** · server **237 文件 / 3414 通过 + 6 跳过** · hmr 无测试文件 · **真浏览器看示例站**（gallery dev `vite --port 8962`，Playwright chromium 1280×900，`app.html?route=/plugins&lang=zh` 与 `?route=/apps&lang=zh`）：插件页「已安装的插件 (5)」（新的已装状态读取生效）、应用页显示空状态「还没有应用…」，两页 console **0 error**、无 pageerror；截图 `r464/shots/{plugins,apps}.png` 与探针 `r464/probe.mjs` 留在 scratchpad · 端口只用 8962（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据没往 `~/.penguin` / `~/.adelie` 写 | `6b0e0f848` |
 | 2026-12-15 | 7.330 | **语音输入的连通性检查失败时，原因说成应用自己的话**（服务端 2 个源码文件 + web 1 个新模块与 1 个改动源码文件 + 服务端用例补断言 + 1 个新单测（3 条）+ 1 个既有 e2e 补断言 + changelog 一对，**接口只加一个可选字段、无新依赖、没有新文案**）：`POST /api/asr/test` 的 `ok: false` 只带 `message`；`probeAsr` 现在把 `AsrError.code` 一并返回（`AsrTestResponse` 多可选 `code?: AsrErrorCode`），`speechProbeFailureText` 按 `S.errors.byCode` 把认识的码说成读者的语言，服务商自己的拒绝与没收录的码保留原消息 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 6 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --check` 11 个文件干净、`git diff --check` 干净 · 逐包 test（本地 5s 档，`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **389 文件 / 4274 通过 + 2 跳过**（+3 即本笔新单测） · server（`--maxWorkers=3`）**237 文件 / 3414 通过 + 6 跳过** · hmr 无测试文件 · 目标单测 `asr.test.ts` **25 passed**、`asr-probe.test.ts` **3 passed** · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r465`、端口 **8965**、`ADELIE_WEB_DIST=packages/web/dist`、Playwright chromium 1280×900，在设置 › 语音输入桩 `ok:false, code:"asr_credential_refused", message:"RAW ENGLISH SERVER MESSAGE"` → 结果行逐字「连不通，用的是 ws://127.0.0.1:9/asr/v1：语音服务不认这把密钥：到「设置 → 服务器 → 语音输入」检查 API 密钥，改完点「测试连通性」。」，屏幕无 `RAW ENGLISH SERVER MESSAGE`；换 `code:"asr_upstream"` 时服务商原话保留；console **0 error**、无 pageerror（截图 `r465/shots/{asr-probe-coded-zh,asr-probe-provider-zh}.png`） · 既有 e2e `asr-page.spec.mjs` 实跑 **3 passed（7.9 s）** · 端口只用 8965 / 8966（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r465` | `70bf76a4c` |
+| 2026-12-15 | 7.331 | **实时语音的连通性检查失败时，原因说成应用自己的话**（服务端 2 个源码文件（`services/realtime.ts` 的 `RealtimeProbe` 带上产品自己命名的失败的 `code` 并在 `probeRealtime` 的 `ok: false` 里返回、`RealtimeErrorCode` 搬到 `api/types.ts`；`api/types.ts` 的 `RealtimeTestResponse` 多可选 `code?: RealtimeErrorCode`）+ web 1 个新模块（`features/settings/realtime-probe.ts` 的 `realtimeProbeFailureText`）+ 1 个改动源码文件（`realtime-section.tsx` 改用它）+ 两本词典的 `byCode` 各补三条 + 1 个新单测（3 条）+ 服务端用例补断言 + 1 个既有 e2e 补断言 + changelog 一对，**接口只加一个可选字段、无新依赖、没有新文案**）：`POST /api/realtime/test` 的 `ok: false` 只带 `message`，产品自己命名的失败（连不上、密钥被拒、超时）在中文设置页里印英文句子，词典里同一批错误码早已写好本地化句子 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 9 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --check` 11 个文件干净、`git diff --check` 干净 · 逐包 test（本地 5s 档，`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **390 文件 / 4277 通过 + 2 跳过**（+1 文件 / +3 条即本笔新单测） · server（`--maxWorkers=3`）**237 文件 / 3414 通过 + 6 跳过** · hmr 无测试文件 · 目标单测 `realtime.test.ts` **20 passed**、`realtime-probe.test.ts` **3 passed**（首次三包并行跑时 ui 与 server 各 1 条超时红，单独复跑全绿，属资源竞争） · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r466`、端口 **8966**、`ADELIE_WEB_DIST=packages/web/dist`、Playwright chromium 1280×900，在设置 › 实时语音桩 `ok:false, code:"realtime_credential_refused", message:"RAW ENGLISH SERVER MESSAGE"` → 结果行逐字「连不通，用的是 ws://127.0.0.1:9/api-ws/v1/realtime?model=probe：语音服务不认这把密钥：到「设置 → 服务器 → 实时语音」检查 API 密钥，改完点「测试连通性」。」，屏幕无英文原句；换 `code:"realtime_upstream"` 时服务商原话保留；console **0 error**、无 pageerror（截图 `r466/shots/{realtime-probe-coded-zh,realtime-probe-provider-zh}.png`） · 既有 e2e `realtime-page.spec.mjs` 实跑 **3 passed（9.3 s）** · 端口只用 8966（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r466` | `52a7217cd` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -44807,4 +44821,67 @@ origin/main` 报 Already up to date（`3a56a663e`）。HEAD 比第四百六十�
 - 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
 
 **提交**：代码、测试与 changelog **`70bf76a4c`**；台账（条目 7.330、上表那一行、本节）随本文件另起一笔，
+与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第四百六十六轮：实时语音的连通性检查失败时，原因说成应用自己的话（2026-12-15，条目 7.331）
+
+**开工自检**：分支 `main`；`git status --short` **干净**；`git fetch origin && git merge --ff-only origin/main`
+报 Already up to date（`50984c5d0`，第四百六十五轮台账）。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了（写侧全在
+桌面壳、部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、`packages/docs/**` 留到发布期）；
+3.5 要用户拍板取哪个桌面壳、3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节到
+7.330 全勾。上一轮末尾点名的下一轮候选就是这里 —— `realtime-section.tsx` 的「测试连通性」同样把服务端
+自写的英文失败句子直接接在 `连不通，用的是 <endpoint>：` 后面，而 `services/realtime.ts` 的几处
+`ok:false` 还没有 `code`。
+
+**做了什么**（服务端 2 个源码文件 + web 1 个新模块与 1 个改动源码文件 + 两本词典 + 测试与 changelog）：
+
+- `packages/server/src/api/types.ts`：`RealtimeErrorCode` 提到这里（与实时语音路由共用），
+  `RealtimeTestResponse` 多一个可选 `code?: RealtimeErrorCode`。
+- `packages/server/src/services/realtime.ts`：`RealtimeProbe` 带上 `code`，`probeRealtime` 对产品
+  自己命名的失败返回对应码（连不上 `realtime_unreachable`、密钥被拒 `realtime_credential_refused`、
+  超时 `realtime_timeout`、服务商拒绝或异常响应 `realtime_upstream`，后者的 `message` 仍是服务商原话
+  或带 HTTP 细节的产品句子）。
+- `packages/web/src/features/settings/realtime-probe.ts`（新）：`realtimeProbeFailureText` 用 `code`
+  查 `S.errors.byCode`，认识的码说读者的语言，服务商自己的拒绝、没收录的码与没有 `code` 的旧响应保留
+  原消息；`realtime-section.tsx` 的检查结论改用它。
+- `packages/web/src/lib/strings.ts` / `strings-en.ts`：`byCode` 补 `realtime_unreachable` /
+  `realtime_credential_refused` / `realtime_timeout` 三条（`realtime_upstream` 不入表，保留原话），
+  并把检查结论那一行的注释改成「本地化原因或服务商原话」。
+- 测试：`packages/server/test/realtime.test.ts` 断言成功无 `code`、密钥被拒
+  `realtime_credential_refused`、连不上 `realtime_unreachable`；新增
+  `packages/web/test/realtime-probe.test.ts` 3 条；`packages/web/e2e/realtime-page.spec.mjs` 既有检查
+  用例补一条带码的拒绝在中文界面里的显示。
+
+**验证（全部实测）**：
+
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 /
+  662 类型）。
+- `oxlint` 9 个改动源码 / 测试文件 **0 警告 0 错误**；`prettier --check` 11 个文件干净；`git diff --check`
+  干净。
+- 逐包 test（本地 5s 档，`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** ·
+  ui **133 / 1121** · cli **42 / 585** · web **390 文件 / 4277 通过 + 2 跳过**（+1 文件 / +3 条即本笔
+  新单测） · server（`--maxWorkers=3`）**237 文件 / 3414 通过 + 6 跳过**（`realtime.test.ts` 20 passed） ·
+  hmr 无测试文件。首次 ui 与 server 与 web 并行跑时，ui 与 server 各 1 条超时红（ui 的并发用例与
+  server 的 `workflows.test.ts`），单独复跑全绿，属资源竞争。
+- **改后真看一眼（真服务端 + 真浏览器）**：重建 `@adelie/web` 与 `@adelie/server` 产物；一次性数据根
+  `/root/adelie-fork-data/r466`、服务端 **8966**（`ADELIE_PROFILE=dev`、`ADELIE_WEB_DIST` 指
+  `packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`）起真服务，Playwright chromium
+  1280×900，在设置 › 实时语音页把 `POST /api/realtime/test` 桩成 `ok:false,
+  code:"realtime_credential_refused", message:"RAW ENGLISH SERVER MESSAGE"`：结果行显示「连不通，用的是
+  ws://127.0.0.1:9/api-ws/v1/realtime?model=probe：语音服务不认这把密钥：到「设置 → 服务器 → 实时语音」
+  检查 API 密钥，改完点「测试连通性」。」，屏幕无 `RAW ENGLISH SERVER MESSAGE`；换成
+  `code:"realtime_upstream"` 时服务商原话逐字保留；console **0 error**、无 pageerror。截图在 scratchpad
+  的 `r466/shots/{realtime-probe-coded-zh,realtime-probe-provider-zh}.png`，探针 `r466/probe.mjs`。
+- 既有 e2e `realtime-page.spec.mjs` 对同一服务实跑：**3 passed（9.3 s）**（含本轮补的带码拒绝那条）。
+- 端口只用 8966（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落在
+  `/root/adelie-fork-data/r466`，没往 `~/.penguin` / `~/.adelie` 写；`packages/*/dist` 是产物，未 `git add`。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+
+**提交**：代码、测试与 changelog **`52a7217cd`**；台账（条目 7.331、上表那一行、本节）随本文件另起一笔，
 与代码一同推 `main`。推送后的 CI 由推送本身触发。
