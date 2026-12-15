@@ -5166,6 +5166,17 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       QQ / 微信 / 邮箱各自的凭证必填与扫码码也缺 —— 渠道卡经 `refusalText` / `apiErrorText` 显示，
       中文界面一错就落服务端英文。见「第四百七十一轮」一节。
 
+- [x] **7.337 工作区文件与上传的拒绝说成应用自己的话（目录读取、跨卷移动与上传 / 视频的八个错误码）**
+      （**2026-12-16 第四百七十二轮**落地，提交见「已完成的轮次」；`packages/web` 两本词典各补八个码
+      —— `dir_read_failed` / `cross_device` / `too_many_uploads` / `upload_missing` /
+      `too_many_images` / `upload_not_found` / `upload_incomplete` / `video_too_large` +
+      `api-error-text.test.ts` 一组工作区与上传拒绝用例（中英各一遍）+ `first-send-refusal.test.ts`
+      补一条钉住发送拒绝里的附件码读本地化句子 + changelog 一对，**不碰接口、无新依赖**）：
+      `dirs.ts`、`workspace-files-service.ts`、`upload-staging.ts`、`multipart-uploads.ts` 与
+      `sessions.ts` 的这几处拒绝都经 `apiErrorText` / `refusalText` 显示，词典缺句子时中文界面
+      印出服务端英文；预览的三码（`doc_legacy` / `preview_unavailable` / `docx_unreadable`）
+      面板已有自己的本地句子，有意不补。见「第四百七十二轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8527,6 +8538,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-15 | 7.334 | **模型页魔搭授权失败说成应用自己的话（启动、限流、重试与取消的五个错误码）**（两本词典各补五个 `modelscope_*` 错误码（`modelscope_unreachable` / `modelscope_rate_limited` / `modelscope_start_failed` / `modelscope_auth_not_retryable` / `modelscope_auth_flow_used`）+ `api-error-text.test.ts` 授权一组补上它们（中英各一遍）+ changelog 一对，**不碰接口、无新依赖**）：模型页的魔搭授权对话框把启动、状态与重试的失败交给 `apiErrorText`，而 7.253 只补了 `modelscope_auth_flow_not_found` 一个，中文对话框里启动失败、限流、连不上、结果不可重试、流已完成仍印服务端英文 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 3 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **392 文件 / 4298 通过 + 2 跳过** · server（`--maxWorkers=3`）**238 文件 / 3422 通过 + 6 跳过** · hmr 无测试文件 · 目标单测 `api-error-text.test.ts` **16 passed** · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r469`、端口 **8968**、`ADELIE_WEB_DIST=packages/web/dist`、`MODELSCOPE_BRIDGE_URL=https://127.0.0.1:1`（HTTPS 必填）、Playwright chromium 1280×900，在模型页 ModelScope 分组点「连接 ModelScope → 打开授权页」：真服务端答 502 `modelscope_unreachable`，对话框逐字显示「连不上魔搭的授权中转层：这台服务器的网络走不通（可能需要代理）；网络通了再点一次授权。」，无英文原句；把 `start` 桩成 429 `modelscope_rate_limited` + `RAW ENGLISH SERVER MESSAGE` 时显示「魔搭授权中转层收到的授权请求太频繁：稍等一会儿再点一次授权。」且无英文原话；console 只有浏览器对故意桩出的 502 / 429 的 `Failed to load resource` 日志、应用自身无 console error、无 pageerror（截图 `r469/shots/{modelscope-auth-unreachable-zh,modelscope-auth-rate-limited-zh}.png`） · 端口只用 8968（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r469` | `f24ba4037` |
 | 2026-12-15 | 7.335 | **组织与频道的拒绝说成应用自己的话（组织服务的十二个错误码）**（`packages/web` 两本词典各补十二个码 —— `channel_not_found` / `channel_exists` / `channel_archived` / `not_a_member` / `mention_not_member` / `invalid_principal` / `not_employee_session` / `not_ticket_owner` / `all_hands_immutable` / `slug_required` / `invalid_workspace` / `invalid_path` + `api-error-text.test.ts` 一组组织拒绝用例（中英各一遍）+ 两份频道拒绝单测改钉本地化句子与新增用例 + `e2e/channel-send-refusal.spec.mjs` 归档用例改为断言中文完整句子 + changelog 一对，**不碰接口、无新依赖**）：`runtime/organization/service.ts` 与 `http/routes/organizations.ts` 这一族此前词典一个都没有，中文界面频道已归档时输入框印英文 `is archived` | 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· `oxlint` 6 个改动源码 / 测试 / spec 文件 **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **392 文件 / 4301 通过 + 2 跳过** · server（`--maxWorkers=3`）**238 文件 / 3422 通过 + 6 跳过** · hmr 无测试文件 · 目标单测 `api-error-text.test.ts` 17 passed、`channel-send-refusal.test.ts` 6 passed、`channel-earlier-refusal.test.ts` 6 passed · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r470`、端口 **8970**、mock LLM **8971**、`ADELIE_WEB_DIST=packages/web/dist`，既有 `e2e/channel-send-refusal.spec.mjs` **3 passed（15.7 s）**；探针在频道输入框打字期间另请求归档，真服务端答 409 `channel_archived`，页面逐字显示「这条消息没有发出：这个频道已经归档：先取消归档，再发消息或改动它。」且无英文 `is archived`；把路由桩成 400 `mention_not_member` + `RAW ENGLISH SERVER MESSAGE` 时显示「这条消息没有发出：消息里 @ 了还不属于这个频道的人：先邀请他们，或只 @ 频道里的成员。」且无英文原话；无 pageerror、应用自身无 console error（截图 `r470/shots/{channel-archived-refusal-zh,mention-not-member-refusal-zh}.png`） · 端口只用 8970 / 8971（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r470` | `f5c7fae87` |
 | 2026-12-16 | 7.336 | **渠道绑定与扫码的拒绝说成应用自己的话（QQ / 微信 / 邮箱的十六个错误码）**（`packages/web` 两本词典各补十六个码 —— QQ 六个（`qq_not_bound` / `qq_no_chat` / `qq_send_failed` / `qq_secret_required` / `qq_scan_failed` / `qq_scan_task_unknown`）、微信六个（`wechat_not_bound` / `wechat_no_chat` / `wechat_send_failed` / `wechat_token_required` / `wechat_scan_failed` / `wechat_scan_task_unknown`）、邮箱四个（`email_not_bound` / `email_no_chat` / `email_send_failed` / `email_auth_code_required`）+ `api-error-text.test.ts` 一组渠道拒绝用例（中英各一遍）+ QQ / 微信扫码步进单测与测试消息拒绝单测改钉本地化句子（平台细节仍优先保留）+ `messaging-test-message-refusal.ts` 注释更新 + changelog 一对，**不碰接口、无新依赖**）：`registerChannelRoutes` 对每个渠道都答 `<channel>_not_bound` / `_no_chat` / `_send_failed`，词典此前只收了飞书与 Telegram；QQ / 微信 / 邮箱各自的凭证必填与扫码码也缺，渠道卡经 `refusalText` / `apiErrorText` 显示，中文界面一错就落服务端英文 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 7 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **392 文件 / 4305 通过 + 2 跳过**（较上轮 4301 +4，正是本轮新增 4 条） · server（`--maxWorkers=3`）**238 文件 / 3422 通过 + 6 跳过** · hmr 无测试文件 · 目标单测 4 文件 **47 passed**（`api-error-text.test.ts` 18、`qq-scan-connect.test.ts` 9、`wechat-scan-connect.test.ts` 11、`messaging-test-message-refusal.test.ts` 9）· 构建 `@adelie/web` 成功 · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r471`、端口 **8972**、mock LLM **8973**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium 1280×900；选中未绑定的「微信」点保存，真服务端答 400 `wechat_token_required`，页面逐字显示「保存失败：还没有绑定微信：先扫码绑定，再保存设置。」且无英文；把 QQ 保存桩成 400 `qq_secret_required` + `RAW ENGLISH SERVER MESSAGE` 时显示「保存失败：需要填写 QQ 机器人的 App Secret。」且无英文原话；console 只有浏览器对故意触发的两次 400 打的 `Failed to load resource` 日志，应用自身无 console error、无 pageerror（截图 `r471/shots/{wechat-token-required-zh,qq-secret-required-zh}.png`） · 端口只用 8972 / 8973（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r471` | `8e2344603` |
+| 2026-12-16 | 7.337 | **工作区文件与上传的拒绝说成应用自己的话（目录读取、跨卷移动与上传 / 视频的八个错误码）**（`packages/web` 两本词典各补八个码 —— `dir_read_failed` / `cross_device` / `too_many_uploads` / `upload_missing` / `too_many_images` / `upload_not_found` / `upload_incomplete` / `video_too_large` + `api-error-text.test.ts` 一组工作区与上传拒绝用例（中英各一遍，8 码互不相同）+ `first-send-refusal.test.ts` 补一条发送拒绝里的附件码用例 + changelog 一对，**不碰接口、无新依赖**）：`dirs.ts`、`workspace-files-service.ts`、`upload-staging.ts`、`multipart-uploads.ts` 与 `sessions.ts` 的目录读取、文件夹移动、附件上传与发送拒绝都经 `apiErrorText` / `refusalText` 显示，词典缺句子时中文界面印出服务端英文；预览三码面板已有自己的本地句子，有意不补 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **392 文件 / 4307 通过 + 2 跳过**（较上轮 4305 +2，正是本轮新增 2 条） · server（`--maxWorkers=3`）**238 文件 / 3422 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 5 文件 **47 passed**（`api-error-text.test.ts` 19、`first-send-refusal.test.ts` 8、`plugin-config-save.test.ts` 7、`proxy-probe.test.ts` 6、`upload-refusal.test.ts` 7）· 构建 `@adelie/web` 成功 · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r472`、端口 **8974**、mock LLM **8975**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium 1280×900；把移动路由桩成 409 `cross_device` + `RAW ENGLISH SERVER MESSAGE`，重命名 / 移动对话框逐字显示「操作被拒绝：文件夹和目标位置不在同一个文件系统上，没有移动它：复制到目标位置后再删除原文件夹。」且无英文原话；把目录读取桩成 500 `dir_read_failed` + `RAW ENGLISH SERVER MESSAGE`，那一行下面显示「这个目录读不出来：文件系统出错，稍后再试。（点这一行重试）」且无英文原话；无 pageerror，console 只有浏览器对故意桩出的 409 / 500 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r472/shots/{cross-device-refusal-zh,dir-read-failed-zh}.png`） · 端口只用 8974 / 8975（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r472` | 18739023e |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -45197,4 +45209,72 @@ QQ / 微信 / 邮箱三家的十六个码一个都没有；而渠道卡（保存
   需要先逐个核过是否另有局部文案，再挑一条可复现的。
 
 **提交**：代码、测试与 changelog **`8e2344603`**；台账（条目 7.336、上表那一行、本节）随本文件
+另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第四百七十二轮：工作区文件与上传的拒绝说成应用自己的话（2026-12-16，条目 7.337）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `f021a9708`（第四百七十一轮台账）；
+`git fetch origin && git merge --ff-only origin/main` 报 `Already up to date`。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了（写侧在
+桌面壳、部署单元等发布动作、桌面壳自己的开关同前，`packages/docs/**` 与 `changelog/**` 按 2.5 / 2.1c
+留到发布期）；3.5 要用户拍板取哪个桌面壳、3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 /
+新依赖；第 7 节到 7.336 全勾。上一轮末尾点名的下一轮候选是「工作区文件预览的错误码（`dir_read_failed` /
+`preview_unavailable` / `docx_unreadable`）」。这一轮先核了那三个：`preview_unavailable` 与
+`docx_unreadable`（以及 `doc_legacy`）在文件面板里根本不走 `apiErrorText` —— 那段 `catch` 直接给出
+面板自己的本地句子（`S.files.previewDocxFailed` / `previewDocLegacy` / `previewUnsupported`），补进
+词典没人会读到；同一片工作区里真有缺口的是 `dir_read_failed`（目录列表失败经 `apiErrorText`）与
+`cross_device`（文件夹移动经 `fileActionReason` → `apiErrorText`），沿同一族再扫
+`upload-staging.ts` / `multipart-uploads.ts` / `sessions.ts` 的上传与内嵌视频码，共八个。
+
+**做了什么**（web 两本词典 + 2 个测试文件 + changelog 一对）：
+
+- `packages/web/src/lib/strings.ts` / `strings-en.ts`：`errors.byCode` 各补八个码，中英各一句 ——
+  `dir_read_failed`（文件系统出错）、`cross_device`（文件夹与目标不在同一文件系统，没有移动）、
+  `too_many_uploads`（等待发送的附件太多）、`upload_missing`（附件已不在服务器上）、
+  `too_many_images`（图片太多）、`upload_not_found`（上传不存在或过期）、`upload_incomplete`
+  （分片上传不完整）、`video_too_large`（内嵌视频过大）。每句不带会随服务端常量漂移的数字；预览三码
+  有意不补并在注释里写明原因。
+- `packages/web/test/api-error-text.test.ts`：新增 `describe("workspace file and upload refusals")`，
+  八个码中英各一遍、互不相同、中文含汉字。
+- `packages/web/test/first-send-refusal.test.ts`：新增「speaks the attachment refusals in the app's
+  own words」，钉住 `too_many_uploads` / `upload_missing` / `too_many_images` 经 `sendRefusalReason`
+  读本地化句子而不是服务端原话。
+- changelog 一对 `changelog/unreleased/2026-12-16-workspace-file-upload-refusals-in-app-words{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- `prettier --write` 跑过两本词典、两个测试与 changelog；`oxlint` 4 个改动源码 / 测试文件 **0 警告
+  0 错误**；`git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 /
+  662 类型）。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui
+  **133 / 1121** · cli **42 / 585** · web **392 文件 / 4307 通过 + 2 跳过**（较上轮 4305 +2） ·
+  server（`--maxWorkers=3`）**238 文件 / 3422 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测
+  5 文件 **47 passed**（`api-error-text.test.ts` 19、`first-send-refusal.test.ts` 8、
+  `plugin-config-save.test.ts` 7、`proxy-probe.test.ts` 6、`upload-refusal.test.ts` 7）。
+- 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）。
+- **改后真看一眼（真服务端 + 真浏览器）**：一次性数据根 `/root/adelie-fork-data/r472`、端口 **8974**、
+  mock LLM **8975**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium
+  1280×900。① 把 `POST …/files/move` 桩成 409 `cross_device` + `RAW ENGLISH SERVER MESSAGE`，文件面板
+  右键「重命名 / 移动」并点「移动」，对话框逐字显示「操作被拒绝：文件夹和目标位置不在同一个文件系统
+  上，没有移动它：复制到目标位置后再删除原文件夹。」且无英文原话；② 把 `GET …/files?path=bad` 桩成
+  500 `dir_read_failed` + `RAW ENGLISH SERVER MESSAGE`，展开 `bad` 后那一行下面显示「这个目录读不出来：
+  文件系统出错，稍后再试。（点这一行重试）」且无英文原话。无 pageerror；console 只有浏览器对故意
+  桩出的 409 / 500 打的 `Failed to load resource` 日志，应用自身无 console error。截图在 scratchpad
+  的 `r472/shots/{cross-device-refusal-zh,dir-read-failed-zh}.png`，目视无布局破坏。
+- 端口只用 8974 / 8975（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落在
+  `/root/adelie-fork-data/r472`，没往 `~/.penguin` / `~/.adelie` 写。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 预览三码（`doc_legacy` / `preview_unavailable` / `docx_unreadable`）不补词典：它们的前端分支已有
+  本地句子，需要的话下一轮该改的是「预览失败时区分原因」而不是词典。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+- 下一轮候选：同一族的 `plugin_config_unknown`（插件设置卡保存 / 动作 404；`plugin_config_invalid`
+  的动态字段消息另说）、`probe_target_not_found`（代理测速 404）或 `subagent_busy`（子智能体发消息
+  409）—— 先逐个核过是否另有局部文案，再挑一条可复现的。
+
+**提交**：代码、测试与 changelog **`18739023e`**；台账（条目 7.337、上表那一行、本节）随本文件
 另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
