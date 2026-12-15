@@ -7048,6 +7048,24 @@ export const zh = {
       entry_still_live:
         "扫描之后有会话开始使用这些条目，它们不再是候选：取消勾选它们，或重新扫描。",
       invalid_pin: "固定的路径必须是数据根内的相对路径，不能含空段或「..」，也不能指到数据根之外。",
+      // 组织服务与它的频道 / 工单 / 手册路由（`runtime/organization/service.ts`、
+      // `http/routes/organizations.ts`）答的这组码都经 `refusalText` / `apiErrorText` 显示 ——
+      // 频道对话框、频道输入框与员工 / 工单 / 手册页面缺一条，中文界面就印出服务端英文句子。
+      // `org_*` / `employee_*` / `ticket_*` / `calendar_*` 那些通用码在上面已经有句子。
+      channel_not_found: "该频道已不存在（可能被删了，或不在这个组织里）：刷新列表后再看。",
+      channel_exists: "这个频道 id 已被占用：换一个 id 再建。",
+      channel_archived: "这个频道已经归档：先取消归档，再发消息或改动它。",
+      not_a_member: "你不是这个频道的成员：先加入频道，或请频道里的人邀请你。",
+      mention_not_member: "消息里 @ 了还不属于这个频道的人：先邀请他们，或只 @ 频道里的成员。",
+      invalid_principal:
+        "这个对象无效：只能是本组织的员工（agent:<id>）或本项目的成员（user:<id>）。",
+      not_employee_session: "这个 Session 属于一个不在本组织的 Agent，不能挂到工单上。",
+      not_ticket_owner: "只有工单的负责人才能为它开启会话：先把工单指派给对应的员工。",
+      all_hands_immutable: "全员频道（all-hands）自动包含所有人：不能归档、邀请或退出。",
+      slug_required: "请给工单填一个 slug（小写英文单词，用连字符连接）。",
+      invalid_workspace: "工作区必须是共享工作区之内、且已经存在的目录：换一个共享工作区里的目录。",
+      invalid_path:
+        "这不是有效的手册路径：只能由普通路径段组成，不能含隐藏文件，也不能用 .. 跳到上级。",
     },
   },
   devices: {

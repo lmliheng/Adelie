@@ -364,6 +364,51 @@ describe("storage refusals", () => {
   });
 });
 
+/**
+ * The organization service and its organization routes (packages/server/src/runtime/organization/
+ * service.ts, http/routes/organizations.ts): channel dialogs, the channel composer, and the
+ * employee / ticket / handbook pages all put these refusals through `refusalText` /
+ * `apiErrorText`, so each code needs a sentence in the reader's language — otherwise a Chinese
+ * page ends in the server's English line.
+ */
+describe("organization refusals", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  // Every code the organization service and its routes answer with that had no sentence before.
+  const organizationCodes = [
+    "channel_not_found",
+    "channel_exists",
+    "channel_archived",
+    "not_a_member",
+    "mention_not_member",
+    "invalid_principal",
+    "not_employee_session",
+    "not_ticket_owner",
+    "all_hands_immutable",
+    "slug_required",
+    "invalid_workspace",
+    "invalid_path",
+  ];
+
+  it("names every organization refusal in both locales, each with its own explanation", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const texts = organizationCodes.map((code) => apiErrorText(serverError(code)));
+      organizationCodes.forEach((code, index) => {
+        expect(texts[index], `${code} is not localized`).not.toBe("RAW ENGLISH SERVER MESSAGE");
+      });
+      // An archived channel, a missing membership and a taken id are different situations with
+      // different next steps, so they cannot collapse into one sentence.
+      expect(new Set(texts).size).toBe(organizationCodes.length);
+      if (dict === ZH) {
+        for (const text of texts) expect(text).toMatch(/[一-鿿]/);
+      }
+    }
+  });
+});
+
 describe("refusalText (what a dialog puts in its refusal slot)", () => {
   afterEach(() => {
     setActiveStrings(ZH);

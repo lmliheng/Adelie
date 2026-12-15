@@ -17,7 +17,7 @@
  *
  * Two shapes of refusal are covered because they come from different layers: a store that answers
  * 500 with a code the app has words for (`internal`), and the organization service's own 409
- * (`channel_archived`), a code the dictionary never learned — that one keeps the server's sentence.
+ * (`channel_archived`), whose sentence the dictionary now carries too.
  */
 import { test, expect, request } from "@playwright/test";
 import { ADMIN_ID, ADMIN_PASSWORD, login, provisionAndLogin } from "./auth.mjs";
@@ -173,7 +173,7 @@ test("a message refused by the store says so above the composer and the draft st
   expect(await spoken()).toEqual(["这周的发布会推迟到周五"]);
 });
 
-test("a channel archived under the reader keeps the server's own sentence above the composer", async ({
+test("a channel archived under the reader says so in the app's words above the composer", async ({
   page,
 }) => {
   const { projectId, channelUrl, spoken } = await setUp(page, "r280arch");
@@ -187,11 +187,12 @@ test("a channel archived under the reader keeps the server's own sentence above 
   await box(page).fill("上线之前把公告发出去");
   await page.getByRole("button", { name: "发送", exact: true }).click();
 
-  // `channel_archived` is the organization service's own code and the dictionary has no words for
-  // it, so the server's sentence is what the line carries.
+  // `channel_archived` is the organization service's code, and the dictionary now speaks it in
+  // the reader's language instead of carrying the server's English sentence.
   await expect(refusal(page)).toBeVisible();
-  await expect(refusal(page)).toContainText("这条消息没有发出：");
-  await expect(refusal(page)).toContainText("is archived");
+  await expect(refusal(page)).toHaveText(
+    "这条消息没有发出：这个频道已经归档：先取消归档，再发消息或改动它。",
+  );
   await expect(page.getByRole("region", { name: "通知" })).not.toContainText("is archived");
   await expect(box(page)).toHaveValue("上线之前把公告发出去");
   expect(await spoken()).toHaveLength(0);

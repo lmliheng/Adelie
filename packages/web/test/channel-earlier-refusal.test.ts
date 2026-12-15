@@ -3,10 +3,10 @@
  * back (src/features/company/channel-earlier-refusal.ts).
  *
  * Same shape as every other refusal slot in the app (7.19): the interface's own lead-in plus the
- * reason — localized from the code where the dictionary has words for it, and the server's own
- * sentence otherwise. Organization reads answer in codes this app mostly has none for, so the
- * fallback carries real work. A failure with nothing to say still gets the generic sentence, and
- * the lead-in follows the active interface language.
+ * reason — localized from the code where the dictionary has words for it (the organization
+ * service's `channel_not_found` now does), and the server's own sentence otherwise. A failure
+ * with nothing to say still gets the generic sentence, and the lead-in follows the active
+ * interface language.
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { ApiError } from "../src/api/client";
@@ -28,11 +28,18 @@ describe("channelEarlierRefusalLine", () => {
 
   it("keeps the server's own words for a code the dictionary does not know", () => {
     const text = channelEarlierRefusalLine(
-      new ApiError(404, "channel_not_found", "Channel site is not in organization acme."),
+      new ApiError(500, "channel_days_locked", "the day files are locked."),
     );
+    expect(text).toBe(S.company.channels.earlierRefused("the day files are locked."));
+  });
+
+  it("speaks the organization service's channel_not_found in the app's words", () => {
+    const raw = "Channel site is not in organization acme.";
+    const text = channelEarlierRefusalLine(new ApiError(404, "channel_not_found", raw));
     expect(text).toBe(
-      S.company.channels.earlierRefused("Channel site is not in organization acme."),
+      S.company.channels.earlierRefused(S.errors.byCode.channel_not_found as string),
     );
+    expect(text).not.toContain(raw);
   });
 
   it("keeps a sentence the app raised itself, before any request was sent", () => {

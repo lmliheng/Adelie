@@ -6987,6 +6987,34 @@ export const en: Strings = {
         "A Session started using these entries after the scan, so they are no longer candidates — untick them or scan again.",
       invalid_pin:
         'A pin must be a path relative to the data root, with no empty or ".." segments, and inside the data root.',
+      // The organization service and its channel / ticket / handbook routes
+      // (runtime/organization/service.ts, http/routes/organizations.ts) answer with these codes,
+      // and the channel dialogs, composer and employee / ticket / handbook pages show them
+      // through refusalText / apiErrorText; without a sentence a Chinese page prints the
+      // server's English sentence. The generic org/employee/ticket/calendar codes above already
+      // have sentences.
+      channel_not_found:
+        "That channel no longer exists (removed, or not in this organization) — refresh the list and look again.",
+      channel_exists: "That channel id is already taken — pick another id and create it again.",
+      channel_archived:
+        "This channel is archived — unarchive it first, then send or change things in it.",
+      not_a_member:
+        "You are not a member of this channel — join it first, or ask someone in the channel to invite you.",
+      mention_not_member:
+        "The message @-mentions someone who is not in this channel yet — invite them first, or mention only members.",
+      invalid_principal:
+        "That is not a valid principal — it must be an employee of this organization (agent:<id>) or a member of this Project (user:<id>).",
+      not_employee_session:
+        "That Session belongs to an Agent that is not an employee of this organization, so it cannot be attached to the ticket.",
+      not_ticket_owner:
+        "Only the ticket's owner can start its sessions — assign the ticket to the right employee first.",
+      all_hands_immutable:
+        "The all-hands channel already holds everyone — it cannot be archived, invited to, or left.",
+      slug_required: "Give the ticket a slug (lowercase English words joined by hyphens).",
+      invalid_workspace:
+        "The workspace must be an existing directory inside the shared workspace — pick one there.",
+      invalid_path:
+        "That is not a valid handbook path — plain path segments only, no hidden files and no .. traversal.",
     },
   },
   devices: {
