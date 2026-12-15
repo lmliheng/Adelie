@@ -4863,6 +4863,9 @@ export const zh = {
      */
     attachmentTooLarge: (names: readonly string[], limitMb: number): string =>
       `${names.join("、")} 超过 ${limitMb}MB 上限，未添加。`,
+    /** The composer's refusal when a pick exceeds the per-message image count; the excess were not added. */
+    tooManyImages: (max: number, dropped: number): string =>
+      `一条消息最多附 ${max} 张图片，另外 ${dropped} 张未添加。`,
     /** Overlay covering the chat area while files are dragged over it (drag-and-drop upload). */
     dropFilesTitle: "松开以添加附件",
     dropFilesDesc: "图片、视频与文件将添加到输入框",

@@ -44,11 +44,15 @@ export interface MeRouteDeps {
 import { resolvePreviewTarget } from "../../services/preview-token.js";
 import { validateDraftShortcuts } from "../../services/draft-shortcuts.js";
 import { validateKeybindings } from "../../services/keybindings.js";
+import path from "node:path";
+import { UploadStaging } from "../../services/upload-staging.js";
+import { uploadsRoutes } from "./uploads.js";
 import {
   INLINE_IMAGE_MAX_MB,
   INLINE_VIDEO_MAX_MB,
   MAX_ATTACHMENT_COUNT,
   MAX_ATTACHMENT_MB,
+  MAX_IMAGE_COUNT,
   MIN_ATTACHMENT_MB,
 } from "../../services/attachment-limits.js";
 import { Bind, Component, Use } from "@adelie/core/kernel";
@@ -148,6 +152,7 @@ export function meRoutes(deps: MeRouteDeps): Hono<AppEnv> {
         ...deps.serverSettingsRepo.getAttachmentLimitsMb(),
         attachmentMaxCount: MAX_ATTACHMENT_COUNT,
         imageMaxMb: INLINE_IMAGE_MAX_MB,
+        imageMaxCount: MAX_IMAGE_COUNT,
         videoMaxMb: INLINE_VIDEO_MAX_MB,
         attachmentLimitMinMb: MIN_ATTACHMENT_MB,
         attachmentLimitMaxMb: MAX_ATTACHMENT_MB,
@@ -285,6 +290,16 @@ export function meRoutes(deps: MeRouteDeps): Hono<AppEnv> {
     if (!done) throw new HttpError(404, "not_found", "No such token.");
     return c.body(null, 204);
   });
+
+  // The composer's upload staging (routes/uploads.ts): `/api/me/uploads` — every image or file a
+  // message names by `uploadId` goes up here first as raw bytes, one request each.
+  app.route(
+    "/uploads",
+    uploadsRoutes({
+      staging: new UploadStaging(path.join(deps.config.root, "uploads")),
+      serverSettingsRepo: deps.serverSettingsRepo,
+    }),
+  );
 
   return app;
 }

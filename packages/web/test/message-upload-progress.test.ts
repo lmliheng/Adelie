@@ -21,13 +21,18 @@ import {
   postSteerWithUploadProgress,
   postTaskWithUploadProgress,
   resolveComposerFiles,
+  stageBytesOf,
+  stageSteerImages,
+  stageTaskInputImages,
   steerBytes,
   steerFileAttachmentsOf,
   UPLOAD_PROGRESS_MIN_BYTES,
 } from "../src/features/chat/message-upload-progress";
 import type { ResolvedComposerFile } from "../src/features/chat/message-upload-progress";
 import { ApiError } from "../src/api/client";
+import { rememberSessionMachine } from "../src/lib/session-machines";
 import { S } from "../src/lib/strings";
+import type { TaskInputPart } from "@adelie/server/api";
 
 const card = () => progressStore.getState().items[0];
 /** A data URL as long as `bytes` of base64 payload — nothing decodes it here, only its length matters. */
@@ -230,5 +235,104 @@ describe("the card", () => {
     await vi.advanceTimersByTimeAsync(1000);
     expect(progressStore.getState().items).toHaveLength(0);
     expect(fetch.requests).toHaveLength(0); // never fell back to fetch
+  });
+});
+
+describe("staging the images of a message", () => {
+  const image = (byte: number) => `data:image/png;base64,${Buffer.from([byte]).toString("base64")}`;
+  const uploadId = (n: number) => `up-${n.toString(16).padStart(24, "0")}`;
+
+  afterEach(() => {
+    rememberSessionMachine("s1", null);
+  });
+
+  it("uploads each base64 image on its own and posts the task naming their uploadIds", async () => {
+    let n = 0;
+    const fetch = stubFetch((request) => {
+      if (request.path === "/api/me/uploads")
+        return json({ uploadId: uploadId(++n), size: 1 }, 201);
+      return json({ sessionId: "s1" });
+    });
+    const ok = await postTaskWithUploadProgress("s1", {
+      input: [
+        { type: "text", text: "look" },
+        { type: "image_url", imageUrl: image(1) },
+        { type: "image_url", imageUrl: "https://example.test/cat.png" },
+        { type: "image_url", imageUrl: image(2) },
+      ],
+    });
+    expect(ok.sessionId).toBe("s1");
+    expect(fetch.requests.map((r) => r.path)).toEqual([
+      "/api/me/uploads",
+      "/api/me/uploads",
+      "/api/sessions/s1/tasks",
+    ]);
+    const task = fetch.requests[2]!.body as { input: unknown[] };
+    // Base64 is replaced by references; an http(s) image and the text stay as they were.
+    expect(task.input).toEqual([
+      { type: "text", text: "look" },
+      { type: "image_url", uploadId: uploadId(1) },
+      { type: "image_url", imageUrl: "https://example.test/cat.png" },
+      { type: "image_url", uploadId: uploadId(2) },
+    ]);
+  });
+
+  it("sends inline images when the server has no staging route", async () => {
+    const fetch = stubFetch((request) =>
+      request.path === "/api/me/uploads" ? apiError(404, "not_found") : json({ sessionId: "s1" }),
+    );
+    await postTaskWithUploadProgress("s1", {
+      input: [{ type: "image_url", imageUrl: image(3) }],
+    });
+    const task = fetch.requests.at(-1)!.body as { input: unknown[] };
+    expect(task.input).toEqual([{ type: "image_url", imageUrl: image(3) }]);
+  });
+
+  it("stages a steering message's images the same way", async () => {
+    const fetch = stubFetch((request) =>
+      request.path === "/api/me/uploads"
+        ? json({ uploadId: uploadId(7), size: 1 }, 201)
+        : new Response(null, { status: 204 }),
+    );
+    await postSteerWithUploadProgress("s1", {
+      text: "also this",
+      images: [image(4), "https://example.test/dog.png"],
+    });
+    const steer = fetch.requests.at(-1)!.body as { images: unknown[] };
+    expect(steer.images).toEqual([{ uploadId: uploadId(7) }, "https://example.test/dog.png"]);
+  });
+
+  it("stages on the machine that owns the Session", async () => {
+    rememberSessionMachine("s1", "m1");
+    const fetch = stubFetch((request) =>
+      request.path === "/api/me/uploads"
+        ? json({ uploadId: uploadId(5), size: 1 }, 201)
+        : json({ sessionId: "s1" }),
+    );
+    await postTaskWithUploadProgress("s1", {
+      input: [{ type: "image_url", imageUrl: image(5) }],
+    });
+    expect(fetch.requests[0]!.url).toBe(
+      "/server/m1/api/me/uploads?kind=image&name=image.png&type=image%2Fpng",
+    );
+    expect(fetch.requests[1]!.url).toBe("/server/m1/api/sessions/s1/tasks");
+  });
+
+  it("lets a staging refusal through without posting the message", async () => {
+    const fetch = stubFetch(() => apiError(413, "image_too_large", "too big"));
+    await expect(
+      postTaskWithUploadProgress("s1", {
+        input: [{ type: "image_url", imageUrl: image(6) }],
+      }),
+    ).rejects.toMatchObject({ status: 413, code: "image_too_large" });
+    expect(fetch.requests).toHaveLength(1);
+  });
+
+  it("measures only base64 image data URLs, and leaves a staged message's array untouched when none need it", async () => {
+    expect(stageBytesOf([image(1), "https://example.test/cat.png"])).toBe(1);
+    const input: TaskInputPart[] = [{ type: "text", text: "plain" }];
+    await expect(stageTaskInputImages(input, null)).resolves.toBe(input);
+    const images = ["https://example.test/cat.png", { uploadId: uploadId(9) }];
+    await expect(stageSteerImages(images, null)).resolves.toBe(images);
   });
 });

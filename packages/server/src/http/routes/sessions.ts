@@ -123,6 +123,8 @@ export interface SessionsRouteDeps {
   liveStreams: LiveStreams;
   /** Re-validates the session behind an open stream, once per heartbeat. */
   auth: Auth;
+  /** The composer's staged uploads, which a task or steer input names by `uploadId` (routes/uploads.ts). */
+  uploads: UploadStaging;
 }
 import {
   assertAttachmentBudget,
@@ -142,6 +144,7 @@ import {
   startMultipartUpload,
   writeMultipartChunk,
 } from "../../services/multipart-uploads.js";
+import { UploadStaging } from "../../services/upload-staging.js";
 import { listModelExchanges, MODEL_EXCHANGE_CAP } from "../../services/model-exchange-log.js";
 import { readStreamWrites } from "../../services/stream-writes.js";
 import {
@@ -1550,6 +1553,15 @@ export function sessionsRoutes(deps: SessionsRouteDeps): Hono<AppEnv> {
   app.post("/:sessionId/tasks", async (c) => {
     const row = resolveSession(c);
     const body = await readJson(c);
+    // Staged uploads (`{uploadId}` parts) become the inline parts they stand for before anything
+    // validates them, so every rule below reads one shape. The staged copies are deleted only
+    // once the input is accepted: a refused send keeps them for the composer's retry.
+    const staged = await deps.uploads.resolveTaskInput(
+      c.var.user.userId,
+      body.input,
+      toAttachmentLimits(deps.serverSettingsRepo.getAttachmentLimitsMb()),
+    );
+    body.input = staged.value;
     const goal = parseGoalField(body);
     // Resolved per request from the admin settings, so a limit change applies to the very next
     // upload rather than at the next restart.
@@ -1585,6 +1597,7 @@ export function sessionsRoutes(deps: SessionsRouteDeps): Hono<AppEnv> {
         objective,
         budget: goal.budget,
       });
+      await deps.uploads.consume(c.var.user.userId, staged.consumed);
       return c.json({ sessionId } satisfies TaskCreateResponse, 202);
     }
     const parsed = parseTaskInput(body, limits, videoInput);
@@ -1617,6 +1630,7 @@ export function sessionsRoutes(deps: SessionsRouteDeps): Hono<AppEnv> {
         // (DELETE /follow-ups/:id) can hand it back; unused when the task starts directly.
         recall: recallStore(parsed.texts.join("\n"), parsed.images, parsed.videos, files),
       });
+      await deps.uploads.consume(c.var.user.userId, staged.consumed);
       return c.json({ sessionId, queued } satisfies TaskCreateResponse, 202);
     } catch (err) {
       // The Task never started, so nothing references these files and nothing will ever clean
@@ -1634,7 +1648,13 @@ export function sessionsRoutes(deps: SessionsRouteDeps): Hono<AppEnv> {
   // task POST.
   app.post("/:sessionId/steer", async (c) => {
     const row = resolveSession(c);
-    const body = await readJson(c);
+    // `images` / `files` entries may name staged uploads, resolved as a task's input is.
+    const staged = await deps.uploads.resolveSteer(
+      c.var.user.userId,
+      await readJson(c),
+      toAttachmentLimits(deps.serverSettingsRepo.getAttachmentLimitsMb()),
+    );
+    const body = staged.value;
     const limits = toAttachmentLimits(deps.serverSettingsRepo.getAttachmentLimitsMb());
     const text = typeof body.text === "string" ? body.text.trim() : "";
     const images = parseSteerImages(body);
@@ -1675,6 +1695,7 @@ export function sessionsRoutes(deps: SessionsRouteDeps): Hono<AppEnv> {
       await removeAttachments(written);
       throw err;
     }
+    await deps.uploads.consume(c.var.user.userId, staged.consumed);
     return c.body(null, 202);
   });
 
@@ -2331,6 +2352,7 @@ export class SessionApiRoutes {
     const projectConfigService = this.projectConfig;
     const sessionsRepo = this.sessionsRepo;
     const channels = this.channels as ChannelHub;
+    const uploads = new UploadStaging(path.join(this.config.root, "uploads"));
     const sessionsDeps = {
       agentConfigService,
       channels,
@@ -2353,6 +2375,7 @@ export class SessionApiRoutes {
       fileReveal: this.fileReveal,
       liveStreams: this.liveStreams,
       auth: this.auth,
+      uploads,
     };
     const modelOAuthDeps = {
       config: this.config,

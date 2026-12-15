@@ -64,4 +64,22 @@ describe("attachmentRefusalLine", () => {
     expect(line).toContain("limit");
     expect(line).not.toContain("超过");
   });
+
+  it("says how many images went past the per-message count, in the active language", () => {
+    expect(attachmentRefusalLine([{ name: "a.png", imageMaxCount: 20 }])).toBe(
+      S.chat.tooManyImages(20, 1),
+    );
+    const line = attachmentRefusalLine([
+      { name: "big.png", limitMb: 20 },
+      { name: "a.png", imageMaxCount: 20 },
+      { name: "b.png", imageMaxCount: 20 },
+    ]);
+    expect(line).toBe(
+      `${S.chat.attachmentTooLarge(["big.png"], 20)} ${S.chat.tooManyImages(20, 2)}`,
+    );
+    setActiveStrings(EN);
+    expect(attachmentRefusalLine([{ name: "a.png", imageMaxCount: 20 }])).toBe(
+      EN.chat.tooManyImages(20, 1),
+    );
+  });
 });

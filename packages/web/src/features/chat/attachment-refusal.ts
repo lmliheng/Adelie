@@ -21,10 +21,19 @@
 import { S } from "../../lib/strings";
 
 /** One file the intake turned away, with the ceiling it was measured against (whole MB). */
-export interface RefusedFile {
+export interface RefusedFileTooLarge {
   name: string;
   limitMb: number;
 }
+
+/** An image the intake turned away because the message already holds the per-message maximum. */
+export interface RefusedImageCount {
+  name: string;
+  imageMaxCount: number;
+}
+
+/** One thing an intake refused: over a file's byte ceiling, or past the per-message image count. */
+export type RefusedFile = RefusedFileTooLarge | RefusedImageCount;
 
 /**
  * The line the composer draws, or null when this intake refused nothing (which also clears the
@@ -36,12 +45,19 @@ export interface RefusedFile {
 export function attachmentRefusalLine(rejected: readonly RefusedFile[]): string | null {
   if (rejected.length === 0) return null;
   const byLimit = new Map<number, string[]>();
+  const tooMany: string[] = [];
+  let imageMaxCount = 0;
   for (const file of rejected) {
+    if ("imageMaxCount" in file) {
+      tooMany.push(file.name);
+      imageMaxCount = file.imageMaxCount;
+      continue;
+    }
     const names = byLimit.get(file.limitMb);
     if (names === undefined) byLimit.set(file.limitMb, [file.name]);
     else names.push(file.name);
   }
-  return [...byLimit]
-    .map(([limitMb, names]) => S.chat.attachmentTooLarge(names, limitMb))
-    .join(" ");
+  const lines = [...byLimit].map(([limitMb, names]) => S.chat.attachmentTooLarge(names, limitMb));
+  if (tooMany.length > 0) lines.push(S.chat.tooManyImages(imageMaxCount, tooMany.length));
+  return lines.join(" ");
 }

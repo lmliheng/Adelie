@@ -4725,6 +4725,8 @@ export const en: Strings = {
     uploadProgressDetail: (sent: string, total: string): string => `${sent} / ${total}`,
     attachmentTooLarge: (names: readonly string[], limitMb: number): string =>
       `${names.join(", ")} ${names.length === 1 ? "exceeds" : "exceed"} the ${limitMb}MB limit and ${names.length === 1 ? "was" : "were"} not attached.`,
+    tooManyImages: (max: number, dropped: number): string =>
+      `A message can carry at most ${max} images; ${dropped} more were not attached.`,
     /** Overlay covering the chat area while files are dragged over it (drag-and-drop upload). */
     dropFilesTitle: "Drop files to attach",
     dropFilesDesc: "Images, videos and files are added to the message draft",

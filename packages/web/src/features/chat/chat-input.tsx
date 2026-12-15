@@ -2073,7 +2073,12 @@ export function ChatInput({
    * one line instead of one per intake.
    */
   const stageImages = (files: readonly File[]): RefusedFile[] => {
-    const { accepted, rejected } = splitBySize(files, uploadLimits.imageMaxMb);
+    const { accepted: sized, rejected } = splitBySize(files, uploadLimits.imageMaxMb);
+    // A message carries at most imageMaxCount images: the composer refuses the excess before
+    // anything is read, and the server answers 400 too_many_images to anyone past it.
+    const room = Math.max(0, uploadLimits.imageMaxCount - images.length - pendingImages);
+    const accepted = sized.slice(0, room);
+    const overCount = sized.slice(room);
     if (accepted.length > 0) {
       setPendingImages((n) => n + accepted.length);
       void prepareImages(accepted)
@@ -2083,7 +2088,10 @@ export function ChatInput({
         })
         .finally(() => setPendingImages((n) => Math.max(0, n - accepted.length)));
     }
-    return rejected.map((file) => ({ name: file.name, limitMb: uploadLimits.imageMaxMb }));
+    return [
+      ...rejected.map((file) => ({ name: file.name, limitMb: uploadLimits.imageMaxMb })),
+      ...overCount.map((file) => ({ name: file.name, imageMaxCount: uploadLimits.imageMaxCount })),
+    ];
   };
 
   /**

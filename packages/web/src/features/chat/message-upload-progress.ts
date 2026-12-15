@@ -18,14 +18,23 @@
  */
 import type {
   SteerFileAttachment,
+  SteerImageAttachment,
   SteerRequest,
   TaskCreateRequest,
   TaskInputPart,
 } from "@adelie/server/api";
 import { startProgress } from "@adelie/ui";
 import * as api from "../../api/endpoints";
+import {
+  dataUrlDecodedBytes,
+  discardStagedUpload,
+  stageImageDataUrl,
+} from "../../api/upload-staging";
+import type { StagedUpload } from "../../api/upload-staging";
 import { formatBytes } from "../../lib/format";
+import { machineForSession } from "../../lib/session-machines";
 import { S } from "../../lib/strings";
+import { mapWithLimit } from "./image-shrink";
 
 /**
  * The body size below which a card would never be seen. The card's own reveal delay (600ms) is the
@@ -48,7 +57,7 @@ export function inputBytes(input: readonly TaskInputPart[]): number {
         total += part.text.length;
         break;
       case "image_url":
-        total += part.imageUrl.length;
+        total += part.imageUrl?.length ?? 0;
         break;
       case "video_url":
         total += part.videoUrl.length;
@@ -66,7 +75,7 @@ export function inputBytes(input: readonly TaskInputPart[]): number {
 /** The same reading for a steering message, whose media are four separate lists. */
 export function steerBytes(body: SteerRequest): number {
   let total = body.text.length;
-  for (const url of body.images ?? []) total += url.length;
+  for (const image of body.images ?? []) total += typeof image === "string" ? image.length : 0;
   for (const url of body.videos ?? []) total += url.length;
   for (const file of body.files ?? []) total += file.dataUrl?.length ?? 0;
   return total;
@@ -104,20 +113,223 @@ async function withUploadProgress<T>(
   }
 }
 
-/** {@link api.postTask}, with the corner card following the body out. */
+/**
+ * Runs `run` with the corner card following the staged uploads, when their bytes would be worth
+ * a card; `run` is handed the progress callback (undefined below the threshold, which also keeps
+ * the uploads on the plain `fetch` transport).
+ *
+ * This is the image half of a send: each image data URL is uploaded to the staging on its own,
+ * and the message names the staged copies by `uploadId` instead of carrying their base64. The
+ * card is closed before the message itself goes out, so a body that is still large (a video, an
+ * inline file) starts its own card from zero.
+ */
+async function withStagingCard<T>(
+  bytes: number,
+  run: (onProgress?: (sent: number, total: number) => void) => Promise<T>,
+): Promise<T> {
+  const card =
+    bytes < UPLOAD_PROGRESS_MIN_BYTES ? null : startProgress({ title: S.chat.uploadingMessage });
+  try {
+    return await run(
+      card === null
+        ? undefined
+        : (sent, total) =>
+            card.update({
+              value: sent,
+              max: total,
+              detail: S.chat.uploadProgressDetail(formatBytes(sent), formatBytes(total)),
+            }),
+    );
+  } finally {
+    card?.close();
+  }
+}
+
+const STAGE_CONCURRENCY = 2;
+
+/** How many bytes of image data URLs in `urls` would be staged (0 for any non-data URL). */
+export function stageBytesOf(urls: readonly string[]): number {
+  let total = 0;
+  for (const url of urls) if (url.startsWith("data:")) total += dataUrlDecodedBytes(url);
+  return total;
+}
+
+/**
+ * Uploads each base64 image data URL to the staging of `server`, answering what each one became:
+ * a staged `uploadId`, or null when it stays inline (a non-data URL, or a server with no staging
+ * route). At most two uploads run at once, and results keep the input order. A failure drops what
+ * was already staged (best effort) before propagating, so a refused send leaves no extra copies
+ * for the retry to pile up behind.
+ */
+async function stageDataUrls(
+  urls: readonly string[],
+  server: string | null,
+  onProgress?: (sent: number, total: number) => void,
+): Promise<Array<StagedUpload | null>> {
+  const sizes = urls.map(dataUrlDecodedBytes);
+  const total = sizes.reduce((a, b) => a + b, 0);
+  const sent = new Array<number>(urls.length).fill(0);
+  const report = () =>
+    onProgress?.(
+      sent.reduce((a, b) => a + b, 0),
+      total,
+    );
+  const staged: string[] = [];
+  try {
+    return await mapWithLimit(
+      urls.map((url, index) => ({ url, index })),
+      STAGE_CONCURRENCY,
+      async ({ url, index }) => {
+        const result = await stageImageDataUrl(url, {
+          server,
+          ...(onProgress !== undefined
+            ? {
+                onUploadProgress: (loaded: number) => {
+                  sent[index] = loaded;
+                  report();
+                },
+              }
+            : {}),
+        });
+        if (result !== null) staged.push(result.uploadId);
+        sent[index] = result?.size ?? sizes[index]!;
+        report();
+        return result;
+      },
+    );
+  } catch (err) {
+    for (const id of staged) discardStagedUpload(id, server);
+    throw err;
+  }
+}
+
+/**
+ * Stages the data-URL images of a task input. Non-image parts, image URLs that are not base64
+ * data URLs, and anything already staged pass through untouched; when there is nothing to stage
+ * the very same array comes back and no request is made.
+ */
+export async function stageTaskInputImages(
+  input: readonly TaskInputPart[],
+  server: string | null,
+  onProgress?: (sent: number, total: number) => void,
+): Promise<TaskInputPart[]> {
+  const indices: number[] = [];
+  for (const [i, part] of input.entries()) {
+    if (
+      part.type === "image_url" &&
+      typeof part.imageUrl === "string" &&
+      part.imageUrl.startsWith("data:")
+    ) {
+      indices.push(i);
+    }
+  }
+  if (indices.length === 0) return input as TaskInputPart[];
+  const results = await stageDataUrls(
+    indices.map((i) => (input[i] as { type: "image_url"; imageUrl: string }).imageUrl),
+    server,
+    onProgress,
+  );
+  const out: TaskInputPart[] = [...input];
+  for (const [k, i] of indices.entries()) {
+    const result = results[k];
+    if (result !== null && result !== undefined) {
+      out[i] = { type: "image_url", uploadId: result.uploadId };
+    }
+  }
+  return out;
+}
+
+/**
+ * Stages the data-URL images of a steering message (`images` may also hold http(s) URLs, and
+ * already-staged `{uploadId}` entries, which pass through untouched).
+ */
+export async function stageSteerImages(
+  images: readonly SteerImageAttachment[],
+  server: string | null,
+  onProgress?: (sent: number, total: number) => void,
+): Promise<SteerImageAttachment[]> {
+  const indices: number[] = [];
+  for (const [i, image] of images.entries()) {
+    if (typeof image === "string" && image.startsWith("data:")) indices.push(i);
+  }
+  if (indices.length === 0) return images as SteerImageAttachment[];
+  const results = await stageDataUrls(
+    indices.map((i) => images[i] as string),
+    server,
+    onProgress,
+  );
+  const out: SteerImageAttachment[] = [...images];
+  for (const [k, i] of indices.entries()) {
+    const result = results[k];
+    if (result !== null && result !== undefined) out[i] = { uploadId: result.uploadId };
+  }
+  return out;
+}
+
+/** {@link api.postTask}, with the image staging and the corner card following the bytes out. */
 export function postTaskWithUploadProgress(
   sessionId: string,
   body: TaskCreateRequest,
 ): Promise<Awaited<ReturnType<typeof api.postTask>>> {
-  return withUploadProgress(inputBytes(body.input), (onUploadProgress) =>
-    api.postTask(sessionId, body, onUploadProgress),
+  const dataUrls = body.input.flatMap((part) =>
+    part.type === "image_url" &&
+    typeof part.imageUrl === "string" &&
+    part.imageUrl.startsWith("data:")
+      ? [part.imageUrl]
+      : [],
+  );
+  // Nothing to stage (the ordinary text / video / file message): stay synchronous so the request
+  // — and its XHR, when the body is big — goes out in the same turn as before.
+  if (dataUrls.length === 0) {
+    return withUploadProgress(inputBytes(body.input), (onUploadProgress) =>
+      api.postTask(sessionId, body, onUploadProgress),
+    );
+  }
+  return stageTaskThenPost(sessionId, body, dataUrls, machineForSession(sessionId));
+}
+
+async function stageTaskThenPost(
+  sessionId: string,
+  body: TaskCreateRequest,
+  dataUrls: readonly string[],
+  server: string | null,
+): Promise<Awaited<ReturnType<typeof api.postTask>>> {
+  const input = await withStagingCard(stageBytesOf(dataUrls), (onProgress) =>
+    stageTaskInputImages(body.input, server, onProgress),
+  );
+  const stagedBody = input === body.input ? body : { ...body, input };
+  return withUploadProgress(inputBytes(stagedBody.input), (onUploadProgress) =>
+    api.postTask(sessionId, stagedBody, onUploadProgress),
   );
 }
 
-/** {@link api.postSteer}, with the same card. */
+/** {@link api.postSteer}, with the same staging and card. */
 export function postSteerWithUploadProgress(sessionId: string, body: SteerRequest): Promise<void> {
-  return withUploadProgress(steerBytes(body), (onUploadProgress) =>
-    api.postSteer(sessionId, body, onUploadProgress),
+  const current = body.images;
+  const dataUrls = (current ?? []).flatMap((image) =>
+    typeof image === "string" && image.startsWith("data:") ? [image] : [],
+  );
+  if (current === undefined || dataUrls.length === 0) {
+    return withUploadProgress(steerBytes(body), (onUploadProgress) =>
+      api.postSteer(sessionId, body, onUploadProgress),
+    );
+  }
+  return stageSteerThenPost(sessionId, body, current, dataUrls, machineForSession(sessionId));
+}
+
+async function stageSteerThenPost(
+  sessionId: string,
+  body: SteerRequest,
+  current: readonly SteerImageAttachment[],
+  dataUrls: readonly string[],
+  server: string | null,
+): Promise<void> {
+  const images = await withStagingCard(stageBytesOf(dataUrls), (onProgress) =>
+    stageSteerImages(current, server, onProgress),
+  );
+  const stagedBody: SteerRequest = { ...body, images };
+  return withUploadProgress(steerBytes(stagedBody), (onUploadProgress) =>
+    api.postSteer(sessionId, stagedBody, onUploadProgress),
   );
 }
 

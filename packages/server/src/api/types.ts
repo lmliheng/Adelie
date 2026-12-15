@@ -225,6 +225,8 @@ export interface UploadLimits {
    * Trace, where its size is paid again on every history page and every resume.
    */
   imageMaxMb: number;
+  /** Per-message image count. Fixed server-side, not admin-settable. */
+  imageMaxCount: number;
   /**
    * Per-video cap for videos that ride the conversation inline, on a model that takes video
    * input. Fixed server-side and larger than the image cap (a video is megabytes, and the
@@ -2890,7 +2892,14 @@ export type TaskInputPart =
    * the admin-settable attachment cap, because an inline image is written into the Trace and
    * read back on every history page and every resume.
    */
-  | { type: "image_url"; imageUrl: string }
+  | { type: "image_url"; imageUrl: string; uploadId?: undefined }
+  /**
+   * An image staged beforehand with `POST /api/me/uploads?kind=image` (the Web composer uploads
+   * each image on its own): the server resolves it to the data URL it stands for before anything
+   * else reads the input, so every rule above applies unchanged. 400 `upload_missing` when the
+   * staged copy is gone (removed, or past its 24 hours).
+   */
+  | { type: "image_url"; uploadId: string; imageUrl?: undefined }
   /**
    * A video that rides the conversation inline on a Session whose model takes video input
    * (the Volcengine Ark Seed family — see ModelCatalogEntry.supportsVideo): a base64
@@ -2927,8 +2936,10 @@ export type TaskInputPart =
    * bytes never enter the conversation, the model opens the file by path. `fileName` is the
    * original name (no path separators, no `..`).
    */
-  | { type: "file"; fileName: string; dataUrl: string; path?: undefined }
-  | { type: "file"; fileName: string; path: string; dataUrl?: undefined };
+  | { type: "file"; fileName: string; dataUrl: string; path?: undefined; uploadId?: undefined }
+  | { type: "file"; fileName: string; path: string; dataUrl?: undefined; uploadId?: undefined }
+  /** A file staged beforehand with `POST /api/me/uploads?kind=file`, resolved like a staged image. */
+  | { type: "file"; fileName: string; uploadId: string; dataUrl?: undefined; path?: undefined };
 
 export interface TaskCreateRequest {
   input: TaskInputPart[];
@@ -3048,7 +3059,7 @@ export interface SteerRequest {
    * instead, exactly as it would a Prompt's images. At least one of `text` / `images` /
    * `files` / `videos` must be non-empty.
    */
-  images?: string[];
+  images?: SteerImageAttachment[];
   /**
    * Videos sent with the steering message (`data:video/…` or http(s) URLs, same rule and cap
    * as a task input's `video_url` part): delivered as user video messages right behind the
@@ -3070,8 +3081,13 @@ export interface SteerRequest {
 
 /** One file attachment of a steering message: a base64 `dataUrl` riding the request, or the `path` of a file the composer uploaded to the Session scratchpad first (see TaskInputPart's `file` part). */
 export type SteerFileAttachment =
-  | { fileName: string; dataUrl: string; path?: undefined }
-  | { fileName: string; path: string; dataUrl?: undefined };
+  | { fileName: string; dataUrl: string; path?: undefined; uploadId?: undefined }
+  | { fileName: string; path: string; dataUrl?: undefined; uploadId?: undefined }
+  /** A file staged beforehand with `POST /api/me/uploads?kind=file`, resolved like a staged image. */
+  | { fileName?: string; uploadId: string; dataUrl?: undefined; path?: undefined };
+
+/** One image of a steering message: a `data:` / http(s) URL, or the id of a staged upload (`{ uploadId }`). */
+export type SteerImageAttachment = string | { uploadId: string };
 
 /**
  * One steering message queued on the server but not yet delivered to the model (delivery
