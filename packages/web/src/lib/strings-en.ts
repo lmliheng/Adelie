@@ -6825,6 +6825,29 @@ export const en: Strings = {
       telegram_no_chat:
         "No Telegram message received yet — message the bot once in Telegram first.",
       telegram_send_failed: "Sending the Telegram message failed.",
+      // The QQ / WeChat / email channels answer the same codes (`registerChannelRoutes` mints
+      // `<channel>_not_bound` / `_no_chat` / `_send_failed` for every channel, and
+      // `http/routes/messaging.ts` adds the credential and scan codes); the dictionary had words
+      // only for Feishu and Telegram. Each refusal goes through `refusalText` / `apiErrorText`.
+      qq_not_bound: "This Session has no QQ binding yet.",
+      qq_no_chat: "No QQ message received yet — message the bot once in QQ first.",
+      qq_send_failed: "Sending the QQ message failed.",
+      qq_secret_required: "The QQ bot's App Secret is required.",
+      qq_scan_failed:
+        "This scan did not complete: the QQ platform did not answer or gave an unusable answer — start a new scan in a moment.",
+      qq_scan_task_unknown: "That QQ scan is no longer in progress: start a new one.",
+      wechat_not_bound: "This Session has no WeChat binding yet.",
+      wechat_no_chat: "No WeChat message received yet — message the bot once in WeChat first.",
+      wechat_send_failed: "Sending the WeChat message failed.",
+      wechat_token_required: "WeChat is not bound yet: bind it by scanning a QR code first.",
+      wechat_scan_failed:
+        "This scan did not complete: the WeChat platform did not answer or gave an unusable answer — start a new scan in a moment.",
+      wechat_scan_task_unknown: "That WeChat scan is no longer in progress: start a new one.",
+      email_not_bound: "This Session has no email binding yet.",
+      email_no_chat:
+        "This conversation has no recipient mailbox yet: save the mailbox, authorization code and recipient first.",
+      email_send_failed: "Sending the email failed.",
+      email_auth_code_required: "An email authorization code is required.",
       another_channel_enabled:
         "Another channel's connection is enabled on this conversation: disable it first.",
       // Deliberately names nothing about the other conversation: it may live in a Project

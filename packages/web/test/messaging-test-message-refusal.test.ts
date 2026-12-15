@@ -37,19 +37,31 @@ describe("messagingTestMessageRefusal", () => {
     expect(messagingTestMessageRefusal(new ApiError(502, "telegram_send_failed", "   "))).toBe(
       S.messaging.testMessageRefused(S.errors.byCode["telegram_send_failed"] as string),
     );
-    // A channel whose code the table does not know (only Feishu and Telegram have one) and whose
-    // detail is empty would otherwise resolve to an empty line.
+    // Every channel's `<channel>_send_failed` now has a sentence of its own, so an empty detail
+    // resolves to that sentence rather than to an empty line.
     expect(messagingTestMessageRefusal(new ApiError(502, "qq_send_failed", ""))).toBe(
-      S.messaging.testMessageRefused(S.common.unknownError),
+      S.messaging.testMessageRefused(S.errors.byCode["qq_send_failed"] as string),
     );
   });
 
-  it("keeps the platform's detail for a channel whose code has no sentence of its own", () => {
+  it("keeps the platform's detail even when the channel's code has a sentence of its own", () => {
     // QQ's 502 forwards the connector's own message (its minute-long reply window is what a
-    // reader needs), and the error table has no `qq_send_failed` to read instead.
+    // reader needs); the generic "sending failed" sentence is only the fallback for no detail.
     expect(
       messagingTestMessageRefusal(new ApiError(502, "qq_send_failed", "reply window passed")),
     ).toBe(S.messaging.testMessageRefused("reply window passed"));
+  });
+
+  it("speaks the channel's own codes in the app's words", () => {
+    for (const [status, code, raw] of [
+      [409, "email_no_chat", "No Email chat is known yet: message the bot once in Email first."],
+      [404, "wechat_not_bound", "This Session has no WeChat binding."],
+    ] as const) {
+      const line = messagingTestMessageRefusal(new ApiError(status, code, raw));
+      expect(line).toBe(S.messaging.testMessageRefused(S.errors.byCode[code] as string));
+      expect(line).not.toContain(raw);
+      expect(line).not.toContain("RAW ENGLISH SERVER MESSAGE");
+    }
   });
 
   it("reads a route that refused to try through its code, not the wire message", () => {

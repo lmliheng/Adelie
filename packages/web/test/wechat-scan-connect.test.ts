@@ -112,7 +112,7 @@ describe("wechatScanStep", () => {
   it("rides out a transient failure rather than taking the code off the screen", () => {
     // The user is walking to their phone when one poll 502s. Tearing the panel down there
     // means their scan lands on a task the panel already abandoned and binds nothing.
-    const error = new ApiError(502, "wechat_scan_failed", "bad gateway");
+    const error = new ApiError(502, "wechat_scan_store_locked", "bad gateway");
     expect(wechatScanStep(failed(error), fresh)).toEqual({ kind: "wait" });
     expect(wechatScanStep(failed(error), { failures: 1, refreshes: 0 })).toEqual({ kind: "wait" });
     // Failing over and over is not transient any more. Giving up releases the task: nothing
@@ -127,6 +127,23 @@ describe("wechatScanStep", () => {
     expect(wechatScanStep(ok({ status: "pending" }), { failures: 2, refreshes: 0 })).toEqual({
       kind: "wait",
     });
+  });
+
+  it("speaks the scan refusal codes in the app's own words", () => {
+    for (const [code, raw] of [
+      ["wechat_scan_failed", "WeChat scan request failed: HTTP 502"],
+      ["wechat_scan_task_unknown", "This scan is no longer in progress: start a new one."],
+    ] as const) {
+      expect(
+        wechatScanStep(failed(new ApiError(502, code, raw)), { failures: 2, refreshes: 0 }),
+      ).toEqual({
+        kind: "stop",
+        notice: S.wechat.scanFailed(S.errors.byCode[code] as string),
+        tone: "error",
+        releaseTask: true,
+      });
+      expect(S.errors.byCode[code] as string).not.toContain(raw);
+    }
   });
 
   it("replaces a lapsed code, but a bounded number of times", () => {

@@ -47,9 +47,9 @@ export function messagingTestMessageRefusal(error: unknown): string {
   if (!(error instanceof ApiError) || error.status === 0) {
     return S.messaging.testMessageUnconfirmed(reasonOf(error));
   }
-  // `<channel>_send_failed` with a detail: the platform's words are the actionable half. This is
-  // also what an unmapped channel's code lands on (only Feishu and Telegram have a sentence of
-  // their own in the table), which is right — the route forwards the connector's own message.
+  // `<channel>_send_failed` with a detail: the platform's words are the actionable half, whatever
+  // sentence of its own the code has — the route forwards the connector's own message, and every
+  // channel's code now has a table entry only as the fallback when that detail is empty.
   if (error.code.endsWith("_send_failed") && error.message.trim() !== "") {
     return S.messaging.testMessageRefused(error.message);
   }

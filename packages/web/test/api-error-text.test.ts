@@ -409,6 +409,57 @@ describe("organization refusals", () => {
   });
 });
 
+/**
+ * The messaging channels (`packages/server/src/http/routes/messaging.ts`): the channel card's
+ * save, test-connection, toggle and test-message slots, and both scan-to-connect cards, all put
+ * these refusals through `refusalText` / `apiErrorText`. The dictionary had sentences only for
+ * Feishu and Telegram; each code below would otherwise reach a Chinese screen as the server's
+ * English line.
+ */
+describe("messaging channel refusals", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  // Every code the messaging routes answer with for QQ / WeChat / email that had no sentence
+  // before: the three per-channel codes `registerChannelRoutes` mints for every channel, each
+  // channel's own credential requirement, and the two scan-to-connect codes.
+  const messagingCodes = [
+    "qq_not_bound",
+    "qq_no_chat",
+    "qq_send_failed",
+    "qq_secret_required",
+    "qq_scan_failed",
+    "qq_scan_task_unknown",
+    "wechat_not_bound",
+    "wechat_no_chat",
+    "wechat_send_failed",
+    "wechat_token_required",
+    "wechat_scan_failed",
+    "wechat_scan_task_unknown",
+    "email_not_bound",
+    "email_no_chat",
+    "email_send_failed",
+    "email_auth_code_required",
+  ];
+
+  it("names every channel code in both locales, each with its own explanation", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const texts = messagingCodes.map((code) => apiErrorText(serverError(code)));
+      messagingCodes.forEach((code, index) => {
+        expect(texts[index], `${code} is not localized`).not.toBe("RAW ENGLISH SERVER MESSAGE");
+      });
+      // "not bound", "no chat yet" and "send failed" are three different situations, and each
+      // channel says which one it is about; none of them may collapse into another's sentence.
+      expect(new Set(texts).size).toBe(messagingCodes.length);
+      if (dict === ZH) {
+        for (const text of texts) expect(text).toMatch(/[一-鿿]/);
+      }
+    }
+  });
+});
+
 describe("refusalText (what a dialog puts in its refusal slot)", () => {
   afterEach(() => {
     setActiveStrings(ZH);

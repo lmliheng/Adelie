@@ -6924,6 +6924,27 @@ export const zh = {
       telegram_not_bound: "该 Session 尚未绑定 Telegram。",
       telegram_no_chat: "尚未收到 Telegram 消息：先在 Telegram 中给机器人发一条消息。",
       telegram_send_failed: "Telegram 消息发送失败。",
+      // QQ / 微信 / 邮箱三个渠道的同一组码：`registerChannelRoutes` 对每个渠道都答
+      // `<channel>_not_bound` / `_no_chat` / `_send_failed`，词典此前只收了飞书与 Telegram；
+      // 再加上它们各自的凭证必填与扫码码（`qq_scan_failed` 等由 `http/routes/messaging.ts` 答）。
+      // 渠道卡把拒绝交给 `refusalText` / `apiErrorText`，缺一条中文界面就印出服务端英文。
+      qq_not_bound: "该 Session 尚未绑定 QQ。",
+      qq_no_chat: "尚未收到 QQ 消息：先在 QQ 中给机器人发一条消息。",
+      qq_send_failed: "QQ 消息发送失败。",
+      qq_secret_required: "需要填写 QQ 机器人的 App Secret。",
+      qq_scan_failed: "这次扫码没有完成：QQ 平台没有应答，或返回了无法使用的结果；稍后再重新扫码。",
+      qq_scan_task_unknown: "这次 QQ 扫码已经结束：重新发起一次扫码。",
+      wechat_not_bound: "该 Session 尚未绑定微信。",
+      wechat_no_chat: "尚未收到微信消息：先在微信中给机器人发一条消息。",
+      wechat_send_failed: "微信消息发送失败。",
+      wechat_token_required: "还没有绑定微信：先扫码绑定，再保存设置。",
+      wechat_scan_failed:
+        "这次扫码没有完成：微信平台没有应答，或返回了无法使用的结果；稍后再重新扫码。",
+      wechat_scan_task_unknown: "这次微信扫码已经结束：重新发起一次扫码。",
+      email_not_bound: "该 Session 尚未绑定邮箱。",
+      email_no_chat: "这个对话还没有收件邮箱：先保存邮箱、授权码与收件邮箱，再发测试消息。",
+      email_send_failed: "邮件发送失败。",
+      email_auth_code_required: "需要填写邮箱的授权码。",
       another_channel_enabled: "该会话已启用另一渠道的连接：先停用它，再启用当前渠道。",
       // Deliberately names nothing about the other conversation: it may live in a Project
       // this user cannot see, and the remedy does not depend on knowing which one it is.
