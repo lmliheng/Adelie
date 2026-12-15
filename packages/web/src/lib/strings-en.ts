@@ -966,6 +966,14 @@ export const en: Strings = {
     },
     storageTrashSkippedLine: (path: string, reason: string): string => `${path}: ${reason}`,
     /**
+     * The two product-named reasons a restored item is skipped with; `storageItemReason` also
+     * reads `errors.byCode.path_not_allowed` from an apply result, and keeps an OS error verbatim.
+     */
+    storageSkipReasons: {
+      not_in_trash: "Nothing of it is left in the trash, so there is nothing to restore.",
+      target_exists: "Something else now sits at the original path; it was not overwritten.",
+    },
+    /**
      * A trash write the server refused, drawn under the button that asked: which action, the entry
      * it was for where there is one, and the reason as the server gave it.
      */
@@ -6938,6 +6946,37 @@ export const en: Strings = {
         "This ModelScope authorization has expired or does not exist. Authorize again.",
       model_oauth_flow_not_found: "This authorization has expired or does not exist. Start again.",
       model_oauth_flow_used: "This authorization's code has already been used. Start again.",
+      // The Storage ledger page (features/settings/storage-section.tsx) shows the refusals from
+      // cleanup mode, scan, apply, pin and trash through refusalText / apiErrorText; server
+      // sentences are English-only. Each says the situation and the next step, and
+      // `path_not_allowed` also arrives as a failed entry's `reason`.
+      storage_mode_off:
+        "Cleanup mode is off: turn it on under Settings → Storage; scanning, pinning, moving and purging only happen while it is on.",
+      storage_busy: "Another storage operation is running — wait for it to finish, then retry.",
+      plan_not_found: "That plan is gone (cleaned up or removed) — scan again for a new bill.",
+      plan_used:
+        "This plan has already been applied; a plan is valid for one run — scan again for a new bill.",
+      plan_expired:
+        "This plan is more than 24 hours old — scan again so the bill describes the disk as it is now.",
+      plan_stale:
+        "The bill and the disk no longer match (files changed, went away, or the fingerprint differs) — scan again before reviewing.",
+      nothing_selected: "Nothing is selected yet — tick at least one entry to move.",
+      trash_not_found: "That trash entry is no longer there — refresh the list.",
+      trash_unavailable:
+        "A new trash entry could not be created inside the data root — check disk space and directory permissions, then retry.",
+      invalid_trash_id: "That is not a valid trash entry id.",
+      invalid_trash_ttl: "Trash retention must be a whole number of days within the allowed range.",
+      unknown_path:
+        "The chosen entry is not on this bill — read the bill again and pick from the rows it lists.",
+      class_not_executable:
+        "This version does not clean entries of that class; it only reports them — untick it.",
+      path_not_allowed:
+        "That path is no longer something this class may touch (outside the data root, or gone) — scan again and review.",
+      pinned_path: "That path is pinned and will never be cleaned — unpin it first.",
+      entry_still_live:
+        "A Session started using these entries after the scan, so they are no longer candidates — untick them or scan again.",
+      invalid_pin:
+        'A pin must be a path relative to the data root, with no empty or ".." segments, and inside the data root.',
     },
   },
   devices: {

@@ -309,6 +309,56 @@ describe("terminal refusals", () => {
   });
 });
 
+/**
+ * The storage ledger page (packages/server/src/services/storage-service.ts and
+ * http/routes/admin-storage.ts): cleanup-mode gate, scan/apply/pin and the trash all put a
+ * refusal through `refusalText` / `apiErrorText`, so each code needs a sentence in the reader's
+ * language — otherwise a Chinese settings page ends in the server's English line.
+ */
+describe("storage refusals", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  // One entry per refusal the storage service answers with. `path_not_allowed` is also the
+  // `reason` on a failed apply row (see features/settings/storage-item-reason.ts).
+  const storageCodes = [
+    "storage_mode_off",
+    "storage_busy",
+    "plan_not_found",
+    "plan_used",
+    "plan_expired",
+    "plan_stale",
+    "nothing_selected",
+    "trash_not_found",
+    "trash_unavailable",
+    "invalid_trash_id",
+    "invalid_trash_ttl",
+    "unknown_path",
+    "class_not_executable",
+    "path_not_allowed",
+    "pinned_path",
+    "entry_still_live",
+    "invalid_pin",
+  ];
+
+  it("names every storage refusal in both locales, each with its own explanation", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const texts = storageCodes.map((code) => apiErrorText(serverError(code)));
+      storageCodes.forEach((code, index) => {
+        expect(texts[index], `${code} is not localized`).not.toBe("RAW ENGLISH SERVER MESSAGE");
+      });
+      // One explanation per condition: a stale bill, a pinned path and a running operation need
+      // different next steps, so they cannot collapse into one sentence.
+      expect(new Set(texts).size).toBe(storageCodes.length);
+      if (dict === ZH) {
+        for (const text of texts) expect(text).toMatch(/[一-鿿]/);
+      }
+    }
+  });
+});
+
 describe("refusalText (what a dialog puts in its refusal slot)", () => {
   afterEach(() => {
     setActiveStrings(ZH);

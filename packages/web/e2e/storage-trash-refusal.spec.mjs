@@ -174,3 +174,82 @@ test("a refused restore or deletion says so under its row, past the toast it use
   await expect(row.getByRole("alert")).toHaveCount(0);
   expect(writes.map((w) => w.action)).toEqual(["restore", "purge", "purge"]);
 });
+
+/** The same listing `stubTrash` draws, for the two cases below that only need the row present. */
+async function stubListing(page) {
+  await page.route("**/api/admin/storage/trash", async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        entries: [
+          {
+            id: TRASH_ID,
+            createdAt: "2026-11-03T04:00:00.000Z",
+            planId: null,
+            bytes: 4096,
+            files: 12,
+            items: [{ path: "logs/run", bytes: 4096, files: 12 }],
+            expired: false,
+          },
+        ],
+        ttlDays: 7,
+      }),
+    });
+  });
+}
+
+test("a coded refusal says the app's own sentence instead of the server's English", async ({
+  page,
+}) => {
+  await ready(page);
+  await stubListing(page);
+  await page.route("**/api/admin/storage/trash/restore", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await route.fulfill({
+      status: 404,
+      contentType: "application/json",
+      body: JSON.stringify({
+        error: { code: "trash_not_found", message: "No trash entry with that id." },
+      }),
+    });
+  });
+
+  await page.goto("/");
+  const settings = await openStorage(page);
+  const row = settings.locator("tr", { hasText: TRASH_ID });
+  await row.getByRole("button", { name: "恢复", exact: true }).click();
+  await expect(row.getByRole("alert")).toHaveText(
+    `恢复「${TRASH_ID}」被拒：回收站里已经没有这条记录了：刷新一下列表。`,
+  );
+  await expect(page.getByText("No trash entry with that id.")).toHaveCount(0);
+});
+
+test("an entry a restore skipped says why in the page's language", async ({ page }) => {
+  await ready(page);
+  await stubListing(page);
+  await page.route("**/api/admin/storage/trash/restore", async (route) => {
+    if (route.request().method() !== "POST") return route.fallback();
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        id: TRASH_ID,
+        restored: [],
+        skipped: [{ path: "logs/run", reason: "target_exists" }],
+        remaining: true,
+      }),
+    });
+  });
+
+  await page.goto("/");
+  const settings = await openStorage(page);
+  const row = settings.locator("tr", { hasText: TRASH_ID });
+  await row.getByRole("button", { name: "恢复", exact: true }).click();
+  await expect(settings.getByText("已恢复 0 个条目，跳过 1 个")).toBeVisible();
+  await expect(
+    settings.getByText("logs/run：原位置已经有一个同名的东西，不覆盖它。"),
+  ).toBeVisible();
+  await expect(settings.getByText("target_exists")).toHaveCount(0);
+});

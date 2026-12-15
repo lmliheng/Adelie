@@ -95,6 +95,7 @@ import {
 } from "./storage-review";
 import type { StorageBillGroup } from "./storage-review";
 import { storageFailureText } from "./storage-failure";
+import { storageItemReason } from "./storage-item-reason";
 import { storageTrashKey, storageTrashRefused } from "./storage-trash-refusal";
 import type { StorageTrashRefusal } from "./storage-trash-refusal";
 import { storageModeRefused, storagePinRefused } from "./storage-settings-refusal";
@@ -561,13 +562,13 @@ function ApplyResult({ result }: { result: StorageApplyResponse }) {
       {result.failed.length > 0 && (
         <>
           <p className="mt-2 font-medium">{S.settings.storageApplyFailedTitle}</p>
-          {/* The server's own reason, as it sent it: two failures with the same path can differ
-              (a rename refused, a target that came back), and a summarized reason would erase
-              exactly the distinction the person has to act on. */}
+          {/* A product-named reason reads in the reader's language; an OS error stays as it
+              came — two failures on the same path can differ (a rename refused, a target that
+              came back), and a summarized reason would erase that distinction. */}
           <ul className="mt-1 space-y-1">
             {result.failed.map((item) => (
               <li key={item.path} className="font-mono break-all text-gray-500 dark:text-gray-400">
-                {S.settings.storageApplyFailedLine(item.path, item.reason)}
+                {S.settings.storageApplyFailedLine(item.path, storageItemReason(item.reason))}
               </li>
             ))}
           </ul>
@@ -735,7 +736,7 @@ function TrashBlock({
                   key={item.path}
                   className="font-mono break-all text-gray-500 dark:text-gray-400"
                 >
-                  {S.settings.storageTrashSkippedLine(item.path, item.reason)}
+                  {S.settings.storageTrashSkippedLine(item.path, storageItemReason(item.reason))}
                 </li>
               ))}
             </ul>

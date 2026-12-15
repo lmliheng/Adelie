@@ -1043,6 +1043,14 @@ export const zh = {
     },
     storageTrashSkippedLine: (path: string, reason: string): string => `${path}：${reason}`,
     /**
+     * The two product-named reasons a restored item is skipped with; `storageItemReason` also
+     * reads `errors.byCode.path_not_allowed` from an apply result, and keeps an OS error verbatim.
+     */
+    storageSkipReasons: {
+      not_in_trash: "回收站里已经没有它的内容了，没什么可恢复的。",
+      target_exists: "原位置已经有一个同名的东西，不覆盖它。",
+    },
+    /**
      * A trash write the server refused, drawn under the button that asked: which action, the entry
      * it was for where there is one, and the reason as the server gave it. The words name the same
      * action the button does, so the line still reads right under the batch button.
@@ -7009,6 +7017,30 @@ export const zh = {
       modelscope_auth_flow_not_found: "这次魔搭授权已经过期或不存在，请重新授权一次。",
       model_oauth_flow_not_found: "这次授权已经过期或不存在，请重新开始。",
       model_oauth_flow_used: "这次授权的授权码已经用过了，请重新开始。",
+      // 存储台账页（`features/settings/storage-section.tsx`）的清理模式、扫描、执行、固定与回收站
+      // 都把拒绝交给 `refusalText` / `apiErrorText` 显示，而服务端的句子只有英文。这里每条说清
+      // 当下的处境与下一步；`path_not_allowed` 还会作为执行失败条目的 `reason` 显示（见
+      // `features/settings/storage-item-reason.ts`）。
+      storage_mode_off:
+        "清理模式关着：先到「设置 → 存储台账」打开它，扫描、固定、移动和清空才能进行。",
+      storage_busy: "存储台账里已经有一项操作在跑：等它结束再试。",
+      plan_not_found: "这份账单已经不在了（可能被清理或删掉）：重新扫描一次得到新账单。",
+      plan_used: "这份账单已经执行过一次，一份账单只对一次执行有效：重新扫描一份新账单。",
+      plan_expired: "这份账单已经超过 24 小时有效期：重新扫描，让账单描述的是现在的磁盘。",
+      plan_stale: "账单和磁盘已经对不上（有文件变了、被删了，或指纹不符）：重新扫描后再审阅。",
+      nothing_selected: "还没有勾选任何条目：至少勾选一个要移动的条目。",
+      trash_not_found: "回收站里已经没有这条记录了：刷新一下列表。",
+      trash_unavailable: "在数据根里建不了新的回收站条目：检查磁盘空间和目录权限后再试。",
+      invalid_trash_id: "这不是有效的回收站条目编号。",
+      invalid_trash_ttl: "回收站保留天数必须是规定范围内的整数天。",
+      unknown_path: "所选的条目不在这份账单里：重新读一下账单，再按上面的条目勾选。",
+      class_not_executable: "这一版不会清理这个类别的条目，只把它报告出来：取消勾选它。",
+      path_not_allowed:
+        "这个路径已经不在这一类可以移动的范围内（可能不在数据根内，或已经不存在）：重新扫描后再看。",
+      pinned_path: "这条路径已经固定，永远不会被清理：要清理就先取消固定。",
+      entry_still_live:
+        "扫描之后有会话开始使用这些条目，它们不再是候选：取消勾选它们，或重新扫描。",
+      invalid_pin: "固定的路径必须是数据根内的相对路径，不能含空段或「..」，也不能指到数据根之外。",
     },
   },
   devices: {
