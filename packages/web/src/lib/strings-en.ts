@@ -6942,6 +6942,16 @@ export const en: Strings = {
         "This authorization is already being written or has completed; it cannot be cancelled.",
       platform_auth_flow_not_found:
         "This authorization has expired or does not exist. Authorize again.",
+      modelscope_unreachable:
+        "The ModelScope authorization bridge could not be reached: this server's network cannot get through (a proxy may be needed). Authorize again once it can.",
+      modelscope_rate_limited:
+        "The ModelScope authorization bridge is receiving too many authorization requests. Wait a moment and authorize again.",
+      modelscope_start_failed:
+        "The ModelScope authorization bridge did not hand back a usable authorization — it refused, or answered in a form this server cannot read. Retry shortly; if it keeps happening, the bridge side is at fault.",
+      modelscope_auth_not_retryable:
+        "This ModelScope authorization's key can no longer be written. Authorize again.",
+      modelscope_auth_flow_used:
+        "This ModelScope authorization is already being written or has completed; it cannot be cancelled.",
       modelscope_auth_flow_not_found:
         "This ModelScope authorization has expired or does not exist. Authorize again.",
       model_oauth_flow_not_found: "This authorization has expired or does not exist. Start again.",

@@ -7014,6 +7014,13 @@ export const zh = {
       platform_auth_not_retryable: "这次授权的结果已经不能再写入了，请重新授权一次。",
       platform_auth_flow_used: "这次授权已经在写入或已经完成，不能再取消。",
       platform_auth_flow_not_found: "这次授权已经过期或不存在，请重新授权一次。",
+      modelscope_unreachable:
+        "连不上魔搭的授权中转层：这台服务器的网络走不通（可能需要代理）；网络通了再点一次授权。",
+      modelscope_rate_limited: "魔搭授权中转层收到的授权请求太频繁：稍等一会儿再点一次授权。",
+      modelscope_start_failed:
+        "魔搭的授权中转层这次没有给出可用的授权（拒绝了，或答复读不出来）：稍后重试；反复出现就是中转层那边的问题。",
+      modelscope_auth_not_retryable: "这次魔搭授权的 key 已经不能再写入了，请重新授权一次。",
+      modelscope_auth_flow_used: "这次魔搭授权已经在写入或已经完成，不能再取消。",
       modelscope_auth_flow_not_found: "这次魔搭授权已经过期或不存在，请重新授权一次。",
       model_oauth_flow_not_found: "这次授权已经过期或不存在，请重新开始。",
       model_oauth_flow_used: "这次授权的授权码已经用过了，请重新开始。",
