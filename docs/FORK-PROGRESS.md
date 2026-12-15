@@ -5142,6 +5142,19 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       十个码补进词典时，Penguin Go 那一组七个与魔搭只补了 `modelscope_auth_flow_not_found` 一个；
       服务端魔搭中转（`modelscope-auth-service.ts`）还会答另外五个码 —— 中文对话框里一启动就把
       "The ModelScope bridge could not be reached." 这类英文摆给读者。见「第四百六十九轮」一节。
+
+- [x] **7.335 组织与频道的拒绝说成应用自己的话（组织服务的十二个错误码：频道归档、重名、不存在、非成员、@ 非成员、工单归属、手册路径等）**
+      （**2026-12-15 第四百七十轮**落地，提交见「已完成的轮次」；`packages/web` 两本词典各补十二个码
+      —— `channel_not_found` / `channel_exists` / `channel_archived` / `not_a_member` /
+      `mention_not_member` / `invalid_principal` / `not_employee_session` / `not_ticket_owner` /
+      `all_hands_immutable` / `slug_required` / `invalid_workspace` / `invalid_path` +
+      `api-error-text.test.ts` 一组组织拒绝用例（中英各一遍）+ 两份频道拒绝单测与
+      `e2e/channel-send-refusal.spec.mjs` 原先钉着旧的英文回退、改为期待本地化句子 + changelog
+      一对，**不碰接口、无新依赖**）：`runtime/organization/service.ts` 与
+      `http/routes/organizations.ts` 这一族的码会被频道对话框、频道输入框与员工 / 工单 / 手册
+      页面交给 `refusalText` / `apiErrorText` 显示，此前词典一个都没有 —— 中文界面里频道已归档时
+      输入框印英文 `is archived`，其余各处同样落着服务端英文句子。见「第四百七十轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8501,6 +8514,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-15 | 7.331 | **实时语音的连通性检查失败时，原因说成应用自己的话**（服务端 2 个源码文件（`services/realtime.ts` 的 `RealtimeProbe` 带上产品自己命名的失败的 `code` 并在 `probeRealtime` 的 `ok: false` 里返回、`RealtimeErrorCode` 搬到 `api/types.ts`；`api/types.ts` 的 `RealtimeTestResponse` 多可选 `code?: RealtimeErrorCode`）+ web 1 个新模块（`features/settings/realtime-probe.ts` 的 `realtimeProbeFailureText`）+ 1 个改动源码文件（`realtime-section.tsx` 改用它）+ 两本词典的 `byCode` 各补三条 + 1 个新单测（3 条）+ 服务端用例补断言 + 1 个既有 e2e 补断言 + changelog 一对，**接口只加一个可选字段、无新依赖、没有新文案**）：`POST /api/realtime/test` 的 `ok: false` 只带 `message`，产品自己命名的失败（连不上、密钥被拒、超时）在中文设置页里印英文句子，词典里同一批错误码早已写好本地化句子 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 9 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --check` 11 个文件干净、`git diff --check` 干净 · 逐包 test（本地 5s 档，`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **390 文件 / 4277 通过 + 2 跳过**（+1 文件 / +3 条即本笔新单测） · server（`--maxWorkers=3`）**237 文件 / 3414 通过 + 6 跳过** · hmr 无测试文件 · 目标单测 `realtime.test.ts` **20 passed**、`realtime-probe.test.ts` **3 passed**（首次三包并行跑时 ui 与 server 各 1 条超时红，单独复跑全绿，属资源竞争） · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r466`、端口 **8966**、`ADELIE_WEB_DIST=packages/web/dist`、Playwright chromium 1280×900，在设置 › 实时语音桩 `ok:false, code:"realtime_credential_refused", message:"RAW ENGLISH SERVER MESSAGE"` → 结果行逐字「连不通，用的是 ws://127.0.0.1:9/api-ws/v1/realtime?model=probe：语音服务不认这把密钥：到「设置 → 服务器 → 实时语音」检查 API 密钥，改完点「测试连通性」。」，屏幕无英文原句；换 `code:"realtime_upstream"` 时服务商原话保留；console **0 error**、无 pageerror（截图 `r466/shots/{realtime-probe-coded-zh,realtime-probe-provider-zh}.png`） · 既有 e2e `realtime-page.spec.mjs` 实跑 **3 passed（9.3 s）** · 端口只用 8966（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r466` | `52a7217cd` |
 | 2026-12-15 | 7.333 | **存储台账页的拒绝与条目原因说成应用自己的话**（web 1 个新模块（`features/settings/storage-item-reason.ts` 的 `storageItemReason`）+ 1 个改动源码文件（`storage-section.tsx` 两处改用它）+ 两本词典各补存储一族 17 个错误码与 `storageSkipReasons` 两句 + 1 个新单测（4 条）+ `api-error-text.test.ts` 存储一族用例 + `e2e/storage-trash-refusal.spec.mjs` 补 2 条 + changelog 一对，**不碰接口、无新依赖**）：清理模式 / 扫描 / 执行 / 固定 / 回收站的拒绝走 `refusalText` 但这一族 17 个服务端错误码不在 `byCode`，中文界面印英文；执行失败与恢复跳过的 `reason` 直接露出 `path_not_allowed` / `target_exists` 这类标识符 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **392 文件 / 4298 通过 + 2 跳过** · server（`--maxWorkers=3`）**238 文件 / 3422 通过 + 6 跳过** · hmr 无测试文件 · 目标单测 `storage-item-reason.test.ts` **4 passed**、`api-error-text.test.ts` **16 passed** · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r468`、端口 **8967**、`ADELIE_WEB_DIST=packages/web/dist`、Playwright chromium 1280×900，存储台账页夹具下执行清理显示「workspaces/probe：这个路径已经不在这一类可以移动的范围内（可能不在数据根内，或已经不存在）：重新扫描后再看。」且 OS 原话 `ENOENT: no such file or directory, rename '/x' -> '/y'` 保留，恢复跳过显示「logs/run：原位置已经有一个同名的东西，不覆盖它。」且无 `target_exists`，彻底删除被 404 `trash_not_found` 拒绝显示「彻底删除「20261103120000」被拒：回收站里已经没有这条记录了：刷新一下列表。」且无英文原文；console 除故意桩出的 404 资源日志外无 error、无 pageerror（截图 `r468/shots/{storage-apply-failed-zh,storage-trash-refusal-zh}.png`） · 既有 e2e `storage-trash-refusal.spec.mjs` 实跑 **3 passed（14.6 s）**（含本轮补的两条） · 端口只用 8967（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r468` | `d5c4fb118` |
 | 2026-12-15 | 7.334 | **模型页魔搭授权失败说成应用自己的话（启动、限流、重试与取消的五个错误码）**（两本词典各补五个 `modelscope_*` 错误码（`modelscope_unreachable` / `modelscope_rate_limited` / `modelscope_start_failed` / `modelscope_auth_not_retryable` / `modelscope_auth_flow_used`）+ `api-error-text.test.ts` 授权一组补上它们（中英各一遍）+ changelog 一对，**不碰接口、无新依赖**）：模型页的魔搭授权对话框把启动、状态与重试的失败交给 `apiErrorText`，而 7.253 只补了 `modelscope_auth_flow_not_found` 一个，中文对话框里启动失败、限流、连不上、结果不可重试、流已完成仍印服务端英文 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 3 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **392 文件 / 4298 通过 + 2 跳过** · server（`--maxWorkers=3`）**238 文件 / 3422 通过 + 6 跳过** · hmr 无测试文件 · 目标单测 `api-error-text.test.ts` **16 passed** · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r469`、端口 **8968**、`ADELIE_WEB_DIST=packages/web/dist`、`MODELSCOPE_BRIDGE_URL=https://127.0.0.1:1`（HTTPS 必填）、Playwright chromium 1280×900，在模型页 ModelScope 分组点「连接 ModelScope → 打开授权页」：真服务端答 502 `modelscope_unreachable`，对话框逐字显示「连不上魔搭的授权中转层：这台服务器的网络走不通（可能需要代理）；网络通了再点一次授权。」，无英文原句；把 `start` 桩成 429 `modelscope_rate_limited` + `RAW ENGLISH SERVER MESSAGE` 时显示「魔搭授权中转层收到的授权请求太频繁：稍等一会儿再点一次授权。」且无英文原话；console 只有浏览器对故意桩出的 502 / 429 的 `Failed to load resource` 日志、应用自身无 console error、无 pageerror（截图 `r469/shots/{modelscope-auth-unreachable-zh,modelscope-auth-rate-limited-zh}.png`） · 端口只用 8968（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r469` | `f24ba4037` |
+| 2026-12-15 | 7.335 | **组织与频道的拒绝说成应用自己的话（组织服务的十二个错误码）**（`packages/web` 两本词典各补十二个码 —— `channel_not_found` / `channel_exists` / `channel_archived` / `not_a_member` / `mention_not_member` / `invalid_principal` / `not_employee_session` / `not_ticket_owner` / `all_hands_immutable` / `slug_required` / `invalid_workspace` / `invalid_path` + `api-error-text.test.ts` 一组组织拒绝用例（中英各一遍）+ 两份频道拒绝单测改钉本地化句子与新增用例 + `e2e/channel-send-refusal.spec.mjs` 归档用例改为断言中文完整句子 + changelog 一对，**不碰接口、无新依赖**）：`runtime/organization/service.ts` 与 `http/routes/organizations.ts` 这一族此前词典一个都没有，中文界面频道已归档时输入框印英文 `is archived` | 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· `oxlint` 6 个改动源码 / 测试 / spec 文件 **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **392 文件 / 4301 通过 + 2 跳过** · server（`--maxWorkers=3`）**238 文件 / 3422 通过 + 6 跳过** · hmr 无测试文件 · 目标单测 `api-error-text.test.ts` 17 passed、`channel-send-refusal.test.ts` 6 passed、`channel-earlier-refusal.test.ts` 6 passed · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r470`、端口 **8970**、mock LLM **8971**、`ADELIE_WEB_DIST=packages/web/dist`，既有 `e2e/channel-send-refusal.spec.mjs` **3 passed（15.7 s）**；探针在频道输入框打字期间另请求归档，真服务端答 409 `channel_archived`，页面逐字显示「这条消息没有发出：这个频道已经归档：先取消归档，再发消息或改动它。」且无英文 `is archived`；把路由桩成 400 `mention_not_member` + `RAW ENGLISH SERVER MESSAGE` 时显示「这条消息没有发出：消息里 @ 了还不属于这个频道的人：先邀请他们，或只 @ 频道里的成员。」且无英文原话；无 pageerror、应用自身无 console error（截图 `r470/shots/{channel-archived-refusal-zh,mention-not-member-refusal-zh}.png`） · 端口只用 8970 / 8971（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r470` | `f5c7fae87` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -45032,4 +45046,71 @@ origin/main` 报 Already up to date（`3a56a663e`）。HEAD 比第四百六十�
 - 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
 
 **提交**：代码、测试与 changelog **`f24ba4037`**；台账（条目 7.334、上表那一行、本节）随本文件
+另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第四百七十轮：组织与频道的拒绝说成应用自己的话（2026-12-15，条目 7.335）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `ab93170c2`（第四百六十九轮台账）；
+`git fetch origin && git merge --ff-only origin/main` 报 `Already up to date`。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了（写侧在
+桌面壳、部署单元等发布动作、桌面壳自己的开关同前，`packages/docs/**` 与 `changelog/**` 按 2.5 / 2.1c
+留到发布期）；3.5 要用户拍板取哪个桌面壳、3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 /
+新依赖；第 7 节到 7.334 全勾。于是继续前几轮的「拒绝原因说成应用自己的话」族：`e2e/channel-send-refusal.spec.mjs`
+的注释本来就写着 `channel_archived` 是词典从没学过的码；扫服务端 `new HttpError(status, "code", ...)`
+与 `packages/web/src/lib/strings.ts` 的 `errors.byCode` 差集，`runtime/organization/service.ts` 与
+`http/routes/organizations.ts` 抛出的这一族 12 个码一个都不在两本词典里 —— 而频道对话框、频道输入框与
+员工 / 工单 / 手册页面都经 `refusalText` / `apiErrorText` 显示它们，中文界面一错就落服务端英文
+（频道已归档时输入框逐字印 `is archived`）。
+
+**做了什么**（web 两本词典 + 3 个测试文件 + 1 个 e2e 更新 + changelog 一对）：
+
+- `packages/web/src/lib/strings.ts` / `strings-en.ts`：`errors.byCode` 各补十二个码，中英各一句，
+  每句说清下一步 —— `channel_not_found` / `channel_exists` / `channel_archived` / `not_a_member` /
+  `mention_not_member` / `invalid_principal` / `not_employee_session` / `not_ticket_owner` /
+  `all_hands_immutable` / `slug_required` / `invalid_workspace` / `invalid_path`。
+- `packages/web/test/api-error-text.test.ts`：新增 `describe("organization refusals")`，`organizationCodes`
+  含这 12 个码，验证中英两套词典都本地化、12 句互不相同、中文含汉字。
+- `packages/web/test/channel-send-refusal.test.ts`：模块注释更新（组织服务的频道码现在有译文）；
+  旧的英文回退用例改用未映射码 `channel_store_locked`；新增「speaks the organization service's channel
+  codes in the app's words」（`channel_archived` / `not_a_member`）；英文界面用例也改用
+  `channel_store_locked`。
+- `packages/web/test/channel-earlier-refusal.test.ts`：模块注释更新；回退用例改用未映射码
+  `channel_days_locked`；新增 `channel_not_found` 本地化用例。
+- `packages/web/e2e/channel-send-refusal.spec.mjs`：头注释改为 `channel_archived` 词典已收录；第二条
+  用例改名并断言全文「这条消息没有发出：这个频道已经归档：先取消归档，再发消息或改动它。」，保留不得
+  出现 `is archived` 的断言。
+- changelog 一对 `changelog/unreleased/2026-12-15-organization-refusals-in-app-words{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- `prettier --write` 跑过改动源码 / 测试 / spec 与 changelog；`oxlint` 6 个改动文件 **0 警告 0 错误**；
+  `git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型；
+  core / server / web / ui / cli / hmr 全部 `TYPECHECK_EXIT=0`）。
+- 逐包 test（`env -u CI`，依次跑避开资源竞争）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487
+  通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **392 文件 / 4301 通过 + 2 跳过**
+  （较上轮 4298 +3，正是本轮新增 3 条） · server（`--maxWorkers=3`）**238 文件 / 3422 通过 + 6 跳过** ·
+  hmr 无测试文件（exit 0） · 目标单测 `api-error-text.test.ts` **17 passed**、
+  `channel-send-refusal.test.ts` **6 passed**、`channel-earlier-refusal.test.ts` **6 passed**。
+- 构建 `@adelie/web` 与 `@adelie/server` 成功（`packages/*/dist` 是产物，未 `git add`）。
+- **改后真看一眼（真服务端 + 真浏览器）**：一次性数据根 `/root/adelie-fork-data/r470`、端口 **8970**
+  （`ADELIE_WEB_DIST` 指 `packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`）、mock LLM
+  端口 **8971**：既有 e2e `e2e/channel-send-refusal.spec.mjs` 实跑 **3 passed（15.7 s）**（含本轮改过的
+  归档用例）。探针（`r470/probe.mjs`）在频道输入框打字期间让另一请求归档频道，真服务端答 409
+  `channel_archived`，页面逐字显示「这条消息没有发出：这个频道已经归档：先取消归档，再发消息或改动它。」
+  且屏幕无 `is archived`；把路由桩成 400 `mention_not_member` 加 `RAW ENGLISH SERVER MESSAGE`，同一位置
+  显示「这条消息没有发出：消息里 @ 了还不属于这个频道的人：先邀请他们，或只 @ 频道里的成员。」且无
+  英文原话。无 pageerror；console 只有浏览器对页面自带 machines 403 与故意触发的 409 / 400 打的资源
+  日志，应用自身无 console error。截图在 scratchpad 的
+  `r470/shots/{channel-archived-refusal-zh,mention-not-member-refusal-zh}.png`，目视无布局破坏。
+- 端口只用 8970 / 8971（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落在
+  `/root/adelie-fork-data/r470`，没往 `~/.penguin` / `~/.adelie` 写。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+
+**提交**：代码、测试、e2e 与 changelog **`f5c7fae87`**；台账（条目 7.335、上表那一行、本节）随本文件
 另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
