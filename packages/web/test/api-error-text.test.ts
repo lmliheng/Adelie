@@ -499,6 +499,34 @@ describe("workspace file and upload refusals", () => {
   });
 });
 
+/**
+ * The remaining refusals shown through `refusalText` in the plugin settings card, proxy
+ * reachability block and subagent panel (`admin-plugin-config.ts`, `admin-settings.ts`,
+ * `sessions.ts`). `plugin_config_invalid` is deliberately absent — the card reads the named
+ * field out of the server's message.
+ */
+describe("plugin settings, proxy probe and subagent refusals", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  const panelCodes = ["plugin_config_unknown", "probe_target_not_found", "subagent_busy"];
+
+  it("names every code in both locales, each with its own explanation", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const texts = panelCodes.map((code) => apiErrorText(serverError(code)));
+      panelCodes.forEach((code, index) => {
+        expect(texts[index], `${code} is not localized`).not.toBe("RAW ENGLISH SERVER MESSAGE");
+      });
+      expect(new Set(texts).size).toBe(panelCodes.length);
+      if (dict === ZH) {
+        for (const text of texts) expect(text).toMatch(/[一-鿿]/);
+      }
+    }
+  });
+});
+
 describe("refusalText (what a dialog puts in its refusal slot)", () => {
   afterEach(() => {
     setActiveStrings(ZH);

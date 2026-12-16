@@ -7102,6 +7102,14 @@ export const zh = {
       upload_not_found: "这次上传已经不存在或过期了：重新附加这个文件再试。",
       upload_incomplete: "这次上传少了几块数据，没有完成：重新发送这个附件。",
       video_too_large: "内嵌视频太大，超出了随消息发送的上限：压缩一下，或改用视频链接。",
+      // 插件设置卡、代理测速块与子智能体面板剩下的三处拒绝（`http/routes/admin-plugin-config.ts`、
+      // `http/routes/admin-settings.ts`、`http/routes/sessions.ts`）：都经 `refusalText` 显示，
+      // 词表里少一句，中文界面就印出服务端英文。`plugin_config_invalid` 刻意不补：保存框要从
+      // 服务端句子里取出字段名，补了会把那条指名的话盖掉。
+      plugin_config_unknown:
+        "这个插件设置组或动作已经不存在了（插件可能被移除或升级）：刷新页面后再试。",
+      probe_target_not_found: "没有这个测速目标（可能已经不在列表里）：刷新页面后再测。",
+      subagent_busy: "这个子会话现在正忙，接不了消息：等它这一轮停下来再发。",
     },
   },
   devices: {

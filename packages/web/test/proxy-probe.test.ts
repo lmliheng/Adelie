@@ -53,6 +53,15 @@ describe("probeRefusalFor", () => {
     });
   });
 
+  it("uses the app's words for a target that is no longer on the list", () => {
+    const refusal = probeRefusalFor(null, {
+      run: 4,
+      liveRun: 4,
+      error: new ApiError(404, "probe_target_not_found", "No probe target with that provider id."),
+    });
+    expect(refusal).toEqual({ run: 4, text: S.errors.byCode.probe_target_not_found });
+  });
+
   it("falls back to the generic words for a value with nothing to say", () => {
     expect(probeRefusalFor(null, { run: 4, liveRun: 4, error: undefined })).toEqual({
       run: 4,

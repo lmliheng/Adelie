@@ -26,12 +26,23 @@ afterEach(() => {
 });
 
 describe("subagentSendRefused", () => {
-  it("names the action and relays the server's words", () => {
+  it("names the action and relays the server's words for a code the app has no sentence for", () => {
     const line = subagentSendRefused(
-      new ApiError(500, "subagent_busy", "RAW ENGLISH SERVER MESSAGE"),
+      new ApiError(500, "subagent_rewriting", "RAW ENGLISH SERVER MESSAGE"),
     );
     expect(line).toContain("RAW ENGLISH SERVER MESSAGE");
     expect(line).toBe(S.subagentPanel.sendRefused("RAW ENGLISH SERVER MESSAGE"));
+  });
+
+  it("speaks subagent_busy in the app's own words", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const line = subagentSendRefused(
+        new ApiError(409, "subagent_busy", "RAW ENGLISH SERVER MESSAGE"),
+      );
+      expect(line).toBe(dict.subagentPanel.sendRefused(dict.errors.byCode.subagent_busy));
+      expect(line).not.toContain("RAW ENGLISH");
+    }
   });
 
   it("draws a released child as the child's sentence, not the message's", () => {
@@ -55,7 +66,7 @@ describe("subagentSendRefused", () => {
 
   it("speaks the active language", () => {
     setActiveStrings(EN);
-    expect(subagentSendRefused(new ApiError(409, "subagent_busy", "busy"))).toBe(
+    expect(subagentSendRefused(new ApiError(409, "subagent_rewriting", "busy"))).toBe(
       EN.subagentPanel.sendRefused("busy"),
     );
   });

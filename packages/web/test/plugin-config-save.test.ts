@@ -67,6 +67,10 @@ describe("pluginSaveRefusal", () => {
     expect(pluginSaveRefusal(serverError(500, "internal", "Internal server error")).text).toBe(
       S.errors.byCode.internal,
     );
+    expect(
+      pluginSaveRefusal(serverError(404, "plugin_config_unknown", 'no settings group named "sb"'))
+        .text,
+    ).toBe(S.errors.byCode.plugin_config_unknown);
   });
 
   it("keeps the app's own sentence for a failure raised here", () => {

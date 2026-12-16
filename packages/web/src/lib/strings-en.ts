@@ -7055,6 +7055,16 @@ export const en: Strings = {
         "The upload is missing some chunks and did not finish — send the file again.",
       video_too_large:
         "The inline video is too large for a message — shrink it or use a video link instead.",
+      // The remaining three refusals in the plugin settings card, proxy reachability block and
+      // subagent panel (admin-plugin-config.ts, admin-settings.ts, sessions.ts): all shown
+      // through `refusalText`. `plugin_config_invalid` is deliberately left out — the save dialog
+      // reads the field name out of the server's message and a dictionary line would hide it.
+      plugin_config_unknown:
+        "That plugin settings group or action no longer exists (the plugin may have been removed or upgraded) — refresh and try again.",
+      probe_target_not_found:
+        "There is no such reachability target (it may no longer be on the list) — refresh and test again.",
+      subagent_busy:
+        "This subagent is busy and cannot take a message right now — wait for its turn to finish, then send again.",
     },
   },
   devices: {

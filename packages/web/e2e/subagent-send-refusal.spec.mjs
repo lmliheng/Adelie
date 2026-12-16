@@ -21,8 +21,8 @@ const P = "password123";
 /** The child's route: one message into one subagent child of one session. */
 const MESSAGE_ROUTE = /\/api\/sessions\/[^/]+\/subagents\/[^/]+\/message$/;
 
-/** The refusal the stub answers with: a 500 whose words must come back into the panel. */
-const REFUSAL = { code: "subagent_busy", message: "the subagent is mid-rewrite" };
+/** The refusal the stub answers with: an unmapped code, so the server's words must come back into the panel. */
+const REFUSAL = { code: "subagent_mid_rewrite", message: "the subagent is mid-rewrite" };
 
 /** Register a user, wire the mock model into their auto-provisioned Project, create one session. */
 async function provisionSession(page, username) {
