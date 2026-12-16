@@ -167,4 +167,19 @@ describe("the sentence the page draws for it", () => {
     expect(en.startsWith("Shortcuts could not be saved to the account")).toBe(true);
     expect(en).toContain("next load");
   });
+
+  it("words a refused keybindings document in the app's own language, not the server's fields", () => {
+    const refused = new ApiError(
+      400,
+      "invalid_keybindings",
+      "RAW ENGLISH SERVER MESSAGE: keybindings.linux.dock.toggleRight",
+    );
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const sentence = S.shortcuts.saveRefused(refusalText(refused));
+      expect(sentence).toContain(dict.errors.byCode.invalid_keybindings);
+      expect(sentence).not.toContain("RAW ENGLISH SERVER MESSAGE");
+      expect(sentence).not.toContain("dock.toggleRight");
+    }
+  });
 });

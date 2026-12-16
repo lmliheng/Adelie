@@ -612,6 +612,35 @@ describe("command policy save refusals", () => {
   });
 });
 
+/**
+ * Saving the account's keyboard shortcuts (`services/keybindings.ts`) or the draft screen's
+ * shortcuts (`services/draft-shortcuts.ts`) through `PUT /api/me/prefs`: the shortcuts page shows
+ * the refusal through `refusalText` and the shortcut editor through `apiErrorText`. Both editors
+ * check locally first and mirror the server's limits, so these two codes are a backstop — yet the
+ * raw English line naming internal fields (`keybindings.linux.…`) must not reach a Chinese screen.
+ */
+describe("shortcut preference save refusals", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  const shortcutPrefCodes = ["invalid_keybindings", "invalid_draft_shortcuts"];
+
+  it("names every code in both locales, each with its own explanation", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const texts = shortcutPrefCodes.map((code) => apiErrorText(serverError(code)));
+      shortcutPrefCodes.forEach((code, index) => {
+        expect(texts[index], `${code} is not localized`).not.toBe("RAW ENGLISH SERVER MESSAGE");
+      });
+      expect(new Set(texts).size).toBe(shortcutPrefCodes.length);
+      if (dict === ZH) {
+        for (const text of texts) expect(text).toMatch(/[一-鿿]/);
+      }
+    }
+  });
+});
+
 describe("refusalText (what a dialog puts in its refusal slot)", () => {
   afterEach(() => {
     setActiveStrings(ZH);

@@ -7153,6 +7153,16 @@ export const en: Strings = {
         "One rule's regular expression cannot be compiled — check each rule's pattern and save again.",
       invalid_enabled:
         "The command-blocking switch's value is not valid (it must be on or off) — refresh and try again.",
+      // Saving the account's keyboard shortcuts or the draft screen's shortcuts (PUT /api/me/prefs
+      // validates through services/keybindings.ts and services/draft-shortcuts.ts): the shortcuts
+      // page shows the refusal through refusalText, the shortcut editor through apiErrorText. Both
+      // editors already check the same rules locally and mirror the count and length ceilings, so
+      // these two lines are a backstop; the server's own sentences name internal fields
+      // (`keybindings.linux.…` and the like) rather than labels on the page.
+      invalid_keybindings:
+        "The keyboard shortcut settings are not valid: each binding must be a valid chord (or unset), command ids must be dotted lower-case segments, and the number of entries is capped — reload and try again; if it keeps happening, use Reset all.",
+      invalid_draft_shortcuts:
+        "The saved shortcuts are not valid: at most 3 are kept, each needs a non-empty title and prompt within the length limits, and ids must be unique — reload and try again.",
     },
   },
   devices: {
