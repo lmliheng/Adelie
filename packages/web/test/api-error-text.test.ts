@@ -180,11 +180,18 @@ describe("machine refusals", () => {
   // One entry per refusal the routes in machines.ts answer with, plus the three the proxy mints
   // when a forwarded request has nobody to reach. `bad_request` (which machine id was missing)
   // and `ssh_host_invalid` (which field, and why) keep the server's own account of the argument —
-  // asserted below, exactly as the device block does for `bad_request`.
+  // asserted below, exactly as the device block does for `bad_request`. The password bootstrap's
+  // five codes are here too: the dialog shows their lead through `passwordBootstrapRefusal` and
+  // keeps the server's concrete line as a note (tested in password-bootstrap-refusal.test.ts).
   const machineCodes = [
     "ssh_host_exists",
     "ssh_host_not_found",
     "ssh_host_foreign",
+    "ssh_target_invalid",
+    "ssh_login_failed",
+    "ssh_host_key_changed",
+    "ssh_key_install_failed",
+    "ssh_host_write_failed",
     "install_running",
     "self_install",
     "no_install_image",

@@ -144,6 +144,9 @@ export const zh = {
       where: (user: string, host: string, port: number) =>
         `${user === "" ? "" : `${user}@`}${host}${port === 22 ? "" : `:${port}`}`,
       done: (alias: string) => `已信任 ${alias}，正在安装 Adelie…`,
+      // 密码引导的拒绝带着 ssh 的 stderr 或文件系统原话（`password-bootstrap-refusal.ts`）：
+      // 主句说应用自己的话，服务器原话作为附注另起一行，保留具体原因、不把两种语言粘成一句。
+      detailNote: (message: string) => `服务器原话：${message}`,
     },
     /** The verbs. */
     add: "添加机器…",
@@ -7067,6 +7070,21 @@ export const zh = {
         "ssh 配置里找不到这个别名的 Host 段：它可能写在引入的其它文件里，或被删掉了；去改那一份。",
       ssh_host_foreign:
         "这一段不是 Adelie 写的，可能带有这里不认识的选项：请直接编辑 ~/.ssh/config。",
+      // 密码引导（`POST /ssh-hosts/password/probe` 与 `/password`，见
+      // `password-bootstrap-dialog.tsx` / `password-bootstrap-refusal.ts`）答的五个码。服务端
+      // 原句各自带着 ssh 的 stderr、known_hosts 的原因或写文件失败的原话，所以这里的句子只说
+      // 处境与下一步，具体原话由对话框作为附注另起一行保留（`bootstrap.detailNote`）；
+      // `ssh_target_invalid` 的原句括号里是内部原因词（`shape` / `port` 之类），不保留附注。
+      ssh_target_invalid:
+        "这不是这一页能用的 ssh 命令：写成「ssh 用户@主机 -p 端口」（也可以只写「用户@主机」），端口是 1~65535 的整数。",
+      ssh_login_failed:
+        "用这个密码没能登录那台机器：检查 ssh 命令里的用户名、主机和端口，以及密码本身，再试一次。",
+      ssh_host_key_changed:
+        "那台机器的宿主密钥和刚才核对的不一样（或者它的 known_hosts 里已经记着另一个密钥）：先在服务器上核实指纹、确认是不是它换过密钥，再从第一步重新连接。",
+      ssh_key_install_failed:
+        "没能在那台机器上装好 Adelie 的密钥：确认这个账户能用密码登录、家目录可写，再试一次。",
+      ssh_host_write_failed:
+        "没能把 Host 段写进这台服务端的 ~/.ssh/config：检查这个文件的权限和磁盘空间，再试一次。",
       install_running: "这台机器上已经有安装在进行：等它结束，或回到页面上看它的进度。",
       self_install: "这就是本服务端所在的机器：换一台机器安装，本机不需要自己推自己。",
       no_install_image:

@@ -125,6 +125,10 @@ export const en: Strings = {
       where: (user: string, host: string, port: number) =>
         `${user === "" ? "" : `${user}@`}${host}${port === 22 ? "" : `:${port}`}`,
       done: (alias: string) => `Trusted ${alias}; installing Adelie…`,
+      // The password bootstrap's refusals carry ssh's stderr or the filesystem's own words
+      // (`password-bootstrap-refusal.ts`): the lead speaks for the app, and the server's line
+      // rides under it as a note so the concrete cause is kept without gluing two languages.
+      detailNote: (message: string) => `The server said: ${message}`,
     },
     add: "Add machines…",
     addSelected: (count: number) => `Enable these ${count}`,
@@ -6991,6 +6995,22 @@ export const en: Strings = {
         "No Host block for that alias in the ssh config — it may live in an included file, or have been deleted; edit that one.",
       ssh_host_foreign:
         "That block was not written by Adelie and may carry options this form does not know; edit ~/.ssh/config itself.",
+      // The password bootstrap (POST /ssh-hosts/password/probe and /password, see
+      // password-bootstrap-dialog.tsx / password-bootstrap-refusal.ts) answers these five codes.
+      // Their server sentences carry ssh's stderr, the known_hosts reason or the filesystem's
+      // words, so these leads say the situation and the next step while the dialog keeps the
+      // concrete line as a note (`bootstrap.detailNote`); ssh_target_invalid's parentheses hold
+      // an internal token (shape / port and the like), so it gets no note.
+      ssh_target_invalid:
+        "That is not an ssh command this page can use: write it as ssh user@host -p port (user@host is enough), with a port from 1 to 65535.",
+      ssh_login_failed:
+        "Could not sign in to that machine with this password: check the user, host and port in the ssh command, and the password itself, then try again.",
+      ssh_host_key_changed:
+        "The machine's host key differs from the one checked a moment ago (or known_hosts already holds a different key for this host): confirm the fingerprint on the server and whether it had its keys replaced, then start again from the first step.",
+      ssh_key_install_failed:
+        "Adelie's key could not be installed on that machine: check that this account can sign in with the password and that its home directory is writable, then try again.",
+      ssh_host_write_failed:
+        "The host block could not be written to this server's ~/.ssh/config: check that file's permissions and free disk space, then try again.",
       install_running:
         "An install is already running on that machine — wait for it to finish, or watch its progress on the page.",
       self_install:

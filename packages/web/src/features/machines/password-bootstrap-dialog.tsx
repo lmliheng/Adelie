@@ -17,7 +17,7 @@ import type { MachinesResponse, SshPasswordProbeResponse } from "@adelie/server/
 import { Button, Input, Modal, NoticeStrip, PasswordInput, toastSuccess } from "@adelie/ui";
 import * as api from "../../api/endpoints";
 import { S } from "../../lib/strings";
-import { apiErrorText } from "../../lib/api-error";
+import { passwordBootstrapRefusal, type BootstrapRefusal } from "./password-bootstrap-refusal";
 
 export function PasswordBootstrapDialog({
   projectId,
@@ -34,7 +34,7 @@ export function PasswordBootstrapDialog({
   /** The host key the machine presented, once asked; null while the form is the stage. */
   const [probe, setProbe] = useState<SshPasswordProbeResponse | null>(null);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<BootstrapRefusal | null>(null);
 
   const verify = async () => {
     if (busy || command.trim() === "" || password === "") return;
@@ -43,7 +43,7 @@ export function PasswordBootstrapDialog({
     try {
       setProbe(await api.probeSshPasswordHost(projectId, { command, password }));
     } catch (err) {
-      setError(apiErrorText(err));
+      setError(passwordBootstrapRefusal(err));
     } finally {
       setBusy(false);
     }
@@ -65,7 +65,7 @@ export function PasswordBootstrapDialog({
       onAdded(alias, state);
       onClose();
     } catch (err) {
-      setError(apiErrorText(err));
+      setError(passwordBootstrapRefusal(err));
     } finally {
       setBusy(false);
     }
@@ -112,7 +112,10 @@ export function PasswordBootstrapDialog({
       <div className="space-y-3">
         {error !== null && (
           <NoticeStrip tone="danger" className="rounded-md border px-3 py-2 text-sm">
-            {error}
+            {error.lead}
+            {error.note !== null && (
+              <p className="mt-0.5 font-mono break-words opacity-75">{error.note}</p>
+            )}
           </NoticeStrip>
         )}
         {probe === null ? (

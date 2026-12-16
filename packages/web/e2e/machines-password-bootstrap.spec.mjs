@@ -293,7 +293,11 @@ test("a refused sign-in says why in the dialog and never shows a fingerprint", a
   await page.locator('input[type="password"]').fill("wrong-one");
   await page.getByRole("button", { name: "验证并查看指纹" }).click();
 
-  await expect(page.getByText("All configured authentication methods failed")).toBeVisible();
+  // The dialog says the refusal in the app's own words, with ssh's own line kept as a note.
+  await expect(page.getByText("用这个密码没能登录那台机器")).toBeVisible();
+  await expect(
+    page.getByText("服务器原话：All configured authentication methods failed"),
+  ).toBeVisible();
   await expect(page.getByText("SHA256:", { exact: false })).toHaveCount(0);
   // The form is still there to correct, and nothing was written.
   await expect(page.locator('input[type="password"]')).toBeVisible();
