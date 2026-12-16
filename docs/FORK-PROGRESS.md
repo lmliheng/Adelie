@@ -5222,6 +5222,18 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       两个编辑器本来就在本地按同一套规则校验、并镜像了条数与长度上限，所以这两句只是兜底，不丢
       页面上看不到的细节。见「第四百七十七轮」一节。
 
+- [x] **7.343 密码引导的拒绝说成应用自己的话（五个 ssh 错误码，主句 + 原话附注）**
+      （**2026-12-17 第四百七十八轮**落地，提交见「已完成的轮次」；`packages/web` 两本词典各补五个码
+      —— `ssh_target_invalid` / `ssh_login_failed` / `ssh_host_key_changed` / `ssh_key_install_failed` /
+      `ssh_host_write_failed`、`machines.bootstrap.detailNote` + 新纯模块
+      `features/machines/password-bootstrap-refusal.ts`（对话框的验证与信任两步都改走它，主句 + 原话附注
+      两段式）+ `api-error-text.test.ts` 补五码中英用例 + `password-bootstrap-refusal.test.ts` 新 5 条 +
+      既有 e2e `machines-password-bootstrap.spec.mjs` 改断言本地主句与附注 + changelog 一对，
+      **不碰接口、无新依赖**）：`POST /ssh-hosts/password/probe` 与 `/password` 答这五个码；服务端句子带
+      ssh 的 stderr、known_hosts 的原因或文件系统原话，本地主句说处境与下一步，原话作为「服务器原话：…」
+      附注另起一行保留（`ssh_target_invalid` 括号里是内部词，不加附注；`ssh_host_write_failed` 的固定
+      英文前缀剥掉）。见「第四百七十八轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8589,6 +8601,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-16 | 7.340 | **跟进队列满了的拒绝说成应用自己的话（一个错误码）**（`packages/web` 两本词典各补 `queue_full` + `api-error-text.test.ts` 补中英用例 + `message-send-refusal.test.ts` 补发送拒绝槽取本地句子的用例 + changelog 一对，**不碰接口、无新依赖**）：`runtime/session-manager.ts` 在忙会话的跟进队列满 16 条时答 429 `queue_full`，英文句子带会话 id 与条数；发送框与子智能体面板都经 `sendRefusalLine` → `apiErrorText` 显示，词典缺句子时中文界面印出服务端英文 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **394 文件 / 4328 通过 + 2 跳过**（本轮新增 2 条；较上轮 4311 多出的其余 15 条来自另一条线的 `d952e6e6f` 上传托盘用例） · server（`--maxWorkers=3`）**238 文件 / 3422 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **59 passed**（`api-error-text.test.ts` 22、`message-send-refusal.test.ts` 37）· 构建 `@adelie/web` 成功 · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r475`、端口 **8979**、mock LLM **8980**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium 1280×900，中文界面；把 `POST /api/sessions/*/tasks` 桩成 429 `queue_full` + 带会话 id 与 `16 queued follow-ups (cap 16)` 的服务端原话，发送后输入框上方拒绝槽逐字显示「没能发出这条消息：这个会话排队的跟进消息已经满了：等这一轮跑完、队列消化一些再发，或撤回一条排队的消息。」且无英文原话；无 pageerror，console 只有浏览器对故意桩出的 429 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r475/shots/queue-full-zh.png`） · 端口只用 8979 / 8980（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r475` | f696778fe |
 | 2026-12-16 | 7.341 | **命令策略保存的拒绝说成应用自己的话（三个错误码）**（`packages/web` 两本词典各补三个码 —— `invalid_rules` / `invalid_rule_pattern` / `invalid_enabled` + `api-error-text.test.ts` 补一组三码中英用例 + `command-policy-save-refusal.test.ts` 补拒绝槽取本地句子的用例（原来那条规则编辑拒绝改用未映射的码）+ 既有 e2e `command-policy-save-refusal.spec.mjs` 改断言本地句子 + changelog 一对，**不碰接口、无新依赖**）：`http/routes/command-policy.ts` 的 PUT 把整块 `[command_policy]` 一次保存，对规则列表、规则正则与拦截开关的校验答 400 这三个码，英文句子带路由常量或规则名；安全策略页经 `commandPolicySaveRefused` → `refusalText` 显示，词典缺句子时中文界面印出服务端英文；规则编辑器本来就在本地校验正则并镜像了路由的条数与长度上限，这三句只是兜底 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 4 个改动源码 / 测试 / spec 文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **394 文件 / 4340 通过 + 2 跳过** · server（`--maxWorkers=3`）**240 文件 / 3443 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **30 passed**（`api-error-text.test.ts` 23、`command-policy-save-refusal.test.ts` 7）· 构建 `@adelie/web` 成功 · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r476`、端口 **8981**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium 1280×900，中文界面；加一条规则后把 `PUT /api/projects/*/command-policy` 依次桩成 400 `invalid_rules`（原话 `rules exceeds 64 entries.`）、`invalid_rule_pattern`（原话带规则名与正则）、`invalid_enabled`（原话 `enabled must be a boolean.`），保存按钮旁的拒绝槽逐字显示三条本地句子「没能保存命令策略，项目里仍是上一次保存的那一份：命令策略的规则列表不符合要求：…」「…：有一条规则的正则表达式无法编译：检查各规则的正则写法后再保存。」「…：命令拦截的开关值无效（必须是开或关）：刷新页面后再试。」且三条均不含英文原话；无 pageerror，console 只有浏览器对故意桩出的 400 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r476/shots/{invalid_rules,invalid_rule_pattern,invalid_enabled}-zh.png`） · 端口只用 8981（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r476` | 4c76a2c55 |
 | 2026-12-17 | 7.342 | **快捷键与快捷指令保存的拒绝说成应用自己的话（两个错误码）**（`packages/web` 两本词典各补 `invalid_keybindings` / `invalid_draft_shortcuts` + `api-error-text.test.ts` 补一组两码中英用例 + `shortcut-save-failure.test.ts` 补快捷键页拒绝句取本地句子的用例 + changelog 一对，**不碰接口、无新依赖**）：`PUT /api/me/prefs` 校验账号的 `keybindings` 与 `draftShortcuts` 时答 400 这两个码，快捷键页经 `refusalText`、草稿页快捷指令编辑器经 `apiErrorText` 显示；英文原句点名内部字段（`keybindings.linux.…`），两个编辑器本来就在本地校验并镜像上限，所以本地句子兜底即可 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 文件 / 1121 通过** · cli **42 / 585** · web **394 文件 / 4342 通过 + 2 跳过**（本轮新增 2 条） · server（`--maxWorkers=3`）**240 文件 / 3443 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **33 passed**（`api-error-text.test.ts` 24、`shortcut-save-failure.test.ts` 9）· 构建 `@adelie/web` 成功 · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r477`、端口 **8982**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium 1280×900、中文界面；快捷键设置页把 `PUT /api/me/prefs` 桩成 400 `invalid_keybindings`（原话带 `keybindings.linux.…`）→ 页首拒绝槽逐字显示「快捷键没能保存到账号；这一改动只在这个浏览器里生效，重新加载后会退回账号上原来的快捷键：快捷键设置不符合要求：…」且不含英文原话；草稿页「新建快捷指令」对话框把同一路由桩成 400 `invalid_draft_shortcuts`（原话带 `draftShortcuts[0]`）→ 对话框仍开着，告警槽显示「操作被拒绝：快捷指令不符合要求：…」且不含英文原话；无 pageerror，console 只有浏览器对故意桩出的 400 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r477/shots/{invalid-keybindings-zh,invalid-draft-shortcuts-zh}.png`） · 端口只用 8982（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r477` | f4377ce76 |
+| 2026-12-17 | 7.343 | **密码引导的拒绝说成应用自己的话（五个 ssh 错误码，主句 + 原话附注）**（`packages/web` 两本词典各补 `ssh_target_invalid` / `ssh_login_failed` / `ssh_host_key_changed` / `ssh_key_install_failed` / `ssh_host_write_failed` 与 `machines.bootstrap.detailNote` + 新纯模块 `features/machines/password-bootstrap-refusal.ts`（`password-bootstrap-dialog.tsx` 验证与信任两步都改走它，主句 + 附注两段式）+ `api-error-text.test.ts` 补五码中英用例 + `password-bootstrap-refusal.test.ts` 新 5 条 + 既有 e2e `machines-password-bootstrap.spec.mjs` 改断言本地主句与附注 + changelog 一对，**不碰接口、无新依赖**）：`POST /ssh-hosts/password/probe` 与 `/password` 答这五个码，服务端句子带 ssh stderr / known_hosts 原因 / 文件系统原话；主句本地化，原话作为「服务器原话：…」附注保留（`ssh_target_invalid` 不加附注、`ssh_host_write_failed` 剥掉固定英文前缀） | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 5 个改动源码 / 测试 / spec 文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **395 文件 / 4347 通过 + 2 跳过**（本轮新增 1 文件 / 5 条） · server（`--maxWorkers=3`）**240 文件 / 3443 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **29 passed**（`api-error-text.test.ts` 24、`password-bootstrap-refusal.test.ts` 5）· 构建 `@adelie/web` 成功 · 既有 e2e `machines-password-bootstrap.spec.mjs` **5 passed（8.9 s）** · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r478`、端口 **8984**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium 1280×900、中文界面；密码引导对话框把 probe 桩成 400 `ssh_login_failed`（原话 `Permission denied (publickey,password).`）→ 显示「用这个密码没能登录那台机器：…」+ 附注「服务器原话：Permission denied (publickey,password).」；桩成 400 `ssh_target_invalid`（原话带 `(shape)`）→ 只显示本地主句「这不是这一页能用的 ssh 命令：…」，不含 `shape` / 英文原话；信任步桩成 400 `ssh_host_write_failed`（原话带 `The host block could not be written to ~/.ssh/config:` 前缀）→ 显示「没能把 Host 段写进这台服务端的 ~/.ssh/config：…」+ 附注「服务器原话：EACCES: permission denied」，不含英文前缀；无 pageerror，console 只有浏览器对故意桩出的 3 个 400 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r478/shots/{ssh-login-failed-zh,ssh-target-invalid-zh,ssh-host-write-failed-zh}.png`） · 端口只用 8984（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r478` | c4941f190 |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -45659,4 +45672,78 @@ null or a chord string.`、`draftShortcuts[0].title must be at most 40 character
   `plugin_*` / `skill_exists` / `hook_exists`（先逐个核前端是否经 `apiErrorText` 显示）。
 
 **提交**：代码、测试与 changelog **`f4377ce76`**；台账（条目 7.342、上表那一行、本节）随本文件
+另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第四百七十八轮：密码引导的拒绝说成应用自己的话（2026-12-17，条目 7.343）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `9d24767f2`（第四百七十七轮台账）；
+`git fetch origin && git merge --ff-only origin/main` 报 `Already up to date`。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、部署单元等发布动作、桌面壳自己的开关同前、`packages/docs/**` 与 `changelog/**`
+按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、3.6 要模型 key、4.1–4.3 明令不动、
+5.6 与 5.10 要拍板 / 新依赖；第 7 节到 7.342 全勾。上一轮末尾点名的下一轮候选就是密码引导对话框
+那组的五个 ssh 码（`ssh_target_invalid` / `ssh_login_failed` / `ssh_host_key_changed` /
+`ssh_key_install_failed` / `ssh_host_write_failed`）。这五个码都经 `apiErrorText` 显示，词典里
+一个都没有，中文对话框一被拒就印出服务端英文句子；服务端原句各自带着具体原因（ssh 的 stderr、
+known_hosts 的原因、写 `~/.ssh/config` 失败的原话），所以照设备桥 `adbMissingDetail` 的写法分两段：
+本地主句说处境与下一步，服务器原话作为带标签的附注另起一行保留。`ssh_target_invalid` 括号里只是
+内部原因词（`shape` / `port` / `user` 之类），主句已说清可接受的形式，不加附注；`ssh_host_write_failed`
+的固定英文前缀 `The host block could not be written to ~/.ssh/config: ` 剥掉，附注只留文件系统原因。
+
+**做了什么**（web 两本词典 + 1 个新纯模块 + 1 个改动源码文件 + 2 个测试文件 + 1 个既有 e2e 的断言 + changelog 一对）：
+
+- `packages/web/src/lib/strings.ts` / `strings-en.ts`：`errors.byCode` 各补五个码（`ssh_target_invalid`
+  / `ssh_login_failed` / `ssh_host_key_changed` / `ssh_key_install_failed` / `ssh_host_write_failed`），
+  中英各一句；`machines.bootstrap` 补 `detailNote`（「服务器原话：…」 / "The server said: …"）。
+- `packages/web/src/features/machines/password-bootstrap-refusal.ts`（新）：`passwordBootstrapRefusal(err)`
+  返回 `{ lead, note }` —— 主句走 `apiErrorText`，四个带具体原因的码把 `err.message` 作为附注
+  （`ssh_host_write_failed` 剥掉固定前缀、空消息不加附注），`ssh_target_invalid` 与非 `ApiError` 不加附注。
+- `packages/web/src/features/machines/password-bootstrap-dialog.tsx`：验证与信任两步的拒绝都改用它；
+  告警条画本地主句，附注另起一段（`<p>`，与设备页的 `adbMissingDetail` 同一呈现）。
+- 测试：新增 `packages/web/test/password-bootstrap-refusal.test.ts`（5 条：五个码中英各有自己的句子、
+  三个带 stderr 的码保留附注、写配置失败剥前缀且无前缀时整句保留、`ssh_target_invalid` 无附注、
+  空消息与非 ApiError 兜底）；`test/api-error-text.test.ts` 的 `machineCodes` 补这五个码；
+  既有 e2e `e2e/machines-password-bootstrap.spec.mjs` 第 5 条改断言本地主句与「服务器原话：…」附注。
+- changelog 一对 `changelog/unreleased/2026-12-17-password-bootstrap-refusals-in-app-words{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- `prettier --write` 跑过改动源码 / 测试 / spec 与 changelog 一对；`oxlint` 5 个改动源码 / 测试 / spec
+  文件 **0 警告 0 错误**；`git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 /
+  662 类型）。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui
+  **133 / 1121** · cli **42 / 585** · web **395 文件 / 4347 通过 + 2 跳过**（本轮新增 1 文件 / 5 条） ·
+  server（`--maxWorkers=3`）**240 文件 / 3443 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测
+  2 文件 **29 passed**（`api-error-text.test.ts` 24、`password-bootstrap-refusal.test.ts` 5）。
+- 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）。
+- **改后真看一眼（真服务端 + 真浏览器）**：一次性数据根 `/root/adelie-fork-data/r478`、端口 **8984**
+  （`HOST=::`、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、
+  `ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`）、Playwright chromium 1280×900、中文界面。机器管理页
+  →「添加机器…」→「用密码连接…」：① 把 probe 路由桩成 400 `ssh_login_failed`（原话
+  `Permission denied (publickey,password).`），告警条逐字显示「用这个密码没能登录那台机器：检查 ssh
+  命令里的用户名、主机和端口，以及密码本身，再试一次。」并另起一段「服务器原话：Permission denied
+  (publickey,password).」；② 桩成 400 `ssh_target_invalid`（原话带 `(shape)` 英文模板），只显示
+  「这不是这一页能用的 ssh 命令：写成「ssh 用户@主机 -p 端口」（也可以只写「用户@主机」），端口是
+  1~65535 的整数。」，页面不含 `shape` 与英文原话；③ probe 放行、把信任步桩成 400
+  `ssh_host_write_failed`（原话带 `The host block could not be written to ~/.ssh/config:` 前缀），
+  对话框逐字显示「没能把 Host 段写进这台服务端的 ~/.ssh/config：检查这个文件的权限和磁盘空间，再试
+  一次。」并另起一段「服务器原话：EACCES: permission denied」，不含英文前缀。无 pageerror；console
+  只有浏览器对故意桩出的 3 个 400 打的 `Failed to load resource` 日志，应用自身无 console error。
+  截图在 scratchpad 的 `r478/shots/{ssh-login-failed-zh,ssh-target-invalid-zh,
+  ssh-host-write-failed-zh}.png`，目视无布局破坏。
+- 既有 e2e `e2e/machines-password-bootstrap.spec.mjs` 对同一服务实跑：**5 passed（8.9 s）**（含本轮
+  改过的拒绝用例）。
+- 端口只用 8984（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r478`，没往 `~/.penguin` / `~/.adelie` 写。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+- 下一轮候选：沿同一族继续扫差集里剩下的 `theme_*` / `plugin_*` / `skill_exists` / `hook_exists`
+  （先逐个核前端是否经 `apiErrorText` 显示），以及之前记过的 `ssh_host_invalid`（仍有意留原话）。
+
+**提交**：代码、测试、e2e 与 changelog **`c4941f190`**；台账（条目 7.343、上表那一行、本节）随本文件
 另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
