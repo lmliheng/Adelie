@@ -6685,7 +6685,10 @@ export const en: Strings = {
       too_many_attempts: "Too many failed sign-in attempts. Try again shortly.",
       password_mismatch: "The current password is incorrect.",
       invalid_password: "Password must be at least 8 characters.",
+      invalid_user_id:
+        "That username is not valid: it must be 2\u201332 characters, start with a lowercase letter, and use only lowercase letters, digits or underscores.",
       admin_required: "Only an admin can perform this operation.",
+      owner_required: "Only the owner of this Project can perform this operation.",
       desktop_single_user: "The desktop app is single-user; user management is unavailable.",
       not_found: "This resource does not exist, or you do not have access.",
       internal: "The server hit an internal error. Please try again shortly.",
@@ -6693,12 +6696,22 @@ export const en: Strings = {
         "Another program is holding this Skill's directory open (an editor, a virus scan, or a process started in it — the WPS bridge, for one), so it cannot be replaced. Close it and retry.",
       agent_not_found: "This agent no longer exists.",
       unknown_agent: "That agent does not exist in this Project.",
+      invalid_agent_id:
+        "That agent id is not valid: it must be 2\u201364 characters, start with a lowercase letter, and use only lowercase letters, digits or underscores.",
       agent_exists: "This agent id is already taken.",
       agent_deleting: "This agent is being deleted.",
+      cannot_delete_builtin_agent:
+        "Built-in agents come with the Project and cannot be deleted from the web.",
+      invalid_project_id:
+        "That Project id is not valid: it must be 2\u201364 characters, start with a lowercase letter, and use only lowercase letters, digits or underscores (the hyphen is reserved for the user namespace).",
+      project_id_prefix_required:
+        "A Project id must start with \u201c<username>-\u201d, followed by lowercase letters, digits or underscores (64 characters at most in total).",
       project_exists: "This Project id is already taken.",
       project_not_found: "This Project no longer exists, or you do not have access.",
       modelscope_refresh_failed:
         "ModelScope authorization could not be renewed after repeated attempts. Re-authorize it on the Models page.",
+      cannot_delete_default_project:
+        "default_project is shared with the CLI and cannot be deleted from the web.",
       cannot_delete_last_project: "This is the last Project and cannot be deleted.",
       user_exists: "This username is already taken.",
       user_not_found: "This user no longer exists.",

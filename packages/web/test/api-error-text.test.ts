@@ -527,6 +527,42 @@ describe("plugin settings, proxy probe and subagent refusals", () => {
   });
 });
 
+/**
+ * Refusals shown through `apiErrorText` while creating or deleting Projects, agents and
+ * users, or changing a Project as a non-owner (`project-service.ts`, `agent-service.ts`,
+ * `admin-service.ts`, `project-access.ts`). Each lands beside the field or in the confirm
+ * dialog's refusal slot, so the reader needs the app's own sentence instead of the server's.
+ */
+describe("project, agent and user management refusals", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  const managementCodes = [
+    "invalid_project_id",
+    "project_id_prefix_required",
+    "cannot_delete_default_project",
+    "owner_required",
+    "invalid_agent_id",
+    "cannot_delete_builtin_agent",
+    "invalid_user_id",
+  ];
+
+  it("names every code in both locales, each with its own explanation", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const texts = managementCodes.map((code) => apiErrorText(serverError(code)));
+      managementCodes.forEach((code, index) => {
+        expect(texts[index], `${code} is not localized`).not.toBe("RAW ENGLISH SERVER MESSAGE");
+      });
+      expect(new Set(texts).size).toBe(managementCodes.length);
+      if (dict === ZH) {
+        for (const text of texts) expect(text).toMatch(/[一-鿿]/);
+      }
+    }
+  });
+});
+
 describe("refusalText (what a dialog puts in its refusal slot)", () => {
   afterEach(() => {
     setActiveStrings(ZH);
