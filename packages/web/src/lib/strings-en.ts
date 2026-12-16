@@ -7142,6 +7142,17 @@ export const en: Strings = {
       // English sentence with the Session id and count in it.
       queue_full:
         "This Session's follow-up queue is full — wait for the current run to finish and the queue to drain, or recall a queued message.",
+      // Saving the command policy (PUT in `http/routes/command-policy.ts`): the security-policy
+      // page PUTs the whole `[command_policy]` block at once, and a refusal goes through
+      // `commandPolicySaveRefused` → `refusalText`. The rule editor already validates the regex
+      // locally and mirrors the route's count and length ceilings (`command-policy-rule-limit.ts`),
+      // so these three server lines are a backstop and carry no detail the page does not show.
+      invalid_rules:
+        "The command policy's rule list is not valid: each rule needs a non-empty name and a compilable regular expression, within the length limits, and the list has a maximum size.",
+      invalid_rule_pattern:
+        "One rule's regular expression cannot be compiled — check each rule's pattern and save again.",
+      invalid_enabled:
+        "The command-blocking switch's value is not valid (it must be on or off) — refresh and try again.",
     },
   },
   devices: {

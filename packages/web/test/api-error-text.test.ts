@@ -584,6 +584,34 @@ describe("full follow-up queue refusal", () => {
   });
 });
 
+/**
+ * Saving the command policy in the Project settings security-policy page
+ * (`http/routes/command-policy.ts` PUT, shown through `commandPolicySaveRefused` → `refusalText`).
+ * The page already validates the regex locally and mirrors the route's ceilings, so these three
+ * server answers are a backstop — still no reason to print the server's English line.
+ */
+describe("command policy save refusals", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  const commandPolicyCodes = ["invalid_rules", "invalid_rule_pattern", "invalid_enabled"];
+
+  it("names every code in both locales, each with its own explanation", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const texts = commandPolicyCodes.map((code) => apiErrorText(serverError(code)));
+      commandPolicyCodes.forEach((code, index) => {
+        expect(texts[index], `${code} is not localized`).not.toBe("RAW ENGLISH SERVER MESSAGE");
+      });
+      expect(new Set(texts).size).toBe(commandPolicyCodes.length);
+      if (dict === ZH) {
+        for (const text of texts) expect(text).toMatch(/[一-鿿]/);
+      }
+    }
+  });
+});
+
 describe("refusalText (what a dialog puts in its refusal slot)", () => {
   afterEach(() => {
     setActiveStrings(ZH);

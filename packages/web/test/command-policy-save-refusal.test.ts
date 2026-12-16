@@ -40,15 +40,27 @@ describe("commandPolicySaveRefused", () => {
   });
 
   it("a refused rule-list edit does not claim the switch moved either way", () => {
-    const reason = 'Rule "rm" has an invalid regular expression: (';
+    const reason = "RAW ENGLISH SERVER MESSAGE";
     const refusal = commandPolicySaveRefused(
       { enabled: true, savedEnabled: true },
-      new ApiError(400, "invalid_rule_pattern", reason),
+      new ApiError(400, "some_code_from_the_future", reason),
     );
     expect(refusal.text).toBe(S.project.commandPolicyRefused(reason));
     // Neither of the two switch sentences, which name a state this attempt never tried to change.
     expect(refusal.text).not.toBe(S.project.commandPolicyRefusedStillOn(reason));
     expect(refusal.text).not.toBe(S.project.commandPolicyRefusedStillOff(reason));
+  });
+
+  it("a refused rule list or switch speaks the app's own words, not the server's", () => {
+    for (const code of ["invalid_rules", "invalid_rule_pattern", "invalid_enabled"]) {
+      const refusal = commandPolicySaveRefused(
+        { enabled: true, savedEnabled: true },
+        new ApiError(400, code, "RAW ENGLISH SERVER MESSAGE"),
+      );
+      const byCode = S.errors.byCode as Record<string, string | undefined>;
+      expect(refusal.text).toBe(S.project.commandPolicyRefused(byCode[code]!));
+      expect(refusal.text).not.toContain("RAW ENGLISH SERVER MESSAGE");
+    }
   });
 
   it("reads a mapped code through the interface's own words, not the wire message", () => {

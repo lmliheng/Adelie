@@ -7180,6 +7180,14 @@ export const zh = {
       // 中文界面就印出服务端英文（带着会话 id 与条数）。
       queue_full:
         "这个会话排队的跟进消息已经满了：等这一轮跑完、队列消化一些再发，或撤回一条排队的消息。",
+      // 命令策略保存（`http/routes/command-policy.ts` 的 PUT）：项目设置的安全策略页把整块
+      // `[command_policy]` 一次 PUT 上去，被拒时经 `commandPolicySaveRefused` → `refusalText`
+      // 显示。规则编辑器本来就在本地校验正则并镜像了路由的条数 / 长度上限
+      // （`command-policy-rule-limit.ts`），所以服务端这三句只是兜底，不带着页面上看不到的细节。
+      invalid_rules:
+        "命令策略的规则列表不符合要求：每条规则都要有非空的名称和能编译的正则表达式，名称、正则与说明都要在上限之内，规则条数也有上限。",
+      invalid_rule_pattern: "有一条规则的正则表达式无法编译：检查各规则的正则写法后再保存。",
+      invalid_enabled: "命令拦截的开关值无效（必须是开或关）：刷新页面后再试。",
     },
   },
   devices: {

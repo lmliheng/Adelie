@@ -157,8 +157,9 @@ test("a refused Save that would have switched blocking off says it is still on",
   await expect(refusal).toHaveAttribute("role", "alert");
   // The state the engine is in — the switch on screen says the opposite.
   await expect(refusal).toContainText("命令拦截仍处于启用状态");
-  // …and the server's own reason.
-  await expect(refusal).toContainText(`rules exceeds ${MAX_RULES} entries.`);
+  // …and the reason in the app's own words, not the route's English body.
+  await expect(refusal).toContainText("规则列表不符合要求");
+  await expect(refusal).not.toContainText(`rules exceeds ${MAX_RULES} entries.`);
   // Nothing was reported through a notification instead.
   await expect(notices(page).getByRole("button")).toHaveCount(0);
 
