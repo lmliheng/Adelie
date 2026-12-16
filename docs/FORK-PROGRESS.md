@@ -5212,6 +5212,16 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       中文界面印出服务端英文（带路由常量或规则名）。规则编辑器本来就在本地校验正则并镜像了
       路由的条数与长度上限，所以这三句只是兜底。见「第四百七十六轮」一节。
 
+- [x] **7.342 快捷键与快捷指令保存的拒绝说成应用自己的话（两个错误码）**
+      （**2026-12-17 第四百七十七轮**落地，提交见「已完成的轮次」；`packages/web` 两本词典各补
+      `invalid_keybindings` / `invalid_draft_shortcuts` + `api-error-text.test.ts` 补一组两码中英
+      用例 + `shortcut-save-failure.test.ts` 补快捷键页拒绝句取本地句子的用例 + changelog 一对，
+      **不碰接口、无新依赖**）：`PUT /api/me/prefs` 校验账号的 `keybindings` 与 `draftShortcuts`
+      时答 400 这两个码；快捷键页经 `refusalText` 显示，草稿页的快捷指令编辑器经 `apiErrorText`
+      显示，词典缺句子时中文界面印出服务端英文（带着 `keybindings.linux.…` 这类内部字段名）。
+      两个编辑器本来就在本地按同一套规则校验、并镜像了条数与长度上限，所以这两句只是兜底，不丢
+      页面上看不到的细节。见「第四百七十七轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8578,6 +8588,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-16 | 7.339 | **项目、Agent 与用户管理的拒绝说成应用自己的话（七个错误码）**（`packages/web` 两本词典各补七个码 —— `invalid_project_id` / `project_id_prefix_required` / `cannot_delete_default_project` / `owner_required` / `invalid_agent_id` / `cannot_delete_builtin_agent` / `invalid_user_id` + `api-error-text.test.ts` 一组七码中英用例 + changelog 一对，**不碰接口、无新依赖**）：`project-service.ts`、`agent-service.ts`、`admin-service.ts` 与 `project-access.ts` 的这七个拒绝都经 `apiErrorText` 显示（落在字段旁或确认框的拒绝槽），词典缺句子时中文界面印出服务端英文 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 3 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **392 文件 / 4311 通过 + 2 跳过**（较上轮 4310 +1，正是本轮新增 describe） · server（`--maxWorkers=3`）**238 文件 / 3422 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 `api-error-text.test.ts` **21 passed**（较上轮 20 +1）· 构建 `@adelie/web` 成功 · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r474`、端口 **8978**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium 1280×900；新建项目点「创建」桩成 400 `invalid_project_id` + `RAW ENGLISH SERVER MESSAGE` → 字段下显示「项目 ID 格式不对：需 2~64 位，以小写字母开头，仅含小写字母、数字与下划线（连字符保留给用户命名空间）。」；再桩 400 `project_id_prefix_required` → 显示「项目 ID 必须以「用户名-」开头，后面只能是小写字母、数字或下划线（总共不超过 64 位）。」；项目设置删除确认框桩成 409 `cannot_delete_default_project` + 原话 → 确认框拒绝槽显示「操作被拒绝：default_project 与 CLI 共用，不能在 Web 端删除。」；新建 Agent 桩成 400 `invalid_agent_id` + 原话 → 字段下显示「Agent id 格式不对：需 2~64 位，以小写字母开头，仅含小写字母、数字与下划线。」；无 pageerror，console 只有浏览器对故意桩出的 400 / 409 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r474/shots/{invalid-project-id-zh,project-id-prefix-required-zh,cannot-delete-default-project-zh,invalid-agent-id-zh}.png`） · 端口只用 8978（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r474` | 79d2dac30 |
 | 2026-12-16 | 7.340 | **跟进队列满了的拒绝说成应用自己的话（一个错误码）**（`packages/web` 两本词典各补 `queue_full` + `api-error-text.test.ts` 补中英用例 + `message-send-refusal.test.ts` 补发送拒绝槽取本地句子的用例 + changelog 一对，**不碰接口、无新依赖**）：`runtime/session-manager.ts` 在忙会话的跟进队列满 16 条时答 429 `queue_full`，英文句子带会话 id 与条数；发送框与子智能体面板都经 `sendRefusalLine` → `apiErrorText` 显示，词典缺句子时中文界面印出服务端英文 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **394 文件 / 4328 通过 + 2 跳过**（本轮新增 2 条；较上轮 4311 多出的其余 15 条来自另一条线的 `d952e6e6f` 上传托盘用例） · server（`--maxWorkers=3`）**238 文件 / 3422 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **59 passed**（`api-error-text.test.ts` 22、`message-send-refusal.test.ts` 37）· 构建 `@adelie/web` 成功 · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r475`、端口 **8979**、mock LLM **8980**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium 1280×900，中文界面；把 `POST /api/sessions/*/tasks` 桩成 429 `queue_full` + 带会话 id 与 `16 queued follow-ups (cap 16)` 的服务端原话，发送后输入框上方拒绝槽逐字显示「没能发出这条消息：这个会话排队的跟进消息已经满了：等这一轮跑完、队列消化一些再发，或撤回一条排队的消息。」且无英文原话；无 pageerror，console 只有浏览器对故意桩出的 429 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r475/shots/queue-full-zh.png`） · 端口只用 8979 / 8980（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r475` | f696778fe |
 | 2026-12-16 | 7.341 | **命令策略保存的拒绝说成应用自己的话（三个错误码）**（`packages/web` 两本词典各补三个码 —— `invalid_rules` / `invalid_rule_pattern` / `invalid_enabled` + `api-error-text.test.ts` 补一组三码中英用例 + `command-policy-save-refusal.test.ts` 补拒绝槽取本地句子的用例（原来那条规则编辑拒绝改用未映射的码）+ 既有 e2e `command-policy-save-refusal.spec.mjs` 改断言本地句子 + changelog 一对，**不碰接口、无新依赖**）：`http/routes/command-policy.ts` 的 PUT 把整块 `[command_policy]` 一次保存，对规则列表、规则正则与拦截开关的校验答 400 这三个码，英文句子带路由常量或规则名；安全策略页经 `commandPolicySaveRefused` → `refusalText` 显示，词典缺句子时中文界面印出服务端英文；规则编辑器本来就在本地校验正则并镜像了路由的条数与长度上限，这三句只是兜底 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 4 个改动源码 / 测试 / spec 文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **394 文件 / 4340 通过 + 2 跳过** · server（`--maxWorkers=3`）**240 文件 / 3443 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **30 passed**（`api-error-text.test.ts` 23、`command-policy-save-refusal.test.ts` 7）· 构建 `@adelie/web` 成功 · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r476`、端口 **8981**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium 1280×900，中文界面；加一条规则后把 `PUT /api/projects/*/command-policy` 依次桩成 400 `invalid_rules`（原话 `rules exceeds 64 entries.`）、`invalid_rule_pattern`（原话带规则名与正则）、`invalid_enabled`（原话 `enabled must be a boolean.`），保存按钮旁的拒绝槽逐字显示三条本地句子「没能保存命令策略，项目里仍是上一次保存的那一份：命令策略的规则列表不符合要求：…」「…：有一条规则的正则表达式无法编译：检查各规则的正则写法后再保存。」「…：命令拦截的开关值无效（必须是开或关）：刷新页面后再试。」且三条均不含英文原话；无 pageerror，console 只有浏览器对故意桩出的 400 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r476/shots/{invalid_rules,invalid_rule_pattern,invalid_enabled}-zh.png`） · 端口只用 8981（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r476` | 4c76a2c55 |
+| 2026-12-17 | 7.342 | **快捷键与快捷指令保存的拒绝说成应用自己的话（两个错误码）**（`packages/web` 两本词典各补 `invalid_keybindings` / `invalid_draft_shortcuts` + `api-error-text.test.ts` 补一组两码中英用例 + `shortcut-save-failure.test.ts` 补快捷键页拒绝句取本地句子的用例 + changelog 一对，**不碰接口、无新依赖**）：`PUT /api/me/prefs` 校验账号的 `keybindings` 与 `draftShortcuts` 时答 400 这两个码，快捷键页经 `refusalText`、草稿页快捷指令编辑器经 `apiErrorText` 显示；英文原句点名内部字段（`keybindings.linux.…`），两个编辑器本来就在本地校验并镜像上限，所以本地句子兜底即可 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 文件 / 1121 通过** · cli **42 / 585** · web **394 文件 / 4342 通过 + 2 跳过**（本轮新增 2 条） · server（`--maxWorkers=3`）**240 文件 / 3443 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **33 passed**（`api-error-text.test.ts` 24、`shortcut-save-failure.test.ts` 9）· 构建 `@adelie/web` 成功 · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r477`、端口 **8982**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium 1280×900、中文界面；快捷键设置页把 `PUT /api/me/prefs` 桩成 400 `invalid_keybindings`（原话带 `keybindings.linux.…`）→ 页首拒绝槽逐字显示「快捷键没能保存到账号；这一改动只在这个浏览器里生效，重新加载后会退回账号上原来的快捷键：快捷键设置不符合要求：…」且不含英文原话；草稿页「新建快捷指令」对话框把同一路由桩成 400 `invalid_draft_shortcuts`（原话带 `draftShortcuts[0]`）→ 对话框仍开着，告警槽显示「操作被拒绝：快捷指令不符合要求：…」且不含英文原话；无 pageerror，console 只有浏览器对故意桩出的 400 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r477/shots/{invalid-keybindings-zh,invalid-draft-shortcuts-zh}.png`） · 端口只用 8982（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r477` | f4377ce76 |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -45581,4 +45592,71 @@ QQ / 微信 / 邮箱三家的十六个码一个都没有；而渠道卡（保存
   细节）等；先逐个核过是否另有局部文案、细节是否值得保留，再挑一条可复现的。
 
 **提交**：代码、测试与 changelog **`4c76a2c55`**；台账（条目 7.341、上表那一行、本节）随本文件
+另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第四百七十七轮：快捷键与快捷指令保存的拒绝说成应用自己的话（2026-12-17，条目 7.342）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `1519c78f4`（第四百七十六轮台账）；
+`git fetch origin && git merge --ff-only origin/main` 报 `Already up to date`。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、部署单元等发布动作、桌面壳自己的开关同前、`packages/docs/**` 与 `changelog/**`
+按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、3.6 要模型 key、4.1–4.3 明令不动、
+5.6 与 5.10 要拍板 / 新依赖；第 7 节到 7.341 全勾。上一轮末尾点名的下一轮候选第一组就是
+`invalid_keybindings` / `invalid_draft_shortcuts`（`PUT /api/me/prefs` 校验账号快捷键与草稿页
+快捷指令的保存）。服务端这两族的英文原句逐条点名内部字段（`keybindings.linux.dock.x must be
+null or a chord string.`、`draftShortcuts[0].title must be at most 40 characters.`），权衡之后
+用本地句子兜底、**不保留细节**：两个编辑器本来就在本地按同一套规则校验（`shortcutDraftError`、
+录制器只产生合法 chord）并镜像了条数与长度上限，服务端这两句只在镜像损坏或版本错位时出现，
+而那里的字段名不是页面上给人看的标签；本地句子反而能直接说清规则与下一步。
+
+**做了什么**（web 两本词典 + 2 个测试文件 + changelog 一对）：
+
+- `packages/web/src/lib/strings.ts` / `strings-en.ts`：`errors.byCode` 各补 `invalid_keybindings`
+  （按键组合或「未设置」、分段小写的命令名、条数上限；反复出现就「全部恢复默认」）与
+  `invalid_draft_shortcuts`（最多 3 条、名称与提示词非空且在长度上限内、id 不重复）。
+- `packages/web/test/api-error-text.test.ts`：新增 `describe("shortcut preference save refusals")`，
+  两个码中英各一遍、互不相同、中文含汉字。
+- `packages/web/test/shortcut-save-failure.test.ts`：补一条，钉住快捷键页的
+  `S.shortcuts.saveRefused(refusalText(…))` 取本地句子、不露出服务端原话里的字段名。
+- changelog 一对 `changelog/unreleased/2026-12-17-shortcut-preference-refusals-in-app-words{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- `prettier --write` 跑过改动源码 / 测试与 changelog 一对；`oxlint` 4 个文件 **0 警告 0 错误**；
+  `git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 /
+  662 类型）。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui
+  **133 / 1121** · cli **42 / 585** · web **394 文件 / 4342 通过 + 2 跳过**（本轮新增 2 条） ·
+  server（`--maxWorkers=3`）**240 文件 / 3443 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测
+  2 文件 **33 passed**（`api-error-text.test.ts` 24、`shortcut-save-failure.test.ts` 9）。
+- 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）。
+- **改后真看一眼（真服务端 + 真浏览器）**：一次性数据根 `/root/adelie-fork-data/r477`、端口
+  **8982**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium 1280×900、
+  中文界面。先进设置 → 快捷键，把 `PUT /api/me/prefs` 桩成 400 `invalid_keybindings` + 带
+  `keybindings.linux.…` 的英文原话，录一个新按键后页首拒绝槽逐字显示「快捷键没能保存到账号；
+  这一改动只在这个浏览器里生效，重新加载后会退回账号上原来的快捷键：快捷键设置不符合要求：
+  每条绑定必须是一个有效的按键组合（或「未设置」），命令名只能是分段的小写标识，条数也有上限；
+  刷新页面后再试，仍不行就点「全部恢复默认」。」，页面不含英文原话；再回草稿页打开「新建快捷
+  指令」对话框，把同一路由桩成 400 `invalid_draft_shortcuts` + 带 `draftShortcuts[0]` 的英文原话，
+  保存后对话框仍开着，告警槽显示「操作被拒绝：快捷指令不符合要求：最多保存 3 条，每条都要有
+  非空的名称与提示词且不超过长度上限，id 也不能重复；刷新页面后再试。」，页面不含英文原话；
+  无 pageerror；console 只有浏览器对故意桩出的 400 打的 `Failed to load resource` 日志，应用
+  自身无 console error。截图在 scratchpad 的 `r477/shots/{invalid-keybindings-zh,
+  invalid-draft-shortcuts-zh}.png`，目视无布局破坏（快捷键页那行是既有的两行截断 + 悬停全文）。
+- 端口只用 8982（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r477`，没往 `~/.penguin` / `~/.adelie` 写。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+- 下一轮候选：密码引导对话框那组的五个 ssh 码（`ssh_target_invalid` / `ssh_login_failed` /
+  `ssh_host_key_changed` / `ssh_key_install_failed` / `ssh_host_write_failed`，`ssh_host_invalid`
+  依旧有意留原话）—— 它们的服务端句子带动态 stderr / 指纹细节，要么另起一行附注保留细节、要么
+  像设备桥的 `adbMissingDetail` 那样本地主句 + 原话附注；再往后是扫描差集里剩下的 `theme_*` /
+  `plugin_*` / `skill_exists` / `hook_exists`（先逐个核前端是否经 `apiErrorText` 显示）。
+
+**提交**：代码、测试与 changelog **`f4377ce76`**；台账（条目 7.342、上表那一行、本节）随本文件
 另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
