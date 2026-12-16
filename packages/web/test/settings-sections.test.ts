@@ -7,7 +7,7 @@
  * - A web admin gets every page in rail order; a non-admin only their own pages and the network
  *   record, nothing else server-global; the desktop shell's window drops the account page and
  *   user management; a password session against a desktop-mode server keeps the account page.
- * - The rail lists the groups once each, in page order: personal, app, server.
+ * - The rail lists the groups once each, in page order: personal, server, app.
  * - Plugin/sandbox options and admin notices have no page here (they open from the Plugins page
  *   gear and the account menu's notices dialog).
  * - A requested page passes through when the viewer may open it; a forbidden or unknown page,
@@ -53,9 +53,6 @@ describe("visibleSettingsSections", () => {
       "appearance",
       "shortcuts",
       "account",
-      "credits",
-      "about",
-      "privacy",
       "network",
       "proxy",
       "uploads",
@@ -65,6 +62,9 @@ describe("visibleSettingsSections", () => {
       "agentApi",
       "storage",
       "users",
+      "credits",
+      "about",
+      "privacy",
     ]);
   });
 
@@ -80,10 +80,10 @@ describe("visibleSettingsSections", () => {
       "appearance",
       "shortcuts",
       "account",
+      "network",
       "credits",
       "about",
       "privacy",
-      "network",
     ]);
   });
 
@@ -98,9 +98,6 @@ describe("visibleSettingsSections", () => {
       "general",
       "appearance",
       "shortcuts",
-      "credits",
-      "about",
-      "privacy",
       "network",
       "proxy",
       "uploads",
@@ -109,6 +106,9 @@ describe("visibleSettingsSections", () => {
       "company",
       "agentApi",
       "storage",
+      "credits",
+      "about",
+      "privacy",
     ]);
   });
 
@@ -121,9 +121,6 @@ describe("visibleSettingsSections", () => {
       "appearance",
       "shortcuts",
       "account",
-      "credits",
-      "about",
-      "privacy",
       "network",
       "proxy",
       "uploads",
@@ -132,6 +129,9 @@ describe("visibleSettingsSections", () => {
       "company",
       "agentApi",
       "storage",
+      "credits",
+      "about",
+      "privacy",
     ]);
   });
 });
@@ -199,8 +199,8 @@ describe("pages moved out of the rail", () => {
 
 describe("settingsGroups", () => {
   it("lists the groups once each, in page order", () => {
-    expect(settingsGroups(admin)).toEqual(["personal", "app", "server"]);
-    expect(settingsGroups(plain)).toEqual(["personal", "app", "server"]);
+    expect(settingsGroups(admin)).toEqual(["personal", "server", "app"]);
+    expect(settingsGroups(plain)).toEqual(["personal", "server", "app"]);
   });
 
   it("collapses to a single group when only one remains, the rail's cue to draw no heading", () => {

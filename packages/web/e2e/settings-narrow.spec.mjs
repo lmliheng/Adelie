@@ -39,7 +39,7 @@ test.use({ viewport: { width: 390, height: 844 } });
 /** The first page of the rail — where an opening starts when nothing names a page. */
 const FIRST_PAGE = "个人资料";
 /** A page at the far end of the rail: reaching it is what "the strip scrolls" has to mean. */
-const LAST_PAGE = "应用信息";
+const LAST_PAGE = "隐私政策";
 
 /**
  * Sign in as the seeded administrator and give the Project a model (without one the onboarding

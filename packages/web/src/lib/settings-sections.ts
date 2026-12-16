@@ -77,12 +77,6 @@ const SECTION_RULES: ReadonlyArray<SettingsSection & { visible(viewer: SettingsV
     // The desktop shell's own window has no password to change; a password-established
     // session against the same server still does. Same predicate as the old menu row.
     { key: "account", group: "personal", visible: (v) => offersChangePassword(v) },
-    // The app's own identity: fonts and licences, build information, and the privacy policy.
-    // Every session, the desktop shell's own window included: MiSans's licence asks the app to
-    // credit it wherever it runs, and telling two same-numbered builds apart is the point.
-    { key: "credits", group: "app", visible: () => true },
-    { key: "about", group: "app", visible: () => true },
-    { key: "privacy", group: "app", visible: () => true },
     // The conversation's Network panel's own rules (ring size, what is kept, the inline request
     // row). Kept on this browser, but grouped with the server settings as the user asked.
     { key: "network", group: "server", visible: () => true },
@@ -106,6 +100,13 @@ const SECTION_RULES: ReadonlyArray<SettingsSection & { visible(viewer: SettingsV
     { key: "storage", group: "server", visible: (v) => v.isAdmin },
     // Single-user under the desktop shell: the server rejects the admin user routes there.
     { key: "users", group: "server", visible: (v) => v.isAdmin && !v.desktopMode },
+    // The app's own identity at the bottom of the rail: fonts and licences, build information,
+    // and the privacy policy. Every session, the desktop shell's own window included: MiSans's
+    // licence asks the app to credit it wherever it runs, and telling two same-numbered builds
+    // apart is the point.
+    { key: "credits", group: "app", visible: () => true },
+    { key: "about", group: "app", visible: () => true },
+    { key: "privacy", group: "app", visible: () => true },
   ];
 
 /** The pages this viewer may open, in rail order. */
