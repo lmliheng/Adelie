@@ -116,4 +116,41 @@ describe("completeOnce's walk over a Project's free models", () => {
     // Config order, and the paid default never asked.
     expect(asked).toEqual(["free-one", "free-two"]);
   });
+
+  it("completeText asks the Project's default model with the prose budget, not the free rows", async () => {
+    const bodies: Array<Record<string, unknown>> = [];
+    server = http.createServer((req, res) => {
+      let body = "";
+      req.on("data", (c) => (body += c));
+      req.on("end", () => {
+        bodies.push(JSON.parse(body) as Record<string, unknown>);
+        answer(res, "paid-model", "# 标题");
+      });
+    });
+    await new Promise<void>((resolve) => server!.listen(0, "127.0.0.1", resolve));
+    const port = (server.address() as AddressInfo).port;
+    const root = await makeTempRoot();
+    await fs.mkdir(projectDir(root, "p1"), { recursive: true });
+    await fs.writeFile(
+      projectConfigPath(root, "p1"),
+      '[default_model]\nprovider = "custom"\nmodel_id = "paid-model"\n\n' +
+        `[[models]]\nprovider = "custom"\nmodel_id = "paid-model"\n` +
+        `api_key = "sk-paid"\nbase_url = "http://127.0.0.1:${port}/v1"\n` +
+        `client_type = "openai-chat"\n\n` +
+        `[[models]]\nprovider = "custom"\nmodel_id = "free-one"\n` +
+        `api_key = "sk-free"\nbase_url = "http://127.0.0.1:${port}/v1"\n` +
+        `client_type = "openai-chat"\n` +
+        `pricing = { unit = "usd_per_mtok", cache_read = 0, cache_write = 0, output = 0 }\n`,
+      "utf8",
+    );
+    const service = wire(ProjectConfigService, { paths: { root } });
+    expect(await service.completeText("p1", "translate this", { maxTokens: 4096 })).toEqual({
+      ok: true,
+      text: "# 标题",
+    });
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0]?.model).toBe("paid-model");
+    const budget = bodies[0]?.max_tokens ?? bodies[0]?.max_completion_tokens;
+    expect(Number(budget)).toBe(4096);
+  });
 });

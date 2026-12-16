@@ -3557,6 +3557,16 @@ export const en: Strings = {
     /** Section labels of the plugin detail Modal. */
     detailSkills: "Skills",
     detailHooks: "Hooks",
+    /** The detail reader's on-demand translation control for an open Markdown file. */
+    translateAction: "Translate to Chinese",
+    translateRetry: "Retry translation",
+    translating: (done: number, total: number): string =>
+      total === 0 ? "Translating…" : `Translating… ${done}/${total}`,
+    showOriginal: "View original",
+    showTranslation: "View translation",
+    translateFailed: (reason: string): string => `Translation failed: ${reason}`,
+    translateHint:
+      "Translates this document online with the current project's default model; the result is cached and the plugin files are untouched.",
     usedByAgents: (n: number): string =>
       n === 0 ? "not used yet" : n === 1 ? "used by 1 agent" : `used by ${n} agents`,
     /** Title on a disabled quick-start button: it pre-selects one of the plugin's skills on the currently selected agent, so the plugin has to be installed there first. */

@@ -351,6 +351,14 @@ const UTILITY_COMPLETION_TIMEOUT_MS = 15_000;
  */
 const UTILITY_COMPLETION_ATTEMPTS = 4;
 const UTILITY_COMPLETION_WALK_BUDGET_MS = 30_000;
+/**
+ * Defaults of a plain-text completion on the Project's default model (`completeText`) — the
+ * ask behind online plugin-file translation. A section of prose is hundreds of tokens rather
+ * than an identifier, and its model call is bounded so a stalled provider returns before a
+ * reverse proxy's idle timeout cuts the stream instead.
+ */
+const TEXT_COMPLETION_BUDGET = 2048;
+const TEXT_COMPLETION_TIMEOUT_MS = 45_000;
 
 /**
  * What one utility completion produced: the model's text, or why there is none. A bare null
@@ -393,12 +401,15 @@ function outcomeDetail(outcome: LLMOutcome): string {
  *   never started (see `probeVerdict`, which tolerates exactly that ending for the probe).
  *
  * `requestTimeoutMs` defaults to the single attempt timeout; the walk in `completeOnce` passes
- * what is left of its budget, so the last candidate of a slow run cannot overshoot it.
+ * what is left of its budget, so the last candidate of a slow run cannot overshoot it. The
+ * budget itself defaults to the meta budget and may be raised by a caller with a longer answer
+ * to fit (online translation of a plugin document), still tightened by the pinned cap.
  */
 export function utilityCompletionConfig(
   modelId: string,
   entry: Record<string, unknown>,
   requestTimeoutMs: number = UTILITY_COMPLETION_TIMEOUT_MS,
+  maxTokenBudget: number = UTILITY_COMPLETION_BUDGET,
 ): GenerativeModelConfig {
   const clientType = canonicalClientType(optStr(entry.client_type));
   // The same credential rule as every other client the harness builds (see core's
@@ -417,7 +428,7 @@ export function utilityCompletionConfig(
     ...(clientType ? { clientType } : {}),
     tools: [],
     thinkingLevel: "none",
-    maxTokens: metaMaxTokens(UTILITY_COMPLETION_BUDGET, optNum(entry.max_tokens)),
+    maxTokens: metaMaxTokens(maxTokenBudget, optNum(entry.max_tokens)),
     requestTimeoutMs,
   };
 }
@@ -1051,6 +1062,69 @@ export class ProjectConfigService implements ProjectConfigStore {
       cause: "failed",
       error: failure?.error ?? "every free model of the Project gave no answer",
     };
+  }
+
+  /**
+   * One plain-text completion on the Project's **default** model, for an ask that belongs to no
+   * Session — today the on-demand Chinese translation of a plugin's documentation. Unlike
+   * `completeOnce`, which spends only free rows on an identifier, this is the model the user
+   * chose for the Project, asked with thinking off and a larger budget for prose. The outcome
+   * shape and the never-throw contract are `completeOnce`'s own: no default model, a default
+   * missing from the model list, a credential the SDK refuses, a provider error or a timeout
+   * all come back as `{ ok: false }` carrying the reason. Like `completeOnce`, the request is
+   * unmetered (no Session to attribute it to).
+   */
+  async completeText(
+    projectId: string,
+    prompt: string,
+    options: { maxTokens?: number; timeoutMs?: number } = {},
+  ): Promise<UtilityCompletion> {
+    const raw = await this.readRaw(projectId);
+    const ref = optRef(raw.default_model);
+    if (ref === undefined) {
+      return {
+        ok: false,
+        cause: "no_model",
+        error: "This Project has no default model yet.",
+      };
+    }
+    const entry = asArray(raw.models).find((m) => entryMatches(m, ref.provider, ref.model_id));
+    if (entry === undefined) {
+      return {
+        ok: false,
+        cause: "no_model",
+        error: `The default model ${ref.provider}/${ref.model_id} is not in this Project's model list.`,
+      };
+    }
+    let llm: GenerativeModel;
+    try {
+      llm = new GenerativeModel({
+        ...utilityCompletionConfig(
+          ref.model_id,
+          entry,
+          options.timeoutMs ?? TEXT_COMPLETION_TIMEOUT_MS,
+          options.maxTokens ?? TEXT_COMPLETION_BUDGET,
+        ),
+        ...this.requestApiKeyResolver(projectId, ref.provider, ref.model_id),
+      });
+    } catch (err) {
+      return {
+        ok: false,
+        cause: "failed",
+        error: (err instanceof Error ? err.message : String(err)).slice(0, MAX_FAILURE_DETAIL),
+      };
+    }
+    try {
+      return await collectUtilityCompletion(
+        llm.streamGenerate({ newMessages: [userText(prompt)] }),
+      );
+    } catch (err) {
+      return {
+        ok: false,
+        cause: "failed",
+        error: (err instanceof Error ? err.message : String(err)).slice(0, MAX_FAILURE_DETAIL),
+      };
+    }
   }
 
   async testModel(projectId: string, req: ModelTestRequest): Promise<ModelTestResponse> {

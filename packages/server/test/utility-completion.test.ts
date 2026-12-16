@@ -82,6 +82,16 @@ describe("utilityCompletionConfig", () => {
       4_000,
     );
   });
+
+  it("raises the output budget for a caller with a longer answer, still capped by the entry", () => {
+    expect(utilityCompletionConfig("m-bench", { api_key: "sk-1" }, 45_000, 2048).maxTokens).toBe(
+      2048,
+    );
+    expect(
+      utilityCompletionConfig("m-bench", { api_key: "sk-1", max_tokens: 512 }, 45_000, 2048)
+        .maxTokens,
+    ).toBe(512);
+  });
 });
 
 describe("collectUtilityCompletion", () => {

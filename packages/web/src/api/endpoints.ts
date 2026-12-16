@@ -2192,6 +2192,22 @@ export const getPluginFiles = (plugin: string) =>
   apiFetch<PluginFilesResponse>(`/api/plugins/${encodeURIComponent(plugin)}/files`);
 
 /**
+ * Opens the server's on-demand Chinese translation of one Markdown file of a library plugin
+ * (SSE: `chunk` events in order, then `done` or `error`). The Project's default model does the
+ * work; the finished translation is cached server-side.
+ */
+export const translatePluginFile = (
+  plugin: string,
+  body: { projectId: string; path: string },
+  signal?: AbortSignal,
+) =>
+  apiFetchStream(`/api/plugins/${encodeURIComponent(plugin)}/translate`, {
+    method: "POST",
+    body,
+    ...(signal !== undefined ? { signal } : {}),
+  });
+
+/**
  * The user plugin directory: its absolute path and the names of the plugins currently inside
  * it — where an import lands and what a delete removes from, and therefore the one line the
  * page shows about it. Answers whether or not the directory exists yet.

@@ -8,8 +8,15 @@
  * reading. The files arrive
  * in one request (GET /api/plugins/:plugin/files) when the Modal opens, so the whole tree is
  * on hand at once and nothing here is fetched per directory.
+ *
+ * In the Chinese UI, the open Markdown file (SKILL.md or a reference doc) can be translated
+ * online: a button in the preview header asks POST /api/plugins/:plugin/translate, which walks
+ * the file in chunks with the Project's default model and streams each translated chunk back,
+ * so the preview shows the translation as it lands and can toggle back to the original. The
+ * server caches the finished translation; the plugin files themselves are never modified.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { Badge, FileBrowser, GlyphIcon, ICONS, Modal } from "@adelie/ui";
 import type { FileBrowserPreview, FileTreeRow, TreeToggle } from "@adelie/ui";
@@ -17,10 +24,22 @@ import { S } from "../../lib/strings";
 import { apiErrorText } from "../../lib/api-error";
 import { baseName } from "../../lib/workspace-tree";
 import { useLocale } from "../../state/locale";
+import { useProject } from "../../state/project";
 import { getPluginFiles } from "../../api/endpoints";
 import type { PluginItem } from "@adelie/server/api";
 import { SkillTile } from "../skills/skill-icon-view";
 import { localizedText } from "../chat/skill-use";
+import { pluginTranslationErrorText, translatePluginMarkdown } from "./plugin-translation";
+
+/** One Markdown file's online-translation state in the detail modal. */
+type TranslationState =
+  | { phase: "running"; text: string; done: number; total: number }
+  | { phase: "done"; text: string }
+  | { phase: "error"; message: string };
+
+/** Preview-header button styling, matching the FileBrowser's own download link. */
+const TRANSLATE_BUTTON_CLASS =
+  "rounded-control px-2.5 py-1 text-xs font-medium text-fg-muted transition-colors duration-150 hover:bg-line-muted hover:text-fg disabled:opacity-60";
 
 /** One collapsible group of the tree: a skill's directory, a workflow's folder, or the hook package's scripts. */
 interface FileGroup {
@@ -165,6 +184,8 @@ export function PluginDetailModal({
   onClose: () => void;
 }) {
   const { locale } = useLocale();
+  const { currentProject } = useProject();
+  const projectId = currentProject?.projectId ?? null;
   const [files, setFiles] = useState<Record<string, string> | null>(null);
   const [error, setError] = useState<string | null>(null);
   /** Collapsed directories: every one starts open, so the whole plugin is in view at once. */
@@ -172,6 +193,12 @@ export function PluginDetailModal({
   const [selected, setSelected] = useState<string | null>(null);
   /** The directory whose subtree the tree should animate — the one just clicked. */
   const [toggled, setToggled] = useState<TreeToggle | null>(null);
+  /** Per-path online translation state: what was asked for, and how far it got. */
+  const [translations, setTranslations] = useState<Record<string, TranslationState>>({});
+  /** Paths whose reader chose the original over a finished translation. */
+  const [showOriginal, setShowOriginal] = useState<ReadonlySet<string>>(new Set());
+  /** In-flight translation requests by path, aborted when the Modal closes or a retry replaces one. */
+  const translationAborts = useRef<Map<string, AbortController>>(new Map());
 
   useEffect(() => {
     let cancelled = false;
@@ -188,6 +215,69 @@ export function PluginDetailModal({
     };
   }, [plugin.name]);
 
+  // A different plugin starts with no translations, and closing the Modal (or replacing the
+  // plugin) aborts every translation still streaming.
+  useEffect(() => {
+    setTranslations({});
+    setShowOriginal(new Set());
+    const aborts = translationAborts.current;
+    return () => {
+      for (const controller of aborts.values()) controller.abort();
+      aborts.clear();
+    };
+  }, [plugin.name]);
+
+  const startTranslation = (path: string): void => {
+    if (projectId === null) return;
+    translationAborts.current.get(path)?.abort();
+    const controller = new AbortController();
+    translationAborts.current.set(path, controller);
+    setTranslations((prev) => ({
+      ...prev,
+      [path]: { phase: "running", text: "", done: 0, total: 0 },
+    }));
+    translatePluginMarkdown(plugin.name, projectId, path, {
+      signal: controller.signal,
+      onChunk: (chunk) => {
+        setTranslations((prev) => {
+          const cur = prev[path];
+          const previous = cur !== undefined && cur.phase === "running" ? cur.text : "";
+          const text = previous === "" ? chunk.text : `${previous}\n\n${chunk.text}`;
+          return {
+            ...prev,
+            [path]: { phase: "running", text, done: chunk.index, total: chunk.total },
+          };
+        });
+      },
+    })
+      .then(() => {
+        if (translationAborts.current.get(path) === controller) {
+          translationAborts.current.delete(path);
+        }
+        setTranslations((prev) => {
+          const cur = prev[path];
+          if (cur === undefined || cur.phase === "error") return prev;
+          return { ...prev, [path]: { phase: "done", text: cur.text } };
+        });
+        setShowOriginal((prev) => {
+          if (!prev.has(path)) return prev;
+          const next = new Set(prev);
+          next.delete(path);
+          return next;
+        });
+      })
+      .catch((err: unknown) => {
+        if (translationAborts.current.get(path) === controller) {
+          translationAborts.current.delete(path);
+        }
+        if (controller.signal.aborted) return;
+        setTranslations((prev) => ({
+          ...prev,
+          [path]: { phase: "error", message: pluginTranslationErrorText(err) },
+        }));
+      });
+  };
+
   const groups =
     files === null
       ? []
@@ -201,7 +291,81 @@ export function PluginDetailModal({
   // auto-preview), so the pane is never empty while there is something to read.
   const current = selected ?? groups[0]?.paths[0] ?? null;
   const text = current !== null && files !== null ? files[current] : undefined;
-  const preview = current !== null && text !== undefined ? filePreview(current, text) : null;
+  const translation = current !== null ? translations[current] : undefined;
+  const canTranslate =
+    current !== null &&
+    current.toLowerCase().endsWith(".md") &&
+    locale === "zh" &&
+    projectId !== null;
+  // A finished (or still streaming) translation replaces the preview while the reader has not
+  // asked for the original back; an error leaves the original in place with its message.
+  const translationViewing =
+    current !== null &&
+    canTranslate &&
+    translation !== undefined &&
+    translation.phase !== "error" &&
+    !showOriginal.has(current);
+  const preview =
+    current !== null && text !== undefined
+      ? filePreview(
+          current,
+          translationViewing && translation !== undefined && translation.text !== ""
+            ? translation.text
+            : text,
+        )
+      : null;
+
+  const translateControl = (): ReactNode => {
+    if (!canTranslate || current === null) return undefined;
+    if (translation?.phase === "running") {
+      return (
+        <button type="button" disabled className={TRANSLATE_BUTTON_CLASS}>
+          {S.plugins.translating(translation.done, translation.total)}
+        </button>
+      );
+    }
+    if (translation?.phase === "done") {
+      const original = showOriginal.has(current);
+      return (
+        <button
+          type="button"
+          className={TRANSLATE_BUTTON_CLASS}
+          onClick={() =>
+            setShowOriginal((prev) => {
+              const next = new Set(prev);
+              if (original) next.delete(current);
+              else next.add(current);
+              return next;
+            })
+          }
+        >
+          {original ? S.plugins.showTranslation : S.plugins.showOriginal}
+        </button>
+      );
+    }
+    return (
+      <>
+        {translation?.phase === "error" && (
+          <span
+            className="max-w-[18rem] truncate text-xs text-tone-danger-fg"
+            data-tooltip={translation.message}
+            data-tooltip-content="text"
+          >
+            {translation.message}
+          </span>
+        )}
+        <button
+          type="button"
+          className={TRANSLATE_BUTTON_CLASS}
+          data-tooltip={S.plugins.translateHint}
+          data-tooltip-content="text"
+          onClick={() => startTranslation(current)}
+        >
+          {translation?.phase === "error" ? S.plugins.translateRetry : S.plugins.translateAction}
+        </button>
+      </>
+    );
+  };
 
   const toggleDir = (dir: string): void => {
     const open = collapsed.has(dir);
@@ -274,6 +438,7 @@ export function PluginDetailModal({
         truncatedLabel={S.files.previewTruncated}
         unsupportedLabel={S.files.previewUnsupported}
         downloadLabel={S.files.download}
+        previewActions={translateControl()}
         stripFrontmatter
         onToggleDir={toggleDir}
         onOpenFile={setSelected}

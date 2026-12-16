@@ -92,6 +92,8 @@ export interface FileBrowserProps<Row extends FileTreeRow> {
   unsupportedLabel: string;
   /** The header's download link. */
   downloadLabel: string;
+  /** Controls the host draws in the preview header, before the download link (e.g. a translate toggle). */
+  previewActions?: ReactNode;
   /** Markdown: drop a leading frontmatter block before rendering. */
   stripFrontmatter?: boolean;
   /**
@@ -130,6 +132,7 @@ export function FileBrowser<Row extends FileTreeRow>({
   truncatedLabel,
   unsupportedLabel,
   downloadLabel,
+  previewActions,
   stripFrontmatter = false,
   resolveRef,
   treeWidth = DEFAULT_TREE_WIDTH,
@@ -309,6 +312,9 @@ export function FileBrowser<Row extends FileTreeRow>({
           <div className="min-w-0 flex-1">
             <p className="truncate font-mono text-xs text-fg-muted">{headerLine()}</p>
           </div>
+          {previewActions !== undefined && previewActions !== null && (
+            <div className="flex shrink-0 items-center gap-2">{previewActions}</div>
+          )}
           {preview !== null && preview.downloadUrl !== undefined && (
             <a
               href={preview.downloadUrl}

@@ -189,6 +189,16 @@ export abstract class ProjectConfigStore {
     applyKeyToExisting: boolean,
   ): Promise<PlatformModelApplyResult>;
   abstract completeOnce(projectId: string, prompt: string): Promise<UtilityCompletion>;
+  /**
+   * One plain-text completion on the Project's default model (thinking off, larger budget),
+   * for asks that are not a Session — online plugin-file translation. Same never-throw outcome
+   * shape as `completeOnce`.
+   */
+  abstract completeText(
+    projectId: string,
+    prompt: string,
+    options?: { maxTokens?: number; timeoutMs?: number },
+  ): Promise<UtilityCompletion>;
 }
 
 export interface ModelPromotion {

@@ -3629,6 +3629,15 @@ export const zh = {
     /** Section labels of the plugin detail Modal. */
     detailSkills: "技能",
     detailHooks: "钩子",
+    /** The detail reader's on-demand translation control for an open Markdown file. */
+    translateAction: "翻译成中文",
+    translateRetry: "重试翻译",
+    translating: (done: number, total: number): string =>
+      total === 0 ? "翻译中…" : `翻译中… ${done}/${total}`,
+    showOriginal: "查看原文",
+    showTranslation: "查看译文",
+    translateFailed: (reason: string): string => `翻译失败：${reason}`,
+    translateHint: "用当前项目的默认模型在线翻译这篇文档；结果会缓存，不会改动插件文件。",
     usedByAgents: (n: number): string => (n === 0 ? "未被使用" : `${n} 个 Agent 在用`),
     /** Title on a disabled quick-start button: it pre-selects one of the plugin's skills on the currently selected Agent, so the plugin has to be installed there first. */
     quickInvokeNeedsInstall: "先在当前 Agent 安装该插件后才能快捷调用",

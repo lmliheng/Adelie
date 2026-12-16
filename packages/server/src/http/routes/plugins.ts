@@ -6,6 +6,7 @@
  *   POST   /api/plugins/upload                            # install a plugin from an uploaded zip (admin)
  *   POST   /api/plugins/download                          # install a plugin fetched from a URL or npm (admin)
  *   GET    /api/plugins/:plugin/files                     # the files a library plugin ships, for the detail view's browser
+ *   POST   /api/plugins/:plugin/translate                 # on-demand Chinese translation of one Markdown file (SSE)
  *   GET    /api/plugins/:plugin/archive                   # export a plugin as a zip (any logged-in user)
  *   DELETE /api/plugins/:plugin                           # uninstall a user plugin (admin)
  *   GET    /api/plugins/registry                          # the merged plugin index: the curated entries and one per package this build ships
@@ -33,11 +34,13 @@
 import path from "node:path";
 import { strToU8, unzipSync, zipSync } from "fflate";
 import { Hono } from "hono";
+import { streamSSE } from "hono/streaming";
 import type { Context } from "hono";
 import {
   PLUGIN_NAME_PATTERN,
   installPlugin,
   installUserPlugin,
+  isValidId,
   libraryPlugin,
   listInstalledHooks,
   listInstalledSkills,
@@ -62,7 +65,7 @@ import type { AppEnv } from "../../auth/middleware.js";
 import type { ServerConfig } from "../../config.js";
 import type { Config, Hmr } from "../../hmr/capabilities.js";
 import type { AgentConfig } from "../../mechanisms/agents.js";
-import type { Access } from "../../mechanisms/projects.js";
+import type { Access, ProjectConfigStore } from "../../mechanisms/projects.js";
 import type { Sessions as ManagerIface } from "../../runtime/session-manager.js";
 import { Bind, Component, Use } from "@adelie/core/kernel";
 import { agentHooksRoutes } from "./hooks.js";
@@ -81,6 +84,8 @@ export interface PluginsRouteDeps {
   access: Access;
   agentConfigService: AgentConfig;
   manager: ManagerIface;
+  /** The Project's default model, spent by the on-demand translation of a plugin file (`POST /:plugin/translate`). */
+  projectConfig: Pick<ProjectConfigStore, "getDefaultModelRef" | "completeText">;
 }
 import { HttpError } from "../errors.js";
 import {
@@ -100,6 +105,13 @@ import {
   toPluginItem,
   toSkillItem,
 } from "../../services/plugin-library.js";
+import {
+  TRANSLATE_MAX_SOURCE_CHARS,
+  TRANSLATE_MAX_TOKENS,
+  TRANSLATE_TIMEOUT_MS,
+  translatePluginText,
+  translationCacheFile,
+} from "../../services/plugin-translation.js";
 import {
   fetchPluginArchive,
   pluginArchiveTooLarge,
@@ -401,6 +413,86 @@ export function pluginLibraryRoutes(deps: PluginsRouteDeps): Hono<AppEnv> {
     return c.json({ files: pluginFiles(plugin) } satisfies PluginFilesResponse);
   });
 
+  // The detail view's on-demand translation of one Markdown file into Simplified Chinese. The
+  // server walks the file in bounded chunks with the Project's default model and streams each
+  // finished chunk as an SSE `chunk` event (then `done`, or `error` with the reason), so a long
+  // SKILL.md shows its translation as it lands. The finished translation is cached under the
+  // data root, keyed by the source text's hash: a repeat view answers from disk without calling
+  // the model, and a plugin update misses only for the files whose text changed. Only the
+  // library's Markdown is read — nothing under `plugins/` is written, and what an Agent
+  // installs is untouched.
+  app.post("/:plugin/translate", async (c) => {
+    const pluginName = c.req.param("plugin");
+    const plugin = libraryPlugin(pluginName, deps.config.root);
+    if (!plugin) {
+      throw new HttpError(404, "unknown_plugin", `Plugin is not in the library: ${pluginName}`);
+    }
+    const body = await readJson(c);
+    const projectId = optionalString(body, "projectId", { maxLen: 128 });
+    if (projectId === undefined || !isValidId(projectId)) {
+      throw badRequest("projectId is required.");
+    }
+    const filePath = requireString(body, "path", { minLen: 1, maxLen: 512 });
+    deps.access.requireProjectAccess(c.var.user.userId, projectId);
+    const source = pluginFiles(plugin)[filePath];
+    if (source === undefined) {
+      throw new HttpError(404, "unknown_file", `File is not part of the plugin: ${filePath}`);
+    }
+    if (!filePath.toLowerCase().endsWith(".md")) {
+      throw badRequest("Only Markdown files can be translated.");
+    }
+    if (source.length > TRANSLATE_MAX_SOURCE_CHARS) {
+      throw badRequest(`This file is too long to translate (${source.length} characters).`);
+    }
+    if ((await deps.projectConfig.getDefaultModelRef(projectId)) === undefined) {
+      throw new HttpError(
+        400,
+        "no_default_model",
+        "This Project has no default model yet. Add a model on the Models page and set it as the default first.",
+      );
+    }
+    const cacheFile = translationCacheFile(deps.config.root, plugin.name, source);
+    c.header("X-Accel-Buffering", "no");
+    c.header("Cache-Control", "no-cache");
+    return streamSSE(c, async (stream) => {
+      try {
+        const result = await translatePluginText({
+          source,
+          cacheFile,
+          complete: (prompt) =>
+            deps.projectConfig.completeText(projectId, prompt, {
+              maxTokens: TRANSLATE_MAX_TOKENS,
+              timeoutMs: TRANSLATE_TIMEOUT_MS,
+            }),
+          onChunk: async (text, index, total) => {
+            await stream.writeSSE({
+              event: "chunk",
+              data: JSON.stringify({ text, index, total }),
+            });
+          },
+        });
+        if (!result.ok) {
+          await stream.writeSSE({
+            event: "error",
+            data: JSON.stringify({ code: result.cause, message: result.error }),
+          });
+          return;
+        }
+        await stream.writeSSE({ event: "done", data: "{}" });
+      } catch (err) {
+        await stream
+          .writeSSE({
+            event: "error",
+            data: JSON.stringify({
+              code: "failed",
+              message: err instanceof Error ? err.message : String(err),
+            }),
+          })
+          .catch(() => undefined);
+      }
+    });
+  });
+
   // Export one plugin as a zip (any logged-in user — it is the content the detail view already
   // shows, packed for a round trip out). Built-in and user plugins export the same way: the
   // archive is rebuilt from the library's own view of the plugin, so what comes back in is what
@@ -535,6 +627,7 @@ export class PluginRoutes {
   @Use() private readonly access!: Access;
   @Use() private readonly agentConfig!: AgentConfig;
   @Use() private readonly manager!: ManagerIface;
+  @Use() private readonly projectConfig!: ProjectConfigStore;
   @Bind("PluginRoutes.library") libraryRoutes!: Hono<AppEnv>;
   @Bind("PluginRoutes.agent-plugins") pluginRoutes!: Hono<AppEnv>;
   @Bind("PluginRoutes.agent-hooks") hookRoutes!: Hono<AppEnv>;
@@ -544,6 +637,7 @@ export class PluginRoutes {
       access: this.access,
       agentConfigService: this.agentConfig,
       manager: this.manager,
+      projectConfig: this.projectConfig,
     };
     this.libraryRoutes = pluginLibraryRoutes(deps);
     this.pluginRoutes = agentPluginsRoutes(deps);
