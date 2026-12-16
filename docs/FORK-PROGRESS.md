@@ -5186,6 +5186,14 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       界面印出服务端英文；`plugin_config_invalid` 有意不补（保存框要从服务端句子里取被拒绝的字段名）。
       见「第四百七十三轮」一节。
 
+- [x] **7.339 项目、Agent 与用户管理的拒绝说成应用自己的话（七个错误码）**
+      （**2026-12-16 第四百七十四轮**落地，提交见「已完成的轮次」；`packages/web` 两本词典各补七个码
+      —— `invalid_project_id` / `project_id_prefix_required` / `cannot_delete_default_project` /
+      `owner_required` / `invalid_agent_id` / `cannot_delete_builtin_agent` / `invalid_user_id` +
+      `api-error-text.test.ts` 一组七码中英用例 + changelog 一对，**不碰接口、无新依赖**）：
+      新建项目、项目设置删除确认框、新建 / 删除 Agent 与新增用户都把拒绝交给 `apiErrorText`
+      显示，词典缺句子时中文界面印出服务端英文。见「第四百七十四轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8549,6 +8557,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-16 | 7.336 | **渠道绑定与扫码的拒绝说成应用自己的话（QQ / 微信 / 邮箱的十六个错误码）**（`packages/web` 两本词典各补十六个码 —— QQ 六个（`qq_not_bound` / `qq_no_chat` / `qq_send_failed` / `qq_secret_required` / `qq_scan_failed` / `qq_scan_task_unknown`）、微信六个（`wechat_not_bound` / `wechat_no_chat` / `wechat_send_failed` / `wechat_token_required` / `wechat_scan_failed` / `wechat_scan_task_unknown`）、邮箱四个（`email_not_bound` / `email_no_chat` / `email_send_failed` / `email_auth_code_required`）+ `api-error-text.test.ts` 一组渠道拒绝用例（中英各一遍）+ QQ / 微信扫码步进单测与测试消息拒绝单测改钉本地化句子（平台细节仍优先保留）+ `messaging-test-message-refusal.ts` 注释更新 + changelog 一对，**不碰接口、无新依赖**）：`registerChannelRoutes` 对每个渠道都答 `<channel>_not_bound` / `_no_chat` / `_send_failed`，词典此前只收了飞书与 Telegram；QQ / 微信 / 邮箱各自的凭证必填与扫码码也缺，渠道卡经 `refusalText` / `apiErrorText` 显示，中文界面一错就落服务端英文 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 7 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **392 文件 / 4305 通过 + 2 跳过**（较上轮 4301 +4，正是本轮新增 4 条） · server（`--maxWorkers=3`）**238 文件 / 3422 通过 + 6 跳过** · hmr 无测试文件 · 目标单测 4 文件 **47 passed**（`api-error-text.test.ts` 18、`qq-scan-connect.test.ts` 9、`wechat-scan-connect.test.ts` 11、`messaging-test-message-refusal.test.ts` 9）· 构建 `@adelie/web` 成功 · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r471`、端口 **8972**、mock LLM **8973**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium 1280×900；选中未绑定的「微信」点保存，真服务端答 400 `wechat_token_required`，页面逐字显示「保存失败：还没有绑定微信：先扫码绑定，再保存设置。」且无英文；把 QQ 保存桩成 400 `qq_secret_required` + `RAW ENGLISH SERVER MESSAGE` 时显示「保存失败：需要填写 QQ 机器人的 App Secret。」且无英文原话；console 只有浏览器对故意触发的两次 400 打的 `Failed to load resource` 日志，应用自身无 console error、无 pageerror（截图 `r471/shots/{wechat-token-required-zh,qq-secret-required-zh}.png`） · 端口只用 8972 / 8973（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r471` | `8e2344603` |
 | 2026-12-16 | 7.337 | **工作区文件与上传的拒绝说成应用自己的话（目录读取、跨卷移动与上传 / 视频的八个错误码）**（`packages/web` 两本词典各补八个码 —— `dir_read_failed` / `cross_device` / `too_many_uploads` / `upload_missing` / `too_many_images` / `upload_not_found` / `upload_incomplete` / `video_too_large` + `api-error-text.test.ts` 一组工作区与上传拒绝用例（中英各一遍，8 码互不相同）+ `first-send-refusal.test.ts` 补一条发送拒绝里的附件码用例 + changelog 一对，**不碰接口、无新依赖**）：`dirs.ts`、`workspace-files-service.ts`、`upload-staging.ts`、`multipart-uploads.ts` 与 `sessions.ts` 的目录读取、文件夹移动、附件上传与发送拒绝都经 `apiErrorText` / `refusalText` 显示，词典缺句子时中文界面印出服务端英文；预览三码面板已有自己的本地句子，有意不补 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **392 文件 / 4307 通过 + 2 跳过**（较上轮 4305 +2，正是本轮新增 2 条） · server（`--maxWorkers=3`）**238 文件 / 3422 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 5 文件 **47 passed**（`api-error-text.test.ts` 19、`first-send-refusal.test.ts` 8、`plugin-config-save.test.ts` 7、`proxy-probe.test.ts` 6、`upload-refusal.test.ts` 7）· 构建 `@adelie/web` 成功 · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r472`、端口 **8974**、mock LLM **8975**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium 1280×900；把移动路由桩成 409 `cross_device` + `RAW ENGLISH SERVER MESSAGE`，重命名 / 移动对话框逐字显示「操作被拒绝：文件夹和目标位置不在同一个文件系统上，没有移动它：复制到目标位置后再删除原文件夹。」且无英文原话；把目录读取桩成 500 `dir_read_failed` + `RAW ENGLISH SERVER MESSAGE`，那一行下面显示「这个目录读不出来：文件系统出错，稍后再试。（点这一行重试）」且无英文原话；无 pageerror，console 只有浏览器对故意桩出的 409 / 500 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r472/shots/{cross-device-refusal-zh,dir-read-failed-zh}.png`） · 端口只用 8974 / 8975（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r472` | 18739023e |
 | 2026-12-16 | 7.338 | **插件设置、代理测速与子智能体的拒绝说成应用自己的话（三个错误码）**（`packages/web` 两本词典各补三个码 —— `plugin_config_unknown` / `probe_target_not_found` / `subagent_busy` + `api-error-text.test.ts` 一组三码中英用例（3 码互不相同）+ `plugin-config-save` / `proxy-probe` / `subagent-send-refusal` 各补一条本地化用例 + 子智能体发送拒绝的真浏览器用例改用未映射码保留原话兜底 + changelog 一对，**不碰接口、无新依赖**）：`admin-plugin-config.ts`、`admin-settings.ts` 与 `sessions.ts` 的这三处拒绝都经 `refusalText` 显示，词典缺句子时中文界面印出服务端英文；`plugin_config_invalid` 有意不补（保存框要从服务端句子里取被拒绝的字段名） | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 7 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **392 文件 / 4310 通过 + 2 跳过**（较上轮 4307 +3，正是本轮新增 3 条） · server（`--maxWorkers=3`）**238 文件 / 3422 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 4 文件 **45 passed**（`api-error-text.test.ts` 20、`plugin-config-save.test.ts` 7、`proxy-probe.test.ts` 7、`subagent-send-refusal.test.ts` 11）· 构建 `@adelie/web` 成功 · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r473`、端口 **8976**、mock LLM **8977**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium 1280×900；子智能体面板发送被桩成 409 `subagent_busy` + `RAW ENGLISH SERVER MESSAGE`，拒绝行显示「消息没有送到子会话：这个子会话现在正忙，接不了消息：等它这一轮停下来再发。」且无英文原话；插件设置卡保存被桩成 404 `plugin_config_unknown` + 原话，卡上显示「操作被拒绝：这个插件设置组或动作已经不存在了（插件可能被移除或升级）：刷新页面后再试。」且无原话；代理测速被桩成 404 `probe_target_not_found` + 原话，测速块显示「操作被拒绝：没有这个测速目标（可能已经不在列表里）：刷新页面后再测。」且无原话；无 pageerror，console 只有浏览器对故意桩出的 409 / 404 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r473/shots/{subagent-busy-zh,plugin-config-unknown-zh,probe-target-not-found-zh}.png`） · 端口只用 8976 / 8977（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r473` | 18886b209 |
+| 2026-12-16 | 7.339 | **项目、Agent 与用户管理的拒绝说成应用自己的话（七个错误码）**（`packages/web` 两本词典各补七个码 —— `invalid_project_id` / `project_id_prefix_required` / `cannot_delete_default_project` / `owner_required` / `invalid_agent_id` / `cannot_delete_builtin_agent` / `invalid_user_id` + `api-error-text.test.ts` 一组七码中英用例 + changelog 一对，**不碰接口、无新依赖**）：`project-service.ts`、`agent-service.ts`、`admin-service.ts` 与 `project-access.ts` 的这七个拒绝都经 `apiErrorText` 显示（落在字段旁或确认框的拒绝槽），词典缺句子时中文界面印出服务端英文 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 3 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **392 文件 / 4311 通过 + 2 跳过**（较上轮 4310 +1，正是本轮新增 describe） · server（`--maxWorkers=3`）**238 文件 / 3422 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 `api-error-text.test.ts` **21 passed**（较上轮 20 +1）· 构建 `@adelie/web` 成功 · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r474`、端口 **8978**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium 1280×900；新建项目点「创建」桩成 400 `invalid_project_id` + `RAW ENGLISH SERVER MESSAGE` → 字段下显示「项目 ID 格式不对：需 2~64 位，以小写字母开头，仅含小写字母、数字与下划线（连字符保留给用户命名空间）。」；再桩 400 `project_id_prefix_required` → 显示「项目 ID 必须以「用户名-」开头，后面只能是小写字母、数字或下划线（总共不超过 64 位）。」；项目设置删除确认框桩成 409 `cannot_delete_default_project` + 原话 → 确认框拒绝槽显示「操作被拒绝：default_project 与 CLI 共用，不能在 Web 端删除。」；新建 Agent 桩成 400 `invalid_agent_id` + 原话 → 字段下显示「Agent id 格式不对：需 2~64 位，以小写字母开头，仅含小写字母、数字与下划线。」；无 pageerror，console 只有浏览器对故意桩出的 400 / 409 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r474/shots/{invalid-project-id-zh,project-id-prefix-required-zh,cannot-delete-default-project-zh,invalid-agent-id-zh}.png`） · 端口只用 8978（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r474` | 79d2dac30 |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -45361,4 +45370,72 @@ QQ / 微信 / 邮箱三家的十六个码一个都没有；而渠道卡（保存
   等；先逐个核过是否另有局部文案，再挑一条可复现的。
 
 **提交**：代码、测试与 changelog **`18886b209`**；台账（条目 7.338、上表那一行、本节）随本文件
+另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+
+## 第四百七十四轮：项目、Agent 与用户管理的拒绝说成应用自己的话（2026-12-16，条目 7.339）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `4d20626d6`（第四百七十三轮台账）；
+`git fetch origin && git merge --ff-only origin/main` 报 `Already up to date`。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了（写侧在
+桌面壳、部署单元等发布动作、桌面壳自己的开关同前、`packages/docs/**` 与 `changelog/**` 按 2.5 / 2.1c
+留到发布期）；3.5 要用户拍板取哪个桌面壳、3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 /
+新依赖；第 7 节到 7.338 全勾。上一轮末尾点名的候选里，`feedback_*` 在反馈对话框已有自己的本地句子
+（`feedbackErrorMessage`），`skill_exists` / `hook_exists` 的 409 是覆盖确认的触发条件（不是给用户看的
+拒绝），`theme_*` / `registry_*` 在主题导入与注册表区块里已各有局部句子 —— 逐个核过后都不缺词典。继续
+把 `http/routes` 与服务的差集过一遍，这七个码是创建 / 删除项目、项目设置、创建 / 删除 Agent 与新增用户
+路径上仅剩的、经 `apiErrorText` 显示的静态拒绝：`invalid_project_id`、`project_id_prefix_required`、
+`cannot_delete_default_project`、`owner_required`、`invalid_agent_id`、`cannot_delete_builtin_agent`、
+`invalid_user_id` —— 词典缺句子时中文界面印出服务端英文（新建项目与新建 Agent 对话框的字段下、
+项目删除确认框的拒绝槽、用户管理对话框的用户名栏）。
+
+**做了什么**（web 两本词典 + 1 个测试文件 + changelog 一对）：
+
+- `packages/web/src/lib/strings.ts` / `strings-en.ts`：`errors.byCode` 各补七个码，中英各一句，
+  说法与界面上已有的 id / 用户名提示一致（2~64 / 2~32、小写字母开头、连字符保留给用户命名空间）。
+- `packages/web/test/api-error-text.test.ts`：新增 `describe("project, agent and user management
+  refusals")`，七个码中英各一遍、互不相同、中文含汉字。
+- changelog 一对 `changelog/unreleased/2026-12-16-project-agent-user-refusals-in-app-words{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- `prettier --write` 跑过改动源码 / 测试 / changelog；`oxlint` 3 个文件 **0 警告 0 错误**；
+  `git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 /
+  662 类型）。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui
+  **133 / 1121** · cli **42 / 585** · web **392 文件 / 4311 通过 + 2 跳过**（较上轮 4310 +1） ·
+  server（`--maxWorkers=3`）**238 文件 / 3422 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测
+  `api-error-text.test.ts` **21 passed**。
+- 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）。
+- **改后真看一眼（真服务端 + 真浏览器）**：一次性数据根 `/root/adelie-fork-data/r474`、端口 **8978**、
+  `ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium 1280×900、中文界面：
+  ① 新建项目点「创建」桩成 400 `invalid_project_id` + 原话 → 字段下逐字显示「项目 ID 格式不对：需 2~64
+  位，以小写字母开头，仅含小写字母、数字与下划线（连字符保留给用户命名空间）。」，无英文原话；② 再桩
+  400 `project_id_prefix_required` → 显示「项目 ID 必须以「用户名-」开头，后面只能是小写字母、数字或
+  下划线（总共不超过 64 位）。」；③ 项目设置删除确认框桩成 409 `cannot_delete_default_project` + 原话
+  → 确认框拒绝槽逐字显示「操作被拒绝：default_project 与 CLI 共用，不能在 Web 端删除。」且对话框不关、
+  原话不出现；④ 新建 Agent 桩成 400 `invalid_agent_id` + 原话 → 字段下逐字显示「Agent id 格式不对：
+  需 2~64 位，以小写字母开头，仅含小写字母、数字与下划线。」。无 pageerror；console 只有浏览器对故意
+  桩出的 400 / 409 打的 `Failed to load resource` 日志（4 条），应用自身无 console error。截图在
+  scratchpad 的 `r474/shots/{invalid-project-id-zh,project-id-prefix-required-zh,
+  cannot-delete-default-project-zh,invalid-agent-id-zh}.png`，目视无布局破坏。
+- 端口只用 8978（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落在
+  `/root/adelie-fork-data/r474`，没往 `~/.penguin` / `~/.adelie` 写。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 另三个码只进单测、没进真浏览器截图：`owner_required`（界面只在所有者一侧露出写入口）、
+  `cannot_delete_builtin_agent`（内置 Agent 的删除入口本来就被禁用 / 隐藏）、`invalid_user_id`（新增用户
+  对话框先按同一条规则在本地拦住）—— 代码路径同样经 `apiErrorText` 显示，留作后续补浏览器用例的候选。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+- 下一轮候选：沿同一族继续扫差集 —— `queue_full`（排队超过 16 条的拒绝，会话发送拒绝槽）、
+  `invalid_rules` / `invalid_rule_pattern` / `invalid_enabled`（命令策略校验）、
+  `invalid_keybindings` / `invalid_draft_shortcuts`（快捷键保存，消息带字段细节，要权衡是否保留细节）、
+  `ssh_*`（机器页 SSH 失败，动态 stderr 细节同样要权衡）、`file_changed` / `target_exists`（前端已有
+  局部处理，先核）等；先逐个核过是否另有局部文案，再挑一条可复现的。
+
+**提交**：代码、测试与 changelog **`79d2dac30`**；台账（条目 7.339、上表那一行、本节）随本文件
 另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
