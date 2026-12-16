@@ -47,7 +47,6 @@ import { NotificationsDialog } from "../../features/account/notifications-dialog
 import { useNotifications } from "../../state/notifications";
 import { useRunningSessions } from "../../features/account/running-sessions";
 import { FeedbackDialog, useFeedbackChannel } from "../account/feedback-dialog";
-import { openFeedbackBoard } from "../../lib/feedback-board";
 import { openUpdateModal } from "../../lib/use-update-flow";
 import { SettingsDialog } from "../../features/settings/settings-dialog";
 import { onSettingsRequest } from "../../features/settings/settings-request";
@@ -254,18 +253,6 @@ export function UserMenu({
                 }}
               />
             )}
-            {/* The other feedback door, right under that one: the product's public board, which
-                every install has (see lib/feedback-board.ts) and which leaves the app for the
-                system browser. A plain row like its neighbours: the two labels already say which
-                door files into this machine's queue and which one is out in the open, so nothing
-                is explained under them. */}
-            <MenuItem
-              label={S.feedback.board}
-              onSelect={() => {
-                setOpen(false);
-                openFeedbackBoard();
-              }}
-            />
             {/* Update entry, under the two navigation rows rather than on a page inside the
                 settings dialog: one row for both backends (the server release here, the
                 shell's own updater in the desktop window), naming where the update flow

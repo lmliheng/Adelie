@@ -2064,14 +2064,9 @@ export const zh = {
    * The sidebar's feedback entry and the dialog behind it. The words are the user's own — the
    * dialog promises only where they go, which is the operator's queue, so a note left here is
    * read and acted on rather than merely archived.
-   *
-   * `board` is the OTHER door, always offered: the product's public board (lib/feedback-board.ts).
-   * Its name carries what it is — a board, out in the open — so the row needs no line of its own
-   * explaining it.
    */
   feedback: {
     title: "用户反馈",
-    board: "反馈社区",
     intro: "写下你想要的改动、遇到的问题，或者任何一句话。它会被直接收进这台机器的反馈队列。",
     titleLabel: "一句话标题",
     titlePlaceholder: "例如：侧栏的字太小",
