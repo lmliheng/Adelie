@@ -4874,6 +4874,17 @@ export const zh = {
     /** The composer's refusal when a pick exceeds the per-message image count; the excess were not added. */
     tooManyImages: (max: number, dropped: number): string =>
       `一条消息最多附 ${max} 张图片，另外 ${dropped} 张未添加。`,
+    /** Toast on send while an attachment is still being processed or uploaded. */
+    attachmentsPending: "附件还在处理或上传，完成后再发送。",
+    /** Toast on send while an attachment stopped on an error. */
+    attachmentsFailed: "有附件未能上传，重试或移除后再发送。",
+    /** A staged tile's state, for its hint and accessible name. */
+    attachmentProcessing: "正在处理",
+    attachmentUploading: (percent: number): string => `正在上传 ${percent}%`,
+    attachmentUnreadable: "无法读取这张图片",
+    attachmentUploadFailed: "上传失败，点击重试",
+    attachmentRefused: (reason: string): string => `上传被拒绝：${reason}`,
+    retryUpload: "重试上传",
     /** Overlay covering the chat area while files are dragged over it (drag-and-drop upload). */
     dropFilesTitle: "松开以添加附件",
     dropFilesDesc: "图片、视频与文件将添加到输入框",

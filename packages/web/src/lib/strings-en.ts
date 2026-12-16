@@ -4735,6 +4735,17 @@ export const en: Strings = {
       `${names.join(", ")} ${names.length === 1 ? "exceeds" : "exceed"} the ${limitMb}MB limit and ${names.length === 1 ? "was" : "were"} not attached.`,
     tooManyImages: (max: number, dropped: number): string =>
       `A message can carry at most ${max} images; ${dropped} more were not attached.`,
+    /** Toast on send while an attachment is still being processed or uploaded. */
+    attachmentsPending: "Attachments are still processing or uploading; send once they finish.",
+    /** Toast on send while an attachment stopped on an error. */
+    attachmentsFailed: "Some attachments did not upload; retry or remove them before sending.",
+    /** A staged tile's state, for its hint and accessible name. */
+    attachmentProcessing: "Processing",
+    attachmentUploading: (percent: number): string => `Uploading ${percent}%`,
+    attachmentUnreadable: "This image can't be read",
+    attachmentUploadFailed: "Upload failed; click to retry",
+    attachmentRefused: (reason: string): string => `Upload refused: ${reason}`,
+    retryUpload: "Retry upload",
     /** Overlay covering the chat area while files are dragged over it (drag-and-drop upload). */
     dropFilesTitle: "Drop files to attach",
     dropFilesDesc: "Images, videos and files are added to the message draft",

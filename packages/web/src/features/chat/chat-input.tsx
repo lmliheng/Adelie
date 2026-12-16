@@ -83,6 +83,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import type { ChangeEvent, ClipboardEvent, KeyboardEvent, ReactNode, RefObject } from "react";
 import type {
@@ -96,6 +97,7 @@ import type {
   SessionSandbox,
   SessionStatus,
   SkillMetadataItem,
+  SteerImageAttachment,
   TaskInputPart,
 } from "@adelie/server/api";
 import {
@@ -117,10 +119,12 @@ import {
   SendButton,
   SlashMenu,
   SlashPicker,
+  Spinner,
   TagInput,
   ToolbarTrigger,
   ZoomableImage,
   noAutofill,
+  toastError,
   toastInfo,
 } from "@adelie/ui";
 import type { MenuSelectOption, TagInputChip } from "@adelie/ui";
@@ -162,7 +166,8 @@ import {
 import type { HistoryStep } from "./input-history";
 import { isStopAction, midRunAction } from "./composer-send";
 import { readDataUrl } from "./image-read";
-import { prepareImages } from "./image-shrink";
+import { AttachmentTray } from "../../lib/attachment-tray";
+import type { IntakeRefusal, TrayImage } from "../../lib/attachment-tray";
 import { steeringSummary } from "./queued-summary";
 import { PAPERCLIP_ICON } from "./attached-files-banner";
 import { useDictation } from "./use-asr-recorder";
@@ -458,6 +463,67 @@ interface SlashCommand {
   run: () => void;
 }
 
+/** The ring an uploading attachment tile wears: a faint track and an arc filled to the share sent. */
+function UploadProgressRing({ progress, label }: { progress: number; label: string }) {
+  const radius = 7;
+  const circumference = 2 * Math.PI * radius;
+  const share = Math.min(1, Math.max(0, progress));
+  return (
+    <svg
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(share * 100)}
+      width={16}
+      height={16}
+      viewBox="0 0 20 20"
+      fill="none"
+      className="block shrink-0 -rotate-90"
+    >
+      <circle cx="10" cy="10" r={radius} stroke="currentColor" strokeWidth="2" opacity="0.25" />
+      <circle
+        cx="10"
+        cy="10"
+        r={radius}
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeDasharray={`${circumference * share} ${circumference}`}
+      />
+    </svg>
+  );
+}
+
+/** The words a staged attachment's state says — its hint and accessible name; empty once ready. */
+function trayStatusLabel(item: TrayImage, limitMb: number): string {
+  switch (item.state) {
+    case "ready":
+      return "";
+    case "processing":
+      return S.chat.attachmentProcessing;
+    case "uploading":
+      return S.chat.attachmentUploading(Math.round(item.progress * 100));
+    case "error": {
+      const reason = item.error?.reason;
+      if (reason === "unreadable") return S.chat.attachmentUnreadable;
+      if (reason === "too_large") return S.chat.attachmentTooLarge([item.name], limitMb);
+      if (reason === "refused") return S.chat.attachmentRefused(item.error?.message ?? "");
+      return S.chat.attachmentUploadFailed;
+    }
+  }
+}
+
+/** A batch refusal the tray reported, in the shape the composer's refusal line takes. */
+function refusedFromIntake(refusal: IntakeRefusal): RefusedFile {
+  switch (refusal.kind) {
+    case "too_large":
+      return { name: refusal.name, limitMb: refusal.limitMb };
+    case "too_many_images":
+      return { kind: "image", max: refusal.max, dropped: refusal.dropped };
+  }
+}
+
 /**
  * Video-camera glyph (24×24 line path, a lens body with the triangular flag on its right) for the
  * "+" menu's video entry: the uploaded-image icon next to it is a picture frame, and a clip needs
@@ -682,7 +748,7 @@ export function ChatInput({
    */
   onSteer?: (
     text: string,
-    images: string[],
+    images: SteerImageAttachment[],
     videos: ComposerVideo[],
     files: ComposerFile[],
   ) => Promise<"queued" | "not_running" | "failed">;
@@ -996,15 +1062,21 @@ export function ChatInput({
       [onTextChange],
     ),
   );
-  const [images, setImages] = useState<string[]>([]);
-  /** Images still being shrunk for the composer; the chips land together once the batch is ready. */
-  const [pendingImages, setPendingImages] = useState(0);
+  // Staged images (the "+" menu, paste, drop): a picked image becomes a tile at once, is decoded
+  // and normalized on a worker, then uploaded on its own; the message names each ready image by
+  // its upload id (see lib/attachment-tray).
+  const [tray] = useState(() => new AttachmentTray());
+  useEffect(() => () => tray.dispose(), [tray]);
+  const { images } = useSyncExternalStore(tray.subscribe, tray.getSnapshot);
   /**
    * The staged images as one batch for the lightbox: opening any of them lets the reader step
    * through the rest of the strip, instead of closing and hunting for the next thumbnail.
    */
   const imageBatch = useMemo(
-    () => images.map((url) => ({ src: url, alt: S.chat.imageAlt })),
+    () =>
+      images.flatMap((image) =>
+        image.fullUrl ? [{ src: image.fullUrl, alt: S.chat.imageAlt }] : [],
+      ),
     [images, S.chat.imageAlt],
   );
   // Videos staged from the "+" menu, a drop or a paste: held exactly like images (a base64 data
@@ -1197,7 +1269,7 @@ export function ChatInput({
         setAttachments([]);
       }
     },
-    [onHandoffTargetChange, onPendingModelChange],
+    [onHandoffTargetChange, onPendingModelChange, tray],
   );
 
   // Mid-run steering: while running, Enter/send queues the text **and the attached images
@@ -1332,15 +1404,16 @@ export function ChatInput({
     setText(merged);
     onTextChange?.(merged);
     setCaret(merged.length);
-    if (r.images.length > 0) setImages((prev) => [...r.images, ...prev]);
+    // A goal draft cannot carry the restored files — release the staged chip rather than
+    // strand them behind a dead Send (why: see mergeRecalledDraft).
+    if (r.files.length > 0 && dropGoal) toggleGoal(false);
+    // Recalled images come back whole: ready at once and sent inline.
+    tray.restore({ images: r.images });
     // A recalled video comes back as a URL and nothing else, so its chip's name and size are
     // derived from it (see videoFromUrl) — the draft's own picks keep the name they were picked
     // with, and the two read the same in the chip.
     if (r.videos.length > 0) setVideos((prev) => [...r.videos.map(videoFromUrl), ...prev]);
     if (r.files.length > 0) {
-      // A goal draft cannot carry the restored files — release the staged chip rather than
-      // strand them behind a dead Send (why: see mergeRecalledDraft).
-      if (dropGoal) toggleGoal(false);
       setAttachments((prev) => [
         // A small attachment comes back as the data URL it was submitted as; a direct-uploaded one
         // as the scratchpad path the server left in place (re-encoding it would rebuild the very
@@ -1804,6 +1877,17 @@ export function ChatInput({
   }, [models, initialPendingModelRef, modelRef, onSwitchModel, staged]);
 
   /**
+   * Adds the tray's staged images to a task input, as a message to `destination` names them: by
+   * upload id where they are staged on that server, inline otherwise. File attachments stay
+   * separate (`ComposerFile`): the host resolves and appends them itself.
+   */
+  const appendTrayImages = async (input: TaskInputPart[], destination: string | null) => {
+    for (const part of await tray.imageParts(destination)) {
+      input.push({ type: "image_url", ...part });
+    }
+  };
+
+  /**
    * The full normal send path (task / handoff / model switch), also the follow-up queue path
    * and the fallback target when a steer hits the completion race: assembles the [use_skills]
    * block, the attachments (images and files) and the staged switch from the whole draft; `post`
@@ -1835,14 +1919,14 @@ export function ChatInput({
         const goalInput: TaskInputPart[] = [
           { type: "text", text: buildSkillsMessage(selectedSkills, t) },
         ];
-        for (const url of images) goalInput.push({ type: "image_url", imageUrl: url });
+        await appendTrayImages(goalInput, machineId);
         for (const clip of videos) {
           goalInput.push({ type: "video_url", videoUrl: clip.dataUrl, fileName: clip.name });
         }
         const ok = await onSend(goalInput, { budget: goalBudget! }, []);
         if (ok) {
           setText("");
-          setImages([]);
+          tray.clear({ consumedOn: machineId });
           setVideos([]);
           setSelectedSkills([]);
           toggleGoal(false);
@@ -1882,9 +1966,13 @@ export function ChatInput({
     const body = buildSkillsMessage(selectedSkills, bodyText);
     const input: TaskInputPart[] = [];
     if (body) input.push({ type: "text", text: body });
-    appendMediaParts(input, images, videos);
+    // A hand-off goes to this server's Agents wherever this conversation runs; everything else
+    // goes where it runs.
+    const destination = target ? null : machineId;
     setBusy(true);
     try {
+      await appendTrayImages(input, destination);
+      appendMediaParts(input, [], videos);
       const ok = target
         ? await onHandoff!(target, input, attachments)
         : switchModel
@@ -1897,7 +1985,7 @@ export function ChatInput({
       // Only clear the draft after a successful send: on failure (network / conflict / server error) keep the user's input and attachments.
       if (ok) {
         setText("");
-        setImages([]);
+        tray.clear({ consumedOn: destination });
         setVideos([]);
         setAttachments([]);
         stageReferences([]);
@@ -1912,6 +2000,16 @@ export function ChatInput({
   };
 
   const send = async () => {
+    // A message names its attachments once they are uploaded: one still on its way, or one that
+    // failed, is said out loud rather than sent without.
+    if (tray.busy > 0) {
+      toastInfo(S.chat.attachmentsPending);
+      return;
+    }
+    if (tray.failed > 0) {
+      toastError(S.chat.attachmentsFailed);
+      return;
+    }
     if (running) {
       // Queue branch: the whole draft goes out through the normal composition path, posted
       // with queueIfBusy — the server holds it and auto-sends once this run finishes (a staged
@@ -1928,12 +2026,14 @@ export function ChatInput({
       // a normal send (a staged switch chip blocks this branch outright, see midRunAction).
       if (!steerAction) return;
       const steerText = withReferences(references, text.trim());
-      const steerImages = images;
       const steerVideos = videos;
-      const steerFiles = attachments;
       setBusy(true);
       let res: "queued" | "not_running" | "failed" = "failed";
       try {
+        const steerImages = (await tray.imageParts(machineId)).map((p) =>
+          "uploadId" in p ? { uploadId: p.uploadId } : p.imageUrl,
+        );
+        const steerFiles = attachments;
         res = await onSteer!(steerText, steerImages, steerVideos, steerFiles);
         if (res === "queued") {
           // Show the "queued" hint until the steering message shows up in the stream
@@ -1941,7 +2041,7 @@ export function ChatInput({
           steerBaseline.current = steeringDeliveredCount ?? 0;
           setSteerPending(true);
           setText("");
-          setImages([]);
+          tray.clear({ consumedOn: machineId });
           setVideos([]);
           setAttachments([]);
           stageReferences([]);
@@ -2055,44 +2155,12 @@ export function ChatInput({
    */
   const [mediaRefusal, setMediaRefusal] = useState<string | null>(null);
 
-  /**
-   * Images staged from a batch that has already been partitioned (see lib/file-drop).
-   *
-   * They had no size check at all: an oversize paste was read into a data URL, JSON'd and uploaded,
-   * freezing the tab on the way to a generic body-cap 413. They are capped well below file
-   * attachments on purpose — an inline image rides the conversation and the Trace, where its size is
-   * paid again on every history page and every resume — and the ceiling is named in the refusal line
-   * above the card, so what the composer refuses is what the server would.
-   *
-   * The pixels are shrunk before they are staged (see image-shrink): a phone photo is re-encoded to
-   * at most 2048 px on its long edge in an OffscreenCanvas, at most two at a time, and the whole
-   * batch lands in picking order. Without it a paste of a dozen photos froze the tab on ten
-   * full-size decodes and shipped tens of megabytes of base64.
-   *
-   * Returns what it refused, so a whole gesture (images and clips arrive together) can be said in
-   * one line instead of one per intake.
-   */
-  const stageImages = (files: readonly File[]): RefusedFile[] => {
-    const { accepted: sized, rejected } = splitBySize(files, uploadLimits.imageMaxMb);
-    // A message carries at most imageMaxCount images: the composer refuses the excess before
-    // anything is read, and the server answers 400 too_many_images to anyone past it.
-    const room = Math.max(0, uploadLimits.imageMaxCount - images.length - pendingImages);
-    const accepted = sized.slice(0, room);
-    const overCount = sized.slice(room);
-    if (accepted.length > 0) {
-      setPendingImages((n) => n + accepted.length);
-      void prepareImages(accepted)
-        .then((prepared) => {
-          const urls = prepared.filter((url): url is string => url !== null);
-          if (urls.length > 0) setImages((prev) => [...prev, ...urls]);
-        })
-        .finally(() => setPendingImages((n) => Math.max(0, n - accepted.length)));
-    }
-    return [
-      ...rejected.map((file) => ({ name: file.name, limitMb: uploadLimits.imageMaxMb })),
-      ...overCount.map((file) => ({ name: file.name, imageMaxCount: uploadLimits.imageMaxCount })),
-    ];
-  };
+  /** What the tray needs from this composer at intake: where it uploads, the limits, the refusal sink. */
+  const trayIntake = (refused: RefusedFile[]) => ({
+    server: machineId,
+    limits: uploadLimits,
+    refuse: (refusal: IntakeRefusal) => refused.push(refusedFromIntake(refusal)),
+  });
 
   /**
    * Videos staged from a batch that has already been partitioned. Same pre-flight refusal as the
@@ -2121,11 +2189,15 @@ export function ChatInput({
 
   /**
    * The media intake every entry point shares (the two "+" pickers, a paste, a drop): an image
-   * goes to the image list, a clip to the video list, each under its own ceiling. Returns what the
-   * two ceilings turned away, so the gesture that caused it draws one line (see below). */
+   * becomes a staged tile at once (lib/attachment-tray: decoded and normalized on a worker,
+   * uploaded on its own), a clip joins the video list under its own ceiling. Returns what the
+   * intake turned away, so the gesture that caused it draws one line (see below). */
   const addMediaFiles = (files: Iterable<File>): RefusedFile[] => {
     const { images: imageFiles, videos: videoFiles } = splitMediaFiles(files);
-    return [...stageImages(imageFiles), ...stageVideos(videoFiles)];
+    const refused: RefusedFile[] = [];
+    if (imageFiles.length > 0) tray.addImages(imageFiles, trayIntake(refused));
+    refused.push(...stageVideos(videoFiles));
+    return refused;
   };
 
   const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
@@ -2224,7 +2296,9 @@ export function ChatInput({
   const addDroppedFiles = (dropped: File[]) => {
     if (variant !== "session") return; // Text-only surface: drops have nowhere to go.
     const batch = splitMediaFiles(dropped);
-    const refused = [...stageImages(batch.images), ...stageVideos(batch.videos)];
+    const refused: RefusedFile[] = [];
+    if (batch.images.length > 0) tray.addImages(batch.images, trayIntake(refused));
+    refused.push(...stageVideos(batch.videos));
     if (batch.files.length > 0) {
       if (goalOn) toastInfo(S.chat.dropFilesGoalHint);
       else refused.push(...addAttachments(batch.files));
@@ -2441,30 +2515,72 @@ export function ChatInput({
         </SlashPicker>
       )}
 
-      {pendingImages > 0 && (
-        <div className="mb-2 text-xs text-fg-muted">{S.chat.preparingImages(pendingImages)}</div>
-      )}
-
       {images.length > 0 && (
         <div className="mb-2 flex flex-wrap gap-2">
-          {images.map((url, i) => (
-            <div key={i} className="anim-pop relative">
-              <ZoomableImage
-                src={url}
-                alt={S.chat.imageAlt}
-                group={imageBatch}
-                className="h-16 w-16 rounded-md border border-gray-200 object-cover dark:border-gray-700"
-              />
-              <button
-                type="button"
-                aria-label={S.chat.removeImage}
-                onClick={() => setImages((prev) => prev.filter((_, j) => j !== i))}
-                className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-gray-700 text-xs text-white transition-colors duration-150 hover:bg-gray-900"
-              >
-                ×
-              </button>
-            </div>
-          ))}
+          {images.map((image) => {
+            const status = trayStatusLabel(image, uploadLimits.imageMaxMb);
+            const preview = image.thumbUrl ?? image.fullUrl;
+            const retryable = image.state === "error" && image.blob !== null;
+            return (
+              <div key={image.id} className="anim-pop relative" data-state={image.state}>
+                {preview !== null ? (
+                  <ZoomableImage
+                    src={preview}
+                    alt={S.chat.imageAlt}
+                    group={imageBatch}
+                    className="h-16 w-16 rounded-md border border-gray-200 object-cover dark:border-gray-700"
+                  />
+                ) : (
+                  <div className="flex h-16 w-16 items-center justify-center rounded-md border border-gray-200 bg-gray-50 text-gray-400 dark:border-gray-700 dark:bg-gray-800">
+                    {image.state === "processing" ? (
+                      <Spinner size="sm" label={S.chat.attachmentProcessing} />
+                    ) : (
+                      <GlyphIcon d={ICONS.triangleAlert} size={ICON_SIZE.sectionMark} />
+                    )}
+                  </div>
+                )}
+                {image.state === "processing" && preview !== null && (
+                  <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-md bg-black/40 text-white">
+                    <Spinner size="sm" label={S.chat.attachmentProcessing} />
+                  </span>
+                )}
+                {image.state === "uploading" && preview !== null && (
+                  <span className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-md bg-black/40 text-white">
+                    <UploadProgressRing progress={image.progress} label={status} />
+                  </span>
+                )}
+                {image.state === "error" &&
+                  (retryable ? (
+                    <button
+                      type="button"
+                      aria-label={`${S.chat.retryUpload}: ${status}`}
+                      data-tooltip={status}
+                      onClick={() => tray.retry(image.id)}
+                      className="absolute inset-0 flex items-center justify-center rounded-md bg-black/50 text-white transition-colors duration-150 hover:bg-black/60"
+                    >
+                      <GlyphIcon d={ICONS.triangleAlert} size={ICON_SIZE.sectionMark} />
+                    </button>
+                  ) : (
+                    <span
+                      role="img"
+                      aria-label={status}
+                      data-tooltip={status}
+                      className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-md bg-black/50 text-white"
+                    >
+                      <GlyphIcon d={ICONS.triangleAlert} size={ICON_SIZE.sectionMark} />
+                    </span>
+                  ))}
+                <button
+                  type="button"
+                  aria-label={S.chat.removeImage}
+                  onClick={() => tray.remove(image.id)}
+                  className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-gray-700 text-xs text-white transition-colors duration-150 hover:bg-gray-900"
+                >
+                  ×
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
 

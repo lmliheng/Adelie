@@ -65,6 +65,16 @@ describe("attachmentRefusalLine", () => {
     expect(line).not.toContain("超过");
   });
 
+  it("says how many images the tray cut past the per-message count, in the active language", () => {
+    expect(attachmentRefusalLine([{ kind: "image", max: 20, dropped: 3 }])).toBe(
+      S.chat.tooManyImages(20, 3),
+    );
+    setActiveStrings(EN);
+    expect(attachmentRefusalLine([{ kind: "image", max: 20, dropped: 3 }])).toBe(
+      EN.chat.tooManyImages(20, 3),
+    );
+  });
+
   it("says how many images went past the per-message count, in the active language", () => {
     expect(attachmentRefusalLine([{ name: "a.png", imageMaxCount: 20 }])).toBe(
       S.chat.tooManyImages(20, 1),

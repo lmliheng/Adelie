@@ -28,6 +28,7 @@ import type {
   SessionProcessInfo,
   SessionStatus,
   SkillMetadataItem,
+  SteerImageAttachment,
   TaskInputPart,
 } from "@adelie/server/api";
 import {
@@ -1706,7 +1707,7 @@ export function ChatPage() {
   const onSteer = useCallback(
     async (
       text: string,
-      images: string[] = [],
+      images: SteerImageAttachment[] = [],
       videos: ComposerVideo[] = [],
       files: ComposerFile[] = [],
     ): Promise<"queued" | "not_running" | "failed"> => {
@@ -1719,8 +1720,9 @@ export function ChatPage() {
         // is the only shape the server accepts there — it refuses an inline video rather than
         // handing a provider a request it would reject. The choice itself is steerVideoFields'.
         const clip = steerVideoFields(videos, video);
-        // Same as a task's: a large attachment is uploaded to this Session first, then named by path
-        // in the steer body (see ComposerFile).
+        // Images are already staged by the composer: named by upload id where they live on this
+        // server, and inline otherwise. A large file attachment is uploaded to this Session first,
+        // then named by path in the steer body (see ComposerFile).
         const steerFiles = steerFileAttachmentsOf(await resolveComposerFiles(sessionId, files));
         await postSteerWithUploadProgress(sessionId, {
           text,

@@ -11,14 +11,17 @@
  * from the same list). The line now draws above the card
  * (`attachment-refusal.ts`, `data-testid="attachment-refusal"`).
  *
- * Two intakes, because the ceilings are three different numbers: the inline-image ceiling
- * (INLINE_IMAGE_MAX_MB, 20) is compiled in, and one drop can be refused against two of them at
- * once (an image at 20MB, a clip at 32MB) — that second case is the reason the line is built per
- * ceiling rather than per file.
+ * Two intakes, because the ceilings are three different numbers: a picked image is capped at its
+ * source ceiling (IMAGE_SOURCE_MAX_MB, 50 — it is normalized down before upload), a clip at 32MB,
+ * and one drop can be refused against two of them at once (an image at 50MB, a clip at 32MB) —
+ * that second case is the reason the line is built per ceiling rather than per file.
  *
  * Nothing here calls a model: the cases are about what the composer does before any request. The
  * Project still gets the mock as its model so the onboarding overlay stays off the composer.
  */
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { test, expect } from "@playwright/test";
 import { provisionAndLogin } from "./auth.mjs";
 
@@ -26,8 +29,8 @@ const BASE = process.env.BASE_URL;
 const MOCK = process.env.MOCK_URL;
 const P = "password123";
 const MODEL = { provider: "custom", modelId: "claude-4-8" };
-/** Inline ceilings, compiled into the server (`attachment-limits.ts`). */
-const IMAGE_MAX_MB = 20;
+/** Image source ceiling (`lib/attachment-tray/image-plan.ts`), and the server's inline video ceiling. */
+const IMAGE_MAX_MB = 50;
 const VIDEO_MAX_MB = 32;
 const MB = 1024 * 1024;
 
@@ -61,9 +64,19 @@ test("a picked image over its own ceiling keeps its reason above the card, past 
 }) => {
   await openComposer(page, "attach_refusal_img");
 
-  await page
-    .locator('input[type="file"][accept="image/*"]')
-    .setInputFiles({ name: "shot.png", mimeType: "image/png", buffer: filler(IMAGE_MAX_MB + 1) });
+  // Playwright refuses an in-memory buffer over 50MB, so the oversize pick is a sparse file
+  // named as the picker would hand it over.
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "attach-refusal-"));
+  const oversize = path.join(dir, "shot.png");
+  const fd = fs.openSync(oversize, "w");
+  fs.ftruncateSync(fd, (IMAGE_MAX_MB + 1) * MB);
+  fs.closeSync(fd);
+  try {
+    await page.locator('input[type="file"][accept="image/*"]').setInputFiles(oversize);
+  } finally {
+    fs.unlinkSync(oversize);
+    fs.rmdirSync(dir);
+  }
 
   // One line, above the card, naming the file and the ceiling the composer measured it against.
   const sentence = `shot.png 超过 ${IMAGE_MAX_MB}MB 上限，未添加。`;

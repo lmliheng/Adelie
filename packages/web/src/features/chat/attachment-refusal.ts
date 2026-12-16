@@ -32,8 +32,15 @@ export interface RefusedImageCount {
   imageMaxCount: number;
 }
 
-/** One thing an intake refused: over a file's byte ceiling, or past the per-message image count. */
-export type RefusedFile = RefusedFileTooLarge | RefusedImageCount;
+/** A batch the intake cut at the per-message image count, with how many it dropped. */
+export interface RefusedOverCount {
+  kind: "image";
+  max: number;
+  dropped: number;
+}
+
+/** One thing an intake refused: over a file's byte ceiling, or past a per-message count. */
+export type RefusedFile = RefusedFileTooLarge | RefusedImageCount | RefusedOverCount;
 
 /**
  * The line the composer draws, or null when this intake refused nothing (which also clears the
@@ -47,7 +54,12 @@ export function attachmentRefusalLine(rejected: readonly RefusedFile[]): string 
   const byLimit = new Map<number, string[]>();
   const tooMany: string[] = [];
   let imageMaxCount = 0;
+  let overImage: { max: number; dropped: number } | null = null;
   for (const file of rejected) {
+    if ("dropped" in file) {
+      overImage = { max: file.max, dropped: file.dropped };
+      continue;
+    }
     if ("imageMaxCount" in file) {
       tooMany.push(file.name);
       imageMaxCount = file.imageMaxCount;
@@ -58,6 +70,7 @@ export function attachmentRefusalLine(rejected: readonly RefusedFile[]): string 
     else names.push(file.name);
   }
   const lines = [...byLimit].map(([limitMb, names]) => S.chat.attachmentTooLarge(names, limitMb));
-  if (tooMany.length > 0) lines.push(S.chat.tooManyImages(imageMaxCount, tooMany.length));
+  if (overImage !== null) lines.push(S.chat.tooManyImages(overImage.max, overImage.dropped));
+  else if (tooMany.length > 0) lines.push(S.chat.tooManyImages(imageMaxCount, tooMany.length));
   return lines.join(" ");
 }
