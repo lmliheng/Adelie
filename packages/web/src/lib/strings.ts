@@ -7131,6 +7131,11 @@ export const zh = {
         "这个插件设置组或动作已经不存在了（插件可能被移除或升级）：刷新页面后再试。",
       probe_target_not_found: "没有这个测速目标（可能已经不在列表里）：刷新页面后再测。",
       subagent_busy: "这个子会话现在正忙，接不了消息：等它这一轮停下来再发。",
+      // 会话的跟进队列满了（`runtime/session-manager.ts` 的 `FOLLOW_UP_QUEUE_LIMIT`），
+      // 发送框与子智能体面板都经 `sendRefusalLine` → `apiErrorText` 显示 —— 缺这句，
+      // 中文界面就印出服务端英文（带着会话 id 与条数）。
+      queue_full:
+        "这个会话排队的跟进消息已经满了：等这一轮跑完、队列消化一些再发，或撤回一条排队的消息。",
     },
   },
   devices: {

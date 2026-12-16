@@ -563,6 +563,27 @@ describe("project, agent and user management refusals", () => {
   });
 });
 
+/**
+ * A send refused because the Session's follow-up queue is full (`runtime/session-manager.ts`
+ * answers 429 `queue_full` with the Session id and count in the English body). Both the composer
+ * and the subagent panel display it through `sendRefusalLine` → `apiErrorText`, so a Chinese
+ * screen needs a sentence of the app's own.
+ */
+describe("full follow-up queue refusal", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  it("names queue_full in both locales, in Chinese for the Chinese UI", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const text = apiErrorText(serverError("queue_full"));
+      expect(text).not.toBe("RAW ENGLISH SERVER MESSAGE");
+      if (dict === ZH) expect(text).toMatch(/[一-鿿]/);
+    }
+  });
+});
+
 describe("refusalText (what a dialog puts in its refusal slot)", () => {
   afterEach(() => {
     setActiveStrings(ZH);

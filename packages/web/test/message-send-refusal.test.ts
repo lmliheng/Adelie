@@ -45,6 +45,16 @@ describe("sendRefusalLine", () => {
     expect(line.text).not.toContain("RAW ENGLISH");
   });
 
+  it("localizes the full follow-up queue refusal instead of leaking the server's body", () => {
+    const line = sendRefusalLine(
+      "s",
+      new ApiError(429, "queue_full", "Session s already has 16 queued follow-ups (cap 16)"),
+    );
+    expect(line.text).toBe(S.chat.sendRefused(S.errors.byCode.queue_full));
+    expect(line.text).not.toContain("queued follow-ups");
+    expect(line.text).toMatch(/[一-鿿]/);
+  });
+
   it("names the model the message was aimed at when the key is missing", () => {
     // The body of `model_credential_missing` carries no model id; the Session's own model supplies it.
     const line = sendRefusalLine(

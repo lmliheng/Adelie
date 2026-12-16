@@ -7089,6 +7089,12 @@ export const en: Strings = {
         "There is no such reachability target (it may no longer be on the list) — refresh and test again.",
       subagent_busy:
         "This subagent is busy and cannot take a message right now — wait for its turn to finish, then send again.",
+      // The Session's follow-up queue is full (runtime/session-manager.ts exports
+      // FOLLOW_UP_QUEUE_LIMIT). Both the composer and the subagent panel show it through
+      // sendRefusalLine → apiErrorText; without this line a Chinese screen prints the server's
+      // English sentence with the Session id and count in it.
+      queue_full:
+        "This Session's follow-up queue is full — wait for the current run to finish and the queue to drain, or recall a queued message.",
     },
   },
   devices: {
