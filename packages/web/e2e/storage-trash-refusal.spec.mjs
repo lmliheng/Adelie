@@ -76,7 +76,7 @@ async function openStorage(page) {
   await page.getByRole("menuitem", { name: "设置", exact: true }).click();
   const settings = page.getByRole("dialog", { name: "设置" });
   await expect(settings).toBeVisible();
-  await settings.getByRole("button", { name: "存储台账", exact: true }).click();
+  await settings.getByRole("button", { name: "存储", exact: true }).click();
   return settings;
 }
 

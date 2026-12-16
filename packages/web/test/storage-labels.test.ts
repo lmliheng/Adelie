@@ -27,9 +27,11 @@ import {
   storageClassLabel,
   storageEnvGroupKindLabel,
   storageExecutableLabel,
+  storagePercentText,
   storagePlanState,
   storagePlanStateText,
   storageRulesLabel,
+  storageShare,
   storageTrashState,
   storageTrashStateLabel,
 } from "../src/features/settings/storage-labels";
@@ -124,6 +126,23 @@ describe("storageClassLabel / storageClassCost", () => {
       const costs = CLASSES.map((cls) => storageClassCost(cls));
       expect(new Set(costs).size, locale).toBe(CLASSES.length);
     }
+  });
+});
+
+describe("storageShare / storagePercentText", () => {
+  it("computes shares against the report's total and handles an empty root", () => {
+    expect(storageShare(25, 100)).toBe(25);
+    expect(storageShare(0, 100)).toBe(0);
+    expect(storageShare(10, 0)).toBe(0);
+    expect(storageShare(-5, 100)).toBe(0);
+    expect(storageShare(120, 100)).toBe(100);
+  });
+
+  it("keeps tiny nonzero shares visible instead of rounding them to 0%", () => {
+    expect(storagePercentText(0)).toBe("0%");
+    expect(storagePercentText(0.04)).toBe("<0.1%");
+    expect(storagePercentText(1.24)).toBe("1.2%");
+    expect(storagePercentText(42.4)).toBe("42%");
   });
 });
 

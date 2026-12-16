@@ -122,7 +122,7 @@ import { pluginImportErrorText, pluginNameFromError } from "./plugin-import";
 import { libraryAddRefused } from "./library-add-refusal";
 import { installRefusalFor, installRefused } from "./install-refusal";
 import type { InstallRefusal } from "./install-refusal";
-import { SettingsDialog } from "../settings/settings-dialog";
+import { PluginConfigDialog } from "../settings/plugin-config-dialog";
 import { formatRelativeDate } from "../../lib/format";
 import { SkillTile } from "../skills/skill-icon-view";
 import { toneInk, toneSurface } from "../../lib/tone";
@@ -1113,11 +1113,7 @@ export function PluginsPage() {
           </Notice>
         )}
       </PageHeader>
-      <SettingsDialog
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        section="plugins"
-      />
+      <PluginConfigDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
       {/* The header block ends in its own bottom margin, so the content's top margin tops it
           up to the page's usual gap under the header. */}

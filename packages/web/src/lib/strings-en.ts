@@ -595,9 +595,44 @@ export const en: Strings = {
     agentApiOffConfirm:
       "Every agent's API on this server refuses requests at once, and the programs calling them fail until it is on again. Per-agent switches, approval modes and keys are kept.",
     agentApiOff: "Turn off",
-    /** Rail headings: the viewer's own preferences vs. the whole server's. */
+    /** Rail headings: the viewer's own preferences, the app's identity, and the server's. */
     groupPersonal: "Personal",
+    groupApp: "App",
     groupServer: "Server",
+    /** The privacy policy page (App group), open to every session. */
+    privacyTitle: "Privacy policy",
+    privacyIntro:
+      "Adelie is a local-first, self-hosted open-source app: your conversations, files, accounts and settings live on the server you connect to (or in the desktop app's local data directory), and are not collected or uploaded by Adelie itself.",
+    privacySections: [
+      {
+        title: "Data stored on the server",
+        body: "Conversations and messages, Workspaces and attachments, Project and Agent configuration, vaults and model keys, accounts and login sessions, plugins and logs are kept in this server's own data root and database. A self-hosted deployment is administered by its deployer (usually the admin), who can access that data; nothing is sent to the Adelie project.",
+      },
+      {
+        title: "Stored locally in your browser",
+        body: "Theme, interface language, keyboard shortcuts, sidebar preferences and network-record settings are kept in this browser's localStorage. The conversation Network panel's record lives only in the current page's memory, clears on reload, and is neither written to disk nor uploaded.",
+      },
+      {
+        title: "Outbound requests",
+        body: "Only the model providers, proxy, speech recognition and synthesis services, messaging channels and plugins you configured receive requests; what is sent depends on the feature you use and is governed by each service's own privacy policy. The app includes no built-in analytics, telemetry or ads.",
+      },
+      {
+        title: "Keys and sensitive information",
+        body: "API keys for models and cloud services are stored in the server's vault or model configuration, and APIs return only a masked value. Clear the network record before sharing your screen or recording, so conversation content and tool arguments do not show to others.",
+      },
+      {
+        title: "Administrator access",
+        body: "A server administrator can view the server's data, storage usage and account list, and can send in-app notices to accounts; other users can only reach their own conversations and files. The desktop app is single-user and keeps its data on this machine.",
+      },
+      {
+        title: "Your control",
+        body: "You can delete your own conversations and files in the app. Admins can review and clear temporary workspaces, session drafts, traces and shared environments in Settings → Storage; clearing moves entries to the trash first, and the only permanent deletion is the one manually confirmed in the trash. Deleting the data root or uninstalling the app removes all local data.",
+      },
+      {
+        title: "Changes and contact",
+        body: "This page is updated with app releases. If you have questions about data handling, reach us through the app's Feedback dialog or the project repository.",
+      },
+    ],
     /** Personal pages of the settings dialog. */
     profile: "Profile",
     generalTitle: "General",
@@ -619,7 +654,7 @@ export const en: Strings = {
     importTraceTooLarge: "The file exceeds the 14MB limit.",
     importTraceBundleTooLarge: "The session bundle exceeds the 48MB limit.",
     /**
-     * Settings › Network record (personal): the conversation's "Network" panel's own rules.
+     * Settings › Network record (server group): the conversation's "Network" panel's own rules.
      * Recording is always on (there is no debug-mode switch); this page adjusts the ring's size,
      * what is kept, and the inline request row.
      */
@@ -727,10 +762,10 @@ export const en: Strings = {
     noticesInfo:
       "Admin notices to this install's users: send one to everyone, or to a single account. Recipients see them in the bottom-left account menu, with an unread count; a notice is stored, so one sent while a user was away is still there.",
     /**
-     * Admin-only sub-page (server-global): the data root's storage ledger, and the human-reviewed
+     * Admin-only sub-page (server-global): the data root's storage report, and the human-reviewed
      * cleanup that reads it — a report on one side, a bill and its approval on the other.
      */
-    storageTitle: "Storage ledger",
+    storageTitle: "Storage",
     /**
      * The one line at the top of that page's own body: what the page is, and the promise it keeps
      * now that it can also move something. Deliberately visible rather than folded into the
@@ -766,8 +801,10 @@ export const en: Strings = {
     storageFailed: (reason: string): string => `Could not read the storage report: ${reason}`,
     /** The class table and its columns. */
     storageClassesTitle: "By class",
+    storageChartTitle: "Usage breakdown",
     storageColClass: "Class",
     storageColBytes: "Size",
+    storageColShare: "Share",
     storageColFiles: "Files",
     storageColEntries: "Entries",
     storageColCandidateEntries: "Candidates",
@@ -776,9 +813,9 @@ export const en: Strings = {
     storageClassNames: {
       protected: "User assets",
       tmp_workspaces: "Temporary workspaces",
-      session_drafts: "Session drafts",
-      traces: "Traces",
-      shared_env: "Tool environments",
+      session_drafts: "Session drafts (scratchpad)",
+      traces: "Traces (traces)",
+      shared_env: "Shared env (shared_env)",
       trash: "Trash",
       database: "Database",
       other: "Other",
@@ -1956,6 +1993,10 @@ export const en: Strings = {
       markRead: "Mark read",
       markAllRead: "Mark all read",
       loadFailed: (reason: string): string => `Could not load: ${reason}`,
+      /** The admin's way into composing notices, inside this same dialog. */
+      manage: "Manage notices",
+      manageTitle: "Notice management",
+      backToInbox: "Back to inbox",
     },
   },
 
@@ -7003,7 +7044,7 @@ export const en: Strings = {
         "This ModelScope authorization has expired or does not exist. Authorize again.",
       model_oauth_flow_not_found: "This authorization has expired or does not exist. Start again.",
       model_oauth_flow_used: "This authorization's code has already been used. Start again.",
-      // The Storage ledger page (features/settings/storage-section.tsx) shows the refusals from
+      // The Storage page (features/settings/storage-section.tsx) shows the refusals from
       // cleanup mode, scan, apply, pin and trash through refusalText / apiErrorText; server
       // sentences are English-only. Each says the situation and the next step, and
       // `path_not_allowed` also arrives as a failed entry's `reason`.

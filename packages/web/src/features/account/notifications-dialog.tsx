@@ -8,17 +8,19 @@
  * re-reads the inbox, the same way the run log beside it does, because the count moves while the
  * dialog is closed and the badge is only as fresh as the last event that reached this window.
  */
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import type { NotificationInfo } from "@adelie/server/api";
 import { Badge, Button, Modal, SettingsEmpty, SkeletonList } from "@adelie/ui";
 import { formatDateTime } from "../../lib/format";
 import { S } from "../../lib/strings";
+import { useAuth } from "../../state/auth";
 import {
   markAllNotificationsRead,
   markNotificationRead,
   refreshNotifications,
 } from "../../state/notifications";
 import type { NotificationsState } from "../../state/notifications";
+import { AdminNotificationsSection } from "../admin/admin-notifications-section";
 
 export function NotificationsDialog({
   open,
@@ -31,6 +33,11 @@ export function NotificationsDialog({
   state: NotificationsState;
 }) {
   const { notifications, unread, loaded, error } = state;
+  const { user, desktopMode } = useAuth();
+  // Admin compose lives here rather than as a Settings page: the account menu's notices dialog is
+  // where notices are read, so sending them starts from the same place.
+  const canManage = user?.isAdmin === true && !desktopMode;
+  const [managing, setManaging] = useState(false);
 
   // Every open re-reads: a notice that arrived while the dialog was shut is already in the store
   // from the channel, but a re-read also catches what the channel could not deliver.
@@ -38,51 +45,76 @@ export function NotificationsDialog({
     if (open) void refreshNotifications();
   }, [open]);
 
+  // Closing the dialog leaves the compose view for the next opening.
+  useEffect(() => {
+    if (!open) setManaging(false);
+  }, [open]);
+
   return (
     <Modal
       open={open}
-      title={S.account.notifications.title}
+      title={managing ? S.account.notifications.manageTitle : S.account.notifications.title}
       onClose={onClose}
-      widthClass="sm:max-w-2xl"
+      widthClass={managing ? "sm:max-w-3xl" : "sm:max-w-2xl"}
       footer={
-        <>
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={unread === 0}
-            onClick={() => void markAllNotificationsRead()}
-          >
-            {S.account.notifications.markAllRead}
-          </Button>
-          <Button size="sm" onClick={onClose}>
-            {S.common.close}
-          </Button>
-        </>
+        managing ? (
+          <>
+            <Button size="sm" variant="secondary" onClick={() => setManaging(false)}>
+              {S.account.notifications.backToInbox}
+            </Button>
+            <Button size="sm" onClick={onClose}>
+              {S.common.close}
+            </Button>
+          </>
+        ) : (
+          <>
+            {canManage && (
+              <Button size="sm" variant="secondary" onClick={() => setManaging(true)}>
+                {S.account.notifications.manage}
+              </Button>
+            )}
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={unread === 0}
+              onClick={() => void markAllNotificationsRead()}
+            >
+              {S.account.notifications.markAllRead}
+            </Button>
+            <Button size="sm" onClick={onClose}>
+              {S.common.close}
+            </Button>
+          </>
+        )
       }
     >
-      <div className="space-y-3">
-        <p className="text-sm text-fg-muted">{S.account.notifications.desc}</p>
+      {managing ? (
+        <AdminNotificationsSection />
+      ) : (
+        <div className="space-y-3">
+          <p className="text-sm text-fg-muted">{S.account.notifications.desc}</p>
 
-        {error !== null && (
-          <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-            {S.account.notifications.loadFailed(error)}
-          </p>
-        )}
+          {error !== null && (
+            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
+              {S.account.notifications.loadFailed(error)}
+            </p>
+          )}
 
-        {!loaded && <SkeletonList rows={3} />}
+          {!loaded && <SkeletonList rows={3} />}
 
-        {loaded && notifications.length === 0 && (
-          <SettingsEmpty>{S.account.notifications.empty}</SettingsEmpty>
-        )}
+          {loaded && notifications.length === 0 && (
+            <SettingsEmpty>{S.account.notifications.empty}</SettingsEmpty>
+          )}
 
-        {notifications.length > 0 && (
-          <ul className="space-y-2">
-            {notifications.map((notice) => (
-              <NoticeRow key={notice.id} notice={notice} />
-            ))}
-          </ul>
-        )}
-      </div>
+          {notifications.length > 0 && (
+            <ul className="space-y-2">
+              {notifications.map((notice) => (
+                <NoticeRow key={notice.id} notice={notice} />
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
     </Modal>
   );
 }

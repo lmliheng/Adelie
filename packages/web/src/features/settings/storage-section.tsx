@@ -75,9 +75,11 @@ import {
   storageClassLabel,
   storageEnvGroupKindLabel,
   storageExecutableLabel,
+  storagePercentText,
   storagePlanState,
   storagePlanStateText,
   storageRulesLabel,
+  storageShare,
   storageTrashState,
   storageTrashStateLabel,
 } from "./storage-labels";
@@ -137,13 +139,70 @@ function ReportHeader({ report }: { report: StorageReport }) {
   );
 }
 
-/** One row per class: what it holds, and what clearing an entry of it would cost. */
+/** One bar segment colour per class; the legend beside the bar names each one. */
+const CLASS_BARS: Record<StorageClass, string> = {
+  protected: "bg-blue-500",
+  tmp_workspaces: "bg-amber-500",
+  session_drafts: "bg-emerald-500",
+  traces: "bg-violet-500",
+  shared_env: "bg-cyan-500",
+  trash: "bg-rose-500",
+  database: "bg-orange-500",
+  other: "bg-gray-400",
+};
+
+/** A stacked bar of the classes' relative sizes, with a legend giving each one's share and size. */
+function UsageBreakdown({ report }: { report: StorageReport }) {
+  const rows = report.classes.filter((row) => row.bytes > 0);
+  if (report.totalBytes <= 0 || rows.length === 0) return null;
+  return (
+    <div className="mb-4">
+      <div
+        role="img"
+        aria-label={S.settings.storageChartTitle}
+        className="flex h-2.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800"
+      >
+        {rows.map((row) => (
+          <span
+            key={row.class}
+            aria-hidden
+            className={`${CLASS_BARS[row.class]} h-full`}
+            style={{ width: `${storageShare(row.bytes, report.totalBytes)}%` }}
+          />
+        ))}
+      </div>
+      <ul className="mt-2 grid grid-cols-1 gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
+        {rows.map((row) => {
+          const share = storageShare(row.bytes, report.totalBytes);
+          return (
+            <li key={row.class} className="flex items-center gap-2">
+              <span
+                aria-hidden
+                className={`${CLASS_BARS[row.class]} h-2 w-2 shrink-0 rounded-full`}
+              />
+              <span className="min-w-0 flex-1 truncate">{storageClassLabel(row.class)}</span>
+              <span className="shrink-0 tabular-nums text-gray-500 dark:text-gray-400">
+                {storagePercentText(share)}
+              </span>
+              <span className="w-16 shrink-0 text-right tabular-nums">
+                {formatBytes(row.bytes)}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
+/** One row per class: what it holds, its share, and what clearing an entry of it would cost. */
 function ClassTable({ report }: { report: StorageReport }) {
   return (
-    <Table size="sm" tableClassName="min-w-[560px]">
+    <Table size="sm" tableClassName="min-w-[620px]">
       <TableHead>
         <TableHeaderCell>{S.settings.storageColClass}</TableHeaderCell>
         <TableHeaderCell align="right">{S.settings.storageColBytes}</TableHeaderCell>
+        <TableHeaderCell align="right">{S.settings.storageColShare}</TableHeaderCell>
         <TableHeaderCell align="right">{S.settings.storageColFiles}</TableHeaderCell>
         <TableHeaderCell align="right">{S.settings.storageColEntries}</TableHeaderCell>
         <TableHeaderCell align="right">{S.settings.storageColCandidateEntries}</TableHeaderCell>
@@ -162,6 +221,9 @@ function ClassTable({ report }: { report: StorageReport }) {
               </p>
             </TableCell>
             <TableCell numeric>{formatBytes(row.bytes)}</TableCell>
+            <TableCell numeric>
+              {storagePercentText(storageShare(row.bytes, report.totalBytes))}
+            </TableCell>
             <TableCell numeric>{row.files}</TableCell>
             <TableCell numeric>{row.entries}</TableCell>
             <TableCell numeric>{row.candidateEntries}</TableCell>
@@ -1048,6 +1110,7 @@ export function StorageSection() {
           )}
           <ReportHeader report={report} />
           <Block title={S.settings.storageClassesTitle}>
+            <UsageBreakdown report={report} />
             <ClassTable report={report} />
           </Block>
           <CandidateTable report={report} />

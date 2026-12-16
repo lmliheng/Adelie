@@ -34,19 +34,21 @@ export type SettingsSectionKey =
   | "account"
   | "credits"
   | "about"
+  | "privacy"
   | "proxy"
   | "uploads"
   | "speech"
   | "realtime"
   | "company"
   | "agentApi"
-  | "plugins"
   | "storage"
-  | "users"
-  | "notifications";
+  | "users";
 
-/** Rail heading a page sits under: the viewer's own preferences vs. the whole server's. */
-export type SettingsGroupKey = "personal" | "server";
+/**
+ * Rail heading a page sits under: the viewer's own preferences, the app's own identity and
+ * information, and the whole server's settings.
+ */
+export type SettingsGroupKey = "personal" | "app" | "server";
 
 export interface SettingsSection {
   readonly key: SettingsSectionKey;
@@ -70,21 +72,20 @@ const SECTION_RULES: ReadonlyArray<SettingsSection & { visible(viewer: SettingsV
     { key: "profile", group: "personal", visible: () => true },
     { key: "general", group: "personal", visible: () => true },
     { key: "appearance", group: "personal", visible: () => true },
-    // The conversation's Network panel's own rules (ring size, what is kept, the inline request
-    // row). Every signed-in session owns them, like appearance: nothing here is server-side.
-    { key: "network", group: "personal", visible: () => true },
     // Keyboard shortcuts are the account's, and apply in every session of it.
     { key: "shortcuts", group: "personal", visible: () => true },
     // The desktop shell's own window has no password to change; a password-established
     // session against the same server still does. Same predicate as the old menu row.
     { key: "account", group: "personal", visible: (v) => offersChangePassword(v) },
-    // The bundled fonts and their licences. Every session, the desktop shell's own window
-    // included: MiSans's licence asks the app to credit it wherever it runs.
-    { key: "credits", group: "personal", visible: () => true },
-    // Which build answers this window — the version, the describe line and the commit. Every
-    // session: the app's own window and a browser signed into a server each describe the
-    // process they are talking to, and telling two same-numbered builds apart is the point.
-    { key: "about", group: "personal", visible: () => true },
+    // The app's own identity: fonts and licences, build information, and the privacy policy.
+    // Every session, the desktop shell's own window included: MiSans's licence asks the app to
+    // credit it wherever it runs, and telling two same-numbered builds apart is the point.
+    { key: "credits", group: "app", visible: () => true },
+    { key: "about", group: "app", visible: () => true },
+    { key: "privacy", group: "app", visible: () => true },
+    // The conversation's Network panel's own rules (ring size, what is kept, the inline request
+    // row). Kept on this browser, but grouped with the server settings as the user asked.
+    { key: "network", group: "server", visible: () => true },
     { key: "proxy", group: "server", visible: (v) => v.isAdmin },
     { key: "uploads", group: "server", visible: (v) => v.isAdmin },
     // Speech input: the key the server transcribes with is one per deployment, so this is the
@@ -97,17 +98,14 @@ const SECTION_RULES: ReadonlyArray<SettingsSection & { visible(viewer: SettingsV
     { key: "company", group: "server", visible: (v) => v.isAdmin },
     // Whether any Agent's public API answers at all: server-global, like company mode.
     { key: "agentApi", group: "server", visible: (v) => v.isAdmin },
-    // The sandbox, and the options loaded plugins declare (server-global, like the plugins themselves).
-    { key: "plugins", group: "server", visible: (v) => v.isAdmin },
-    // The data root's storage ledger: a server-global report an admin reads. Read-only, so unlike
+    // The data root's storage report: a server-global report an admin reads. Read-only, so unlike
     // user management below it stays in the desktop shell's window too — that install has the same
     // data root and the same admin, and nothing here can be written by opening it.
+    // Plugin/sandbox options and admin notices are deliberately not pages here: the former open
+    // from the Plugins page's gear, the latter from the account menu's notices dialog.
     { key: "storage", group: "server", visible: (v) => v.isAdmin },
     // Single-user under the desktop shell: the server rejects the admin user routes there.
     { key: "users", group: "server", visible: (v) => v.isAdmin && !v.desktopMode },
-    // The notices an admin sends this install's users: the same single-user rule, since a notice
-    // sent in a desktop window would be addressed to the admin alone.
-    { key: "notifications", group: "server", visible: (v) => v.isAdmin && !v.desktopMode },
   ];
 
 /** The pages this viewer may open, in rail order. */

@@ -67,13 +67,12 @@ async function ready(page) {
 }
 
 /** The settings dialog, opened the way a person opens it: the user menu, then a page. */
-async function openSettings(page, section) {
-  // The user menu shares its name with the Project switcher, so take the last match (as chat.spec).
-  await page.getByRole("button", { name: ADMIN_ID }).last().click();
-  await page.getByRole("menuitem", { name: "设置", exact: true }).click();
-  const settings = page.getByRole("dialog", { name: "设置" });
+async function openSettings(page, _section) {
+  // Plugin options open from the Plugins page's gear now (no Settings rail page).
+  await page.goto("/plugins");
+  await page.getByRole("button", { name: "插件设置", exact: true }).click();
+  const settings = page.getByRole("dialog", { name: "插件设置" });
   await expect(settings).toBeVisible();
-  await settings.getByRole("button", { name: section, exact: true }).click();
   return settings;
 }
 
@@ -176,10 +175,13 @@ test("a failed read after an install says so on the cards, past the toast it use
   // Leaving the page and coming back is the retry: the read lands, the sentence goes, and the
   // cards show what the machine answers now (the backend the install put there).
   state.refuse = false;
-  await settings.getByRole("button", { name: "通用", exact: true }).click();
-  await settings.getByRole("button", { name: "插件", exact: true }).click();
-  const again = settings.locator("section").first();
-  await expect(again.getByRole("alert")).toHaveCount(0);
-  await expect(settings.locator('[data-plugin-config="sandbox"]')).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(settings).toBeHidden();
+  await page.getByRole("button", { name: "插件设置", exact: true }).click();
+  const again = page.getByRole("dialog", { name: "插件设置" });
+  await expect(again).toBeVisible();
+  const againSection = again.locator("section").first();
+  await expect(againSection.getByRole("alert")).toHaveCount(0);
+  await expect(again.locator('[data-plugin-config="sandbox"]')).toBeVisible();
   expect(state.reads.length).toBeGreaterThan(2);
 });

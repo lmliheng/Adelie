@@ -34,6 +34,23 @@ export function storageClassLabel(entry: StorageClass): string {
 }
 
 /**
+ * How much of the report's total `bytes` takes, as a 0–100 percentage. A missing or zero total
+ * reads as 0, so a report of an empty root draws no width rather than NaN.
+ */
+export function storageShare(bytes: number, totalBytes: number): number {
+  if (!Number.isFinite(bytes) || !Number.isFinite(totalBytes)) return 0;
+  if (bytes <= 0 || totalBytes <= 0) return 0;
+  return Math.min(100, (bytes / totalBytes) * 100);
+}
+
+/** The percentage in the reader's words: tiny nonzero shares stay visible as "<0.1%". */
+export function storagePercentText(share: number): string {
+  if (!Number.isFinite(share) || share <= 0) return "0%";
+  if (share < 0.1) return "<0.1%";
+  return `${share >= 10 ? share.toFixed(0) : share.toFixed(1)}%`;
+}
+
+/**
  * What clearing one entry of that class would cost the person — the draft images that stop
  * previewing, the rebuild source a Trace is, the environment to install again. Shown under the
  * class's name, so the sentence assumes the name has been read.

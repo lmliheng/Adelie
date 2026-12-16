@@ -4,11 +4,12 @@
  * filter hands a non-admin the form. The admin APIs answer a non-admin with 403 either way; this
  * filter is convenience, not the boundary.
  *
- * - A web admin gets every page in rail order; a non-admin only their own pages, nothing
- *   server-global; the desktop shell's window drops the account page and user management; a
- *   password session against a desktop-mode server keeps the account page.
- * - The rail lists an admin's groups once each, in page order, and a single group when only
- *   one remains (its cue to draw no heading).
+ * - A web admin gets every page in rail order; a non-admin only their own pages and the network
+ *   record, nothing else server-global; the desktop shell's window drops the account page and
+ *   user management; a password session against a desktop-mode server keeps the account page.
+ * - The rail lists the groups once each, in page order: personal, app, server.
+ * - Plugin/sandbox options and admin notices have no page here (they open from the Plugins page
+ *   gear and the account menu's notices dialog).
  * - A requested page passes through when the viewer may open it; a forbidden or unknown page,
  *   or none, falls back to the first visible page; nothing visible resolves to nothing.
  */
@@ -50,21 +51,20 @@ describe("visibleSettingsSections", () => {
       "profile",
       "general",
       "appearance",
-      "network",
       "shortcuts",
       "account",
       "credits",
       "about",
+      "privacy",
+      "network",
       "proxy",
       "uploads",
       "speech",
       "realtime",
       "company",
       "agentApi",
-      "plugins",
       "storage",
       "users",
-      "notifications",
     ]);
   });
 
@@ -78,11 +78,12 @@ describe("visibleSettingsSections", () => {
       "profile",
       "general",
       "appearance",
-      "network",
       "shortcuts",
       "account",
       "credits",
       "about",
+      "privacy",
+      "network",
     ]);
   });
 
@@ -96,17 +97,17 @@ describe("visibleSettingsSections", () => {
       "profile",
       "general",
       "appearance",
-      "network",
       "shortcuts",
       "credits",
       "about",
+      "privacy",
+      "network",
       "proxy",
       "uploads",
       "speech",
       "realtime",
       "company",
       "agentApi",
-      "plugins",
       "storage",
     ]);
   });
@@ -118,18 +119,18 @@ describe("visibleSettingsSections", () => {
       "profile",
       "general",
       "appearance",
-      "network",
       "shortcuts",
       "account",
       "credits",
       "about",
+      "privacy",
+      "network",
       "proxy",
       "uploads",
       "speech",
       "realtime",
       "company",
       "agentApi",
-      "plugins",
       "storage",
     ]);
   });
@@ -157,36 +158,53 @@ describe("the storage report's place in the rail", () => {
 });
 
 /**
- * The notices page sends to other accounts, so it shares user management's single-user rule: a
- * desktop window has nobody to notify, and the server refuses its routes there with
- * desktop_single_user.
+ * Credits, About and Privacy are the app's own identity and policy: their own App group, open to
+ * every session (the desktop shell included).
  */
-describe("the notices page's place in the rail", () => {
-  it("is a Server page an admin gets, and no desktop window does", () => {
-    expect(admin.find((s) => s.key === "notifications")).toEqual({
-      key: "notifications",
-      group: "server",
-    });
-    expect(shell.map((s) => s.key)).not.toContain("notifications");
-    expect(desktopBrowser.map((s) => s.key)).not.toContain("notifications");
+describe("the App group", () => {
+  it("puts credits, about and privacy in the app group for every viewer", () => {
+    for (const sections of [admin, plain, shell, desktopBrowser]) {
+      expect(sections.find((s) => s.key === "credits")?.group).toBe("app");
+      expect(sections.find((s) => s.key === "about")?.group).toBe("app");
+      expect(sections.find((s) => s.key === "privacy")?.group).toBe("app");
+    }
   });
+});
 
-  it("is never offered to a non-admin, and asking for it falls back like any forbidden page", () => {
-    expect(plain.map((s) => s.key)).not.toContain("notifications");
-    expect(resolveSettingsSection("notifications", plain)).toBe("profile");
-    expect(resolveSettingsSection("notifications", shell)).toBe("profile");
+/**
+ * The network record's rules are kept in this browser, but sit under Server as requested; every
+ * signed-in session still sees the page.
+ */
+describe("the network record's place in the rail", () => {
+  it("is a Server page every viewer gets", () => {
+    for (const sections of [admin, plain, shell, desktopBrowser]) {
+      expect(sections.find((s) => s.key === "network")).toEqual({
+        key: "network",
+        group: "server",
+      });
+    }
+  });
+});
+
+/**
+ * Plugin options and admin notices no longer occupy Settings pages: plugins open from the
+ * Plugins page's gear and notices from the account menu; neither key exists any more.
+ */
+describe("pages moved out of the rail", () => {
+  it("falls back like an unknown page when asked for plugins or notifications", () => {
+    expect(resolveSettingsSection("plugins", admin)).toBe("profile");
+    expect(resolveSettingsSection("notifications", admin)).toBe("profile");
   });
 });
 
 describe("settingsGroups", () => {
-  it("lists an admin's groups once each, in page order", () => {
-    expect(settingsGroups(admin)).toEqual(["personal", "server"]);
+  it("lists the groups once each, in page order", () => {
+    expect(settingsGroups(admin)).toEqual(["personal", "app", "server"]);
+    expect(settingsGroups(plain)).toEqual(["personal", "app", "server"]);
   });
 
   it("collapses to a single group when only one remains, the rail's cue to draw no heading", () => {
-    // A lone "Personal" heading announces that some other group exists — which is exactly a
-    // non-admin's case, whose every page is personal.
-    expect(settingsGroups(plain)).toEqual(["personal"]);
+    expect(settingsGroups([{ key: "profile", group: "personal" }])).toEqual(["personal"]);
   });
 });
 

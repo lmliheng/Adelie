@@ -85,13 +85,12 @@ const DEFAULTS = {
 };
 
 /** The settings dialog, opened the way a person opens it: the user menu, then a page. */
-async function openSettings(page, section) {
-  // The user menu shares its name with the Project switcher, so take the last match (as chat.spec).
-  await page.getByRole("button", { name: ADMIN_ID }).last().click();
-  await page.getByRole("menuitem", { name: "设置", exact: true }).click();
-  const settings = page.getByRole("dialog", { name: "设置" });
+async function openSettings(page, _section) {
+  // Plugin options open from the Plugins page's gear now (no Settings rail page).
+  await page.goto("/plugins");
+  await page.getByRole("button", { name: "插件设置", exact: true }).click();
+  const settings = page.getByRole("dialog", { name: "插件设置" });
   await expect(settings).toBeVisible();
-  await settings.getByRole("button", { name: section, exact: true }).click();
   return settings;
 }
 

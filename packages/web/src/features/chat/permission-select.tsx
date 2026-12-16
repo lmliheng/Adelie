@@ -60,7 +60,7 @@ import type { PermissionLevel, PermissionPick, PresetBlock } from "../../lib/per
 import { useAuth } from "../../state/auth";
 import { useLocale } from "../../state/locale";
 import { localizedText } from "./skill-use";
-import { SettingsDialog } from "../settings/settings-dialog";
+import { PluginConfigDialog } from "../settings/plugin-config-dialog";
 
 /**
  * A level's shield in the level's tone: the button's mark, and the mark ahead of each row's name.
@@ -341,12 +341,11 @@ export function PermissionSelect({
         </Menu>
       </Dropdown>
       {isAdmin && (
-        <SettingsDialog
+        <PluginConfigDialog
           open={settingsOpen}
           onClose={() => setSettingsOpen(false)}
-          section="plugins"
-          pluginFocus="sandbox"
-          pluginMachine={machineId}
+          focus="sandbox"
+          machine={machineId}
         />
       )}
     </>

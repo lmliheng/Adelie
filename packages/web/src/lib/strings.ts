@@ -688,9 +688,44 @@ export const zh = {
     agentApiOffConfirm:
       "这台服务器上所有 Agent 的 API 会立即拒绝请求，调用它们的外部程序都会失败，直到重新开启。各 Agent 的开关、审批模式与密钥保留。",
     agentApiOff: "关闭",
-    /** Rail headings: the viewer's own preferences vs. the whole server's. */
+    /** Rail headings: the viewer's own preferences, the app's identity, and the server's. */
     groupPersonal: "个人",
+    groupApp: "应用",
     groupServer: "服务器",
+    /** The privacy policy page (App group), open to every session. */
+    privacyTitle: "隐私政策",
+    privacyIntro:
+      "Adelie 是本地优先、可自托管的开源应用：你的对话、文件、账号与设置保存在你所连接的服务器（或桌面应用的本机数据目录）里，不会由 Adelie 官方收集或上传。",
+    privacySections: [
+      {
+        title: "保存在服务器上的数据",
+        body: "会话与消息、工作区和附件、项目与智能体配置、密钥库与模型密钥、账号与登录会话、插件及日志，都保存在这台服务器自己的数据根目录与数据库中。自托管部署由部署者（通常是管理员）管理并可以访问这些数据，数据不会发送给 Adelie 官方。",
+      },
+      {
+        title: "浏览器本地保存",
+        body: "主题、界面语言、快捷键、侧边栏偏好和网络记录设置保存在当前浏览器的 localStorage 里。对话「网络」面板的记录只留在当前页面的内存中，刷新即清空，既不落盘也不上传。",
+      },
+      {
+        title: "对外发起的请求",
+        body: "只有你自己配置的模型服务商、代理、语音识别与合成服务、消息渠道以及已安装插件会收到请求；发送的内容取决于你使用的功能，并受对应服务各自的隐私政策约束。应用本身不内置统计、遥测或广告。",
+      },
+      {
+        title: "密钥与敏感信息",
+        body: "模型与云服务的 API 密钥保存在服务器的密钥库或模型配置中，接口只返回掩码。网络记录与屏幕共享、录屏前请先清空记录，避免把对话内容或工具参数展示给别人。",
+      },
+      {
+        title: "管理员权限",
+        body: "服务器管理员可以查看服务器上的数据、存储占用与账号列表，也可以向账号发送站内通知；普通用户只能访问自己的会话与文件。桌面应用是单用户模式，数据只在本机。",
+      },
+      {
+        title: "你的控制权",
+        body: "你可以在应用内删除自己的会话和文件。管理员可在「设置 → 存储」里审阅并清理临时工作区、会话草稿、轨迹与共享环境等占用；清理会先移入回收站，唯一需要手动确认的彻底删除也在回收站中。删除数据根目录或卸载应用会移除本机全部数据。",
+      },
+      {
+        title: "政策变更与联系",
+        body: "本页随应用版本更新。对数据处理有疑问，可以通过应用内的「用户反馈」或项目仓库告诉我们。",
+      },
+    ],
     /** Personal pages of the settings dialog. */
     profile: "个人资料",
     generalTitle: "通用",
@@ -712,7 +747,7 @@ export const zh = {
     importTraceTooLarge: "文件超过 14MB 上限。",
     importTraceBundleTooLarge: "整会话包超过 48MB 上限。",
     /**
-     * Settings › 网络记录 (personal): the conversation's "网络" panel's own rules. Recording is
+     * Settings › 网络记录 (server group): the conversation's "网络" panel's own rules. Recording is
      * always on (there is no debug-mode switch); this page adjusts the ring's size, what is kept,
      * and the inline request row.
      */
@@ -811,10 +846,10 @@ export const zh = {
     noticesInfo:
       "管理员写给用户的站内通知：可以发给全体用户，也可以只发给某一个账号。收件人在左下角的账号菜单里看到，未读的会显示数量；通知是存下来的，离线期间发出的也还在。",
     /**
-     * Admin-only sub-page (server-global): the data root's storage ledger, and the human-reviewed
+     * Admin-only sub-page (server-global): the data root's storage report, and the human-reviewed
      * cleanup that reads it — a report on one side, a bill and its approval on the other.
      */
-    storageTitle: "存储台账",
+    storageTitle: "存储",
     /**
      * The one line at the top of that page's own body: what the page is, and the promise it keeps
      * now that it can also move something. Deliberately visible rather than folded into the
@@ -850,8 +885,10 @@ export const zh = {
     storageFailed: (reason: string): string => `无法取得存储报告：${reason}`,
     /** The class table and its columns. */
     storageClassesTitle: "按类别",
+    storageChartTitle: "占用分布",
     storageColClass: "类别",
     storageColBytes: "占用",
+    storageColShare: "占比",
     storageColFiles: "文件",
     storageColEntries: "条目",
     storageColCandidateEntries: "候选条目",
@@ -860,9 +897,9 @@ export const zh = {
     storageClassNames: {
       protected: "用户资产",
       tmp_workspaces: "临时工作区",
-      session_drafts: "会话草稿",
-      traces: "轨迹",
-      shared_env: "工具环境",
+      session_drafts: "会话草稿（scratchpad）",
+      traces: "轨迹（traces）",
+      shared_env: "共享环境（shared_env）",
       trash: "回收站",
       database: "数据库",
       other: "其他",
@@ -2016,6 +2053,10 @@ export const zh = {
       markRead: "标为已读",
       markAllRead: "全部标为已读",
       loadFailed: (reason: string): string => `读取失败：${reason}`,
+      /** The admin's way into composing notices, inside this same dialog. */
+      manage: "管理通知",
+      manageTitle: "通知管理",
+      backToInbox: "返回收件箱",
     },
   },
 
@@ -7066,13 +7107,12 @@ export const zh = {
       modelscope_auth_flow_not_found: "这次魔搭授权已经过期或不存在，请重新授权一次。",
       model_oauth_flow_not_found: "这次授权已经过期或不存在，请重新开始。",
       model_oauth_flow_used: "这次授权的授权码已经用过了，请重新开始。",
-      // 存储台账页（`features/settings/storage-section.tsx`）的清理模式、扫描、执行、固定与回收站
+      // 存储页（`features/settings/storage-section.tsx`）的清理模式、扫描、执行、固定与回收站
       // 都把拒绝交给 `refusalText` / `apiErrorText` 显示，而服务端的句子只有英文。这里每条说清
       // 当下的处境与下一步；`path_not_allowed` 还会作为执行失败条目的 `reason` 显示（见
       // `features/settings/storage-item-reason.ts`）。
-      storage_mode_off:
-        "清理模式关着：先到「设置 → 存储台账」打开它，扫描、固定、移动和清空才能进行。",
-      storage_busy: "存储台账里已经有一项操作在跑：等它结束再试。",
+      storage_mode_off: "清理模式关着：先到「设置 → 存储」打开它，扫描、固定、移动和清空才能进行。",
+      storage_busy: "存储里已经有一项操作在跑：等它结束再试。",
       plan_not_found: "这份账单已经不在了（可能被清理或删掉）：重新扫描一次得到新账单。",
       plan_used: "这份账单已经执行过一次，一份账单只对一次执行有效：重新扫描一份新账单。",
       plan_expired: "这份账单已经超过 24 小时有效期：重新扫描，让账单描述的是现在的磁盘。",

@@ -61,7 +61,7 @@ async function stubConfig(page, state) {
 async function openSettings(page) {
   await page.goto("/plugins");
   await page.getByRole("button", { name: "插件设置", exact: true }).click();
-  const pane = page.getByRole("dialog", { name: "设置" });
+  const pane = page.getByRole("dialog", { name: "插件设置" });
   await expect(pane).toBeVisible();
   return pane;
 }

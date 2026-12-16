@@ -2,7 +2,8 @@
  * Settings dialog: one popup holding the settings that used to sit as separate rows
  * in the sidebar user menu, on the PagedDialog shell (left rail of pages, ChatGPT-style
  * rows on the right). The rail is grouped — Personal for the viewer's own preferences,
- * Server for the server-global settings an admin writes — and both the rail and the pane
+ * App for the app's identity and policy, Server for the server-global settings an admin
+ * writes — and both the rail and the pane
  * go through visibleSettingsSections, so a viewer neither sees a page they may not open
  * nor lands on one: the active page is re-resolved against that list on every render, and
  * anything not on it falls back to the first page they can actually open.
@@ -31,12 +32,11 @@ import { AsrSection } from "./asr-section";
 import { RealtimeSection } from "./realtime-section";
 import { CompanySection } from "./company-section";
 import { AgentApiSection } from "./agent-api-section";
-import { PluginsSection } from "./plugins-section";
 import { StorageSection } from "./storage-section";
 import { AdminUsersSection } from "../admin/admin-users-page";
-import { AdminNotificationsSection } from "../admin/admin-notifications-section";
 import { CreditsSection } from "./credits-section";
 import { AboutSection } from "./about-section";
+import { PrivacySection } from "./privacy-section";
 
 /** Rail glyphs, on the shared 24x24 stroke grid (see NAV_ICONS' conventions). */
 const SECTION_ICONS: Record<SettingsSectionKey, string> = {
@@ -72,37 +72,24 @@ const SECTION_ICONS: Record<SettingsSectionKey, string> = {
   company: ICONS.building,
   /** Angle brackets: programs calling the Agents. */
   agentApi: ICONS.angleBrackets,
-  /** A drive: the data root's storage ledger. */
+  /** A drive: the data root's storage report. */
   storage: ICONS.hardDrive,
-  /** Puzzle piece: plugins. */
-  plugins:
-    "M10 4a2 2 0 1 1 4 0v2h3a1 1 0 0 1 1 1v3h-2a2 2 0 1 0 0 4h2v3a1 1 0 0 1-1 1h-3v-2a2 2 0 1 0-4 0v2H7a1 1 0 0 1-1-1v-3h2a2 2 0 1 0 0-4H6V7a1 1 0 0 1 1-1h3V4z",
+  /** A shield with a check: the privacy policy. */
+  privacy: "M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3zM9 12l2 2 4-4",
   /** Two people: user management. */
   users:
     "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75",
-  /**
-   * A bell: dome, its flare and the clapper. `ICONS` has no bell, so the page draws its own here
-   * the way the profile, appearance, shortcuts, account and plugins pages above do — the rail's
-   * per-page drawings live in this map rather than in the registry.
-   */
-  notifications: "M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0",
 };
 
 export function SettingsDialog({
   open,
   onClose,
   section,
-  pluginFocus,
-  pluginMachine = null,
 }: {
   open: boolean;
   onClose: () => void;
   /** The page an opening starts on; a page this viewer may not open falls back like any other. */
   section?: SettingsSectionKey;
-  /** On the Plugins page: the card an opening scrolls to (e.g. `sandbox`). */
-  pluginFocus?: string;
-  /** On the Plugins page: the machine whose settings it opens on (null, the default: this server). */
-  pluginMachine?: string | null;
 }) {
   // uploadLimits feeds the Upload limits page's "?" (sectionInfo below); the rest pick pages.
   const { user, desktopMode, sessionVia, uploadLimits } = useAuth();
@@ -134,19 +121,19 @@ export function SettingsDialog({
     account: S.settings.accountTitle,
     credits: S.settings.creditsTitle,
     about: S.settings.aboutTitle,
+    privacy: S.settings.privacyTitle,
     proxy: S.settings.proxyTitle,
     uploads: S.settings.uploadLimitsTitle,
     speech: S.settings.speechTitle,
     realtime: S.settings.realtimeTitle,
     company: S.settings.companyModeTitle,
     agentApi: S.settings.agentApiTitle,
-    plugins: S.settings.pluginsTitle,
     storage: S.settings.storageTitle,
     users: S.admin.users,
-    notifications: S.settings.noticesTitle,
   };
   const groupLabel: Record<SettingsGroupKey, string> = {
     personal: S.settings.groupPersonal,
+    app: S.settings.groupApp,
     server: S.settings.groupServer,
   };
   // Page-level explanations, disclosed by the "?" the shell draws beside the pane heading.
@@ -160,9 +147,7 @@ export function SettingsDialog({
     realtime: S.settings.realtimeInfo,
     company: S.settings.companyModeServerInfo,
     agentApi: S.settings.agentApiHint,
-    plugins: S.settings.pluginsInfo,
     storage: S.settings.storageInfo,
-    notifications: S.settings.noticesInfo,
   };
 
   const groups: Array<PagedDialogGroup<SettingsSectionKey>> = settingsGroups(sections).map(
@@ -206,21 +191,15 @@ export function SettingsDialog({
       {current === "account" && <AccountSection />}
       {current === "credits" && <CreditsSection />}
       {current === "about" && <AboutSection />}
+      {current === "privacy" && <PrivacySection />}
       {current === "proxy" && <ProxySection />}
       {current === "uploads" && <UploadsSection />}
       {current === "speech" && <AsrSection />}
       {current === "realtime" && <RealtimeSection />}
       {current === "company" && <CompanySection />}
       {current === "agentApi" && <AgentApiSection />}
-      {current === "plugins" && (
-        <PluginsSection
-          {...(pluginFocus !== undefined ? { focus: pluginFocus } : {})}
-          machine={pluginMachine}
-        />
-      )}
       {current === "storage" && <StorageSection />}
       {current === "users" && <AdminUsersSection />}
-      {current === "notifications" && <AdminNotificationsSection />}
     </PagedDialog>
   );
 }
