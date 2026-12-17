@@ -9,11 +9,15 @@ import { ApiError } from "../api/client";
 import { S } from "./strings";
 
 /**
- * The two session-lifecycle refusals whose server message names a concrete cause (which Model
- * or Workspace is missing, which Trace record is damaged) the localized lead cannot state.
- * They keep that cause after the lead as `errors.detailNote` instead of dropping it.
+ * Refusals whose server message names a concrete cause the localized lead cannot state (which
+ * Model or Workspace is missing, which Trace record is damaged, why the picked reply is not a
+ * fork point). They keep that cause after the lead as `errors.detailNote` instead of dropping it.
  */
-const DETAIL_CODES = new Set(["session_create_failed", "session_unrecoverable"]);
+const DETAIL_CODES = new Set([
+  "session_create_failed",
+  "session_unrecoverable",
+  "invalid_fork_position",
+]);
 
 /**
  * ctx supplies context needed for localized text (e.g. the model id for a

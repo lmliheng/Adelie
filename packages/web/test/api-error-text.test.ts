@@ -780,6 +780,36 @@ describe("session lifecycle refusals", () => {
   });
 });
 
+describe("fork position refusals", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  // `forkSessionTrace` in services/trace-service.ts throws one code for nine causes; the reply
+  // footer's fork dialog shows it through `refusalText`, so the lead must be localized and the
+  // cause kept by code, not lost.
+  const SAID = "The selected reply no longer exists in this Session.";
+
+  it("leads with the app's sentence and keeps the server's cause as a note in both locales", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const text = apiErrorText(new ApiError(400, "invalid_fork_position", `  ${SAID}  `));
+      expect(text).not.toBe(SAID);
+      expect(text.startsWith(dict.errors.byCode.invalid_fork_position), "lead").toBe(true);
+      expect(text.endsWith(dict.errors.detailNote(SAID)), "note").toBe(true);
+    }
+  });
+
+  it("shows only the lead when the server's message is empty", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      expect(apiErrorText(new ApiError(400, "invalid_fork_position", "   "))).toBe(
+        dict.errors.byCode.invalid_fork_position,
+      );
+    }
+  });
+});
+
 describe("refusalText (what a dialog puts in its refusal slot)", () => {
   afterEach(() => {
     setActiveStrings(ZH);

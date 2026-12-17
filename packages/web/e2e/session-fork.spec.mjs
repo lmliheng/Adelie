@@ -246,9 +246,10 @@ test("a refused fork keeps the dialog up and the reason inside it", async ({ pag
   );
   await page.getByRole("button", { name: "分叉", exact: true }).click();
 
-  // The question stays, and the server's sentence is inside it.
+  // The question stays, and the app's own sentence (plus the server's cause as a note) is in it.
   await expect(question).toBeVisible();
   await expect(page.getByText(/操作被拒绝：/)).toBeVisible();
+  await expect(page.getByText("没能从这条回复分叉对话", { exact: false })).toBeVisible();
   await expect(page.getByText(STALE, { exact: false })).toBeVisible();
   // Nothing was created and the page did not move.
   expect(forkRequests, "exactly one fork request").toBe(1);

@@ -6775,10 +6775,10 @@ export const en: Strings = {
       `Model ${modelId} has no API key yet — configure it on the Models page first`,
     noDefaultModel: "This project has no default model yet — add one on the Models page first",
     /**
-     * The two session-lifecycle codes (`session_create_failed` / `session_unrecoverable`) carry
-     * a concrete cause in the server's message the lead cannot state (which model or Workspace
-     * is missing, or which record is damaged); it rides after the lead as a note, the same split
-     * as `machines.bootstrap.detailNote`.
+     * The codes that carry a concrete cause in the server's message the lead cannot state
+     * (`session_create_failed` / `session_unrecoverable` / `invalid_fork_position`: which model
+     * or Workspace is missing, which record is damaged, why the picked reply is not a fork
+     * point); it rides after the lead as a note, the same split as `machines.bootstrap.detailNote`.
      */
     detailNote: (message: string) => `The server said: ${message}`,
     /** Localized text for the common server error codes (server error messages are English-only); looked up by ApiError.code in apiErrorText, falling back to the raw message for unmapped codes. */
@@ -7279,6 +7279,15 @@ export const en: Strings = {
         "Could not create this Session — check that the picked model is still in the Project config and that the Workspace exists and is a directory, fix what the server's note names, then try again.",
       session_unrecoverable:
         "This Session cannot be recovered — its Trace or the configuration it refers to is no longer usable; fix what the server's note names and open it again, or start a new chat.",
+      // Forking from one reply (`forkSessionTrace` in services/trace-service.ts): when the picked
+      // position is no longer a completed Task boundary it answers 400 `invalid_fork_position`;
+      // nine concrete causes (the reply is gone, is not the final assistant reply, sits in a
+      // compaction summary, has not finished, the Trace has no metadata) share this one code and
+      // live in the server's message. The reply footer's fork dialog shows it through
+      // `refusalText` — the lead says the situation and next step, and `apiErrorText` appends the
+      // cause with `errors.detailNote` (`DETAIL_CODES` in api-error.ts).
+      invalid_fork_position:
+        "Could not fork the chat from this reply — it is no longer a usable fork point (it may have changed, may still be generating, or is not the final reply of its Task); check what the server's note says, or pick a completed reply and try again.",
     },
   },
   devices: {

@@ -6890,9 +6890,10 @@ export const zh = {
       `模型 ${modelId} 还没有可用的 API key，请先在「模型」页为它配置`,
     noDefaultModel: "该项目还没有默认模型，请先在「模型」页添加模型并设为默认",
     /**
-     * 两个会话生命周期码（`session_create_failed` / `session_unrecoverable`）的服务端原话带着
-     * 主句说不出来的具体原因（缺的是哪个模型、哪个工作区，或哪条记录坏了），作为附注接在主句
-     * 后面，和密码引导对话框的 `machines.bootstrap.detailNote` 同一写法。
+     * 带附注的错误码（`session_create_failed` / `session_unrecoverable` / `invalid_fork_position`）
+     * 的服务端原话带着主句说不出来的具体原因（缺的是哪个模型、哪个工作区、哪条记录坏了，或这条
+     * 回复为什么不能分叉），作为附注接在主句后面，和密码引导对话框的
+     * `machines.bootstrap.detailNote` 同一写法。
      */
     detailNote: (message: string) => `服务器原话：${message}`,
     /** Localized text for the common server error codes (server error messages are English-only); looked up by ApiError.code in apiErrorText, falling back to the raw message for unmapped codes. */
@@ -7300,6 +7301,13 @@ export const zh = {
         "没能创建这个会话：检查所选的模型是否还在项目配置里、工作区是否还存在且是目录，再按后面的原因改好重试。",
       session_unrecoverable:
         "这个会话无法恢复：它的对话记录或记录里引用的配置已经不在了；按后面的原因修好后再打开，或新建一个对话继续。",
+      // 从某条回复分叉对话（`services/trace-service.ts` 的 `forkSessionTrace`）：选中的位置不再是
+      // 已完成的任务边界时答 400 `invalid_fork_position`，九种具体原因（回复不在了、不是最终的
+      // 助手回复、落在压缩摘要里、还没完成、Trace 缺元数据等）都共用这一个码并写在原话里。回复
+      // 页脚的分叉确认框经 `refusalText` 显示这句拒绝 —— 主句说处境与下一步，原话由 `apiErrorText`
+      // 用 `errors.detailNote` 接在后面保留（`api-error.ts` 的 `DETAIL_CODES`）。
+      invalid_fork_position:
+        "没能从这条回复分叉对话：这条回复不再是可用的分叉点（可能已被改动、还没生成完，或不是本轮任务最终的回复）——按后面的原因确认，或换一条已完成的回复再试。",
     },
   },
   devices: {
