@@ -54,7 +54,7 @@ credential.
 ### Offline install bundle
 
 ```bash
-sh make_install_bundle.sh /tmp/adelie-bundle.tar.gz 0.9.5 24.18.0
+sh make_install_bundle.sh /tmp/adelie-bundle.tar.gz 0.9.6 24.18.0
 ```
 
 Then pass `--ak install_bundle=/tmp/adelie-bundle.tar.gz`. The bundle unpacks at
@@ -66,7 +66,7 @@ checks before using it.
 | | Upstream | This adapter |
 | --- | --- | --- |
 | npm package | `@prismshadow/penguin-cli` | `@adelie/cli` (command is still `penguin`; bin entry `dist/penguin.js`) |
-| Default version | `0.2.13` | `0.9.5` (`packages/cli/package.json` at the time of porting) |
+| Default version | `0.2.13` | `0.9.6` (follows `packages/cli/package.json`) |
 | Data root | `$PENGUIN_HOME`, else `~/.penguin/data` | `$ADELIE_HOME`, else `$PENGUIN_HOME`, else `~/.adelie/data` |
 | Project id env | `PENGUIN_PROJECT_ID` | `ADELIE_PROJECT_ID`, else `PENGUIN_PROJECT_ID` |
 | Project directory | `<root>/projects/<project>/` (0.2.20+) | `<root>/<project>/`; the upstream path is tried second when reading the host config |

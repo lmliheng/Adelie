@@ -56,7 +56,7 @@ from penguin_agent import host_config
 PACKAGE = "@adelie/cli"
 # The package's `bin.penguin` entry (packages/cli/package.json); the installed shim calls it.
 CLI_BIN = "dist/penguin.js"
-DEFAULT_PENGUIN_VERSION = "0.9.5"
+DEFAULT_PENGUIN_VERSION = "0.9.6"
 # Adelie requires Node >= 24 (packages/cli/package.json engines); the v0.9.x platform
 # installer bundles a 24.x runtime.
 DEFAULT_NODE_VERSION = "24.18.0"
