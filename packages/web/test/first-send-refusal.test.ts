@@ -45,6 +45,14 @@ describe("sendRefusalReason", () => {
     }
   });
 
+  it("keeps the server's cause as a note when a Session cannot be created", () => {
+    const said =
+      "Workspace does not exist: /tmp/gone. Specify an existing directory, or omit the Workspace.";
+    const reason = sendRefusalReason(new ApiError(400, "session_create_failed", said));
+    expect(reason).toBe(`${S.errors.byCode.session_create_failed} ${S.errors.detailNote(said)}`);
+    expect(reason).not.toBe(said);
+  });
+
   it("keeps what a send that never reached the route has to say", () => {
     expect(sendRefusalReason(new Error("Failed to fetch"))).toBe("Failed to fetch");
   });

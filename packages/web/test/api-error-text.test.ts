@@ -747,6 +747,39 @@ describe("notification refusal", () => {
   });
 });
 
+describe("session lifecycle refusals", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  const SAID =
+    "The original Session's Model is not in the Project config: custom/claude-4-8. Use `penguin config model add` to configure it again before resuming.";
+  const codes = ["session_create_failed", "session_unrecoverable"] as const;
+
+  it("leads with the app's sentence and keeps the server's cause as a note in both locales", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      for (const code of codes) {
+        const text = apiErrorText(new ApiError(409, code, `  ${SAID}  `));
+        expect(text, code).not.toBe(SAID);
+        expect(text.startsWith(dict.errors.byCode[code]), `${code} lead`).toBe(true);
+        // The concrete cause (which Model or Workspace) only exists on the wire, so it stays
+        // after the lead as a labeled note instead of being dropped or left alone in English.
+        expect(text.endsWith(dict.errors.detailNote(SAID)), `${code} note`).toBe(true);
+      }
+    }
+  });
+
+  it("shows only the lead when the server's message is empty", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      for (const code of codes) {
+        expect(apiErrorText(new ApiError(400, code, "   "))).toBe(dict.errors.byCode[code]);
+      }
+    }
+  });
+});
+
 describe("refusalText (what a dialog puts in its refusal slot)", () => {
   afterEach(() => {
     setActiveStrings(ZH);

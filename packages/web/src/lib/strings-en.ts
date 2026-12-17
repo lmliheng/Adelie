@@ -6774,6 +6774,13 @@ export const en: Strings = {
     modelCredentialMissing: (modelId: string) =>
       `Model ${modelId} has no API key yet — configure it on the Models page first`,
     noDefaultModel: "This project has no default model yet — add one on the Models page first",
+    /**
+     * The two session-lifecycle codes (`session_create_failed` / `session_unrecoverable`) carry
+     * a concrete cause in the server's message the lead cannot state (which model or Workspace
+     * is missing, or which record is damaged); it rides after the lead as a note, the same split
+     * as `machines.bootstrap.detailNote`.
+     */
+    detailNote: (message: string) => `The server said: ${message}`,
     /** Localized text for the common server error codes (server error messages are English-only); looked up by ApiError.code in apiErrorText, falling back to the raw message for unmapped codes. */
     byCode: {
       invalid_credentials: "Incorrect username or password.",
@@ -7260,6 +7267,18 @@ export const en: Strings = {
       // `apiErrorText`; without a line a Chinese UI prints the server's English sentence.
       notification_not_found:
         "This notice is no longer there (an admin may have withdrawn it, or it was already handled elsewhere) — close this dialog and reload the page to see the current notices.",
+      // Creating and recovering a Session (`createSession` in services/session-service.ts and
+      // `toUnrecoverableError` in runtime/session-manager.ts): core's errors (a Model missing
+      // from the Project config, a Workspace that is gone or not a directory, a Trace without
+      // session_meta, a damaged history) are collapsed into these two codes, and the concrete
+      // cause lives only in the server's message. The draft's first send, `/model` switches,
+      // `/agent` handoffs and Session recovery all show it through `apiErrorText` — the lead
+      // says the situation and next step, and `apiErrorText` appends the cause with
+      // `errors.detailNote` (`DETAIL_CODES` in api-error.ts).
+      session_create_failed:
+        "Could not create this Session — check that the picked model is still in the Project config and that the Workspace exists and is a directory, fix what the server's note names, then try again.",
+      session_unrecoverable:
+        "This Session cannot be recovered — its Trace or the configuration it refers to is no longer usable; fix what the server's note names and open it again, or start a new chat.",
     },
   },
   devices: {

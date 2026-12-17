@@ -6889,6 +6889,12 @@ export const zh = {
     modelCredentialMissing: (modelId: string) =>
       `模型 ${modelId} 还没有可用的 API key，请先在「模型」页为它配置`,
     noDefaultModel: "该项目还没有默认模型，请先在「模型」页添加模型并设为默认",
+    /**
+     * 两个会话生命周期码（`session_create_failed` / `session_unrecoverable`）的服务端原话带着
+     * 主句说不出来的具体原因（缺的是哪个模型、哪个工作区，或哪条记录坏了），作为附注接在主句
+     * 后面，和密码引导对话框的 `machines.bootstrap.detailNote` 同一写法。
+     */
+    detailNote: (message: string) => `服务器原话：${message}`,
     /** Localized text for the common server error codes (server error messages are English-only); looked up by ApiError.code in apiErrorText, falling back to the raw message for unmapped codes. */
     byCode: {
       invalid_credentials: "用户名或密码错误。",
@@ -7284,6 +7290,16 @@ export const zh = {
       // `apiErrorText` 显示 —— 缺一句，中文界面就印出服务端英文「No notice … for this account.」。
       notification_not_found:
         "这条通知已经不存在了（可能已被管理员撤下，或在别处处理过了）：关掉这个窗口、刷新页面就能看到当前的通知。",
+      // 会话的创建与恢复（`services/session-service.ts` 的 `createSession` 与
+      // `runtime/session-manager.ts` 的 `toUnrecoverableError`）：core 的错误（模型不在项目配置里、
+      // 工作区不存在或不是目录、Trace 少了 `session_meta`、历史记录坏了等）被服务端收成这两个码，
+      // 具体原因只在服务端原话里。首条发送、`/model` 切换、`/agent` 手递与会话恢复都经
+      // `apiErrorText` 显示 —— 主句说处境与下一步，原话由 `apiErrorText` 用 `errors.detailNote`
+      // 接在后面保留（`api-error.ts` 的 `DETAIL_CODES`）。
+      session_create_failed:
+        "没能创建这个会话：检查所选的模型是否还在项目配置里、工作区是否还存在且是目录，再按后面的原因改好重试。",
+      session_unrecoverable:
+        "这个会话无法恢复：它的对话记录或记录里引用的配置已经不在了；按后面的原因修好后再打开，或新建一个对话继续。",
     },
   },
   devices: {

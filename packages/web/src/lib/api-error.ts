@@ -9,6 +9,13 @@ import { ApiError } from "../api/client";
 import { S } from "./strings";
 
 /**
+ * The two session-lifecycle refusals whose server message names a concrete cause (which Model
+ * or Workspace is missing, which Trace record is damaged) the localized lead cannot state.
+ * They keep that cause after the lead as `errors.detailNote` instead of dropping it.
+ */
+const DETAIL_CODES = new Set(["session_create_failed", "session_unrecoverable"]);
+
+/**
  * ctx supplies context needed for localized text (e.g. the model id for a
  * missing key — the error body only has the code; the model id is filled in
  * by the caller: the model used by the current session/draft when sending).
@@ -22,7 +29,12 @@ export function apiErrorText(err: unknown, ctx?: { modelId?: string }): string {
   if (err.code === "no_default_model") return S.errors.noDefaultModel;
   // Code → localized text; the map is a plain object, indexed by the runtime code string.
   const byCode = S.errors.byCode as Record<string, string | undefined>;
-  return byCode[err.code] ?? err.message;
+  const lead = byCode[err.code];
+  if (lead !== undefined && DETAIL_CODES.has(err.code)) {
+    const said = err.message.trim();
+    return said === "" ? lead : `${lead} ${S.errors.detailNote(said)}`;
+  }
+  return lead ?? err.message;
 }
 
 /**

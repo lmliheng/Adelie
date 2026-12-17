@@ -66,6 +66,17 @@ describe("sendRefusalLine", () => {
     expect(line.text).toContain("deepseek-flash");
   });
 
+  it("speaks an unrecoverable Session with a lead and keeps the server's cause as a note", () => {
+    const said =
+      "The original Session's Model is not in the Project config: custom/claude-4-8. Use `penguin config model add` to configure it again before resuming.";
+    const line = sendRefusalLine("s", new ApiError(409, "session_unrecoverable", said));
+    expect(line.text).toBe(
+      S.chat.sendRefused(`${S.errors.byCode.session_unrecoverable} ${S.errors.detailNote(said)}`),
+    );
+    expect(line.text).toContain(said);
+    expect(line.text).toMatch(/[一-鿿]/);
+  });
+
   it("keeps what a send that never reached the route has to say", () => {
     expect(sendRefusalLine("s", new Error("Failed to fetch")).text).toBe(
       S.chat.sendRefused("Failed to fetch"),
