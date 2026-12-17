@@ -678,6 +678,27 @@ describe("session sandbox refusals", () => {
   });
 });
 
+/**
+ * Deleting an Agent API key (`DELETE …/api/keys/:keyId` in `http/routes/agent-api.ts`): when the
+ * key is already gone (deleted in another tab, or a stale list) the route answers 404
+ * `key_not_found`. The API tab's delete confirmation shows the refusal through `apiErrorText`;
+ * without a sentence of the app's own a Chinese screen prints the server's English line.
+ */
+describe("Agent API key refusal", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  it("names key_not_found in both locales, in the app's words", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const text = apiErrorText(serverError("key_not_found"));
+      expect(text, "key_not_found is not localized").not.toBe("RAW ENGLISH SERVER MESSAGE");
+      if (dict === ZH) expect(text).toMatch(/[一-鿿]/);
+    }
+  });
+});
+
 describe("refusalText (what a dialog puts in its refusal slot)", () => {
   afterEach(() => {
     setActiveStrings(ZH);

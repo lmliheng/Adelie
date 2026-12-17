@@ -21,7 +21,7 @@
  * - Turning the API off asks first, in the danger tone. Answered yes, it writes the switch off
  *   and hands on what the server stored; a failed write is handed on as the failure.
  * - Deleting a key asks first, naming it. Answered yes, it deletes that key and hands on its id;
- *   a refused delete hands the server's words on, so the card that asked can keep them.
+ *   a refused delete hands on the app's sentence for its code, so the card that asked can keep it.
  * - The Agents list carries the plug mark, named for screen readers, only on an Agent whose API
  *   is on.
  * - Turning the Agent API off server-wide asks first, in the danger tone; answered yes, it writes
@@ -407,8 +407,10 @@ describe("deleting a key", () => {
     await vi.waitFor(() => expect(onRefused).toHaveBeenCalledOnce());
     // A refused delete leaves the card (and the key it named) where it was.
     expect(onClose).not.toHaveBeenCalled();
-    // The server's own words, which the card wraps in S.common.refused — not a toast that leaves.
-    expect(onRefused.mock.calls[0]![0]).toContain("No such key.");
+    // The app's own sentence for the code, which the page wraps in S.common.refused — not the
+    // wire message and not a toast that leaves.
+    expect(onRefused.mock.calls[0]![0]).toBe(S.errors.byCode.key_not_found);
+    expect(onRefused.mock.calls[0]![0]).not.toContain("No such key.");
     expect(onDeleted).not.toHaveBeenCalled();
     expect(toasts).toEqual([]);
   });

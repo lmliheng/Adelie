@@ -7223,6 +7223,11 @@ export const zh = {
       sandbox_forbidden:
         "只有管理员才能把会话的文件或网络权限放宽到超过这台服务器默认的沙盒设置：换一个更严格的权限再试。",
       sandbox_unsupported: "这台服务器上没有能把网络限制为本机的沙盒后端：换一个网络选项再试。",
+      // Agent API 的密钥删除（`http/routes/agent-api.ts` 的 `DELETE …/api/keys/:keyId`）：这个 Agent
+      // 没有那个 id 的密钥时答 404 `key_not_found`。API 标签页的删除确认框经 `apiErrorText` 显示这条
+      // 拒绝 —— 缺一句，中文界面就印出服务端英文「This Agent has no key with that id.」。
+      key_not_found:
+        "这个 Agent 已经没有这条密钥了（可能已在别处被删除）：关掉这个对话框，刷新页面后列表就会更新。",
     },
   },
   devices: {

@@ -7194,6 +7194,12 @@ export const en: Strings = {
         "Only an administrator can give a Session more filesystem or network access than this server's sandbox settings — pick a stricter permission and try again.",
       sandbox_unsupported:
         "No sandbox backend on this server can limit the network to localhost — pick another network option and try again.",
+      // Deleting an Agent API key (`DELETE …/api/keys/:keyId` in `http/routes/agent-api.ts`):
+      // when this Agent has no key with that id the route answers 404 `key_not_found`. The API
+      // tab's delete confirmation shows it through `apiErrorText`; without a line a Chinese UI
+      // prints the server's English sentence.
+      key_not_found:
+        "This Agent no longer has that key (it may have been deleted elsewhere) — close this dialog and reload the page to see the current keys.",
     },
   },
   devices: {
