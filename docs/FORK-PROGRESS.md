@@ -5234,6 +5234,16 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       附注另起一行保留（`ssh_target_invalid` 括号里是内部词，不加附注；`ssh_host_write_failed` 的固定
       英文前缀剥掉）。见「第四百七十八轮」一节。
 
+- [x] **7.344 会话的沙盒权限拒绝说成应用自己的话（两个错误码）**
+      （**2026-12-17 第四百七十九轮**落地，提交见「已完成的轮次」；`packages/web` 两本词典各补
+      `sandbox_forbidden` / `sandbox_unsupported` + `api-error-text.test.ts` 补一组两码中英用例 +
+      `permission-refusal.test.ts` 补权限切换拒绝取本地句子的用例 + changelog 一对，
+      **不碰接口、无新依赖**）：`services/session-service.ts` 在创建会话与 `PATCH /api/sessions/:id`
+      的权限档里校验 —— 非管理员把会话的文件或网络权限放宽到超过服务器的沙盒默认值答 403
+      `sandbox_forbidden`，服务器没有能把网络限制为本机的沙盒后端答 400 `sandbox_unsupported`。
+      权限菜单与草稿的首条发送都经 `refusalText` / `apiErrorText` 显示，词典缺句子时中文界面印出
+      服务端英文（还带着 `danger-full-access` / `localhost` 之类的取值）。见「第四百七十九轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8602,6 +8612,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-16 | 7.341 | **命令策略保存的拒绝说成应用自己的话（三个错误码）**（`packages/web` 两本词典各补三个码 —— `invalid_rules` / `invalid_rule_pattern` / `invalid_enabled` + `api-error-text.test.ts` 补一组三码中英用例 + `command-policy-save-refusal.test.ts` 补拒绝槽取本地句子的用例（原来那条规则编辑拒绝改用未映射的码）+ 既有 e2e `command-policy-save-refusal.spec.mjs` 改断言本地句子 + changelog 一对，**不碰接口、无新依赖**）：`http/routes/command-policy.ts` 的 PUT 把整块 `[command_policy]` 一次保存，对规则列表、规则正则与拦截开关的校验答 400 这三个码，英文句子带路由常量或规则名；安全策略页经 `commandPolicySaveRefused` → `refusalText` 显示，词典缺句子时中文界面印出服务端英文；规则编辑器本来就在本地校验正则并镜像了路由的条数与长度上限，这三句只是兜底 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 4 个改动源码 / 测试 / spec 文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **394 文件 / 4340 通过 + 2 跳过** · server（`--maxWorkers=3`）**240 文件 / 3443 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **30 passed**（`api-error-text.test.ts` 23、`command-policy-save-refusal.test.ts` 7）· 构建 `@adelie/web` 成功 · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r476`、端口 **8981**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium 1280×900，中文界面；加一条规则后把 `PUT /api/projects/*/command-policy` 依次桩成 400 `invalid_rules`（原话 `rules exceeds 64 entries.`）、`invalid_rule_pattern`（原话带规则名与正则）、`invalid_enabled`（原话 `enabled must be a boolean.`），保存按钮旁的拒绝槽逐字显示三条本地句子「没能保存命令策略，项目里仍是上一次保存的那一份：命令策略的规则列表不符合要求：…」「…：有一条规则的正则表达式无法编译：检查各规则的正则写法后再保存。」「…：命令拦截的开关值无效（必须是开或关）：刷新页面后再试。」且三条均不含英文原话；无 pageerror，console 只有浏览器对故意桩出的 400 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r476/shots/{invalid_rules,invalid_rule_pattern,invalid_enabled}-zh.png`） · 端口只用 8981（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r476` | 4c76a2c55 |
 | 2026-12-17 | 7.342 | **快捷键与快捷指令保存的拒绝说成应用自己的话（两个错误码）**（`packages/web` 两本词典各补 `invalid_keybindings` / `invalid_draft_shortcuts` + `api-error-text.test.ts` 补一组两码中英用例 + `shortcut-save-failure.test.ts` 补快捷键页拒绝句取本地句子的用例 + changelog 一对，**不碰接口、无新依赖**）：`PUT /api/me/prefs` 校验账号的 `keybindings` 与 `draftShortcuts` 时答 400 这两个码，快捷键页经 `refusalText`、草稿页快捷指令编辑器经 `apiErrorText` 显示；英文原句点名内部字段（`keybindings.linux.…`），两个编辑器本来就在本地校验并镜像上限，所以本地句子兜底即可 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 文件 / 1121 通过** · cli **42 / 585** · web **394 文件 / 4342 通过 + 2 跳过**（本轮新增 2 条） · server（`--maxWorkers=3`）**240 文件 / 3443 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **33 passed**（`api-error-text.test.ts` 24、`shortcut-save-failure.test.ts` 9）· 构建 `@adelie/web` 成功 · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r477`、端口 **8982**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium 1280×900、中文界面；快捷键设置页把 `PUT /api/me/prefs` 桩成 400 `invalid_keybindings`（原话带 `keybindings.linux.…`）→ 页首拒绝槽逐字显示「快捷键没能保存到账号；这一改动只在这个浏览器里生效，重新加载后会退回账号上原来的快捷键：快捷键设置不符合要求：…」且不含英文原话；草稿页「新建快捷指令」对话框把同一路由桩成 400 `invalid_draft_shortcuts`（原话带 `draftShortcuts[0]`）→ 对话框仍开着，告警槽显示「操作被拒绝：快捷指令不符合要求：…」且不含英文原话；无 pageerror，console 只有浏览器对故意桩出的 400 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r477/shots/{invalid-keybindings-zh,invalid-draft-shortcuts-zh}.png`） · 端口只用 8982（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r477` | f4377ce76 |
 | 2026-12-17 | 7.343 | **密码引导的拒绝说成应用自己的话（五个 ssh 错误码，主句 + 原话附注）**（`packages/web` 两本词典各补 `ssh_target_invalid` / `ssh_login_failed` / `ssh_host_key_changed` / `ssh_key_install_failed` / `ssh_host_write_failed` 与 `machines.bootstrap.detailNote` + 新纯模块 `features/machines/password-bootstrap-refusal.ts`（`password-bootstrap-dialog.tsx` 验证与信任两步都改走它，主句 + 附注两段式）+ `api-error-text.test.ts` 补五码中英用例 + `password-bootstrap-refusal.test.ts` 新 5 条 + 既有 e2e `machines-password-bootstrap.spec.mjs` 改断言本地主句与附注 + changelog 一对，**不碰接口、无新依赖**）：`POST /ssh-hosts/password/probe` 与 `/password` 答这五个码，服务端句子带 ssh stderr / known_hosts 原因 / 文件系统原话；主句本地化，原话作为「服务器原话：…」附注保留（`ssh_target_invalid` 不加附注、`ssh_host_write_failed` 剥掉固定英文前缀） | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 5 个改动源码 / 测试 / spec 文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **395 文件 / 4347 通过 + 2 跳过**（本轮新增 1 文件 / 5 条） · server（`--maxWorkers=3`）**240 文件 / 3443 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **29 passed**（`api-error-text.test.ts` 24、`password-bootstrap-refusal.test.ts` 5）· 构建 `@adelie/web` 成功 · 既有 e2e `machines-password-bootstrap.spec.mjs` **5 passed（8.9 s）** · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r478`、端口 **8984**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium 1280×900、中文界面；密码引导对话框把 probe 桩成 400 `ssh_login_failed`（原话 `Permission denied (publickey,password).`）→ 显示「用这个密码没能登录那台机器：…」+ 附注「服务器原话：Permission denied (publickey,password).」；桩成 400 `ssh_target_invalid`（原话带 `(shape)`）→ 只显示本地主句「这不是这一页能用的 ssh 命令：…」，不含 `shape` / 英文原话；信任步桩成 400 `ssh_host_write_failed`（原话带 `The host block could not be written to ~/.ssh/config:` 前缀）→ 显示「没能把 Host 段写进这台服务端的 ~/.ssh/config：…」+ 附注「服务器原话：EACCES: permission denied」，不含英文前缀；无 pageerror，console 只有浏览器对故意桩出的 3 个 400 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r478/shots/{ssh-login-failed-zh,ssh-target-invalid-zh,ssh-host-write-failed-zh}.png`） · 端口只用 8984（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r478` | c4941f190 |
+| 2026-12-17 | 7.344 | **会话的沙盒权限拒绝说成应用自己的话（两个错误码）**（`packages/web` 两本词典各补 `sandbox_forbidden` / `sandbox_unsupported` + `api-error-text.test.ts` 补一组两码中英用例 + `permission-refusal.test.ts` 补权限切换拒绝取本地句子的用例 + changelog 一对，**不碰接口、无新依赖**）：`services/session-service.ts` 在创建会话与 `PATCH /api/sessions/:id` 的权限档里校验 —— 非管理员把会话的文件或网络权限放宽到超过服务器的沙盒默认值答 403 `sandbox_forbidden`，服务器没有能把网络限制为本机的沙盒后端答 400 `sandbox_unsupported`；权限菜单与草稿的首条发送都经 `refusalText` / `apiErrorText` 显示，词典缺句子时中文界面印出服务端英文（带取值） | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **395 文件 / 4349 通过 + 2 跳过**（本轮新增 2 条） · server（`--maxWorkers=3`）**240 文件 / 3443 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **31 passed**（`api-error-text.test.ts` 25、`permission-refusal.test.ts` 6）· 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r479`、端口 **8986**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、中文界面；真会话的权限菜单把 `PATCH /api/sessions/*` 桩成 403 `sandbox_forbidden` + `RAW ENGLISH SERVER MESSAGE` → 输入框上方逐字显示「没能切换权限（会话仍是原来的权限）：只有管理员才能把会话的文件或网络权限放宽到超过这台服务器默认的沙盒设置：换一个更严格的权限再试。」且不含英文原话；桩成 400 `sandbox_unsupported` + 英文原话 → 逐字显示「没能切换权限（会话仍是原来的权限）：这台服务器上没有能把网络限制为本机的沙盒后端：换一个网络选项再试。」且不含 `No sandbox backend`；无 pageerror，console 只有浏览器对故意桩出的 403 / 400 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r479/shots/{sandbox-forbidden-zh,sandbox-unsupported-zh}.png`） · 端口只用 8986（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r479` | f1ccdd561 |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -45746,4 +45757,70 @@ known_hosts 的原因、写 `~/.ssh/config` 失败的原话），所以照设备
   （先逐个核前端是否经 `apiErrorText` 显示），以及之前记过的 `ssh_host_invalid`（仍有意留原话）。
 
 **提交**：代码、测试、e2e 与 changelog **`c4941f190`**；台账（条目 7.343、上表那一行、本节）随本文件
+另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第四百七十九轮：会话的沙盒权限拒绝说成应用自己的话（2026-12-17，条目 7.344）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `74c718365`（另一条线的 0.9.6 发版提交，未入台账，
+本轮不冒认、不补记）；`git fetch origin && git merge --ff-only origin/main` 报 `Already up to date`。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、部署单元等发布动作、桌面壳自己的开关同前、`packages/docs/**` 与 `changelog/**`
+按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、3.6 要模型 key、4.1–4.3 明令不动、
+5.6 与 5.10 要拍板 / 新依赖；第 7 节到 7.343 全勾。上一轮末尾点名的候选先逐个核过：
+`theme_*` / `registry_*` 在 `theme-import.ts` 里都有局部文案分支（`theme_exists` 走覆盖询问），
+`skill_exists` / `hook_exists` 在技能与钩子导入里走「是否覆盖」询问，`plugin_*` 导入族在
+`S.plugins.importErrors` 里齐了、`plugin_config_invalid` 有意不补（要取字段名）、`ssh_host_invalid`
+有意留原话 —— 这些不用动。沿同一族继续扫差集，接着的是会话的沙盒权限：创建会话与
+`PATCH /api/sessions/:id` 的权限档都会校验沙盒，非管理员把会话的文件或网络权限放宽到超过服务器的
+沙盒默认值答 403 `sandbox_forbidden`，服务器没有能把网络限制为本机的沙盒后端答 400
+`sandbox_unsupported`；权限菜单与草稿的首条发送都把它们交给 `refusalText` / `apiErrorText`，
+词典里两个都没有，中文界面就印出服务端英文（`danger-full-access` / `localhost` 等取值也在里面）。
+
+**做了什么**（web 两本词典 + 2 个测试文件 + changelog 一对）：
+
+- `packages/web/src/lib/strings.ts` / `strings-en.ts`：`errors.byCode` 各补 `sandbox_forbidden`
+  （只有管理员才能把会话的文件或网络权限放宽到超过服务器的沙盒默认设置，换一个更严格的权限再试）
+  与 `sandbox_unsupported`（这台服务器上没有能把网络限制为本机的沙盒后端，换一个网络选项再试）。
+- `packages/web/test/api-error-text.test.ts`：新增 `describe("session sandbox refusals")`，两个码中英
+  各一遍、互不相同、不落回原话、中文含汉字。
+- `packages/web/test/permission-refusal.test.ts`：补一条，钉住权限切换被拒时 `sandbox_forbidden`
+  取本地句子而不是服务端原话。
+- changelog 一对 `changelog/unreleased/2026-12-17-sandbox-permission-refusals-in-app-words{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- `prettier --write` 跑过改动源码 / 测试与 changelog 一对；`oxlint` 4 个文件 **0 警告 0 错误**；
+  `git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 /
+  662 类型）。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui
+  **133 / 1121** · cli **42 / 585** · web **395 文件 / 4349 通过 + 2 跳过**（本轮新增 2 条） ·
+  server（`--maxWorkers=3`）**240 文件 / 3443 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测
+  2 文件 **31 passed**（`api-error-text.test.ts` 25、`permission-refusal.test.ts` 6）。
+- 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）。
+- **改后真看一眼（真服务端 + 真浏览器）**：一次性数据根 `/root/adelie-fork-data/r479`、端口 **8986**、
+  `ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、
+  Playwright chromium 1280×900、中文界面。真会话的权限菜单把 `PATCH /api/sessions/*` 桩成 403
+  `sandbox_forbidden` + `RAW ENGLISH SERVER MESSAGE`，输入框上方逐字显示「没能切换权限（会话仍是
+  原来的权限）：只有管理员才能把会话的文件或网络权限放宽到超过这台服务器默认的沙盒设置：换一个更
+  严格的权限再试。」，不含英文原话；再桩成 400 `sandbox_unsupported` + 英文原话，逐字显示「没能
+  切换权限（会话仍是原来的权限）：这台服务器上没有能把网络限制为本机的沙盒后端：换一个网络选项
+  再试。」，不含 `No sandbox backend`。无 pageerror；console 只有浏览器对故意桩出的 403 / 400 打的
+  `Failed to load resource` 日志，应用自身无 console error。截图在 scratchpad 的
+  `r479/shots/{sandbox-forbidden-zh,sandbox-unsupported-zh}.png`，目视无布局破坏。
+- 端口只用 8986（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r479`，没往 `~/.penguin` / `~/.adelie` 写。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+- 下一轮候选：沿同一族继续扫差集 —— `key_not_found`（Agent API 密钥删除 404，经 `apiErrorText`）；
+  `session_create_failed` / `session_unrecoverable`（原句带核心的具体原因，要像 7.343 那样考虑
+  主句 + 附注，先核前端显示路径）；`invalid_fork_position`（七句不同原因，共用一码，要权衡）；
+  内置浏览器一族的 `too_many_tabs` / `tab_crashed` / `already_claimed` 等（桌面壳侧）；以及
+  `plugin_not_shipped` / `invalid_plugins_file`（插件部署与安装状态）。
+
+**提交**：代码、测试与 changelog **`f1ccdd561`**；台账（条目 7.344、上表那一行、本节）随本文件
 另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
