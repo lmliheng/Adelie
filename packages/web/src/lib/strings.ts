@@ -1186,6 +1186,16 @@ export const zh = {
     /** The two states of the stored key, shown beside the key field. */
     translationKeyStored: "已保存密钥",
     translationKeyMissing: "尚未保存密钥，翻译将使用当前项目的默认模型",
+    /**
+     * The connectivity check: one minimal chat completion against the site, so an operator learns
+     * before the first translation that the key, the site or the model is wrong. It checks what
+     * is on screen rather than what is stored, and both sentences name the endpoint.
+     */
+    translationTest: "测试连通性",
+    translationTestRunning: "正在测试…",
+    translationTestOk: (endpoint: string): string => `连通正常，用的是 ${endpoint}`,
+    /** Followed by the localized reason, or the provider's own sentence when it refused. */
+    translationTestFailed: (endpoint: string): string => `连不通，用的是 ${endpoint}：`,
     /** The fold holding the fields a settings group marks advanced. */
     pluginAdvanced: "高级选项",
     /** A table cell its row does not let change, beside the lock mark. */
@@ -6950,6 +6960,11 @@ export const zh = {
       invalid_translation_base_url: "服务地址必须是完整的 http(s) 地址。",
       invalid_translation_model: "翻译模型不能为空。",
       invalid_translation_api_key: "API 密钥不能为空。",
+      translation_not_configured: "还没有配置翻译模型，请在「设置 › 语音和翻译」里填写翻译密钥。",
+      translation_unreachable: "连不上翻译服务，请检查设置里的服务地址与网络。",
+      translation_credential_refused:
+        "翻译服务不认这把密钥：到「设置 › 语音和翻译」的「翻译」检查 API 密钥，改完点「测试连通性」。",
+      translation_timeout: "翻译服务没有及时返回结果，请再试一次。",
       realtime_not_configured: "还没有配置实时语音模型，请在「设置 › 语音和翻译」里配置。",
       realtime_unreachable: "连不上语音服务，请检查设置里的服务地址与网络。",
       realtime_credential_refused:

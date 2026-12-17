@@ -6,7 +6,7 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { TranslationConfigResponse } from "../src/api/types.js";
+import type { TranslationConfigResponse, TranslationTestResponse } from "../src/api/types.js";
 import {
   DEFAULT_TRANSLATION_BASE_URL,
   DEFAULT_TRANSLATION_MODEL,
@@ -73,10 +73,12 @@ describe("translation settings route", () => {
     return ((await res.json()) as TranslationConfigResponse).config;
   };
   const putConfig = (body: unknown, client = admin) => client.put("/api/translation/config", body);
+  const testConfig = (body: unknown, client = admin) => client.post("/api/translation/test", body);
 
   it("keeps the config route to admins, and writes nothing for anyone else", async () => {
     expect((await user.get("/api/translation/config")).status).toBe(403);
     expect((await putConfig({ model: "x" }, user)).status).toBe(403);
+    expect((await testConfig({}, user)).status).toBe(403);
     expect(t.deps.db.prepare("SELECT count(*) AS n FROM server_settings").get()).toEqual({ n: 0 });
   });
 
@@ -134,6 +136,87 @@ describe("translation settings route", () => {
       expect(((await res.json()) as ErrorBody).error.code).toBe(code);
     }
     expect(t.deps.serverSettingsRepo.getTranslationSettings()).toEqual(before);
+  });
+
+  it("refuses a connectivity check with no key anywhere, before any request", async () => {
+    const res = await testConfig({});
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as ErrorBody).error.code).toBe("translation_not_configured");
+  });
+
+  it("checks the fields on screen, reports the endpoint and writes nothing", async () => {
+    const seen: Array<{ auth?: string; body?: Record<string, unknown> }> = [];
+    const server = http.createServer((req, res) => {
+      let raw = "";
+      req.on("data", (c) => (raw += c));
+      req.on("end", () => {
+        seen.push({
+          auth: req.headers.authorization,
+          body: JSON.parse(raw) as Record<string, unknown>,
+        });
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(JSON.stringify({ choices: [{ message: { role: "assistant", content: "pong" } }] }));
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const port = (server.address() as AddressInfo).port;
+    try {
+      const res = await testConfig({
+        baseUrl: `http://127.0.0.1:${port}/v1`,
+        model: "probe-model",
+        apiKey: "sk-probe",
+      });
+      expect(res.status).toBe(200);
+      expect((await res.json()) as TranslationTestResponse).toEqual({
+        ok: true,
+        message: "",
+        endpoint: `http://127.0.0.1:${port}/v1/chat/completions`,
+      });
+      expect(seen).toHaveLength(1);
+      expect(seen[0]?.auth).toBe("Bearer sk-probe");
+      expect(seen[0]?.body?.model).toBe("probe-model");
+      expect(t.deps.serverSettingsRepo.getTranslationSettings().apiKey).toBe("");
+    } finally {
+      server.close();
+    }
+  });
+
+  it("uses the stored key when a check omits it, and names provider refusals", async () => {
+    let status = 401;
+    let payload: unknown = { error: { message: "invalid api key" } };
+    const server = http.createServer((_req, res) => {
+      res.writeHead(status, { "content-type": "application/json" });
+      res.end(JSON.stringify(payload));
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const port = (server.address() as AddressInfo).port;
+    try {
+      await putConfig({
+        baseUrl: `http://127.0.0.1:${port}/v1`,
+        model: "stored-model",
+        apiKey: "sk-stored",
+      });
+      const refused = await testConfig({});
+      expect(refused.status).toBe(200);
+      expect(await refused.json()).toEqual({
+        ok: false,
+        code: "translation_credential_refused",
+        message: "The translation service refused the credential (HTTP 401).",
+        endpoint: `http://127.0.0.1:${port}/v1/chat/completions`,
+      });
+
+      status = 400;
+      payload = { error: { message: "Model Not Exist" } };
+      const upstream = await testConfig({});
+      expect(await upstream.json()).toEqual({
+        ok: false,
+        code: "translation_upstream",
+        message: "Model Not Exist",
+        endpoint: `http://127.0.0.1:${port}/v1/chat/completions`,
+      });
+    } finally {
+      server.close();
+    }
   });
 });
 

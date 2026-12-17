@@ -7,9 +7,18 @@
  * way the speech keys beside it are — `hasKey`, never the key — and a PUT that omits `apiKey` (or
  * sends an empty one) keeps whatever is stored. An empty stored key means the translation uses
  * the Project's default model instead.
+ *
+ * POST /api/translation/test is an admin's too: the settings page's connectivity check. It
+ * resolves the fields the same way a PUT does — an omitted one falls back to what is stored — so
+ * the page can check a form it has not saved yet, and what it answers is what a save with those
+ * fields would produce. Nothing is written either way.
  */
 import { Hono } from "hono";
-import type { TranslationConfig, TranslationConfigResponse } from "../../api/types.js";
+import type {
+  TranslationConfig,
+  TranslationConfigResponse,
+  TranslationTestResponse,
+} from "../../api/types.js";
 import { HttpError } from "../errors.js";
 import { readJson } from "../validate.js";
 import { Bind, Component, Use } from "@adelie/core/kernel";
@@ -18,6 +27,8 @@ import type { Settings } from "../../mechanisms/settings.js";
 import {
   DEFAULT_TRANSLATION_BASE_URL,
   DEFAULT_TRANSLATION_MODEL,
+  probeTranslation,
+  translationEndpoint,
 } from "../../services/translation.js";
 
 /** What this route group reaches — bound by its module. */
@@ -79,6 +90,28 @@ export function translationRoutes(deps: TranslationRouteDeps): Hono<AppEnv> {
     // rest as they were.
     deps.settings.setTranslationSettings(resolve(await readJson(c)));
     return c.json({ config: config() } satisfies TranslationConfigResponse);
+  });
+
+  /**
+   * The settings page's connectivity check: one minimal chat completion against the resolved
+   * site. It answers 200 with `ok: false` when the service refused — the check itself ran, and
+   * the operator wants the provider's sentence, not an HTTP status. Only the fields being
+   * unresolvable (400) or no key anywhere (400) are errors here.
+   */
+  app.post("/test", requireAdmin, async (c) => {
+    const { baseUrl, model, apiKey } = resolve(await readJson(c));
+    if (apiKey === "") {
+      throw new HttpError(
+        400,
+        "translation_not_configured",
+        "No translation model is configured: set one under Settings > Speech & Translation.",
+      );
+    }
+    const probe = await probeTranslation({ baseUrl, model, apiKey });
+    return c.json({
+      ...probe,
+      endpoint: translationEndpoint(baseUrl),
+    } satisfies TranslationTestResponse);
   });
 
   return app;

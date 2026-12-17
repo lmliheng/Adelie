@@ -8,16 +8,20 @@
  * stored". An empty stored key is not a broken configuration — translation then falls back to
  * the Project's default model — which is why the state line says so rather than showing an error.
  *
- * Saving takes effect on the next translation; there is nothing to restart.
+ * "Test connection" runs one minimal chat completion against the fields ON SCREEN rather than
+ * the stored ones — saving a key just to find out whether it works is the wrong order — and a
+ * save follows itself with one so a configuration that cannot connect is never left looking
+ * finished. Saving takes effect on the next translation; there is nothing to restart.
  */
 import { useCallback, useEffect, useState } from "react";
-import type { TranslationConfig } from "@adelie/server/api";
+import type { TranslationConfig, TranslationTestResponse } from "@adelie/server/api";
 import { Button, Input, PasswordInput, SettingsSection, toastInfo, toastSuccess } from "@adelie/ui";
 import * as api from "../../api/endpoints";
 import { ApiError } from "../../api/client";
 import { apiErrorText, refusalText } from "../../lib/api-error";
 import { S } from "../../lib/strings";
 import { toneInk } from "../../lib/tone";
+import { translationProbeFailureText } from "./translation-probe";
 
 type Field = "baseUrl" | "model" | "apiKey";
 
@@ -37,7 +41,10 @@ export function TranslationSection() {
   const [fieldError, setFieldError] = useState<{ field: Field; text: string } | null>(null);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [loadRefusal, setLoadRefusal] = useState<string | null>(null);
+  /** The last connectivity check's answer, drawn under the key's state; cleared by an edit. */
+  const [check, setCheck] = useState<TranslationTestResponse | null>(null);
   const [busy, setBusy] = useState(false);
+  const [testing, setTesting] = useState(false);
 
   const adopt = useCallback((next: TranslationConfig) => {
     setStored(next);
@@ -48,6 +55,7 @@ export function TranslationSection() {
     setFieldError(null);
     setRefusal(null);
     setLoadRefusal(null);
+    setCheck(null);
   }, []);
 
   useEffect(() => {
@@ -72,6 +80,34 @@ export function TranslationSection() {
     ...(apiKey.trim() !== "" ? { apiKey: apiKey.trim() } : {}),
   });
 
+  /** A refusal both verbs share: the offending field, or the line above the buttons. */
+  const showRefusal = (e: unknown): void => {
+    const text = refusalText(e);
+    const field = e instanceof ApiError ? FIELD_CODES[e.code] : undefined;
+    if (field !== undefined) setFieldError({ field, text });
+    else setRefusal(text);
+  };
+
+  /**
+   * Ask the service whether it will take what is on screen. `ok: false` comes back as a result
+   * rather than as a failure — the check ran, and what it found is either the provider's own
+   * sentence or a code the app phrases in the reader's language (`translation-probe.ts`).
+   */
+  const runCheck = async () => {
+    if (stored === null) return;
+    setTesting(true);
+    setFieldError(null);
+    setRefusal(null);
+    setCheck(null);
+    try {
+      setCheck(await api.testTranslationConfig(fields()));
+    } catch (e: unknown) {
+      showRefusal(e);
+    } finally {
+      setTesting(false);
+    }
+  };
+
   const save = async () => {
     if (stored === null) return;
     const next = fields();
@@ -90,33 +126,53 @@ export function TranslationSection() {
       const res = await api.putTranslationConfig(next);
       adopt(res.config);
       toastSuccess(S.common.saved);
+      // A saved configuration that cannot connect is the state worth catching here rather than
+      // at the first translation; the fields have not changed, so this checks what was stored.
+      void runCheck();
     } catch (e: unknown) {
-      const text = refusalText(e);
-      const field = e instanceof ApiError ? FIELD_CODES[e.code] : undefined;
-      if (field !== undefined) setFieldError({ field, text });
-      else setRefusal(text);
+      showRefusal(e);
     } finally {
       setBusy(false);
     }
   };
 
+  /** The edit this field invalidates: its own error, and any verdict on the fields as a whole. */
   const edited = (clear: () => void) => {
     clear();
     if (fieldError !== null) setFieldError(null);
+    if (check !== null) setCheck(null);
   };
 
   const hydrated = stored !== null;
+  const checkText =
+    check === null
+      ? ""
+      : check.ok
+        ? S.settings.translationTestOk(check.endpoint)
+        : S.settings.translationTestFailed(check.endpoint) + translationProbeFailureText(check);
   return (
     <SettingsSection
       actions={
-        <Button
-          size="sm"
-          variant="primary"
-          disabled={!hydrated || busy}
-          onClick={() => void save()}
-        >
-          {S.common.save}
-        </Button>
+        <>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!hydrated || busy || testing}
+            loading={testing}
+            loadingLabel={S.settings.translationTestRunning}
+            onClick={() => void runCheck()}
+          >
+            {S.settings.translationTest}
+          </Button>
+          <Button
+            size="sm"
+            variant="primary"
+            disabled={!hydrated || busy || testing}
+            onClick={() => void save()}
+          >
+            {S.common.save}
+          </Button>
+        </>
       }
     >
       <div className="space-y-1">
@@ -172,6 +228,21 @@ export function TranslationSection() {
       {hydrated && (
         <p className="text-xs text-fg-muted">
           {stored.hasKey ? S.settings.translationKeyStored : S.settings.translationKeyMissing}
+        </p>
+      )}
+      {/* What the last check found, under the state it is about. A failure this product named is
+          phrased in the reader's language; the provider's own sentence is shown as it came,
+          because it names what is wrong at the provider and that is where it is fixed. */}
+      {check !== null && (
+        <p
+          {...(check.ok ? {} : { role: "alert" })}
+          data-tooltip={checkText}
+          data-tooltip-content="text"
+          className={`line-clamp-2 break-words text-xs ${
+            check.ok ? "text-fg-muted" : toneInk.danger
+          }`}
+        >
+          {checkText}
         </p>
       )}
       {refusal !== null && (

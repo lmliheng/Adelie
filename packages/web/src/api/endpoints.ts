@@ -260,6 +260,8 @@ import type {
   TraceImportResponse,
   TranslationConfigResponse,
   TranslationConfigUpdateRequest,
+  TranslationTestRequest,
+  TranslationTestResponse,
   UiPrefs,
   UpdateCheckResponse,
   UpdateJobStatus,
@@ -472,6 +474,14 @@ export const getTranslationConfig = () =>
 /** Stores the translation settings; an omitted or empty `apiKey` keeps the stored one. */
 export const putTranslationConfig = (body: TranslationConfigUpdateRequest) =>
   apiFetch<TranslationConfigResponse>("/api/translation/config", { method: "PUT", body });
+
+/**
+ * Asks the configured translation service whether it will take this site, this model and this
+ * key: one minimal chat completion. An omitted field falls back to what is stored, so a check may
+ * run on a form that has not been saved. `ok: false` is the check's answer, not a failed request.
+ */
+export const testTranslationConfig = (body: TranslationTestRequest) =>
+  apiFetch<TranslationTestResponse>("/api/translation/test", { method: "POST", body });
 
 /*
  * Plugin configuration is kept by each server in its own database, so `server` names the

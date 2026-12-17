@@ -604,6 +604,42 @@ export interface TranslationConfigUpdateRequest {
 }
 
 /**
+ * POST /api/translation/test request: the settings page's connectivity check. Every field is
+ * optional and falls back to what is stored, and an omitted or empty `apiKey` means the stored
+ * one, so the page can check the form before saving it.
+ */
+export interface TranslationTestRequest {
+  baseUrl?: string;
+  model?: string;
+  apiKey?: string;
+}
+
+/**
+ * The failure codes the translation probe answers with. The Web App localizes a code it knows;
+ * `translation_upstream` is the provider's own refusal, so its message is the sentence to show
+ * as it came.
+ */
+export type TranslationErrorCode =
+  | "translation_unreachable"
+  | "translation_credential_refused"
+  | "translation_upstream"
+  | "translation_timeout";
+
+/**
+ * POST /api/translation/test result. `ok: false` is a check that RAN and found a problem, not a
+ * failed request: `message` is then the provider's own words when the service refused, or this
+ * product's English sentence for a failure named by `code` — the Web App answers a code it knows
+ * in the reader's language — and `endpoint` is the chat-completions URL the check actually asked.
+ */
+export interface TranslationTestResponse {
+  ok: boolean;
+  message: string;
+  /** Why the check says not ok, when this product named the failure; absent on a successful check. */
+  code?: TranslationErrorCode;
+  endpoint: string;
+}
+
+/**
  * The data root's storage ledger (GET /api/admin/storage) — what is on disk under
  * `ADELIE_HOME`, what each thing is for, and what a person could clean up.
  *

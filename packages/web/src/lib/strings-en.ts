@@ -1116,6 +1116,15 @@ export const en: Strings = {
     /** The two states of the stored key, shown beside the key field. */
     translationKeyStored: "A key is stored",
     translationKeyMissing: "No key yet — translation uses the current project's default model",
+    /**
+     * The connectivity check: one minimal chat completion against the site, so an operator learns
+     * before the first translation that the key, the site or the model is wrong.
+     */
+    translationTest: "Test connection",
+    translationTestRunning: "Testing…",
+    translationTestOk: (endpoint: string): string => `Reachable, at ${endpoint}`,
+    /** Followed by the localized reason, or the provider's own sentence when it refused. */
+    translationTestFailed: (endpoint: string): string => `Not reachable, at ${endpoint}: `,
     /** The fold holding the fields a settings group marks advanced. */
     pluginAdvanced: "Advanced",
     /** A table cell its row does not let change, beside the lock mark. */
@@ -6845,6 +6854,13 @@ export const en: Strings = {
       invalid_translation_base_url: "The service address must be a full http(s) URL.",
       invalid_translation_model: "The translation model id cannot be empty.",
       invalid_translation_api_key: "The API key cannot be empty.",
+      translation_not_configured:
+        "No translation model is configured — set an API key under Settings › Speech & translation.",
+      translation_unreachable:
+        "The translation service could not be reached; check the service address and the network.",
+      translation_credential_refused:
+        "The translation service refused this key: check the API key under Translation on Settings › Speech & translation, then run Test connection.",
+      translation_timeout: "The translation service did not answer in time; please try again.",
       realtime_not_configured:
         "No real-time voice model is configured — set one under Settings › Speech & translation.",
       realtime_unreachable:

@@ -12,6 +12,7 @@ import { GenerativeModel, userText } from "@adelie/core";
 import { collectUtilityCompletion } from "./project-config-service.js";
 import type { UtilityCompletion } from "./project-config-service.js";
 import type { TranslationSettings } from "../mechanisms/settings.js";
+import type { TranslationErrorCode } from "../api/types.js";
 
 /** OpenAI-compatible endpoint translations use when nothing is configured. */
 export const DEFAULT_TRANSLATION_BASE_URL = "https://tokendance.space/gateway/v1";
@@ -71,4 +72,110 @@ export async function completeTranslationText(
   } catch (err) {
     return { ok: false, cause: "failed", error: detailOf(err) };
   }
+}
+
+/** How long the settings page's connectivity check may wait for an answer. */
+const PROBE_TIMEOUT_MS = 20_000;
+
+/** Where the OpenAI-compatible chat completion lives under a configured site. */
+export function translationEndpoint(baseUrl: string): string {
+  const site = baseUrl.trim() === "" ? DEFAULT_TRANSLATION_BASE_URL : baseUrl.trim();
+  return `${site.replace(/\/+$/, "")}/chat/completions`;
+}
+
+/** What a connectivity check found: reachable with an answer, or why not. */
+export interface TranslationProbe {
+  ok: boolean;
+  message: string;
+  /** Why the check says not ok, when this product named the failure. */
+  code?: TranslationErrorCode;
+}
+
+/**
+ * The settings page's connectivity check: one minimal chat completion against the configured
+ * site. A 2xx carrying a chat completion is reachable; a refused credential, a provider sentence
+ * or a site that cannot be reached each come back as `ok: false` with a code the Web App
+ * localizes and, for the provider's own refusal, its own words.
+ */
+export async function probeTranslation(req: {
+  baseUrl: string;
+  model: string;
+  apiKey: string;
+}): Promise<TranslationProbe> {
+  let res: Response;
+  try {
+    res = await fetch(translationEndpoint(req.baseUrl), {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${req.apiKey}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        model: req.model.trim() === "" ? DEFAULT_TRANSLATION_MODEL : req.model.trim(),
+        messages: [{ role: "user", content: "ping" }],
+        max_tokens: 8,
+        stream: false,
+      }),
+      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
+    });
+  } catch (err) {
+    const name = err instanceof Error ? err.name : "";
+    if (name === "TimeoutError" || name === "AbortError") {
+      return {
+        ok: false,
+        code: "translation_timeout",
+        message: "The translation service did not answer in time.",
+      };
+    }
+    return {
+      ok: false,
+      code: "translation_unreachable",
+      message: "Could not reach the translation service.",
+    };
+  }
+  const body = await res.text().catch(() => "");
+  if (res.status === 401 || res.status === 403) {
+    return {
+      ok: false,
+      code: "translation_credential_refused",
+      message: `The translation service refused the credential (HTTP ${res.status}).`,
+    };
+  }
+  if (res.ok) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(body);
+    } catch {
+      parsed = null;
+    }
+    const choices =
+      parsed !== null && typeof parsed === "object"
+        ? (parsed as Record<string, unknown>).choices
+        : undefined;
+    if (Array.isArray(choices)) return { ok: true, message: "" };
+    const detail = body.trim().replace(/\s+/g, " ").slice(0, 200);
+    return {
+      ok: false,
+      code: "translation_upstream",
+      message: `The translation service answered HTTP ${res.status}, but not with a chat completion${
+        detail === "" ? "" : `: ${detail}`
+      }.`,
+    };
+  }
+  // The provider's own sentence names what is wrong (an unknown model, an account in arrears);
+  // an answer that is not JSON falls back to its first bytes.
+  let detail = "";
+  try {
+    const parsed = JSON.parse(body) as { error?: { message?: unknown }; message?: unknown };
+    const msg = parsed?.error?.message ?? parsed?.message;
+    if (typeof msg === "string" && msg.trim() !== "") detail = msg.trim();
+  } catch {
+    // not JSON
+  }
+  if (detail === "") detail = body.trim().replace(/\s+/g, " ").slice(0, 200);
+  return {
+    ok: false,
+    code: "translation_upstream",
+    message: detail === "" ? `The translation service answered HTTP ${res.status}.` : detail,
+  };
 }
