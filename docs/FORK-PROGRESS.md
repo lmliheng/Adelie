@@ -5244,6 +5244,14 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       权限菜单与草稿的首条发送都经 `refusalText` / `apiErrorText` 显示，词典缺句子时中文界面印出
       服务端英文（还带着 `danger-full-access` / `localhost` 之类的取值）。见「第四百七十九轮」一节。
 
+- [x] **7.345 Agent API 密钥删除的拒绝说成应用自己的话（一个错误码）**
+      （**2026-12-17 第四百八十轮**落地，提交见「已完成的轮次」；`packages/web` 两本词典各补
+      `key_not_found` + `api-error-text.test.ts` 补中英用例 + `agent-api-tab.test.ts` 把被拒删除的
+      断言改成本地句子 + changelog 一对，**不碰接口、无新依赖**）：`DELETE …/api/agents/:id/api/keys/:keyId`
+      在这个 Agent 已经没有这条密钥时答 404 `key_not_found`（`http/routes/agent-api.ts` —— 在别的标签页
+      删过，或列表已经过期）。API 标签页的删除确认框经 `apiErrorText` 显示这条拒绝，词典缺句子时中文
+      界面印出服务端英文（「This Agent has no key with that id.」）。见「第四百八十轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8613,6 +8621,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-17 | 7.342 | **快捷键与快捷指令保存的拒绝说成应用自己的话（两个错误码）**（`packages/web` 两本词典各补 `invalid_keybindings` / `invalid_draft_shortcuts` + `api-error-text.test.ts` 补一组两码中英用例 + `shortcut-save-failure.test.ts` 补快捷键页拒绝句取本地句子的用例 + changelog 一对，**不碰接口、无新依赖**）：`PUT /api/me/prefs` 校验账号的 `keybindings` 与 `draftShortcuts` 时答 400 这两个码，快捷键页经 `refusalText`、草稿页快捷指令编辑器经 `apiErrorText` 显示；英文原句点名内部字段（`keybindings.linux.…`），两个编辑器本来就在本地校验并镜像上限，所以本地句子兜底即可 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 文件 / 1121 通过** · cli **42 / 585** · web **394 文件 / 4342 通过 + 2 跳过**（本轮新增 2 条） · server（`--maxWorkers=3`）**240 文件 / 3443 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **33 passed**（`api-error-text.test.ts` 24、`shortcut-save-failure.test.ts` 9）· 构建 `@adelie/web` 成功 · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r477`、端口 **8982**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium 1280×900、中文界面；快捷键设置页把 `PUT /api/me/prefs` 桩成 400 `invalid_keybindings`（原话带 `keybindings.linux.…`）→ 页首拒绝槽逐字显示「快捷键没能保存到账号；这一改动只在这个浏览器里生效，重新加载后会退回账号上原来的快捷键：快捷键设置不符合要求：…」且不含英文原话；草稿页「新建快捷指令」对话框把同一路由桩成 400 `invalid_draft_shortcuts`（原话带 `draftShortcuts[0]`）→ 对话框仍开着，告警槽显示「操作被拒绝：快捷指令不符合要求：…」且不含英文原话；无 pageerror，console 只有浏览器对故意桩出的 400 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r477/shots/{invalid-keybindings-zh,invalid-draft-shortcuts-zh}.png`） · 端口只用 8982（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r477` | f4377ce76 |
 | 2026-12-17 | 7.343 | **密码引导的拒绝说成应用自己的话（五个 ssh 错误码，主句 + 原话附注）**（`packages/web` 两本词典各补 `ssh_target_invalid` / `ssh_login_failed` / `ssh_host_key_changed` / `ssh_key_install_failed` / `ssh_host_write_failed` 与 `machines.bootstrap.detailNote` + 新纯模块 `features/machines/password-bootstrap-refusal.ts`（`password-bootstrap-dialog.tsx` 验证与信任两步都改走它，主句 + 附注两段式）+ `api-error-text.test.ts` 补五码中英用例 + `password-bootstrap-refusal.test.ts` 新 5 条 + 既有 e2e `machines-password-bootstrap.spec.mjs` 改断言本地主句与附注 + changelog 一对，**不碰接口、无新依赖**）：`POST /ssh-hosts/password/probe` 与 `/password` 答这五个码，服务端句子带 ssh stderr / known_hosts 原因 / 文件系统原话；主句本地化，原话作为「服务器原话：…」附注保留（`ssh_target_invalid` 不加附注、`ssh_host_write_failed` 剥掉固定英文前缀） | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 5 个改动源码 / 测试 / spec 文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **395 文件 / 4347 通过 + 2 跳过**（本轮新增 1 文件 / 5 条） · server（`--maxWorkers=3`）**240 文件 / 3443 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **29 passed**（`api-error-text.test.ts` 24、`password-bootstrap-refusal.test.ts` 5）· 构建 `@adelie/web` 成功 · 既有 e2e `machines-password-bootstrap.spec.mjs` **5 passed（8.9 s）** · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r478`、端口 **8984**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、Playwright chromium 1280×900、中文界面；密码引导对话框把 probe 桩成 400 `ssh_login_failed`（原话 `Permission denied (publickey,password).`）→ 显示「用这个密码没能登录那台机器：…」+ 附注「服务器原话：Permission denied (publickey,password).」；桩成 400 `ssh_target_invalid`（原话带 `(shape)`）→ 只显示本地主句「这不是这一页能用的 ssh 命令：…」，不含 `shape` / 英文原话；信任步桩成 400 `ssh_host_write_failed`（原话带 `The host block could not be written to ~/.ssh/config:` 前缀）→ 显示「没能把 Host 段写进这台服务端的 ~/.ssh/config：…」+ 附注「服务器原话：EACCES: permission denied」，不含英文前缀；无 pageerror，console 只有浏览器对故意桩出的 3 个 400 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r478/shots/{ssh-login-failed-zh,ssh-target-invalid-zh,ssh-host-write-failed-zh}.png`） · 端口只用 8984（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r478` | c4941f190 |
 | 2026-12-17 | 7.344 | **会话的沙盒权限拒绝说成应用自己的话（两个错误码）**（`packages/web` 两本词典各补 `sandbox_forbidden` / `sandbox_unsupported` + `api-error-text.test.ts` 补一组两码中英用例 + `permission-refusal.test.ts` 补权限切换拒绝取本地句子的用例 + changelog 一对，**不碰接口、无新依赖**）：`services/session-service.ts` 在创建会话与 `PATCH /api/sessions/:id` 的权限档里校验 —— 非管理员把会话的文件或网络权限放宽到超过服务器的沙盒默认值答 403 `sandbox_forbidden`，服务器没有能把网络限制为本机的沙盒后端答 400 `sandbox_unsupported`；权限菜单与草稿的首条发送都经 `refusalText` / `apiErrorText` 显示，词典缺句子时中文界面印出服务端英文（带取值） | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **395 文件 / 4349 通过 + 2 跳过**（本轮新增 2 条） · server（`--maxWorkers=3`）**240 文件 / 3443 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **31 passed**（`api-error-text.test.ts` 25、`permission-refusal.test.ts` 6）· 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r479`、端口 **8986**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、中文界面；真会话的权限菜单把 `PATCH /api/sessions/*` 桩成 403 `sandbox_forbidden` + `RAW ENGLISH SERVER MESSAGE` → 输入框上方逐字显示「没能切换权限（会话仍是原来的权限）：只有管理员才能把会话的文件或网络权限放宽到超过这台服务器默认的沙盒设置：换一个更严格的权限再试。」且不含英文原话；桩成 400 `sandbox_unsupported` + 英文原话 → 逐字显示「没能切换权限（会话仍是原来的权限）：这台服务器上没有能把网络限制为本机的沙盒后端：换一个网络选项再试。」且不含 `No sandbox backend`；无 pageerror，console 只有浏览器对故意桩出的 403 / 400 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r479/shots/{sandbox-forbidden-zh,sandbox-unsupported-zh}.png`） · 端口只用 8986（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r479` | f1ccdd561 |
+| 2026-12-17 | 7.345 | **Agent API 密钥删除的拒绝说成应用自己的话（一个错误码）**（`packages/web` 两本词典各补 `key_not_found` + `api-error-text.test.ts` 补中英用例 + `agent-api-tab.test.ts` 把被拒删除的断言改成本地句子 + changelog 一对，**不碰接口、无新依赖**）：`DELETE …/api/agents/:id/api/keys/:keyId` 在这个 Agent 已经没有这条密钥时答 404 `key_not_found`（`http/routes/agent-api.ts`）；API 标签页的删除确认框经 `apiErrorText` 显示这条拒绝，词典缺句子时中文界面印出服务端英文（「This Agent has no key with that id.」） | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **395 文件 / 4350 通过 + 2 跳过**（本轮新增 1 条） · server（`--maxWorkers=3`）**240 文件 / 3443 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **47 passed**（`api-error-text.test.ts` 26、`agent-api-tab.test.ts` 21）· 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r480`、端口 **8988**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、中文界面；API 标签页先列出 `SCRATCH_PROBE_KEY`，随后由探针通过 API 把它删掉（页面列表过期），点「删除密钥」确认框再点「删除」→ 服务端真答 404 `key_not_found`，对话框逐字显示「操作被拒绝：这个 Agent 已经没有这条密钥了（可能已在别处被删除）：关掉这个对话框，刷新页面后列表就会更新。」且不含服务端英文「This Agent has no key with that id」；确认框保持打开、通知区无按钮；取消后刷新页面，过期那行消失（0 条）；无 pageerror，console 只有浏览器对故意撞出的 404 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r480/shots/agent-api-key-not-found-zh.png`） · 端口只用 8988（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r480` | 2047e25f2 |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -45823,4 +45832,68 @@ known_hosts 的原因、写 `~/.ssh/config` 失败的原话），所以照设备
   `plugin_not_shipped` / `invalid_plugins_file`（插件部署与安装状态）。
 
 **提交**：代码、测试与 changelog **`f1ccdd561`**；台账（条目 7.344、上表那一行、本节）随本文件
+另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第四百八十轮：Agent API 密钥删除的拒绝说成应用自己的话（2026-12-17，条目 7.345）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `69f98f2f6`；`git fetch origin &&
+git merge --ff-only origin/main` 报 `Already up to date`。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、本机部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、`packages/docs/**`
+与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、3.6 要模型 key、4.1–4.3
+明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节到 7.344 全勾。上一轮末尾点名的下一轮候选第一条就是
+Agent API 密钥删除的 `key_not_found`：`http/routes/agent-api.ts` 的 `DELETE …/api/keys/:keyId`
+在这个 Agent 没有那个 id 的密钥时答 404 `key_not_found`（英文句子「This Agent has no key with
+that id.」）。API 标签页的删除确认框（`features/agents/api-tab.tsx` 的 `DeleteKeyConfirm`）把拒绝
+交给 `apiErrorText`，词典里没有这个码，中文界面就印出服务端英文；那条密钥可能已在别的标签页删过、
+或列表已经过期，正是用户会撞上的那一幕。
+
+**做了什么**（web 两本词典 + 2 个测试文件 + changelog 一对）：
+
+- `packages/web/src/lib/strings.ts` / `strings-en.ts`：`errors.byCode` 各补 `key_not_found`
+  （「这个 Agent 已经没有这条密钥了（可能已在别处被删除）：关掉这个对话框，刷新页面后列表就会
+  更新。」/「This Agent no longer has that key (it may have been deleted elsewhere) — close this
+  dialog and reload the page to see the current keys.」），注释写明它只出自 `agent-api.ts` 的密钥
+  删除路由，以及确认框经 `apiErrorText` 显示。
+- `packages/web/test/api-error-text.test.ts`：新增 `describe("Agent API key refusal")`，`key_not_found`
+  中英两遍、不落回原话、中文含汉字。
+- `packages/web/test/agent-api-tab.test.ts`：把「被拒的删除把原因交出来」那条测试的断言从
+  `toContain("No such key.")` 改成 `toBe(S.errors.byCode.key_not_found)` 且不含英文原话（文件头
+  说明里「交出服务端的话」一句同步改成「交出这个码的应用自己的句子」）。
+- changelog 一对 `changelog/unreleased/2026-12-17-agent-api-key-refusal-in-app-words{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- `prettier --write` 跑过改动源码 / 测试与 changelog 一对（源码与测试报 unchanged）；`oxlint` 4 个
+  文件 **0 警告 0 错误**；`git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 /
+  662 类型）。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui
+  **133 / 1121** · cli **42 / 585** · web **395 文件 / 4350 通过 + 2 跳过**（本轮新增 1 条） ·
+  server（`--maxWorkers=3`）**240 文件 / 3443 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测
+  2 文件 **47 passed**（`api-error-text.test.ts` 26、`agent-api-tab.test.ts` 21）。
+- 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）。
+- **改后真看一眼（真服务端 + 真浏览器）**：一次性数据根 `/root/adelie-fork-data/r480`、端口 **8988**、
+  `ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、
+  Playwright chromium 1280×900、中文界面。API 标签页先列出 `SCRATCH_PROBE_KEY`，随后由探针用
+  API 把它真正删掉（页面列表因此过期），点「删除密钥」确认框再点「删除」→ 服务端真答 404
+  `key_not_found`，对话框逐字显示「操作被拒绝：这个 Agent 已经没有这条密钥了（可能已在别处被删除）：
+  关掉这个对话框，刷新页面后列表就会更新。」且不含服务端英文「This Agent has no key with that id」；
+  确认框保持打开、通知区无按钮；取消后刷新页面，过期那行消失（0 条）；无 pageerror；console 只有
+  浏览器对故意撞出的 404 打的 `Failed to load resource` 日志，应用自身无 console error。截图在
+  scratchpad 的 `r480/shots/agent-api-key-not-found-zh.png`，目视无布局破坏。
+- 端口只用 8988（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r480`，没往 `~/.penguin` / `~/.adelie` 写。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+- 下一轮候选：沿同一族继续扫差集 —— `session_create_failed` / `session_unrecoverable`（原句带核心的
+  具体原因，要像 7.343 那样考虑主句 + 附注，先核前端显示路径）；`invalid_fork_position`（七句不同
+  原因，共用一码，要权衡）；内置浏览器一族的 `too_many_tabs` / `tab_crashed` / `already_claimed` 等
+  （桌面壳侧）；以及 `plugin_not_shipped` / `invalid_plugins_file`（插件部署与安装状态）。
+
+**提交**：代码、测试与 changelog **`2047e25f2`**；台账（条目 7.345、上表那一行、本节）随本文件
 另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
