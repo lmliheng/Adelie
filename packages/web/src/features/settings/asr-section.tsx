@@ -190,6 +190,10 @@ export function AsrSection() {
         </>
       }
     >
+      <div className="space-y-1">
+        <h3 className="text-sm font-medium text-fg">{S.settings.speechBlockTitle}</h3>
+        <p className="text-xs text-fg-muted">{S.settings.speechInfo}</p>
+      </div>
       {loadRefusal !== null && (
         <p
           role="alert"

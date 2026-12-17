@@ -66,6 +66,7 @@ import type { ServerConfig } from "../../config.js";
 import type { Config, Hmr } from "../../hmr/capabilities.js";
 import type { AgentConfig } from "../../mechanisms/agents.js";
 import type { Access, ProjectConfigStore } from "../../mechanisms/projects.js";
+import type { Settings } from "../../mechanisms/settings.js";
 import type { Sessions as ManagerIface } from "../../runtime/session-manager.js";
 import { Bind, Component, Use } from "@adelie/core/kernel";
 import { agentHooksRoutes } from "./hooks.js";
@@ -86,6 +87,8 @@ export interface PluginsRouteDeps {
   manager: ManagerIface;
   /** The Project's default model, spent by the on-demand translation of a plugin file (`POST /:plugin/translate`). */
   projectConfig: Pick<ProjectConfigStore, "getDefaultModelRef" | "completeText">;
+  /** The deployment's translation key, spent instead of the Project's default model when one is set. */
+  settings: Pick<Settings, "getTranslationSettings">;
 }
 import { HttpError } from "../errors.js";
 import {
@@ -112,6 +115,7 @@ import {
   translatePluginText,
   translationCacheFile,
 } from "../../services/plugin-translation.js";
+import { completeTranslationText } from "../../services/translation.js";
 import {
   fetchPluginArchive,
   pluginArchiveTooLarge,
@@ -444,11 +448,18 @@ export function pluginLibraryRoutes(deps: PluginsRouteDeps): Hono<AppEnv> {
     if (source.length > TRANSLATE_MAX_SOURCE_CHARS) {
       throw badRequest(`This file is too long to translate (${source.length} characters).`);
     }
-    if ((await deps.projectConfig.getDefaultModelRef(projectId)) === undefined) {
+    // The deployment's own translation key (Settings › 语音和翻译) wins when it is set; without
+    // one the translation falls back to the Project's default model, as it did before that page.
+    const translationSettings = deps.settings.getTranslationSettings();
+    const hasTranslationKey = translationSettings.apiKey !== "";
+    if (
+      !hasTranslationKey &&
+      (await deps.projectConfig.getDefaultModelRef(projectId)) === undefined
+    ) {
       throw new HttpError(
         400,
-        "no_default_model",
-        "This Project has no default model yet. Add a model on the Models page and set it as the default first.",
+        "no_translation_model",
+        "No translation model is configured. Set an API key under Settings > Speech & Translation, or set a default model for this Project.",
       );
     }
     const cacheFile = translationCacheFile(deps.config.root, plugin.name, source);
@@ -460,10 +471,15 @@ export function pluginLibraryRoutes(deps: PluginsRouteDeps): Hono<AppEnv> {
           source,
           cacheFile,
           complete: (prompt) =>
-            deps.projectConfig.completeText(projectId, prompt, {
-              maxTokens: TRANSLATE_MAX_TOKENS,
-              timeoutMs: TRANSLATE_TIMEOUT_MS,
-            }),
+            hasTranslationKey
+              ? completeTranslationText(translationSettings, prompt, {
+                  maxTokens: TRANSLATE_MAX_TOKENS,
+                  timeoutMs: TRANSLATE_TIMEOUT_MS,
+                })
+              : deps.projectConfig.completeText(projectId, prompt, {
+                  maxTokens: TRANSLATE_MAX_TOKENS,
+                  timeoutMs: TRANSLATE_TIMEOUT_MS,
+                }),
           onChunk: async (text, index, total) => {
             await stream.writeSSE({
               event: "chunk",
@@ -628,6 +644,7 @@ export class PluginRoutes {
   @Use() private readonly agentConfig!: AgentConfig;
   @Use() private readonly manager!: ManagerIface;
   @Use() private readonly projectConfig!: ProjectConfigStore;
+  @Use() private readonly settings!: Settings;
   @Bind("PluginRoutes.library") libraryRoutes!: Hono<AppEnv>;
   @Bind("PluginRoutes.agent-plugins") pluginRoutes!: Hono<AppEnv>;
   @Bind("PluginRoutes.agent-hooks") hookRoutes!: Hono<AppEnv>;
@@ -638,6 +655,7 @@ export class PluginRoutes {
       agentConfigService: this.agentConfig,
       manager: this.manager,
       projectConfig: this.projectConfig,
+      settings: this.settings,
     };
     this.libraryRoutes = pluginLibraryRoutes(deps);
     this.pluginRoutes = agentPluginsRoutes(deps);

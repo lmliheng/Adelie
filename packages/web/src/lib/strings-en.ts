@@ -1038,8 +1038,14 @@ export const en: Strings = {
       `conversation keep a separate ${imageMb}MB limit that this setting does not raise — an ` +
       `inline image enters the conversation and the Trace, where its size is paid again on ` +
       `every history page and resume.`,
-    speechTitle: "Speech input",
-    /** Disclosed at the pane heading: where the audio goes, and where the key lives. */
+    speechTranslationTitle: "Speech & translation",
+    /** Disclosed at the pane heading: the three service keys this page holds and where they live. */
+    speechTranslationInfo:
+      "The service addresses, models and API keys for speech recognition, real-time voice and " +
+      "plugin documentation translation all live on this page: each service has its own fields, " +
+      "and the keys stay on this server rather than being handed to every page.",
+    speechBlockTitle: "Speech recognition",
+    /** Disclosed at the block heading: where the audio goes, and where the key lives. */
     speechInfo:
       "The browser records; the server transcribes. The recording goes to the provider below, " +
       "and the provider key stays on this server rather than being handed to every page. Once " +
@@ -1067,13 +1073,13 @@ export const en: Strings = {
     speechTestOk: (endpoint: string): string => `Reachable, at ${endpoint}`,
     /** Followed by the localized reason, or the provider's own sentence when it refused. */
     speechTestFailed: (endpoint: string): string => `Not reachable, at ${endpoint}: `,
-    realtimeTitle: "Real-time voice",
-    /** Disclosed at the pane heading: what a call is, and where the key lives. */
+    realtimeBlockTitle: "Real-time voice",
+    /** Disclosed at the block heading: what a call is, and where the key lives. */
     realtimeInfo:
       "The speech-to-speech model behind the pet's call button: the microphone goes to the " +
       "provider below, the answer is synthesized there, and the whole call is relayed by this " +
       "server, so the provider key stays here rather than being handed to the page. It is not " +
-      "the speech input above — that one transcribes, this one talks.",
+      "speech recognition above — that one transcribes, this one talks.",
     realtimeBaseUrl: "Service address",
     realtimeBaseUrlHint: "The provider's site, e.g. https://dashscope.aliyuncs.com",
     realtimeModel: "Realtime model",
@@ -1094,6 +1100,22 @@ export const en: Strings = {
     realtimeTestOk: (endpoint: string): string => `Reachable, at ${endpoint}`,
     /** Followed by the localized reason, or the provider's own sentence when it refused. */
     realtimeTestFailed: (endpoint: string): string => `Not reachable, at ${endpoint}: `,
+    translationBlockTitle: "Translation",
+    /** Disclosed at the block heading: what the translation model is for, and the default fallback. */
+    translationInfo:
+      "The model behind “Translate to Chinese” in a plugin's detail view: enter an " +
+      "OpenAI-compatible endpoint, then the model and API key. With no key stored here, " +
+      "translation falls back to the current project's default model.",
+    translationBaseUrl: "Service address",
+    translationBaseUrlHint:
+      "OpenAI-compatible endpoint: https://tokendance.space/gateway/v1 for the gateway, https://dashscope.aliyuncs.com/compatible-mode/v1 for Alibaba Bailian",
+    translationModel: "Translation model",
+    translationModelHint: "The provider's model id, e.g. deepseek-v4.1-flash",
+    translationApiKey: "API key",
+    translationApiKeyHint: "Leave empty to keep the stored key",
+    /** The two states of the stored key, shown beside the key field. */
+    translationKeyStored: "A key is stored",
+    translationKeyMissing: "No key yet — translation uses the current project's default model",
     /** The fold holding the fields a settings group marks advanced. */
     pluginAdvanced: "Advanced",
     /** A table cell its row does not let change, beside the lock mark. */
@@ -1702,7 +1724,7 @@ export const en: Strings = {
     callToolRunning: (name: string): string => `Running ${name}…`,
     /** The call button where no key is stored — the admin has one place to fix it, and it is named. */
     callNotConfigured:
-      "Real-time voice is not configured yet: ask an admin to fill in the key under Settings › Server › Real-time voice.",
+      "Real-time voice is not configured yet: ask an admin to fill in the key under Settings › Speech & translation.",
     /**
      * The ways a call fails, in this dictionary rather than in the transport or the relay: those
      * deal in codes, and a sentence belongs to the reader's language.
@@ -3570,7 +3592,9 @@ export const en: Strings = {
     showTranslation: "View translation",
     translateFailed: (reason: string): string => `Translation failed: ${reason}`,
     translateHint:
-      "Translates this document online with the current project's default model; the result is cached and the plugin files are untouched.",
+      "Translates this document online: the translation model set under Settings › Speech & translation is used when configured, otherwise the current project's default model; the result is cached and the plugin files are untouched.",
+    translateNoModel:
+      "No translation model is configured yet: set an API key under Settings › Speech & translation, or set a default model for this project.",
     usedByAgents: (n: number): string =>
       n === 0 ? "not used yet" : n === 1 ? "used by 1 agent" : `used by ${n} agents`,
     /** Title on a disabled quick-start button: it pre-selects one of the plugin's skills on the currently selected agent, so the plugin has to be installed there first. */
@@ -6805,11 +6829,11 @@ export const en: Strings = {
       payload_too_large: "The request is too large.",
       image_too_large: "The image is too large to send inline.",
       asr_not_configured:
-        "No speech model is configured — set one under Settings → Server → Speech input.",
+        "No speech recognition model is configured — set one under Settings › Speech & translation.",
       asr_unreachable:
         "The speech service could not be reached; check the service address and the network.",
       asr_credential_refused:
-        "The speech service refused this key: check the API key under Settings → Server → Speech input, then run Test connection.",
+        "The speech service refused this key: check the API key under Speech recognition on Settings › Speech & translation, then run Test connection.",
       asr_timeout: "The speech service did not answer in time; please try again.",
       asr_empty_audio: "Nothing was recorded; please try again.",
       asr_too_long: "The recording is too long; please say less.",
@@ -6818,12 +6842,15 @@ export const en: Strings = {
       invalid_asr_base_url: "The service address must be a full http(s) URL.",
       invalid_asr_model: "The model id cannot be empty.",
       invalid_asr_api_key: "The API key cannot be empty.",
+      invalid_translation_base_url: "The service address must be a full http(s) URL.",
+      invalid_translation_model: "The translation model id cannot be empty.",
+      invalid_translation_api_key: "The API key cannot be empty.",
       realtime_not_configured:
-        "No real-time voice model is configured — set one under Settings → Server → Real-time voice.",
+        "No real-time voice model is configured — set one under Settings › Speech & translation.",
       realtime_unreachable:
         "The speech service could not be reached; check the service address and the network.",
       realtime_credential_refused:
-        "The speech service refused this key: check the API key under Settings → Server → Real-time voice, then run Test connection.",
+        "The speech service refused this key: check the API key under Real-time voice on Settings › Speech & translation, then run Test connection.",
       realtime_timeout: "The speech service did not answer in time; please try again.",
       invalid_realtime_base_url: "The service address must be a full http(s) URL.",
       invalid_realtime_model: "The realtime model cannot be empty.",

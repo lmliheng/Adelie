@@ -126,6 +126,7 @@ import { ProjectAdminRoutes } from "./http/routes/projects.js";
 import { AdminRoutes } from "./http/routes/admin.js";
 import { AsrRoutes } from "./http/routes/asr.js";
 import { RealtimeRoutes } from "./http/routes/realtime.js";
+import { TranslationRoutes } from "./http/routes/translation.js";
 import { NotificationsRoutes } from "./http/routes/notifications.js";
 import { MeRoutes } from "./http/routes/me.js";
 import { UserVaultRoutes } from "./http/routes/user-vault.js";
@@ -518,6 +519,7 @@ export class CompanyModule {}
     FeedbackRoutes,
     AsrRoutes,
     RealtimeRoutes,
+    TranslationRoutes,
     HmrRoutes,
     DesktopRoutes,
     DesktopUpdateRoutes,

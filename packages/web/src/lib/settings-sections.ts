@@ -37,8 +37,7 @@ export type SettingsSectionKey =
   | "privacy"
   | "proxy"
   | "uploads"
-  | "speech"
-  | "realtime"
+  | "speechTranslation"
   | "company"
   | "agentApi"
   | "storage"
@@ -82,12 +81,10 @@ const SECTION_RULES: ReadonlyArray<SettingsSection & { visible(viewer: SettingsV
     { key: "network", group: "server", visible: () => true },
     { key: "proxy", group: "server", visible: (v) => v.isAdmin },
     { key: "uploads", group: "server", visible: (v) => v.isAdmin },
-    // Speech input: the key the server transcribes with is one per deployment, so this is the
-    // admin's page too — the microphone in every composer then works for every member.
-    { key: "speech", group: "server", visible: (v) => v.isAdmin },
-    // Real-time voice: the desktop pet's call. Server-global for the same reason — the relay runs
-    // here, so the key is the deployment's and every member's pet can talk through it.
-    { key: "realtime", group: "server", visible: (v) => v.isAdmin },
+    // Speech and translation: the deployment-wide keys for speech recognition, real-time voice and
+    // plugin translation. All three services run on this server, so one key per service is the
+    // deployment's and serves every member; this is the admin's page like the other server keys.
+    { key: "speechTranslation", group: "server", visible: (v) => v.isAdmin },
     // The company-mode master switch: server-global like the proxy and upload limits.
     { key: "company", group: "server", visible: (v) => v.isAdmin },
     // Whether any Agent's public API answers at all: server-global, like company mode.

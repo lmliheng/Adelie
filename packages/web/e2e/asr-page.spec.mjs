@@ -41,7 +41,7 @@ const KEY_MISSING = "尚未保存密钥，语音输入暂不可用";
 const BASE_URL_REFUSED = "服务地址必须是完整的 http(s) 地址。";
 /** S.errors.byCode.asr_credential_refused. */
 const CREDENTIAL_REFUSED =
-  "语音服务不认这把密钥：到「设置 → 服务器 → 语音输入」检查 API 密钥，改完点「测试连通性」。";
+  "语音服务不认这把密钥：到「设置 › 语音和翻译」的「语音识别」检查 API 密钥，改完点「测试连通性」。";
 /** The endpoint the stubbed check reports, and the sentence it produces. */
 const ENDPOINT = "ws://127.0.0.1:9/asr/v1";
 const CHECK_OK = `连通正常，用的是 ${ENDPOINT}`;
@@ -98,14 +98,14 @@ async function setSpeech(page, baseUrl, model, apiKey) {
   return storedSpeech(page);
 }
 
-/** The account menu, then 设置, then 语音输入 — the way a person opens it. */
+/** The account menu, then 设置, then 语音和翻译 — the way a person opens it. */
 async function openSpeech(page) {
   // The account button shares its name with the Project switcher, so take the last match.
   await page.getByRole("button", { name: ADMIN_ID }).last().click();
   await page.getByRole("menuitem", { name: "设置", exact: true }).click();
   const settings = page.getByRole("dialog", { name: "设置" });
   await expect(settings).toBeVisible();
-  await settings.getByRole("button", { name: "语音输入", exact: true }).click();
+  await settings.getByRole("button", { name: "语音和翻译", exact: true }).click();
   return settings;
 }
 

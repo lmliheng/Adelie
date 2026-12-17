@@ -1113,8 +1113,13 @@ export const zh = {
     uploadLimitsInfo: (count: number, imageMb: number): string =>
       `一条消息最多 ${count} 个附件；对话内嵌图片另有 ${imageMb}MB 上限，不随此设置变化——` +
       `图片会进入对话与轨迹，每次翻阅历史与恢复会话都要重新付出它的体积。`,
-    speechTitle: "语音输入",
-    /** Disclosed at the pane heading: where the audio goes, and where the key lives. */
+    speechTranslationTitle: "语音和翻译",
+    /** Disclosed at the pane heading: the three service keys this page holds and where they live. */
+    speechTranslationInfo:
+      "语音识别、实时语音和插件文档翻译用的服务商地址、模型与 API 密钥都在这一页：三项服务各自填写，" +
+      "密钥只留在这台服务器上，不随页面下发。",
+    speechBlockTitle: "语音识别",
+    /** Disclosed at the block heading: where the audio goes, and where the key lives. */
     speechInfo:
       "录音在浏览器里完成，识别在服务器上做：录音交给下列服务商转成文字，服务商密钥只留在这台服务器上，" +
       "不随页面下发。配好之后，聊天输入框的麦克风按钮就能用。两家用同一套协议、同一个模型，只有站点不同。",
@@ -1140,11 +1145,11 @@ export const zh = {
     speechTestOk: (endpoint: string): string => `连通正常，用的是 ${endpoint}`,
     /** Followed by the localized reason, or the provider's own sentence when it refused. */
     speechTestFailed: (endpoint: string): string => `连不通，用的是 ${endpoint}：`,
-    realtimeTitle: "实时语音",
-    /** Disclosed at the pane heading: what a call is, and where the key lives. */
+    realtimeBlockTitle: "实时语音",
+    /** Disclosed at the block heading: what a call is, and where the key lives. */
     realtimeInfo:
       "桌宠「打电话」用的语音对话模型：麦克风的声音交给下列服务商，回答也由它合成，一整条通话由服务器中转，" +
-      "服务商密钥只留在这台服务器上，不随页面下发。它和上面的「语音输入」是两回事——那个是听写，这个是对话。",
+      "服务商密钥只留在这台服务器上，不随页面下发。它和上面的「语音识别」是两回事——那个是听写，这个是对话。",
     realtimeBaseUrl: "服务地址",
     realtimeBaseUrlHint: "服务商的站点地址，例如 https://dashscope.aliyuncs.com",
     realtimeModel: "实时模型",
@@ -1166,6 +1171,21 @@ export const zh = {
     realtimeTestOk: (endpoint: string): string => `连通正常，用的是 ${endpoint}`,
     /** Followed by the localized reason, or the provider's own sentence when it refused. */
     realtimeTestFailed: (endpoint: string): string => `连不通，用的是 ${endpoint}：`,
+    translationBlockTitle: "翻译",
+    /** Disclosed at the block heading: what the translation model is for, and the default fallback. */
+    translationInfo:
+      "插件详情里「翻译成中文」用的模型：服务地址填 OpenAI 兼容的接口，再填模型与 API 密钥。" +
+      "密钥留空时，翻译改用当前项目的默认模型。",
+    translationBaseUrl: "服务地址",
+    translationBaseUrlHint:
+      "OpenAI 兼容的接口地址：词元跳动填 https://tokendance.space/gateway/v1，阿里百炼填 https://dashscope.aliyuncs.com/compatible-mode/v1",
+    translationModel: "翻译模型",
+    translationModelHint: "服务商那边的模型 ID，例如 deepseek-v4.1-flash",
+    translationApiKey: "API 密钥",
+    translationApiKeyHint: "留空表示沿用已保存的密钥",
+    /** The two states of the stored key, shown beside the key field. */
+    translationKeyStored: "已保存密钥",
+    translationKeyMissing: "尚未保存密钥，翻译将使用当前项目的默认模型",
     /** The fold holding the fields a settings group marks advanced. */
     pluginAdvanced: "高级选项",
     /** A table cell its row does not let change, beside the lock mark. */
@@ -1760,7 +1780,7 @@ export const zh = {
     /** The tool the pet is running on this machine, by its own name. */
     callToolRunning: (name: string): string => `正在用 ${name}…`,
     /** The call button where no key is stored — the admin has one place to fix it, and it is named. */
-    callNotConfigured: "还没配置实时语音：请管理员在「设置 › 服务器 › 实时语音」里填上密钥。",
+    callNotConfigured: "还没配置实时语音：请管理员在「设置 › 语音和翻译」里填上密钥。",
     /**
      * The ways a call fails, in this dictionary rather than in the transport or the relay: those
      * deal in codes (the socket did not open, the server closed it, the provider refused the key),
@@ -3640,7 +3660,10 @@ export const zh = {
     showOriginal: "查看原文",
     showTranslation: "查看译文",
     translateFailed: (reason: string): string => `翻译失败：${reason}`,
-    translateHint: "用当前项目的默认模型在线翻译这篇文档；结果会缓存，不会改动插件文件。",
+    translateHint:
+      "在线翻译这篇文档：优先用「设置 › 语音和翻译」里配置的翻译模型，未配置时用当前项目的默认模型；结果会缓存，不会改动插件文件。",
+    translateNoModel:
+      "还没有配置翻译模型：请在「设置 › 语音和翻译」里填写翻译密钥，或给当前项目设一个默认模型。",
     usedByAgents: (n: number): string => (n === 0 ? "未被使用" : `${n} 个 Agent 在用`),
     /** Title on a disabled quick-start button: it pre-selects one of the plugin's skills on the currently selected Agent, so the plugin has to be installed there first. */
     quickInvokeNeedsInstall: "先在当前 Agent 安装该插件后才能快捷调用",
@@ -6912,10 +6935,10 @@ export const zh = {
       too_many_files: "一条消息附加的文件过多。",
       payload_too_large: "请求体过大。",
       image_too_large: "图片过大，无法随对话发送。",
-      asr_not_configured: "还没有配置语音识别模型，请在「设置 → 服务器 → 语音输入」里配置。",
+      asr_not_configured: "还没有配置语音识别模型，请在「设置 › 语音和翻译」里配置。",
       asr_unreachable: "连不上语音服务，请检查设置里的服务地址与网络。",
       asr_credential_refused:
-        "语音服务不认这把密钥：到「设置 → 服务器 → 语音输入」检查 API 密钥，改完点「测试连通性」。",
+        "语音服务不认这把密钥：到「设置 › 语音和翻译」的「语音识别」检查 API 密钥，改完点「测试连通性」。",
       asr_timeout: "语音服务没有及时返回结果，请再试一次。",
       asr_empty_audio: "没有录到声音，请再试一次。",
       asr_too_long: "录音太长了，请说得短一点。",
@@ -6924,10 +6947,13 @@ export const zh = {
       invalid_asr_base_url: "服务地址必须是完整的 http(s) 地址。",
       invalid_asr_model: "识别模型不能为空。",
       invalid_asr_api_key: "API 密钥不能为空。",
-      realtime_not_configured: "还没有配置实时语音模型，请在「设置 → 服务器 → 实时语音」里配置。",
+      invalid_translation_base_url: "服务地址必须是完整的 http(s) 地址。",
+      invalid_translation_model: "翻译模型不能为空。",
+      invalid_translation_api_key: "API 密钥不能为空。",
+      realtime_not_configured: "还没有配置实时语音模型，请在「设置 › 语音和翻译」里配置。",
       realtime_unreachable: "连不上语音服务，请检查设置里的服务地址与网络。",
       realtime_credential_refused:
-        "语音服务不认这把密钥：到「设置 → 服务器 → 实时语音」检查 API 密钥，改完点「测试连通性」。",
+        "语音服务不认这把密钥：到「设置 › 语音和翻译」的「实时语音」检查 API 密钥，改完点「测试连通性」。",
       realtime_timeout: "语音服务没有及时返回结果，请再试一次。",
       invalid_realtime_base_url: "服务地址必须是完整的 http(s) 地址。",
       invalid_realtime_model: "实时模型不能为空。",

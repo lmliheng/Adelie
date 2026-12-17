@@ -7,6 +7,8 @@
  * opens, and a non-member, a missing file and a non-Markdown file are turned away.
  */
 import fs from "node:fs/promises";
+import http from "node:http";
+import type { AddressInfo } from "node:net";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { UtilityCompletion } from "../src/services/project-config-service.js";
@@ -116,9 +118,65 @@ describe("plugin translate route", () => {
     t.deps.projectConfigService.getDefaultModelRef = async () => undefined;
     const res = await translate({ projectId: project, path: "skills/demo/SKILL.md" });
     expect(res.status).toBe(400);
-    const body = (await res.json()) as { error: { code: string } };
-    expect(body.error.code).toBe("no_default_model");
+    const body = (await res.json()) as { error: { code: string; message: string } };
+    expect(body.error.code).toBe("no_translation_model");
     expect(prompts).toEqual([]);
+  });
+
+  it("uses the deployment's translation key instead of the Project's default model when set", async () => {
+    const bodies: Array<Record<string, unknown>> = [];
+    const server = http.createServer((req, res) => {
+      let body = "";
+      req.on("data", (c) => (body += c));
+      req.on("end", () => {
+        bodies.push(JSON.parse(body) as Record<string, unknown>);
+        res.writeHead(200, { "content-type": "text/event-stream" });
+        const chunk = (delta: Record<string, unknown>, finish: string | null = null) =>
+          `data: ${JSON.stringify({
+            id: "chatcmpl-translate",
+            object: "chat.completion.chunk",
+            created: 0,
+            model: "translate-model",
+            choices: [{ index: 0, delta, finish_reason: finish }],
+          })}\n\n`;
+        res.write(chunk({ role: "assistant", content: "" }));
+        res.write(chunk({ content: "# 演示技能" }));
+        res.write(chunk({}, "stop"));
+        res.write(
+          `data: ${JSON.stringify({
+            id: "chatcmpl-translate",
+            object: "chat.completion.chunk",
+            created: 0,
+            model: "translate-model",
+            choices: [],
+            usage: { prompt_tokens: 3, completion_tokens: 3, total_tokens: 6 },
+          })}\n\n`,
+        );
+        res.write("data: [DONE]\n\n");
+        res.end();
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const port = (server.address() as AddressInfo).port;
+    try {
+      t.deps.serverSettingsRepo.setTranslationSettings({
+        baseUrl: `http://127.0.0.1:${port}/v1`,
+        model: "translate-model",
+        apiKey: "sk-translation",
+      });
+      // The Project has no default model at all: the stored key alone is enough to translate.
+      t.deps.projectConfigService.getDefaultModelRef = async () => undefined;
+      const res = await translate({ projectId: project, path: "skills/demo/SKILL.md" });
+      expect(res.status).toBe(200);
+      const body = await res.text();
+      expect(body).toContain("# 演示技能");
+      expect(body).toContain("event: done");
+      expect(prompts).toEqual([]);
+      expect(bodies).toHaveLength(1);
+      expect(bodies[0]?.model).toBe("translate-model");
+    } finally {
+      server.close();
+    }
   });
 
   it("turns away a non-member, an unknown file, a non-Markdown file and a bad request", async () => {

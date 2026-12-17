@@ -575,6 +575,35 @@ export interface RealtimeStatusResponse {
 }
 
 /**
+ * Translation — the server-global model behind on-demand Chinese translation of plugin
+ * documentation (GET|PUT /api/translation/config, admin only), configured beside the speech keys
+ * on the 语音和翻译 settings page.
+ *
+ * `baseUrl` and `model` are never empty (an unset one reads as the built-in default), so the page
+ * shows what a translation would use. `apiKey` is write-only — the read carries `hasKey`
+ * instead — and an empty key means the translation falls back to the Project's default model.
+ */
+export interface TranslationConfig {
+  /** The OpenAI-compatible endpoint, e.g. `https://tokendance.space/gateway/v1`. */
+  baseUrl: string;
+  /** The upstream model id. */
+  model: string;
+  /** Whether a key is stored. The key itself never crosses this boundary. */
+  hasKey: boolean;
+}
+
+export interface TranslationConfigResponse {
+  config: TranslationConfig;
+}
+
+export interface TranslationConfigUpdateRequest {
+  baseUrl?: string;
+  model?: string;
+  /** Omitted or empty keeps the stored key; a non-empty value replaces it. */
+  apiKey?: string;
+}
+
+/**
  * The data root's storage ledger (GET /api/admin/storage) — what is on disk under
  * `ADELIE_HOME`, what each thing is for, and what a person could clean up.
  *

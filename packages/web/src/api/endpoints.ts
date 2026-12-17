@@ -258,6 +258,8 @@ import type {
   TraceEventsResponse,
   TraceImportRequest,
   TraceImportResponse,
+  TranslationConfigResponse,
+  TranslationConfigUpdateRequest,
   UiPrefs,
   UpdateCheckResponse,
   UpdateJobStatus,
@@ -459,6 +461,17 @@ export const testRealtimeConfig = (body: RealtimeTestRequest) =>
  * may read this — it is what lets the pet offer a call button only where one can lead somewhere.
  */
 export const getRealtimeStatus = () => apiFetch<RealtimeStatusResponse>("/api/realtime/status");
+
+/**
+ * Translation (admin only): the server-global OpenAI-compatible site, model and key the on-demand
+ * plugin-document translation asks with. The read is masked — it carries `hasKey`, never the key.
+ */
+export const getTranslationConfig = () =>
+  apiFetch<TranslationConfigResponse>("/api/translation/config");
+
+/** Stores the translation settings; an omitted or empty `apiKey` keeps the stored one. */
+export const putTranslationConfig = (body: TranslationConfigUpdateRequest) =>
+  apiFetch<TranslationConfigResponse>("/api/translation/config", { method: "PUT", body });
 
 /*
  * Plugin configuration is kept by each server in its own database, so `server` names the

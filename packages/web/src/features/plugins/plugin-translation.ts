@@ -106,11 +106,17 @@ export function interpretPluginTranslationEvent(evt: PluginSseEvent): PluginTran
   return { kind: "ignore" };
 }
 
-/** A failure's display text: known codes localize (no default model, network), others say why. */
+/**
+ * A failure's display text: known codes localize (no translation model — either spelling — and
+ * network), others say why.
+ */
 export function pluginTranslationErrorText(err: unknown): string {
   if (err instanceof ApiError) {
+    if (err.code === "no_translation_model" || err.code === "no_default_model") {
+      return S.plugins.translateNoModel;
+    }
     const text = apiErrorText(err);
-    if (err.code === "no_default_model" || err.code === "network_error") return text;
+    if (err.code === "network_error") return text;
     return S.plugins.translateFailed(text);
   }
   return S.plugins.translateFailed(S.common.unknownError);

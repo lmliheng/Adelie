@@ -14,9 +14,18 @@ import {
   DEFAULT_REALTIME_MODEL,
   DEFAULT_REALTIME_VOICE,
 } from "../../services/realtime.js";
+import {
+  DEFAULT_TRANSLATION_BASE_URL,
+  DEFAULT_TRANSLATION_MODEL,
+} from "../../services/translation.js";
 import { Component, Use } from "@adelie/core/kernel";
 import type { Db } from "../../hmr/capabilities.js";
-import type { AsrSettings, RealtimeSettings, Settings } from "../../mechanisms/settings.js";
+import type {
+  AsrSettings,
+  RealtimeSettings,
+  Settings,
+  TranslationSettings,
+} from "../../mechanisms/settings.js";
 
 /** Key of the "application uses the proxy" switch (the server's own outbound dispatcher); default on. */
 const PROXY_FOR_APP_KEY = "proxy_for_app";
@@ -55,6 +64,11 @@ const REALTIME_BASE_URL_KEY = "realtimeBaseUrl";
 const REALTIME_MODEL_KEY = "realtimeModel";
 const REALTIME_VOICE_KEY = "realtimeVoice";
 const REALTIME_API_KEY = "realtimeApiKey";
+
+/** Translation: the OpenAI-compatible site, the model id, and the key (see getTranslationSettings). */
+const TRANSLATION_BASE_URL_KEY = "translationBaseUrl";
+const TRANSLATION_MODEL_KEY = "translationModel";
+const TRANSLATION_API_KEY = "translationApiKey";
 
 @Component()
 export class ServerSettingsRepo implements Settings {
@@ -240,6 +254,25 @@ export class ServerSettingsRepo implements Settings {
     this.set(REALTIME_MODEL_KEY, JSON.stringify(value.model));
     this.set(REALTIME_VOICE_KEY, JSON.stringify(value.voice));
     this.set(REALTIME_API_KEY, JSON.stringify(value.apiKey));
+  }
+
+  /**
+   * Translation settings, read the same way as the speech ones: the site and the model fall back
+   * to the built-in defaults so the page shows what a translation would use; the key has none,
+   * and an empty one means the translation falls back to the Project's default model.
+   */
+  getTranslationSettings(): TranslationSettings {
+    return {
+      baseUrl: this.getString(TRANSLATION_BASE_URL_KEY, DEFAULT_TRANSLATION_BASE_URL),
+      model: this.getString(TRANSLATION_MODEL_KEY, DEFAULT_TRANSLATION_MODEL),
+      apiKey: this.getString(TRANSLATION_API_KEY, ""),
+    };
+  }
+
+  setTranslationSettings(value: TranslationSettings): void {
+    this.set(TRANSLATION_BASE_URL_KEY, JSON.stringify(value.baseUrl));
+    this.set(TRANSLATION_MODEL_KEY, JSON.stringify(value.model));
+    this.set(TRANSLATION_API_KEY, JSON.stringify(value.apiKey));
   }
 
   /** A stored JSON string, or `fallback` when the row is absent, unreadable, blank or not a string. */

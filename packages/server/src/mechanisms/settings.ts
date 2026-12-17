@@ -27,6 +27,8 @@ export abstract class Settings {
   abstract setAsrSettings(value: AsrSettings): void;
   abstract getRealtimeSettings(): RealtimeSettings;
   abstract setRealtimeSettings(value: RealtimeSettings): void;
+  abstract getTranslationSettings(): TranslationSettings;
+  abstract setTranslationSettings(value: TranslationSettings): void;
 }
 
 /**
@@ -64,6 +66,25 @@ export interface RealtimeSettings {
   model: string;
   /** The voice the model answers in, e.g. `Tina`. */
   voice: string;
+  /** The stored key, or "" when none has been saved yet. */
+  apiKey: string;
+}
+
+/**
+ * What the on-demand plugin-document translation runs on: the provider's site (an
+ * OpenAI-compatible chat endpoint), the model id, and the key to ask with. Server-global like
+ * the speech settings above — the translation runs here, so the key belongs to the deployment
+ * rather than to any Project's model list. An empty key means "not configured this way": the
+ * translation falls back to the Project's default model.
+ *
+ * `baseUrl` and `model` are never empty: an unset one reads as the built-in default, so the
+ * settings page always shows what a translation would actually use.
+ */
+export interface TranslationSettings {
+  /** The OpenAI-compatible endpoint, e.g. `https://tokendance.space/gateway/v1`. */
+  baseUrl: string;
+  /** The upstream model id, e.g. `deepseek-v4.1-flash`. */
+  model: string;
   /** The stored key, or "" when none has been saved yet. */
   apiKey: string;
 }

@@ -64,6 +64,9 @@ function memorySettings(maxMb = 7): Settings {
     // Nor is the pet's real-time voice: the same "nothing configured" reading.
     getRealtimeSettings: () => ({ baseUrl: "", model: "", voice: "", apiKey: "" }),
     setRealtimeSettings: () => {},
+    // Nor is the translation model: no key, so the Project-default fallback applies.
+    getTranslationSettings: () => ({ baseUrl: "", model: "", apiKey: "" }),
+    setTranslationSettings: () => {},
   };
 }
 

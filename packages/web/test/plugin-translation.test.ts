@@ -102,11 +102,18 @@ describe("interpretPluginTranslationEvent", () => {
 });
 
 describe("pluginTranslationErrorText", () => {
-  it("shows the localized no-default-model sentence without the failure prefix", () => {
-    const text = pluginTranslationErrorText(
-      new ApiError(400, "no_default_model", "This Project has no default model yet."),
-    );
-    expect(text).toBe(S.errors.noDefaultModel);
+  it("shows the localized no-translation-model sentence without the failure prefix", () => {
+    expect(
+      pluginTranslationErrorText(
+        new ApiError(400, "no_translation_model", "No translation model is configured."),
+      ),
+    ).toBe(S.plugins.translateNoModel);
+    // The earlier server spelling still lands on the same sentence.
+    expect(
+      pluginTranslationErrorText(
+        new ApiError(400, "no_default_model", "This Project has no default model yet."),
+      ),
+    ).toBe(S.plugins.translateNoModel);
   });
 
   it("wraps any other server reason in the translate-failed sentence", () => {

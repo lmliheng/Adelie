@@ -1,5 +1,5 @@
 /**
- * Regression: a refused save or check of the speech input (Settings → 服务器 → 语音输入) says why
+ * Regression: a refused save or check of the speech input (Settings › 语音和翻译 → 语音识别) says why
  * in the section itself, once, and the sentence outlives the six seconds a toast lives.
  *
  * Both verbs write or probe the same three fields, and a failure that is about the form as a whole
@@ -60,14 +60,14 @@ async function ready(page) {
   return projectId;
 }
 
-/** The settings dialog, opened the way a person opens it: the user menu, then 语音输入. */
+/** The settings dialog, opened the way a person opens it: the user menu, then 语音和翻译. */
 async function openSpeech(page) {
   // The user menu shares its name with the Project switcher, so take the last match (as chat.spec).
   await page.getByRole("button", { name: ADMIN_ID }).last().click();
   await page.getByRole("menuitem", { name: "设置", exact: true }).click();
   const settings = page.getByRole("dialog", { name: "设置" });
   await expect(settings).toBeVisible();
-  await settings.getByRole("button", { name: "语音输入", exact: true }).click();
+  await settings.getByRole("button", { name: "语音和翻译", exact: true }).click();
   return settings;
 }
 
