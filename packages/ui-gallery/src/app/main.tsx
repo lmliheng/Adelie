@@ -32,7 +32,6 @@ const SETTINGS_PAGES = [
   "proxy",
   "uploads",
   "company",
-  "plugins",
   "storage",
   "users",
 ] as const satisfies readonly SettingsSectionKey[];

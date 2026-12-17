@@ -2803,6 +2803,9 @@ router
     }
     return { files };
   })
+  // On-demand translation spends the Project's default model on the server, so the demo does
+  // not pretend to do it.
+  .post("/api/plugins/:plugin/translate", () => readOnly("translate a plugin file"))
   // An import needs a server: the upload's zip would have to be unpacked and validated, and the
   // download fetched — the demo has neither, the same as the two archive installs (see
   // skills/hooks above). The directory line and the delete below are the demo's own state, so
