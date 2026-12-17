@@ -5272,6 +5272,18 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       （`admin-notifications-section.tsx`）都经 `apiErrorText` 显示，词典缺句子时中文界面印出
       服务端英文（「No notice … for this account.」）。见「第四百八十二轮」一节。
 
+- [x] **7.348 会话创建与恢复的拒绝说成应用自己的话（两个错误码，主句 + 原话附注）**
+      （**2026-12-18 第四百八十三轮**落地，提交见「已完成的轮次」；`packages/web` 两本词典各补
+      `session_create_failed` / `session_unrecoverable` 与 `errors.detailNote`，`api-error.ts` 的
+      `DETAIL_CODES` 给这两个码接上服务端原话附注 + `api-error-text.test.ts` 补两码中英用例 +
+      `first-send-refusal.test.ts` / `message-send-refusal.test.ts` 各补一条发送拒绝槽用例 +
+      changelog 一对，**不碰接口、无新依赖**）：`services/session-service.ts` 把 core 的创建失败
+      （模型不在项目配置里、工作区不存在或不是目录等）收成 400 `session_create_failed`，
+      `runtime/session-manager.ts` 的 `toUnrecoverableError` 把恢复失败（模型已删、Trace 缺
+      `session_meta`、历史损坏等）收成 409 `session_unrecoverable`；具体原因只在服务端原话里，
+      草稿首条发送、`/model` 切换、`/agent` 手递与会话恢复都经 `apiErrorText` 显示 —— 缺一句，中文
+      界面就印出服务端英文。现在本地主句后接「服务器原话：…」保留原因。见「第四百八十三轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8644,6 +8656,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-17 | 7.345 | **Agent API 密钥删除的拒绝说成应用自己的话（一个错误码）**（`packages/web` 两本词典各补 `key_not_found` + `api-error-text.test.ts` 补中英用例 + `agent-api-tab.test.ts` 把被拒删除的断言改成本地句子 + changelog 一对，**不碰接口、无新依赖**）：`DELETE …/api/agents/:id/api/keys/:keyId` 在这个 Agent 已经没有这条密钥时答 404 `key_not_found`（`http/routes/agent-api.ts`）；API 标签页的删除确认框经 `apiErrorText` 显示这条拒绝，词典缺句子时中文界面印出服务端英文（「This Agent has no key with that id.」） | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **395 文件 / 4350 通过 + 2 跳过**（本轮新增 1 条） · server（`--maxWorkers=3`）**240 文件 / 3443 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **47 passed**（`api-error-text.test.ts` 26、`agent-api-tab.test.ts` 21）· 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r480`、端口 **8988**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、中文界面；API 标签页先列出 `SCRATCH_PROBE_KEY`，随后由探针通过 API 把它删掉（页面列表过期），点「删除密钥」确认框再点「删除」→ 服务端真答 404 `key_not_found`，对话框逐字显示「操作被拒绝：这个 Agent 已经没有这条密钥了（可能已在别处被删除）：关掉这个对话框，刷新页面后列表就会更新。」且不含服务端英文「This Agent has no key with that id」；确认框保持打开、通知区无按钮；取消后刷新页面，过期那行消失（0 条）；无 pageerror，console 只有浏览器对故意撞出的 404 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r480/shots/agent-api-key-not-found-zh.png`） · 端口只用 8988（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r480` | 2047e25f2 |
 | 2026-12-17 | 7.346 | **插件部署的拒绝说成应用自己的话（两个错误码）**（`packages/web` 两本词典各补 `plugin_not_shipped` / `invalid_plugins_file` + `api-error-text.test.ts` 补一组两码中英用例 + `sandbox-backend-refusal.test.ts` 补安装请求被拒取本地句子的用例 + changelog 一对，**不碰接口、无新依赖**）：`http/routes/plugins-installed.ts` 的 `/api/projects/:p/plugins/installed` 在请求的插件没有随当前构建提供时答 400 `plugin_not_shipped`，项目插件表读不出来时（`.project_config.toml` 被改坏等）答 400 `invalid_plugins_file`；插件页的安装确认框与设置里沙箱卡片的安装提示都经 `apiErrorText` / `refusalText` 显示，词典缺句子时中文界面印出服务端英文（带包名或解析报错） | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，219 接口 / 663 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **395 文件 / 4352 通过 + 2 跳过**（本轮新增 2 条） · server（`--maxWorkers=3`）**241 文件 / 3451 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **36 passed**（`api-error-text.test.ts` 27、`sandbox-backend-refusal.test.ts` 9）· 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r481`、端口 **8987**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、中文界面；插件页的模块行（列表读与安装写按 e2e 口径桩供给）按「安装」确认框的「安装」：第一次 POST 桩成 400 `plugin_not_shipped` + 英文原话 → 框里逐字显示「操作被拒绝：这个插件没有随当前版本一起提供：只能安装内置插件，刷新页面看最新可用的插件。」且不含「does not ship with this build」；第二次 POST 桩成 400 `invalid_plugins_file` + 英文原话（带解析报错）→ 逐字显示「操作被拒绝：这个项目的插件列表读不出来（项目的 `.project_config.toml` 可能被改坏了）：检查配置里的插件表后再试。」且不含「could not be read」；确认框保持打开、通知区无按钮；无 pageerror；console 只有浏览器对故意桩出的 400 打的 `Failed to load resource` 日志，应用自身无 console error。截图 `r481/shots/plugins-deployment-refusal-zh.png`，目视无布局破坏。 | e9ae69df9 |
 | 2026-12-17 | 7.347 | **通知的拒绝说成应用自己的话（一个错误码）**（`packages/web` 两本词典各补 `notification_not_found` + `api-error-text.test.ts` 补中英用例 + `notifications.test.ts` 补被拒已读取本地句子的用例 + changelog 一对，**不碰接口、无新依赖**）：`http/routes/notifications.ts` 的 `POST /api/notifications/:id/read`（标记已读）与 `DELETE /api/admin/notifications/:id`（管理员撤下）在这条通知已经不在时答 404 `notification_not_found`（英文句子带通知 id）；收件箱的已读失败（`state/notifications.tsx`）与管理员删除确认框（`admin-notifications-section.tsx`）都经 `apiErrorText` 显示，词典缺句子时中文界面印出服务端英文（「No notice … for this account.」） | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，219 接口 / 663 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **396 文件 / 4357 通过 + 2 跳过**（本轮新增 2 条；其余 3 条来自另一条线的 `eb90cafdc` 翻译连通性测试） · server（`--maxWorkers=3`）**241 文件 / 3454 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **42 passed**（`api-error-text.test.ts` 28、`notifications.test.ts` 14）· **反证（单测）**：把两本词典退到 `HEAD`、只跑目标 2 文件 → **1 failed / 41 passed**（`notifications.test.ts` 新用例红：错误是服务端英文原话「No notice 9 for this account.」，与本地句子对不上）；还原后 sha256 与留底一致 → 42 全过 · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r482`、端口 **8991**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、中文界面；管理员发一条通知、页面打开收件箱后由 API 撤下这条通知（列表因此过期），点「标为已读」→ 真服务端答 404 `notification_not_found`，收件箱逐字显示「读取失败：这条通知已经不存在了（可能已被管理员撤下，或在别处处理过了）：关掉这个窗口、刷新页面就能看到当前的通知。」且不含「No notice」；无 pageerror，console 只有浏览器对故意撞出的 404 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r482/shots/notification-not-found-zh.png`，目视无布局破坏）· 端口只用 8991（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r482` | 727641c6a |
+| 2026-12-18 | 7.348 | **会话创建与恢复的拒绝说成应用自己的话（两个错误码，主句 + 原话附注）**（`packages/web` 两本词典各补 `session_create_failed` / `session_unrecoverable` 与 `errors.detailNote`，`api-error.ts` 的 `DETAIL_CODES` 给这两个码把服务端原话接在本地主句后 + `api-error-text.test.ts` 补两码中英用例 + `first-send-refusal.test.ts` / `message-send-refusal.test.ts` 各补一条 + changelog 一对，**不碰接口、无新依赖**）：`services/session-service.ts` 把 core 创建失败收成 400 `session_create_failed`，`runtime/session-manager.ts` 的 `toUnrecoverableError` 把恢复失败收成 409 `session_unrecoverable`；具体原因只在服务端英文原话里，草稿首条发送、`/model` 切换、`/agent` 手递与会话恢复都经 `apiErrorText` 显示，词典缺句子时中文界面只印英文 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，219 接口 / 663 类型）· 6 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **396 文件 / 4361 通过 + 2 跳过**（本轮新增 4 条） · server（`--maxWorkers=3`）**241 文件 / 3454 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 3 文件 **77 passed**（`api-error-text.test.ts` 30、`first-send-refusal.test.ts` 9、`message-send-refusal.test.ts` 38）· 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器（两态）**：一次性数据根 `/root/adelie-fork-data/r483e`、端口 **8992**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、中文界面；① 草稿页已缓存默认模型 `custom/claude-4-8` 后由 API 把它从项目配置移除，点发送 → 真服务端答 400 `session_create_failed`，`draft-send-refusal` 逐字显示「没能发出这条消息：没能创建这个会话：检查所选的模型是否还在项目配置里、工作区是否还存在且是目录，再按后面的原因改好重试。 服务器原话：Model is not in the Project config: (provider=custom, model_id=claude-4-8)…」；② 创建会话并发一条任务写入 Trace 后移除 `custom/claude-4-7`、重启服务端再发送 → 真服务端答 409 `session_unrecoverable`，`send-refusal` 逐字显示「没能发出这条消息：这个会话无法恢复：它的对话记录或记录里引用的配置已经不在了；按后面的原因修好后再打开，或新建一个对话继续。 服务器原话：The original Session's Model is not in the Project config: (provider=custom, model_id=claude-4-7)…」；两态 app 自身无 console error（仅浏览器对刻意撞出的 400 / 409 打的 `Failed to load resource`）、无 pageerror；截图 `r483e/shots/{session-create-failed-zh,session-unrecoverable-zh}.png` 肉眼看过多行提示压在输入卡下方 / 上方、无布局破坏，长原话被两行截断时完整内容在 `data-tooltip` 里 · 端口只用 8992（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r483{e}`（还有首轮探索留下的 `r483` / `r483b` / `r483c` / `r483d`） | 8af381029 |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -46058,4 +46071,81 @@ git merge --ff-only origin/main` 报 `Already up to date`。
   等，先逐个核前端是否经 `apiErrorText` / `refusalText` 显示）。
 
 **提交**：代码、测试与 changelog **`727641c6a`**；台账（条目 7.347、上表那一行、本节）随本文件
+另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+
+## 第四百八十三轮：会话创建与恢复的拒绝说成应用自己的话（2026-12-18，条目 7.348）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `49c54acee`（第四百八十二轮台账）；
+`git fetch origin && git merge --ff-only origin/main` 报 `Already up to date`。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、本机部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、`packages/docs/**`
+与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、3.6 要模型 key、4.1–4.3
+明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节到 7.347 全勾。上一轮末尾点名的第一候选正是这两个码：
+`session_create_failed`（`services/session-service.ts` 把 core `createSession` 的失败收成 400，原话
+写着哪个模型不在项目配置里 / 哪个工作区不存在等）与 `session_unrecoverable`（`runtime/session-manager.ts`
+的 `toUnrecoverableError` 把 core `resumeSession` 的失败收成 409，原话写着 Trace 缺 `session_meta` /
+模型已从配置移除 / 历史损坏等）。核过前端显示路径：`api.createSession` 只在草稿首条发送
+（`draft-view.tsx` → `first-send-refusal.ts`）与会话页的 `/model` 切换、`/agent` 手递、公司工位换模型
+（`chat-page.tsx` → `message-send-refusal.ts`）调用；恢复在 `startTask` / `startCompact` /
+`startSwitch` / `startGoal` 里经 `ensureEntry` 触发，全都经 `apiErrorText` 显示。原来词典没有这两个
+码，中文界面就把服务端英文原样印出，还丢掉主句该说的处境与下一步；而服务端原话又带着主句说不出的
+具体原因（模型 id、工作区路径），所以按 7.343 的口径做成「本地主句 + 服务器原话附注」。
+
+**做了什么**（web 两本词典 + `api-error.ts` + 3 个测试文件 + changelog 一对）：
+
+- `packages/web/src/lib/strings.ts` / `strings-en.ts`：`errors` 各补 `detailNote: (message) => …`
+  （「服务器原话：…」/「The server said: …」）；`errors.byCode` 各补 `session_create_failed` 与
+  `session_unrecoverable`，注释写明两个码的出处与哪几处前端经 `apiErrorText` 显示。
+- `packages/web/src/lib/api-error.ts`：新增 `DETAIL_CODES`，`apiErrorText` 对这两个码在本地主句后
+  接上 `errors.detailNote(err.message.trim())`；原话为空时只给主句。
+- `packages/web/test/api-error-text.test.ts`：新增 `describe("session lifecycle refusals")`，
+  中英各一遍断言「不是原句 / 以本地主句开头 / 以附注结尾」，再加空原话只留主句一条。
+- `packages/web/test/first-send-refusal.test.ts` 与 `message-send-refusal.test.ts`：各补一条，
+  钉住草稿首条发送（`session_create_failed`）与会话发送框（`session_unrecoverable`）的拒绝槽是
+  「主句 + 附注」而不是服务端原话。
+- changelog 一对 `changelog/unreleased/2026-12-18-session-refusal-in-app-words{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- `prettier --write` / `--check` 改动源码与 changelog 干净；`oxlint` 6 个文件 **0 警告 0 错误**；
+  `git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，219 接口 /
+  663 类型）。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui
+  **133 / 1121** · cli **42 / 585** · web **396 文件 / 4361 通过 + 2 跳过**（本轮新增 4 条） · server
+  （`--maxWorkers=3`）**241 文件 / 3454 通过 + 6 跳过** · hmr 无测试文件（exit 0）· 目标单测 3 文件
+  **77 passed**（`api-error-text.test.ts` 30、`first-send-refusal.test.ts` 9、
+  `message-send-refusal.test.ts` 38）。文案微调（「下文」→「后面的原因」）后重建 web 并复跑三文件
+  **77 passed**、`oxlint` 仍 0。
+- 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）。
+- **改后真看一眼（真服务端 + 真浏览器，两态）**：一次性数据根 `/root/adelie-fork-data/r483e`、端口
+  **8992**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、
+  Playwright chromium 1280×900、中文界面；① 草稿页已读到默认模型 `custom/claude-4-8` 后由 API 把它
+  从项目配置移除，填字点发送 → 真服务端答 400 `session_create_failed`，`draft-send-refusal` 逐字
+  「没能发出这条消息：没能创建这个会话：检查所选的模型是否还在项目配置里、工作区是否还存在且是目录，
+  再按后面的原因改好重试。 服务器原话：Model is not in the Project config: (provider=custom,
+  model_id=claude-4-8). Use `penguin config model list` …」；② 创建会话并发一条任务写入 Trace（确认
+  文件 `…/traces/2026-12-18/session-…_001.jsonl` 在），移除 `custom/claude-4-7` 并重启服务端后发送 →
+  真服务端答 409 `session_unrecoverable`，`send-refusal` 逐字「没能发出这条消息：这个会话无法恢复：
+  它的对话记录或记录里引用的配置已经不在了；按后面的原因修好后再打开，或新建一个对话继续。 服务器
+  原话：The original Session's Model is not in the Project config: (provider=custom, model_id=claude-4-7)…」；
+  两态 app 自身无 console error（只有浏览器对刻意撞出的 400 / 409 打的 `Failed to load resource`）、
+  无 pageerror；截图 `r483e/shots/{session-create-failed-zh,session-unrecoverable-zh}.png` 肉眼看过，
+  提示压在输入卡下方 / 上方、两行截断的长原话完整留在 `data-tooltip` 里，无布局破坏。
+- 端口只用 8992（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r483e`（此前探索用了 r483 / r483b / r483c / r483d 各自的数据根，未删）。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+- 下一轮候选：`invalid_fork_position`（七句共用一码，要权衡是否只留主句还是拆前端的解析）；
+  以及再扫一遍服务端 `HttpError` 里剩下未见过的码（`cdp_error` / `docx_unreadable` / `import_failed` /
+  `npm_*` / `preview_unavailable` / `theme_invalid` 等，先逐个核前端是否经 `apiErrorText` /
+  `refusalText` 显示）。
+
+**提交**：代码、测试与 changelog **`8af381029`**；台账（条目 7.348、上表那一行、本节）随本文件
 另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
