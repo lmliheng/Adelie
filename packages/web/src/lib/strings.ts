@@ -7278,6 +7278,12 @@ export const zh = {
         "这个插件没有随当前版本一起提供：只能安装内置插件，刷新页面看最新可用的插件。",
       invalid_plugins_file:
         "这个项目的插件列表读不出来（项目的 `.project_config.toml` 可能被改坏了）：检查配置里的插件表后再试。",
+      // 通知（`http/routes/notifications.ts`）：标记已读或管理员撤下一条通知时，如果这条通知已经不在了
+      // （别的窗口先处理过，或管理员刚撤下），答 404 `notification_not_found`。收件箱里的已读失败
+      // （`state/notifications.tsx`）与管理员删除确认框（`admin-notifications-section.tsx`）都经
+      // `apiErrorText` 显示 —— 缺一句，中文界面就印出服务端英文「No notice … for this account.」。
+      notification_not_found:
+        "这条通知已经不存在了（可能已被管理员撤下，或在别处处理过了）：关掉这个窗口、刷新页面就能看到当前的通知。",
     },
   },
   devices: {

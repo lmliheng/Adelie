@@ -729,6 +729,24 @@ describe("plugin deployment refusals", () => {
   });
 });
 
+describe("notification refusal", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  it("names notification_not_found in both locales instead of printing the wire sentence", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const text = apiErrorText(serverError("notification_not_found"));
+      expect(text, "notification_not_found is not localized").not.toBe(
+        "RAW ENGLISH SERVER MESSAGE",
+      );
+      if (dict === ZH) expect(text).toMatch(/[一-鿿]/);
+      else expect(text).toMatch(/notice/i);
+    }
+  });
+});
+
 describe("refusalText (what a dialog puts in its refusal slot)", () => {
   afterEach(() => {
     setActiveStrings(ZH);

@@ -15,7 +15,9 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NotificationInfo, NotificationsResponse } from "@adelie/server/api";
+import { ApiError } from "../src/api/client";
 import * as api from "../src/api/endpoints";
+import { S } from "../src/lib/strings";
 import {
   isNotificationEvent,
   markAllNotificationsRead,
@@ -195,6 +197,19 @@ describe("reading the inbox", () => {
     expect(notificationsSnapshot().notifications.map((n) => n.id)).toEqual([9]);
     expect(notificationsSnapshot().unread).toBe(1);
     expect(notificationsSnapshot().error).not.toBeNull();
+  });
+
+  it("a refused mark of a notice already gone speaks the app's words, not the wire's", async () => {
+    publishNotificationEvent(notice({ id: 9 }));
+    markRead.mockRejectedValue(
+      new ApiError(404, "notification_not_found", "No notice 9 for this account."),
+    );
+
+    await markNotificationRead(9);
+
+    const error = notificationsSnapshot().error;
+    expect(error).toBe(S.errors.byCode["notification_not_found"]);
+    expect(error).not.toContain("No notice 9");
   });
 
   it("resets on sign-out, so no count carries across accounts", () => {

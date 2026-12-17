@@ -7253,6 +7253,13 @@ export const en: Strings = {
         "That plugin does not ship with this build — only built-in plugins can be installed; reload the page to see the current ones.",
       invalid_plugins_file:
         "This Project's plugin list could not be read (its `.project_config.toml` may be damaged) — check the plugin table in the Project config and try again.",
+      // Notices (`http/routes/notifications.ts`): marking one read or an admin withdrawing one
+      // answers 404 `notification_not_found` when that notice is already gone (handled in another
+      // window, or just withdrawn). The inbox's failed mark (`state/notifications.tsx`) and the
+      // admin delete confirmation (`admin-notifications-section.tsx`) show it through
+      // `apiErrorText`; without a line a Chinese UI prints the server's English sentence.
+      notification_not_found:
+        "This notice is no longer there (an admin may have withdrawn it, or it was already handled elsewhere) — close this dialog and reload the page to see the current notices.",
     },
   },
   devices: {
