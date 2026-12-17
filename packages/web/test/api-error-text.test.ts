@@ -648,6 +648,36 @@ describe("shortcut preference save refusals", () => {
   });
 });
 
+/**
+ * A Session's sandbox permission refused by `services/session-service.ts` — when a Session is
+ * created, and when the permission pick is written through `PATCH /api/sessions/:id`. The
+ * permission menu and the draft's first send show the refusal through `refusalText` /
+ * `apiErrorText`; without a sentence of the app's own a Chinese screen prints the server's
+ * English line with its stored values (`danger-full-access`, `localhost`) in it.
+ */
+describe("session sandbox refusals", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  const sandboxCodes = ["sandbox_forbidden", "sandbox_unsupported"];
+
+  it("names both codes in both locales, each with its own explanation", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const texts = sandboxCodes.map((code) => apiErrorText(serverError(code)));
+      sandboxCodes.forEach((code, index) => {
+        expect(texts[index], `${code} is not localized`).not.toBe("RAW ENGLISH SERVER MESSAGE");
+      });
+      // "Only an admin can loosen it" and "no backend can do it" need different next steps.
+      expect(new Set(texts).size).toBe(sandboxCodes.length);
+      if (dict === ZH) {
+        for (const text of texts) expect(text).toMatch(/[一-鿿]/);
+      }
+    }
+  });
+});
+
 describe("refusalText (what a dialog puts in its refusal slot)", () => {
   afterEach(() => {
     setActiveStrings(ZH);

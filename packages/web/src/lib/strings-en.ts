@@ -7183,6 +7183,17 @@ export const en: Strings = {
         "The keyboard shortcut settings are not valid: each binding must be a valid chord (or unset), command ids must be dotted lower-case segments, and the number of entries is capped — reload and try again; if it keeps happening, use Reset all.",
       invalid_draft_shortcuts:
         "The saved shortcuts are not valid: at most 3 are kept, each needs a non-empty title and prompt within the length limits, and ids must be unique — reload and try again.",
+      // A Session's sandbox permission (validated by services/session-service.ts when a Session
+      // is created and when PATCH /api/sessions/:id writes the permission pick): a non-admin
+      // loosening filesystem or network access past the server's sandbox settings answers 403
+      // `sandbox_forbidden`, and a server with no backend that can limit the network to
+      // localhost answers 400 `sandbox_unsupported`. The permission menu and the draft's first
+      // send show them through `refusalText` / `apiErrorText`, so a missing line prints the
+      // server's English sentence (with values like `danger-full-access`) in a Chinese UI.
+      sandbox_forbidden:
+        "Only an administrator can give a Session more filesystem or network access than this server's sandbox settings — pick a stricter permission and try again.",
+      sandbox_unsupported:
+        "No sandbox backend on this server can limit the network to localhost — pick another network option and try again.",
     },
   },
   devices: {

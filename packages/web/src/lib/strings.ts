@@ -7215,6 +7215,14 @@ export const zh = {
         "快捷键设置不符合要求：每条绑定必须是一个有效的按键组合（或「未设置」），命令名只能是分段的小写标识，条数也有上限；刷新页面后再试，仍不行就点「全部恢复默认」。",
       invalid_draft_shortcuts:
         "快捷指令不符合要求：最多保存 3 条，每条都要有非空的名称与提示词且不超过长度上限，id 也不能重复；刷新页面后再试。",
+      // 会话的沙盒权限（`services/session-service.ts` 在创建会话与 `PATCH /api/sessions/:id`
+      // 的权限档里校验）：非管理员把会话的文件或网络权限放宽到超过服务器的沙盒默认值答 403
+      // `sandbox_forbidden`，服务器没有能把网络限制为本机的沙盒后端答 400 `sandbox_unsupported`。
+      // 权限菜单、草稿的首条发送与 `/agent` 手递都把它交给 `refusalText` / `apiErrorText`
+      // 显示 —— 缺一句，中文界面就印出服务端英文（还带着 `danger-full-access` 之类的取值）。
+      sandbox_forbidden:
+        "只有管理员才能把会话的文件或网络权限放宽到超过这台服务器默认的沙盒设置：换一个更严格的权限再试。",
+      sandbox_unsupported: "这台服务器上没有能把网络限制为本机的沙盒后端：换一个网络选项再试。",
     },
   },
   devices: {

@@ -43,6 +43,14 @@ describe("permissionRefused", () => {
     expect(line).toContain("会话仍是原来的权限");
   });
 
+  it("localizes a sandbox refusal by its code, not the server's English line", () => {
+    const line = permissionRefused(
+      new ApiError(403, "sandbox_forbidden", "RAW ENGLISH SERVER MESSAGE"),
+    );
+    expect(line).toBe(S.chat.permissionRefused(S.errors.byCode.sandbox_forbidden as string));
+    expect(line).not.toContain("RAW ENGLISH");
+  });
+
   it("speaks the active language", () => {
     setActiveStrings(EN);
     expect(permissionRefused(new Error("boom"))).toBe(
