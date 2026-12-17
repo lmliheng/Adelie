@@ -7227,6 +7227,16 @@ export const en: Strings = {
       // prints the server's English sentence.
       key_not_found:
         "This Agent no longer has that key (it may have been deleted elsewhere) — close this dialog and reload the page to see the current keys.",
+      // A Project's plugin deployment and install state (`http/routes/plugins-installed.ts`):
+      // asking for a plugin that does not ship with this build answers 400 `plugin_not_shipped`,
+      // and a Project config whose plugin table cannot be read answers 400
+      // `invalid_plugins_file`. The Plugins page's install confirmation and the sandbox card's
+      // install prompt show both through `apiErrorText` / `refusalText`; the server's sentences
+      // carry the package name or the parse error, so these lines state the situation and step.
+      plugin_not_shipped:
+        "That plugin does not ship with this build — only built-in plugins can be installed; reload the page to see the current ones.",
+      invalid_plugins_file:
+        "This Project's plugin list could not be read (its `.project_config.toml` may be damaged) — check the plugin table in the Project config and try again.",
     },
   },
   devices: {

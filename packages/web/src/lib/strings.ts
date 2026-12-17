@@ -7254,6 +7254,15 @@ export const zh = {
       // 拒绝 —— 缺一句，中文界面就印出服务端英文「This Agent has no key with that id.」。
       key_not_found:
         "这个 Agent 已经没有这条密钥了（可能已在别处被删除）：关掉这个对话框，刷新页面后列表就会更新。",
+      // 项目的插件部署与安装状态（`http/routes/plugins-installed.ts`）：这个项目请求运行哪些插件。
+      // 请求的插件没有随当前构建提供时答 400 `plugin_not_shipped`；项目配置读不出来时（例如
+      // `.project_config.toml` 被改坏）答 400 `invalid_plugins_file`。插件页的安装确认框与设置里
+      // 沙箱卡片的安装提示都经 `apiErrorText` / `refusalText` 显示 —— 缺一句，中文界面就印出
+      // 服务端英文（还带着包名或解析报错这类内部原话）。
+      plugin_not_shipped:
+        "这个插件没有随当前版本一起提供：只能安装内置插件，刷新页面看最新可用的插件。",
+      invalid_plugins_file:
+        "这个项目的插件列表读不出来（项目的 `.project_config.toml` 可能被改坏了）：检查配置里的插件表后再试。",
     },
   },
   devices: {

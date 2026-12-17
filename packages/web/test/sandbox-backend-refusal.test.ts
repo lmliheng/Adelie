@@ -42,6 +42,18 @@ describe("backendInstallRefusal", () => {
     expect(line).not.toContain("RAW ENGLISH");
   });
 
+  it("localizes a refused plugin install by its code instead of quoting the wire sentence", () => {
+    for (const [code, dictCode] of [
+      ["plugin_not_shipped", S.errors.byCode["plugin_not_shipped"]],
+      ["invalid_plugins_file", S.errors.byCode["invalid_plugins_file"]],
+    ] as const) {
+      const refused = new ApiError(400, code, "RAW ENGLISH SERVER MESSAGE");
+      const line = backendInstallRefusal([], { error: refused }, [BW]);
+      expect(line).toContain(dictCode as string);
+      expect(line).not.toContain("RAW ENGLISH");
+    }
+  });
+
   it("names only the packages still missing — what the button retries", () => {
     // The first package landed, the run stopped on the second: only the second is left.
     const line = backendInstallRefusal([], { error: new ApiError(500, "internal", "boom") }, [DSH]);

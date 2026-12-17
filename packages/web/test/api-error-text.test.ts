@@ -699,6 +699,36 @@ describe("Agent API key refusal", () => {
   });
 });
 
+/**
+ * A Project's plugin deployment (`http/routes/plugins-installed.ts`): asking for a plugin that
+ * did not ship with this build answers 400 `plugin_not_shipped`, and a Project config whose
+ * plugin table cannot be read answers 400 `invalid_plugins_file`. The Plugins page's install
+ * confirmation and the sandbox card's install prompt show both through `apiErrorText` /
+ * `refusalText`; without a line a Chinese screen prints the server's English sentence.
+ */
+describe("plugin deployment refusals", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  const deploymentCodes = ["plugin_not_shipped", "invalid_plugins_file"];
+
+  it("names both codes in both locales, each with its own explanation", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const texts = deploymentCodes.map((code) => apiErrorText(serverError(code)));
+      deploymentCodes.forEach((code, index) => {
+        expect(texts[index], `${code} is not localized`).not.toBe("RAW ENGLISH SERVER MESSAGE");
+      });
+      // "not shipped with this build" and "the plugin list cannot be read" need different steps.
+      expect(new Set(texts).size).toBe(deploymentCodes.length);
+      if (dict === ZH) {
+        for (const text of texts) expect(text).toMatch(/[一-鿿]/);
+      }
+    }
+  });
+});
+
 describe("refusalText (what a dialog puts in its refusal slot)", () => {
   afterEach(() => {
     setActiveStrings(ZH);
