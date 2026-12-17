@@ -5262,6 +5262,16 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       `invalid_plugins_file`。插件页的安装确认框与设置里沙箱卡片的安装提示都经 `apiErrorText` /
       `refusalText` 显示，词典缺句子时中文界面印出服务端英文（还带着包名或解析报错）。见「第四百八十一轮」一节。
 
+- [x] **7.347 通知的拒绝说成应用自己的话（一个错误码）**
+      （**2026-12-17 第四百八十二轮**落地，提交见「已完成的轮次」；`packages/web` 两本词典各补
+      `notification_not_found` + `api-error-text.test.ts` 补中英用例 + `notifications.test.ts`
+      补被拒已读取本地句子的用例 + changelog 一对，**不碰接口、无新依赖**）：
+      `http/routes/notifications.ts` 的 `POST /api/notifications/:id/read` 与
+      `DELETE /api/admin/notifications/:id` 在这条通知已经不在时答 404 `notification_not_found`。
+      收件箱已读失败（`state/notifications.tsx`）与管理员删除确认框
+      （`admin-notifications-section.tsx`）都经 `apiErrorText` 显示，词典缺句子时中文界面印出
+      服务端英文（「No notice … for this account.」）。见「第四百八十二轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8633,6 +8643,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-17 | 7.344 | **会话的沙盒权限拒绝说成应用自己的话（两个错误码）**（`packages/web` 两本词典各补 `sandbox_forbidden` / `sandbox_unsupported` + `api-error-text.test.ts` 补一组两码中英用例 + `permission-refusal.test.ts` 补权限切换拒绝取本地句子的用例 + changelog 一对，**不碰接口、无新依赖**）：`services/session-service.ts` 在创建会话与 `PATCH /api/sessions/:id` 的权限档里校验 —— 非管理员把会话的文件或网络权限放宽到超过服务器的沙盒默认值答 403 `sandbox_forbidden`，服务器没有能把网络限制为本机的沙盒后端答 400 `sandbox_unsupported`；权限菜单与草稿的首条发送都经 `refusalText` / `apiErrorText` 显示，词典缺句子时中文界面印出服务端英文（带取值） | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **395 文件 / 4349 通过 + 2 跳过**（本轮新增 2 条） · server（`--maxWorkers=3`）**240 文件 / 3443 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **31 passed**（`api-error-text.test.ts` 25、`permission-refusal.test.ts` 6）· 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r479`、端口 **8986**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、中文界面；真会话的权限菜单把 `PATCH /api/sessions/*` 桩成 403 `sandbox_forbidden` + `RAW ENGLISH SERVER MESSAGE` → 输入框上方逐字显示「没能切换权限（会话仍是原来的权限）：只有管理员才能把会话的文件或网络权限放宽到超过这台服务器默认的沙盒设置：换一个更严格的权限再试。」且不含英文原话；桩成 400 `sandbox_unsupported` + 英文原话 → 逐字显示「没能切换权限（会话仍是原来的权限）：这台服务器上没有能把网络限制为本机的沙盒后端：换一个网络选项再试。」且不含 `No sandbox backend`；无 pageerror，console 只有浏览器对故意桩出的 403 / 400 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r479/shots/{sandbox-forbidden-zh,sandbox-unsupported-zh}.png`） · 端口只用 8986（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r479` | f1ccdd561 |
 | 2026-12-17 | 7.345 | **Agent API 密钥删除的拒绝说成应用自己的话（一个错误码）**（`packages/web` 两本词典各补 `key_not_found` + `api-error-text.test.ts` 补中英用例 + `agent-api-tab.test.ts` 把被拒删除的断言改成本地句子 + changelog 一对，**不碰接口、无新依赖**）：`DELETE …/api/agents/:id/api/keys/:keyId` 在这个 Agent 已经没有这条密钥时答 404 `key_not_found`（`http/routes/agent-api.ts`）；API 标签页的删除确认框经 `apiErrorText` 显示这条拒绝，词典缺句子时中文界面印出服务端英文（「This Agent has no key with that id.」） | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，218 接口 / 662 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **395 文件 / 4350 通过 + 2 跳过**（本轮新增 1 条） · server（`--maxWorkers=3`）**240 文件 / 3443 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **47 passed**（`api-error-text.test.ts` 26、`agent-api-tab.test.ts` 21）· 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r480`、端口 **8988**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、中文界面；API 标签页先列出 `SCRATCH_PROBE_KEY`，随后由探针通过 API 把它删掉（页面列表过期），点「删除密钥」确认框再点「删除」→ 服务端真答 404 `key_not_found`，对话框逐字显示「操作被拒绝：这个 Agent 已经没有这条密钥了（可能已在别处被删除）：关掉这个对话框，刷新页面后列表就会更新。」且不含服务端英文「This Agent has no key with that id」；确认框保持打开、通知区无按钮；取消后刷新页面，过期那行消失（0 条）；无 pageerror，console 只有浏览器对故意撞出的 404 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r480/shots/agent-api-key-not-found-zh.png`） · 端口只用 8988（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r480` | 2047e25f2 |
 | 2026-12-17 | 7.346 | **插件部署的拒绝说成应用自己的话（两个错误码）**（`packages/web` 两本词典各补 `plugin_not_shipped` / `invalid_plugins_file` + `api-error-text.test.ts` 补一组两码中英用例 + `sandbox-backend-refusal.test.ts` 补安装请求被拒取本地句子的用例 + changelog 一对，**不碰接口、无新依赖**）：`http/routes/plugins-installed.ts` 的 `/api/projects/:p/plugins/installed` 在请求的插件没有随当前构建提供时答 400 `plugin_not_shipped`，项目插件表读不出来时（`.project_config.toml` 被改坏等）答 400 `invalid_plugins_file`；插件页的安装确认框与设置里沙箱卡片的安装提示都经 `apiErrorText` / `refusalText` 显示，词典缺句子时中文界面印出服务端英文（带包名或解析报错） | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，219 接口 / 663 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **395 文件 / 4352 通过 + 2 跳过**（本轮新增 2 条） · server（`--maxWorkers=3`）**241 文件 / 3451 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **36 passed**（`api-error-text.test.ts` 27、`sandbox-backend-refusal.test.ts` 9）· 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r481`、端口 **8987**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、中文界面；插件页的模块行（列表读与安装写按 e2e 口径桩供给）按「安装」确认框的「安装」：第一次 POST 桩成 400 `plugin_not_shipped` + 英文原话 → 框里逐字显示「操作被拒绝：这个插件没有随当前版本一起提供：只能安装内置插件，刷新页面看最新可用的插件。」且不含「does not ship with this build」；第二次 POST 桩成 400 `invalid_plugins_file` + 英文原话（带解析报错）→ 逐字显示「操作被拒绝：这个项目的插件列表读不出来（项目的 `.project_config.toml` 可能被改坏了）：检查配置里的插件表后再试。」且不含「could not be read」；确认框保持打开、通知区无按钮；无 pageerror；console 只有浏览器对故意桩出的 400 打的 `Failed to load resource` 日志，应用自身无 console error。截图 `r481/shots/plugins-deployment-refusal-zh.png`，目视无布局破坏。 | e9ae69df9 |
+| 2026-12-17 | 7.347 | **通知的拒绝说成应用自己的话（一个错误码）**（`packages/web` 两本词典各补 `notification_not_found` + `api-error-text.test.ts` 补中英用例 + `notifications.test.ts` 补被拒已读取本地句子的用例 + changelog 一对，**不碰接口、无新依赖**）：`http/routes/notifications.ts` 的 `POST /api/notifications/:id/read`（标记已读）与 `DELETE /api/admin/notifications/:id`（管理员撤下）在这条通知已经不在时答 404 `notification_not_found`（英文句子带通知 id）；收件箱的已读失败（`state/notifications.tsx`）与管理员删除确认框（`admin-notifications-section.tsx`）都经 `apiErrorText` 显示，词典缺句子时中文界面印出服务端英文（「No notice … for this account.」） | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，219 接口 / 663 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 已跑、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **396 文件 / 4357 通过 + 2 跳过**（本轮新增 2 条；其余 3 条来自另一条线的 `eb90cafdc` 翻译连通性测试） · server（`--maxWorkers=3`）**241 文件 / 3454 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **42 passed**（`api-error-text.test.ts` 28、`notifications.test.ts` 14）· **反证（单测）**：把两本词典退到 `HEAD`、只跑目标 2 文件 → **1 failed / 41 passed**（`notifications.test.ts` 新用例红：错误是服务端英文原话「No notice 9 for this account.」，与本地句子对不上）；还原后 sha256 与留底一致 → 42 全过 · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r482`、端口 **8991**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、中文界面；管理员发一条通知、页面打开收件箱后由 API 撤下这条通知（列表因此过期），点「标为已读」→ 真服务端答 404 `notification_not_found`，收件箱逐字显示「读取失败：这条通知已经不存在了（可能已被管理员撤下，或在别处处理过了）：关掉这个窗口、刷新页面就能看到当前的通知。」且不含「No notice」；无 pageerror，console 只有浏览器对故意撞出的 404 打的 `Failed to load resource` 日志，应用自身无 console error（截图 `r482/shots/notification-not-found-zh.png`，目视无布局破坏）· 端口只用 8991（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r482` | 727641c6a |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -45977,4 +45988,74 @@ git merge --ff-only origin/main` 报 `Already up to date`。
   （先逐个核前端是否经 `apiErrorText` 显示）。
 
 **提交**：代码、测试与 changelog **`e9ae69df9`**；台账（条目 7.346、上表那一行、本节）随本文件
+另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第四百八十二轮：通知的拒绝说成应用自己的话（2026-12-17，条目 7.347）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `eb90cafdc`（另一条线的「翻译设置也加了连通性
+测试」，未入台账，本轮不冒认、不补记）；`git fetch origin && git merge --ff-only origin/main` 报
+`Already up to date`。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、本机部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、`packages/docs/**`
+与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、3.6 要模型 key、4.1–4.3
+明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节到 7.346 全勾。沿上一轮点名的候选逐个核前端显示路径：
+`no_update` 是界面不会发出的空 patch 内部守卫；`subagent_gone` 已有自己的句子（`subagent-send-refusal.ts`
+的 `subagentGone`）；`tool_call_not_found` 是调用的良性竞态（调用方忽略）；`file_changed` 在文件面板
+四处都有专门分支（重读 / 提示）；`session_create_failed` / `session_unrecoverable` 要主句 + 附注、
+`invalid_fork_position` 七句共用一码，都不是小笔。**剩下最干净的是 `notification_not_found`**：
+`http/routes/notifications.ts` 在标记已读（`POST /api/notifications/:id/read`）那条通知已不在、或管理员
+撤下（`DELETE /api/admin/notifications/:id`）那条通知已不在时答 404 这个码，英文原话带通知 id；收件箱
+的已读失败（`state/notifications.tsx` → `setState({ error: apiErrorText(e) })`，对话框显示
+`S.account.notifications.loadFailed(error)`）与管理员删除确认框（`admin-notifications-section.tsx`
+→ `setError(apiErrorText(e))`）都经 `apiErrorText` 显示，词典缺句子时中文界面印出服务端英文。
+
+**做了什么**（web 两本词典 + 2 个测试文件 + changelog 一对）：
+
+- `packages/web/src/lib/strings.ts` / `strings-en.ts`：`errors.byCode` 各补 `notification_not_found`
+  （中文「这条通知已经不存在了（可能已被管理员撤下，或在别处处理过了）：关掉这个窗口、刷新页面就能看到
+  当前的通知。」，英文同义），注释写明这个码出自哪两处路由、前端哪两处经 `apiErrorText` 显示。
+- `packages/web/test/api-error-text.test.ts`：新增 `describe("notification refusal")`，中英各一遍、
+  不落回原话，中文含汉字、英文含 notice。
+- `packages/web/test/notifications.test.ts`：新增一条，`markNotificationRead` 收到 404
+  `notification_not_found` 时收件箱记下的是 `S.errors.byCode["notification_not_found"]` 而不是
+  「No notice 9 for this account.」。
+- changelog 一对 `changelog/unreleased/2026-12-17-notification-refusal-in-app-words{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- `prettier --write` 跑过改动源码 / 测试与 changelog 一对（源码与测试报 unchanged）；`oxlint` 4 个
+  文件 **0 警告 0 错误**；`git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，219 接口 /
+  663 类型）。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui
+  **133 / 1121** · cli **42 / 585** · web **396 文件 / 4357 通过 + 2 跳过**（本轮新增 2 条；其余 3 条
+  来自另一条线的 `eb90cafdc` 翻译连通性测试） · server（`--maxWorkers=3`）**241 文件 / 3454 通过 + 6
+  跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **42 passed**（`api-error-text.test.ts` 28、
+  `notifications.test.ts` 14）。
+- **反证（单测）**：把两本词典退到 `HEAD`、只跑目标 2 文件 → **1 failed / 41 passed**
+  （`notifications.test.ts` 新用例红：错误是服务端英文原话「No notice 9 for this account.」，与本地句子
+  对不上）；从留底拷回后 sha256 一致、复跑 42 全过。
+- 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）。
+- **改后真看一眼（真服务端 + 真浏览器）**：一次性数据根 `/root/adelie-fork-data/r482`、端口 **8991**、
+  `ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、
+  Playwright chromium 1280×900、中文界面。管理员发一条通知、页面打开收件箱后由 API 撤下这条通知
+  （页面列表因此过期），点「标为已读」→ 真服务端答 404 `notification_not_found`，收件箱逐字显示
+  「读取失败：这条通知已经不存在了（可能已被管理员撤下，或在别处处理过了）：关掉这个窗口、刷新页面就
+  能看到当前的通知。」且不含「No notice」；无 pageerror，console 只有浏览器对故意撞出的 404 打的
+  `Failed to load resource` 日志，应用自身无 console error。截图在 scratchpad 的
+  `r482/shots/notification-not-found-zh.png`，目视无布局破坏。
+- 端口只用 8991（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r482`，没往 `~/.penguin` / `~/.adelie` 写。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode` 一律没碰。
+- 下一轮候选：`session_create_failed` / `session_unrecoverable`（主句 + 附注，先核前端显示路径）；
+  `invalid_fork_position`（七句共用一码，要权衡）；以及再扫一遍服务端 `HttpError` 里剩下未见过的码
+  （`cdp_error` / `docx_unreadable` / `import_failed` / `npm_*` / `preview_unavailable` / `theme_invalid`
+  等，先逐个核前端是否经 `apiErrorText` / `refusalText` 显示）。
+
+**提交**：代码、测试与 changelog **`727641c6a`**；台账（条目 7.347、上表那一行、本节）随本文件
 另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
