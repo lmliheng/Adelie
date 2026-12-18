@@ -790,6 +790,32 @@ describe("plugin file lookup refusal", () => {
   });
 });
 
+describe("goal mode start refusal", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  // POST /api/sessions/:id/tasks in goal mode answers 500 `goal_start_failed` when the goal
+  // plugin's user_prompt hook gives no round-1 context; the composer's goal-mode send shows it
+  // through sendRefusalLine → apiErrorText, so the wire sentence must not reach a Chinese screen.
+  it("names goal_start_failed in both locales instead of printing the wire sentence", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const text = apiErrorText(
+        new ApiError(
+          500,
+          "goal_start_failed",
+          "The goal plugin's user_prompt hook gave no round-1 context.",
+        ),
+      );
+      expect(text, "goal_start_failed is not localized").not.toContain("round-1 context");
+      expect(text, "goal_start_failed is not localized").not.toContain("user_prompt");
+      if (dict === ZH) expect(text).toMatch(/[一-鿿]/);
+      else expect(text).toMatch(/goal/i);
+    }
+  });
+});
+
 describe("session lifecycle refusals", () => {
   afterEach(() => {
     setActiveStrings(ZH);

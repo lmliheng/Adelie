@@ -6962,6 +6962,11 @@ export const zh = {
         "这个文件已经不在插件里了（插件可能刚更新过）：关掉插件详情再重新打开，从文件列表里再选一次。",
       goal_plugin_not_installed:
         "目标模式需要 goal 插件——请先在插件库中为该 Agent 安装，并确认其钩子包已启用。",
+      // runtime/session-manager.ts 的 startGoal 在 goal 插件的 user_prompt 钩子没给出第一轮上下文时
+      // 答 500（服务端英文原话只说 hook gave no round-1 context）；目标模式从发送框发出，经 onSend →
+      // sendRefusalLine → apiErrorText 显示，缺句子时中文界面印出服务端英文。
+      goal_start_failed:
+        "目标模式没能启动：goal 插件没有给出第一轮要发给模型的内容。检查 goal 插件是否完整、其钩子包是否启用，再试一次。",
       skill_too_large: "该技能目录过大，超出了导入限制。",
       hook_too_large: "该钩子包过大，超出了导入限制。",
       file_not_found: "该文件已不存在。",

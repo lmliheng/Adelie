@@ -6857,6 +6857,11 @@ export const en: Strings = {
         "This file is no longer part of the plugin (the plugin may just have been updated) — close the plugin details, open them again and pick the file from the list.",
       goal_plugin_not_installed:
         "Goal mode needs the goal plugin — install it on this agent from the plugin library, and switch its hook package on.",
+      // runtime/session-manager.ts startGoal answers 500 when the goal plugin's user_prompt hook gave
+      // no round-1 context (the wire sentence only says so in English); goal mode sends from the
+      // composer, shown through onSend → sendRefusalLine → apiErrorText.
+      goal_start_failed:
+        "Goal mode could not start: the goal plugin gave no round-1 content to send to the model. Check that the goal plugin is intact and that its hook package is switched on, then try again.",
       skill_too_large: "This skill directory exceeds the import limits.",
       hook_too_large: "This hook package exceeds the import limits.",
       file_not_found: "This file no longer exists.",

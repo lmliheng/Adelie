@@ -45,6 +45,19 @@ describe("sendRefusalLine", () => {
     expect(line.text).not.toContain("RAW ENGLISH");
   });
 
+  it("localizes a goal mode start refusal instead of leaking the hook's wire sentence", () => {
+    // Goal mode posts from this same card (onSend), so a 500 `goal_start_failed` lands here.
+    const said = "The goal plugin's user_prompt hook gave no round-1 context.";
+    const line = sendRefusalLine("s", new ApiError(500, "goal_start_failed", said));
+    expect(line.text).toBe(S.chat.sendRefused(S.errors.byCode.goal_start_failed));
+    expect(line.text).not.toContain("round-1 context");
+    expect(line.text).toMatch(/[一-鿿]/);
+    setActiveStrings(EN);
+    expect(sendRefusalLine("s", new ApiError(500, "goal_start_failed", said)).text).toBe(
+      EN.chat.sendRefused(EN.errors.byCode.goal_start_failed),
+    );
+  });
+
   it("localizes the full follow-up queue refusal instead of leaking the server's body", () => {
     const line = sendRefusalLine(
       "s",
