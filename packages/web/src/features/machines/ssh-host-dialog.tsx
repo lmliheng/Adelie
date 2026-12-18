@@ -14,9 +14,8 @@ import type { ChangeEvent, KeyboardEvent } from "react";
 import type { MachinesResponse, SshHostRequest, SshHostResponse } from "@adelie/server/api";
 import { Button, Input, Modal, NoticeStrip, toastSuccess } from "@adelie/ui";
 import * as api from "../../api/endpoints";
-import { ApiError } from "../../api/client";
 import { S } from "../../lib/strings";
-import { apiErrorText } from "../../lib/api-error";
+import { sshHostRefusal } from "./ssh-host-refusal";
 
 type Field = "alias" | "hostName" | "user" | "port" | "identityFile";
 type Form = Record<Field, string>;
@@ -119,11 +118,11 @@ export function SshHostDialog({
       }
       onClose();
     } catch (err) {
-      // A refused alias lands under its field; anything else under the form's first field.
-      // Decided by the error code, not by words in the sentence: the sentence is now localized,
-      // so there is no "already" / 「已」 left to sniff for.
-      const taken = err instanceof ApiError && err.code === "ssh_host_exists";
-      setErrors({ alias: taken ? m.exists : apiErrorText(err) });
+      // The field the refusal belongs under, and its localized sentence, are decided by the
+      // error code and, for ssh_host_invalid, the field the server named (ssh-host-refusal.ts)
+      // — anything else lands under the form's first field.
+      const refusal = sshHostRefusal(err);
+      setErrors({ [refusal.field]: refusal.text });
     } finally {
       setBusy(false);
     }

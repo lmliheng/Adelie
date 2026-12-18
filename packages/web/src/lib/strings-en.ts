@@ -91,6 +91,18 @@ export const en: Strings = {
       identityFileHint: "Empty means ssh's default key.",
       oneWord: "Must be one word: no space, no #.",
       portRange: "A whole number from 1 to 65535.",
+      // The server's ssh_host_invalid reasons, split by field (`ssh-host-refusal.ts`): mirrors
+      // the rules in `packages/server/src/machines/ssh-config.ts`, which the client's own check
+      // is looser than — so a value the form lets through still hears a field-level sentence in
+      // the reader's language rather than the server's English account of the rule.
+      invalidAlias:
+        "An alias may use letters, digits and . _ + - only — not . or .., no leading dash, and no colon, space, quote or #.",
+      invalidHostName:
+        "An address must be an IP or domain name: letters, digits and . _ : - only — no leading dash, no percent sign.",
+      invalidUser:
+        "A user name may use letters, digits and . _ @ \\ - only — no leading dash, not ending in a backslash.",
+      invalidIdentityFile:
+        "A key file path may not contain spaces, quotes or # and may not start with =.",
       exists: "The ssh config already has this alias.",
       added: (alias: string) => `Wrote ${alias}. Enable it from Add machines….`,
       configure: "Configure ssh host",
@@ -7038,7 +7050,10 @@ export const en: Strings = {
       // The machine family (packages/server/src/http/routes/machines.ts and machines/proxy.ts):
       // the Machines page's use / connect / restart controls and the ssh host form all show these
       // through apiErrorText, so each code needs a sentence. ssh_host_invalid stays out on purpose:
-      // it names the offending field and why ("alias: required"), and a summary would throw that away.
+      // it names the offending field and why ("alias: required"), and a summary would throw that away
+      // — the ssh host dialog splits it into field and rule itself (`features/machines/ssh-host-refusal.ts`)
+      // and puts the sentence under that field; anywhere else that hands it to apiErrorText still
+      // keeps the server's own words.
       ssh_host_exists:
         "That alias is already in the ssh config — pick another name, or configure the block that exists.",
       ssh_host_not_found:

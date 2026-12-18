@@ -107,6 +107,16 @@ export const zh = {
       identityFileHint: "留空则用 ssh 的默认密钥。",
       oneWord: "必须是一个词：不能有空格或 #。",
       portRange: "1 到 65535 之间的整数。",
+      // The server's ssh_host_invalid reasons, split by field (`ssh-host-refusal.ts`): mirrors
+      // the rules in `packages/server/src/machines/ssh-config.ts`, which the client's own check
+      // is looser than — so a value the form lets through still hears a field-level sentence in
+      // the reader's language rather than the server's English account of the rule.
+      invalidAlias:
+        "别名只能由字母、数字与 . _ + - 组成，不能是 . 或 ..，不能以 - 开头，也不能有冒号、空格、引号或 #。",
+      invalidHostName:
+        "地址只能是 IP 或域名：由字母、数字与 . _ : - 组成，不能以 - 开头，不能有百分号。",
+      invalidUser: "用户名只能由字母、数字与 . _ @ \\ - 组成，不能以 - 开头，不能以反斜杠结尾。",
+      invalidIdentityFile: "密钥文件路径不能有空格、引号或 #，也不能以 = 开头。",
       exists: "ssh 配置里已有这个别名。",
       added: (alias: string) => `已写入 ${alias}。现在可以从「添加机器…」里启用它。`,
       /** Configuring a host this app wrote: the same form, the alias fixed. */
@@ -7111,7 +7121,9 @@ export const zh = {
       // 机器这一族的错误码（`packages/server/src/http/routes/machines.ts` 与 `machines/proxy.ts`）：
       // 机器页的启用 / 连接 / 重启与 ssh 主机的配置都把它们交给 `apiErrorText` 显示 —— 缺一条，
       // 中文界面里就冒出服务端的英文句子。`ssh_host_invalid` 有意不在表里：它逐字说明是哪个字段、
-      // 为什么不合格（「alias: required」），一句概括只会把那句具体的话换掉。
+      // 为什么不合格（「alias: required」），一句概括只会把那句具体的话换掉 —— ssh 主机对话框自己
+      // 把那句拆成字段与规则（`features/machines/ssh-host-refusal.ts`），放到对应字段下面；
+      // 别处若有人直接交给 `apiErrorText`，仍保留服务端原话。
       ssh_host_exists: "ssh 配置里已经有这个别名：换一个名字，或直接配置现有的那一段。",
       ssh_host_not_found:
         "ssh 配置里找不到这个别名的 Host 段：它可能写在引入的其它文件里，或被删掉了；去改那一份。",
