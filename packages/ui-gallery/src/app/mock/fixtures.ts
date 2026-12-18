@@ -41,6 +41,7 @@ import type {
   StorageReport,
   StorageSettings,
   StorageTrashEntry,
+  TranslationConfig,
   SessionContextResponse,
   SessionInfo,
   SkillMetadataItem,
@@ -141,6 +142,11 @@ export interface DemoFixtures {
    * Its `hasKey` is what puts the call button on the pet at all.
    */
   realtimeConfig: RealtimeConfig;
+  /**
+   * The translation model the plugin-document translation asks with: read masked like the
+   * speech keys, and what the 语音和翻译 page's connectivity check answers from.
+   */
+  translationConfig: TranslationConfig;
   /** The storage ledger the Settings page renders; read-only, and what the page measures again. */
   storageReport: StorageReport;
   /**
@@ -1825,6 +1831,13 @@ export function buildFixtures(lang: Lang, now: number): DemoFixtures {
       baseUrl: "https://dashscope.aliyuncs.com",
       model: "qwen3.8-omni-flash-realtime",
       voice: "Tina",
+      hasKey: true,
+    },
+    // The translation model beside them on the 语音和翻译 page, opened on the server's defaults
+    // with a key reported as stored rather than shown.
+    translationConfig: {
+      baseUrl: "https://tokendance.space/gateway/v1",
+      model: "deepseek-v4.1-flash",
       hasKey: true,
     },
     // A ledger with one of everything the page has a branch for: a class that is never a

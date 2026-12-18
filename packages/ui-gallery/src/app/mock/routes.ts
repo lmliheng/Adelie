@@ -157,6 +157,8 @@ import type {
   TraceBundle,
   TraceEventsResponse,
   TraceImportResponse,
+  TranslationConfigResponse,
+  TranslationTestResponse,
   UpdateCheckResponse,
   UpdateJobStatus,
   UpdateProfileResponse,
@@ -246,6 +248,11 @@ function asrEndpoint(baseUrl: string): string {
   const bailian = url.hostname === "aliyuncs.com" || url.hostname.endsWith(".aliyuncs.com");
   const scheme = url.protocol === "http:" ? "ws:" : "wss:";
   return `${scheme}//${url.host}${bailian ? "/api-ws/v1/inference" : "/gateway/alibaba/api-ws/v1/inference"}`;
+}
+
+/** Where the translation check asks: the configured site plus the chat-completions path. */
+function translationEndpoint(baseUrl: string): string {
+  return `${baseUrl.trim().replace(/\/+$/, "")}/chat/completions`;
 }
 
 /**
@@ -556,6 +563,34 @@ router
     model: store.f.realtimeConfig.model,
     voice: store.f.realtimeConfig.voice,
   }))
+  // Translation: the same masked read, save and connectivity check as the two above. There is no
+  // provider behind the gallery, so the check answers from what the form would save.
+  .get("/api/translation/config", ({ store }): TranslationConfigResponse => ({
+    config: store.f.translationConfig,
+  }))
+  .put("/api/translation/config", ({ store, body }): TranslationConfigResponse => {
+    const update = record(body);
+    const baseUrl = str(update.baseUrl).trim();
+    const model = str(update.model).trim();
+    if (baseUrl !== "") store.f.translationConfig.baseUrl = baseUrl;
+    if (model !== "") store.f.translationConfig.model = model;
+    if (str(update.apiKey).trim() !== "") store.f.translationConfig.hasKey = true;
+    return { config: store.f.translationConfig };
+  })
+  .post("/api/translation/test", ({ store, body }): TranslationTestResponse => {
+    const request = record(body);
+    const named = str(request.baseUrl).trim();
+    const baseUrl = named !== "" ? named : store.f.translationConfig.baseUrl;
+    const hasKey = str(request.apiKey).trim() !== "" || store.f.translationConfig.hasKey;
+    if (!hasKey) {
+      fail(
+        400,
+        "translation_not_configured",
+        "No translation model is configured: set one under Settings > Speech & Translation.",
+      );
+    }
+    return { ok: true, message: "", endpoint: translationEndpoint(baseUrl) };
+  })
   // The storage ledger's page, and the human-reviewed cleanup that reads it. The mode gates every
   // write here exactly as it does on the server, so the gallery can be walked through both pages:
   // off (the ledger alone, which is the default an untouched install has) and on (a bill to review,
