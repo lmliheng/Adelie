@@ -768,6 +768,28 @@ describe("usage error ignore refusal", () => {
   });
 });
 
+describe("plugin file lookup refusal", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  // POST /api/plugins/:plugin/translate answers 404 `unknown_file` when the file the reader
+  // opened is no longer part of the plugin package (the library is re-read from disk per request);
+  // the plugin detail's translation pane shows it through `apiErrorText`, so the wire sentence
+  // must not reach a Chinese pane.
+  it("names unknown_file in both locales instead of printing the wire sentence", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const text = apiErrorText(
+        new ApiError(404, "unknown_file", "File is not part of the plugin: skills/demo/guide.md"),
+      );
+      expect(text, "unknown_file is not localized").not.toContain("is not part of the plugin");
+      if (dict === ZH) expect(text).toMatch(/[一-鿿]/);
+      else expect(text).toMatch(/plugin/i);
+    }
+  });
+});
+
 describe("session lifecycle refusals", () => {
   afterEach(() => {
     setActiveStrings(ZH);

@@ -6850,6 +6850,11 @@ export const en: Strings = {
         "This model ID cannot be routed by a vendor group's protocol. Vendor groups carry built-in models only — add the model under a custom group and pick or detect its protocol.",
       unknown_skill: "This skill is not in the selected directory.",
       unknown_plugin: "This plugin is not in the plugin library.",
+      // POST /api/plugins/:plugin/translate answers 404 when the file is no longer part of the
+      // plugin package (the library is re-read from disk on every request); the plugin detail's
+      // translation pane shows it through pluginTranslationErrorText → apiErrorText.
+      unknown_file:
+        "This file is no longer part of the plugin (the plugin may just have been updated) — close the plugin details, open them again and pick the file from the list.",
       goal_plugin_not_installed:
         "Goal mode needs the goal plugin — install it on this agent from the plugin library, and switch its hook package on.",
       skill_too_large: "This skill directory exceeds the import limits.",

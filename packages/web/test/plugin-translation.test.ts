@@ -123,6 +123,16 @@ describe("pluginTranslationErrorText", () => {
       S.plugins.translateFailed(S.common.unknownError),
     );
   });
+
+  it("says in the app's own words that the file is no longer part of the plugin", () => {
+    // The server answers 404 `unknown_file` with an English sentence naming the path; the pane
+    // shows the code's own sentence (wrapped in the failure prefix), not the wire text.
+    const text = pluginTranslationErrorText(
+      new ApiError(404, "unknown_file", "File is not part of the plugin: skills/demo/guide.md"),
+    );
+    expect(text).toBe(S.plugins.translateFailed(S.errors.byCode.unknown_file));
+    expect(text).not.toContain("is not part of the plugin");
+  });
 });
 
 describe("translatePluginMarkdown", () => {

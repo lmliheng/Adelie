@@ -6955,6 +6955,11 @@ export const zh = {
         "该模型 ID 无法按厂商分组的协议路由。厂商分组只承载内置模型；请在自定义分组中添加该模型，并选择或检测其接口协议。",
       unknown_skill: "所选目录下没有这个技能。",
       unknown_plugin: "该插件不在插件库中。",
+      // POST /api/plugins/:plugin/translate 在该文件已不在插件包里时答 404（插件库每次请求都从磁盘
+      // 重读，更新后可能不再有这一份）；插件详情的翻译面板经 pluginTranslationErrorText → apiErrorText
+      // 显示，缺句子时中文界面印出服务端英文。
+      unknown_file:
+        "这个文件已经不在插件里了（插件可能刚更新过）：关掉插件详情再重新打开，从文件列表里再选一次。",
       goal_plugin_not_installed:
         "目标模式需要 goal 插件——请先在插件库中为该 Agent 安装，并确认其钩子包已启用。",
       skill_too_large: "该技能目录过大，超出了导入限制。",
