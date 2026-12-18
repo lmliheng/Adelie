@@ -6890,10 +6890,10 @@ export const zh = {
       `模型 ${modelId} 还没有可用的 API key，请先在「模型」页为它配置`,
     noDefaultModel: "该项目还没有默认模型，请先在「模型」页添加模型并设为默认",
     /**
-     * 带附注的错误码（`session_create_failed` / `session_unrecoverable` / `invalid_fork_position`）
-     * 的服务端原话带着主句说不出来的具体原因（缺的是哪个模型、哪个工作区、哪条记录坏了，或这条
-     * 回复为什么不能分叉），作为附注接在主句后面，和密码引导对话框的
-     * `machines.bootstrap.detailNote` 同一写法。
+     * 带附注的错误码（`session_create_failed` / `session_unrecoverable` / `invalid_fork_position` /
+     * `invalid_trace`）的服务端原话带着主句说不出来的具体原因（缺的是哪个模型、哪个工作区、哪条
+     * 记录坏了，或这条回复为什么不能分叉、这个 Trace 文件哪一处不对），作为附注接在主句后面，和
+     * 密码引导对话框的 `machines.bootstrap.detailNote` 同一写法。
      */
     detailNote: (message: string) => `服务器原话：${message}`,
     /** Localized text for the common server error codes (server error messages are English-only); looked up by ApiError.code in apiErrorText, falling back to the raw message for unmapped codes. */
@@ -7029,7 +7029,6 @@ export const zh = {
       invalid_title: "标题无效。",
       invalid_proxy_url: "代理地址无效：应为 http(s):// 或 socks5:// 代理 URL，或 主机[:端口]。",
       invalid_attachment_limit: "上传限制无效：请填写允许范围内的整数 MB，且合计不低于单个上限。",
-      invalid_trace: "该文件不是有效的 Trace 文件。",
       trace_not_found: "该 Trace 文件已不存在。",
       trace_session_exists: "该 Agent 已存在同名 Session，无法导入重复的 Trace。",
       feishu_secret_required: "需要填写 App Secret。",
@@ -7308,6 +7307,14 @@ export const zh = {
       // 用 `errors.detailNote` 接在后面保留（`api-error.ts` 的 `DETAIL_CODES`）。
       invalid_fork_position:
         "没能从这条回复分叉对话：这条回复不再是可用的分叉点（可能已被改动、还没生成完，或不是本轮任务最终的回复）——按后面的原因确认，或换一条已完成的回复再试。",
+      // 导入 Trace（`services/trace-service.ts` 的 `parseTraceShard` / `parseTraceBundle` /
+      // `importTraceBundle`）：文件不是合法 JSONL、没有记录、首条不是 `session_meta`、会话 ID
+      // 不合法、分片版本 / 数量 / 顺序不对、某一片属于别的会话等，十几种具体原因都共用 400
+      // `invalid_trace` 并写在服务端原话里（带着「Shard 3 of 7」或期望 / 实到的分片号）。设置里
+      // 的导入行经 `refusalText` 显示 —— 主句说处境与下一步，原话由 `apiErrorText` 用
+      // `errors.detailNote` 接在后面保留（`api-error.ts` 的 `DETAIL_CODES`）。
+      invalid_trace:
+        "没能导入这个 Trace 文件：文件内容不完整、格式不对，或其中的会话 ID / 分片对不上——按后面的原因改好再导一次。",
     },
   },
   devices: {

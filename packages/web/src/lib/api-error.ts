@@ -11,12 +11,14 @@ import { S } from "./strings";
 /**
  * Refusals whose server message names a concrete cause the localized lead cannot state (which
  * Model or Workspace is missing, which Trace record is damaged, why the picked reply is not a
- * fork point). They keep that cause after the lead as `errors.detailNote` instead of dropping it.
+ * fork point, which part of an imported Trace file is wrong). They keep that cause after the lead
+ * as `errors.detailNote` instead of dropping it.
  */
 const DETAIL_CODES = new Set([
   "session_create_failed",
   "session_unrecoverable",
   "invalid_fork_position",
+  "invalid_trace",
 ]);
 
 /**

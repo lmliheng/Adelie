@@ -6776,9 +6776,10 @@ export const en: Strings = {
     noDefaultModel: "This project has no default model yet — add one on the Models page first",
     /**
      * The codes that carry a concrete cause in the server's message the lead cannot state
-     * (`session_create_failed` / `session_unrecoverable` / `invalid_fork_position`: which model
-     * or Workspace is missing, which record is damaged, why the picked reply is not a fork
-     * point); it rides after the lead as a note, the same split as `machines.bootstrap.detailNote`.
+     * (`session_create_failed` / `session_unrecoverable` / `invalid_fork_position` /
+     * `invalid_trace`: which model or Workspace is missing, which record is damaged, why the
+     * picked reply is not a fork point, which part of the Trace file is wrong); it rides after
+     * the lead as a note, the same split as `machines.bootstrap.detailNote`.
      */
     detailNote: (message: string) => `The server said: ${message}`,
     /** Localized text for the common server error codes (server error messages are English-only); looked up by ApiError.code in apiErrorText, falling back to the raw message for unmapped codes. */
@@ -6936,7 +6937,6 @@ export const en: Strings = {
         "Invalid proxy address — use an http(s):// or socks5:// proxy URL, or host[:port].",
       invalid_attachment_limit:
         "Invalid upload limit — use a whole number of MB inside the allowed range, with the total no lower than the per-file limit.",
-      invalid_trace: "This file is not a valid Trace file.",
       trace_not_found: "This Trace file no longer exists.",
       trace_session_exists:
         "This agent already has a Session with that id; a duplicate Trace cannot be imported.",
@@ -7288,6 +7288,16 @@ export const en: Strings = {
       // cause with `errors.detailNote` (`DETAIL_CODES` in api-error.ts).
       invalid_fork_position:
         "Could not fork the chat from this reply — it is no longer a usable fork point (it may have changed, may still be generating, or is not the final reply of its Task); check what the server's note says, or pick a completed reply and try again.",
+      // Importing a Trace (`parseTraceShard` / `parseTraceBundle` / `importTraceBundle` in
+      // services/trace-service.ts): the file is not valid JSONL, has no records, does not open
+      // with `session_meta`, carries an invalid session id, names a bad shard version / count /
+      // order, has a shard from another Session, and so on — a dozen concrete causes share 400
+      // `invalid_trace` and live in the server's message (naming "Shard 3 of 7" or the expected
+      // and actual shard numbers). The settings row shows it through `refusalText` — the lead
+      // says the situation and next step, and `apiErrorText` appends the cause with
+      // `errors.detailNote` (`DETAIL_CODES` in api-error.ts).
+      invalid_trace:
+        "Could not import this Trace file — its content is incomplete or malformed, or its session id / shards do not match; fix what the server's note names and import it again.",
     },
   },
   devices: {

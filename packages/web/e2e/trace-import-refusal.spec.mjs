@@ -26,6 +26,9 @@ function sessionId() {
 /** The lines the row draws: the shared lead-in plus the app's sentence for the code / the ceiling. */
 const DUPLICATE_REFUSED = "操作被拒绝：该 Agent 已存在同名 Session，无法导入重复的 Trace。";
 const TOO_LARGE_REFUSED = "操作被拒绝：文件超过 14MB 上限。";
+/** `invalid_trace` is one code for a dozen causes: the app's lead plus the server's specific cause. */
+const MALFORMED_LEAD =
+  "操作被拒绝：没能导入这个 Trace 文件：文件内容不完整、格式不对，或其中的会话 ID / 分片对不上——按后面的原因改好再导一次。";
 
 /**
  * A Trace file the import route accepts: JSONL whose first record is `session_meta` (a shard with
@@ -209,4 +212,34 @@ test("a file past the 14MB ceiling is refused in place, without being uploaded",
   await expect(row.getByRole("alert")).toHaveCount(0);
   expect(uploads).toHaveLength(1);
   expect(await importedIds(page.request, projectId)).toContain(fresh);
+});
+
+test("a malformed Trace file is refused in the app's words and keeps the server's cause", async ({
+  page,
+}) => {
+  const projectId = await ready(page);
+  await page.goto("/");
+  const settings = await openGeneral(page);
+  const row = controlOf(settings);
+  await expect(row).toBeVisible();
+  await settled(row);
+
+  // A parseable record that is not `session_meta`: the server refuses it and says which part
+  // of the file is wrong (a single malformed line would read as an empty/truncated file instead).
+  const malformed = {
+    name: "broken.jsonl",
+    mimeType: "application/x-ndjson",
+    buffer: Buffer.from(
+      `${JSON.stringify({ timestamp: "2026-07-06T02:00:00.000Z", type: "model_msg", payload: {} })}\n`,
+    ),
+  };
+  const refused = page.waitForResponse(isImport);
+  await pick(row, malformed);
+  expect((await refused).status(), "malformed import").toBe(400);
+  await expect(row.getByRole("alert")).toHaveText(
+    `${MALFORMED_LEAD} 服务器原话：The first record of The file must be session_meta.`,
+  );
+  // A refused import writes nothing: the row still offers the same destination pickers.
+  await expect(row.getByRole("button", { name: "导入到项目" })).toBeEnabled();
+  expect(await importedIds(page.request, projectId)).not.toContain("broken");
 });

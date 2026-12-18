@@ -810,6 +810,41 @@ describe("fork position refusals", () => {
   });
 });
 
+describe("trace import refusals", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  // `parseTraceShard` / `parseTraceBundle` / `importTraceBundle` in services/trace-service.ts
+  // throw one code for a dozen causes; the Settings row shows it through `refusalText`, so the
+  // lead must be localized and the cause kept by code, not lost.
+  const CAUSES = [
+    "The file is not valid Trace JSONL.",
+    "Shard 3 of 7 belongs to Session session-a, not session-b.",
+  ];
+
+  it("leads with the app's sentence and keeps the server's cause as a note in both locales", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      for (const said of CAUSES) {
+        const text = apiErrorText(new ApiError(400, "invalid_trace", `  ${said}  `));
+        expect(text, said).not.toBe(said);
+        expect(text.startsWith(dict.errors.byCode.invalid_trace), "lead").toBe(true);
+        expect(text.endsWith(dict.errors.detailNote(said)), "note").toBe(true);
+      }
+    }
+  });
+
+  it("shows only the lead when the server's message is empty", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      expect(apiErrorText(new ApiError(400, "invalid_trace", "   "))).toBe(
+        dict.errors.byCode.invalid_trace,
+      );
+    }
+  });
+});
+
 describe("refusalText (what a dialog puts in its refusal slot)", () => {
   afterEach(() => {
     setActiveStrings(ZH);
