@@ -6838,6 +6838,10 @@ export const en: Strings = {
         "This import would overwrite or delete memories. Confirm it to continue.",
       schedule_exists: "A scheduled task with this name already exists.",
       schedule_not_found: "This scheduled task no longer exists.",
+      // POST /usage/errors/ignores answers 409 when a rule with the same source, code and message
+      // fragment already exists; the errors panel's ignore dialog shows it through apiErrorText.
+      ignore_rule_exists:
+        "This Project already has an identical ignore rule (same source, code and message fragment) — there is nothing to add; it is listed under Ignored.",
       ignore_rule_not_found:
         "This ignore rule no longer exists — it may already have been removed elsewhere.",
       model_not_addable:

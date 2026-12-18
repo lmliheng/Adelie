@@ -6945,6 +6945,10 @@ export const zh = {
       memory_import_confirm_required: "本次导入会覆盖或删除已有记忆，请确认后继续。",
       schedule_exists: "已存在同名定时任务。",
       schedule_not_found: "该定时任务已不存在。",
+      // POST /usage/errors/ignores 在同一来源、错误码与消息片段的规则已存在时答 409；异常面板的
+      // 忽略确认框经 apiErrorText 显示，缺句子时中文界面印出服务端英文。
+      ignore_rule_exists:
+        "这个项目已经有一条同样的忽略规则（来源、错误码与消息片段都相同）：不用重复添加，在「已忽略」视图里能看到它。",
       ignore_rule_not_found: "这条忽略规则已经不存在（可能已在别处被撤销）。",
       model_not_addable: "该分组只承载内置模型，不能再添加其他模型；请在自定义分组中添加。",
       model_not_routable:

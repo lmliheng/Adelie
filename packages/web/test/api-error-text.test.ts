@@ -747,6 +747,27 @@ describe("notification refusal", () => {
   });
 });
 
+describe("usage error ignore refusal", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  // POST /usage/errors/ignores answers 409 `ignore_rule_exists` when an ignore rule with the same
+  // source, code and fragment already exists; the errors panel's ignore dialog shows it through
+  // `apiErrorText`, so the wire sentence must not reach a Chinese dialog.
+  it("names ignore_rule_exists in both locales instead of printing the wire sentence", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const text = apiErrorText(
+        new ApiError(409, "ignore_rule_exists", "This Project already ignores [http] auth."),
+      );
+      expect(text, "ignore_rule_exists is not localized").not.toContain("already ignores");
+      if (dict === ZH) expect(text).toMatch(/[一-鿿]/);
+      else expect(text).toMatch(/ignore rule/i);
+    }
+  });
+});
+
 describe("session lifecycle refusals", () => {
   afterEach(() => {
     setActiveStrings(ZH);
