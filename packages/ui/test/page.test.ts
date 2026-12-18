@@ -21,6 +21,11 @@ describe("PageFrame", () => {
     expect(full).toContain("min-w-0");
     expect(full.filter((t) => t.startsWith("max-w-"))).toEqual([]);
   });
+
+  it("holds still when the page scrolls a list inside instead", () => {
+    const html = renderStatic(createElement(PageFrame, { scroll: false }, "content"));
+    expect(html).toMatch(/^<div class="h-full overflow-hidden p-4 md:p-6 *">/);
+  });
 });
 
 describe("PageHeader", () => {

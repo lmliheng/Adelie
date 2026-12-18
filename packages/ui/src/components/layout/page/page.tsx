@@ -31,6 +31,11 @@ const WIDTH: Record<PageWidth, string> = {
 
 export interface PageFrameProps {
   width?: PageWidth;
+  /**
+   * Whether the frame scrolls the whole page. A page that keeps its own head and search fixed
+   * and scrolls only a list inside passes `false` and fills the frame with a `h-full` flex column.
+   */
+  scroll?: boolean;
   /** On the scroller: e.g. a stable scrollbar gutter for a page whose filters change its height. */
   className?: string;
   /** On the column inside it: e.g. a vertical rhythm between the page's blocks. */
@@ -41,12 +46,15 @@ export interface PageFrameProps {
 /** The page's scroller: it fills the main column, scrolls on its own, and centres the column. */
 export function PageFrame({
   width = "lg",
+  scroll = true,
   className = "",
   contentClassName = "",
   children,
 }: PageFrameProps) {
   return (
-    <div className={`h-full overflow-y-auto p-4 md:p-6 ${className}`}>
+    <div
+      className={`h-full ${scroll ? "overflow-y-auto" : "overflow-hidden"} p-4 md:p-6 ${className}`}
+    >
       <div className={`${WIDTH[width]} ${contentClassName}`}>{children}</div>
     </div>
   );

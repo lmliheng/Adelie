@@ -50,7 +50,7 @@
  *   which is why the page fetches both lists per Agent. Uninstall takes the plugin apart the
  *   same way: one DELETE per skill and one for the hook package.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useId, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import type {
   AgentSummary,
@@ -67,6 +67,8 @@ import {
   AgentAvatar,
   Badge,
   Button,
+  Card,
+  Chevron,
   CollapsibleSection,
   ConfirmModal,
   CopyButton,
@@ -956,6 +958,8 @@ export function PluginsPage() {
     pickedCategories.size > 0 ||
     pickedKinds.size > 0 ||
     pickedStates.size > 0;
+  /** Ties the pinned installed head to its scrolling body. */
+  const installedBodyId = useId();
   // What the phone-width toggle says besides its noun: picks only, not the search box, which
   // sits beside the toggle and shows its own text already.
   const activeFilterCount = pickedCategories.size + pickedKinds.size + pickedStates.size;
@@ -1039,11 +1043,16 @@ export function PluginsPage() {
   // The scrollbar gutter stays reserved: a filter that shortens the page below the viewport
   // would otherwise take the scrollbar with it and shift everything sideways at the click.
   return (
-    <PageFrame className="[scrollbar-gutter:stable]">
+    <PageFrame
+      scroll={false}
+      className="[scrollbar-gutter:stable]"
+      contentClassName="flex h-full min-h-0 flex-col"
+    >
       {/* The options loaded plugins declare live on the Settings dialog's Plugins page, an
           admin's page; the header's gear opens the dialog there rather than sending anyone
           through the user menu to find it. */}
       <PageHeader
+        className="shrink-0"
         title={S.plugins.pageTitle}
         info={S.plugins.pageDesc}
         actions={
@@ -1118,14 +1127,14 @@ export function PluginsPage() {
       {/* The header block ends in its own bottom margin, so the content's top margin tops it
           up to the page's usual gap under the header. */}
       {error ? (
-        <div className="mt-2 flex items-center gap-3">
+        <div className="mt-2 flex shrink-0 items-center gap-3">
           <p className={`text-sm ${toneInk.danger}`}>{error}</p>
           <Button size="sm" onClick={() => window.location.reload()}>
             {S.common.retry}
           </Button>
         </div>
       ) : groups === null ? (
-        <div className="mt-2 grid grid-cols-1 gap-2">
+        <div className="mt-2 grid min-h-0 shrink-0 grid-cols-1 gap-2 overflow-hidden">
           {Array.from({ length: 4 }, (_, i) => (
             <SkeletonCard key={i} className="p-4">
               <Skeleton className="h-4 w-32" />
@@ -1135,13 +1144,13 @@ export function PluginsPage() {
           ))}
         </div>
       ) : (
-        <div className="mt-2 flex flex-col gap-3 md:grid md:grid-cols-[minmax(0,1fr)_12rem] md:gap-x-4 md:gap-y-3">
+        <div className="mt-2 flex min-h-0 flex-1 flex-col gap-3 md:grid md:grid-cols-[minmax(0,1fr)_12rem] md:grid-rows-[auto_auto_minmax(0,1fr)] md:gap-x-4 md:gap-y-0">
           {/* On a phone the filters are a block between the search box and the lists, behind
               the toggle beside the search box: the options are at hand when opened, instead of
               a column below every list row that the reader has to scroll down to find.
               `md:grid` turns the same three children into the two-column layout —
               search, lists | filters. */}
-          <div className="flex items-center gap-2 md:col-start-1 md:row-start-1">
+          <div className="order-1 flex shrink-0 items-center gap-2 md:order-none md:col-start-1 md:row-start-1 md:mb-3">
             <div className="min-w-0 flex-1">
               <SearchInput
                 size="sm"
@@ -1166,7 +1175,7 @@ export function PluginsPage() {
           </div>
           <div
             id="plugin-filters"
-            className={`order-2 rounded-md border border-gray-200 p-3 dark:border-gray-700 md:order-none md:col-start-2 md:row-span-2 md:row-start-1 md:rounded-none md:border-0 md:p-0 ${
+            className={`order-2 shrink-0 rounded-md border border-gray-200 p-3 dark:border-gray-700 md:order-none md:col-start-2 md:row-span-3 md:row-start-1 md:min-h-0 md:overflow-y-auto md:rounded-none md:border-0 md:p-0 ${
               filtersOpen ? "" : "hidden md:block"
             }`}
           >
@@ -1189,35 +1198,70 @@ export function PluginsPage() {
               }}
             />
           </div>
-          <div className="order-3 min-w-0 space-y-3 md:order-none md:col-start-1 md:row-start-2">
+          {/* The installed bar and the search box stay where they are: only the list below
+              scrolls, and expanding the installed list pushes the available section down instead
+              of moving either of them. The installed body is split from its head so the head
+              stays pinned while the rows scroll under it. */}
+          <Card
+            as="section"
+            padding="none"
+            className={`order-3 shrink-0 md:order-none md:col-start-1 md:row-start-2 ${
+              installedOpen || filtering ? "md:rounded-b-none" : ""
+            }`}
+          >
+            <button
+              type="button"
+              aria-expanded={installedOpen || filtering}
+              aria-controls={installedBodyId}
+              onClick={() => setInstalledOpen((v) => !v)}
+              className="flex w-full min-w-0 items-center gap-2 bg-surface-muted px-3 py-2.5 text-left"
+            >
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">
+                {S.plugins.installedSection(installedRows.length)}
+              </span>
+              <Chevron open={installedOpen || filtering} className="text-fg-subtle" />
+            </button>
+          </Card>
+          <div className="order-4 flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto md:order-none md:col-start-1 md:row-start-3">
             {/* ONE list, one plugin per row, every kind in the same card: what this Project is
                   running first — the library's plugins the working Agent holds, and the module
                   plugins this Project asks for — then what could be: the library plugins no
                   Agent copy stands behind yet (installable to the working Agent) and the module
                   plugins the registry offers. A plugin's category is a tag on its row, not a
                   group around it. */}
-            <PluginList
-              title={S.plugins.installedSection(installedRows.length)}
-              open={installedOpen || filtering}
-              onToggle={() => setInstalledOpen((v) => !v)}
-            >
-              {installedRows.map((row) =>
-                row.kind === "library" ? libraryCard(row) : shelfRow(row, false),
-              )}
-            </PluginList>
-            {availableRows.length > 0 && (
-              <PluginList
-                title={S.plugins.availableSection(availableRows.length)}
-                open={availableOpen || filtering}
-                onToggle={() => setAvailableOpen((v) => !v)}
+            {(installedOpen || filtering) && (
+              <Card
+                as="section"
+                padding="none"
+                className="shrink-0 md:rounded-t-none md:border-t-0"
               >
-                {availableRows.map((row) =>
-                  row.kind === "library" ? libraryCard(row) : shelfRow(row, true),
-                )}
-              </PluginList>
+                <div
+                  id={installedBodyId}
+                  className="grid grid-cols-1 gap-2 p-2 transition-opacity duration-200"
+                >
+                  {installedRows.map((row) =>
+                    row.kind === "library" ? libraryCard(row) : shelfRow(row, false),
+                  )}
+                </div>
+              </Card>
+            )}
+            {availableRows.length > 0 && (
+              <div className="mt-3 shrink-0">
+                <PluginList
+                  title={S.plugins.availableSection(availableRows.length)}
+                  open={availableOpen || filtering}
+                  onToggle={() => setAvailableOpen((v) => !v)}
+                >
+                  {availableRows.map((row) =>
+                    row.kind === "library" ? libraryCard(row) : shelfRow(row, true),
+                  )}
+                </PluginList>
+              </div>
             )}
             {filtering && installedRows.length === 0 && availableRows.length === 0 && (
-              <p className="px-1 text-sm text-gray-400 dark:text-gray-500">{S.plugins.noMatch}</p>
+              <p className="mt-3 shrink-0 px-1 text-sm text-gray-400 dark:text-gray-500">
+                {S.plugins.noMatch}
+              </p>
             )}
           </div>
         </div>
