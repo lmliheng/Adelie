@@ -5307,6 +5307,22 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       （空号说明：HEAD 上的 `74761e86e`（编辑器一次性补全接口）是另一条线的一笔、没有落台账行，
       条目号 7.350 与轮次号 485 留空给它补记。）
 
+- [x] **7.353 ssh 主机表单的拒绝说成应用自己的话（一个错误码，按字段拆开）**
+      （**2026-12-18 第四百八十八轮**落地，提交见「已完成的轮次」；新增
+      `features/machines/ssh-host-refusal.ts`、`ssh-host-dialog.tsx` 改用它、两本词典在
+      `machines.host` 下补 `invalidAlias` / `invalidHostName` / `invalidUser` /
+      `invalidIdentityFile` 四句 + `ssh-host-refusal.test.ts` 4 条 + changelog 一对，**不碰
+      接口、无新依赖**）：保存 ssh 主机时服务端对不合格取值答 400 `ssh_host_invalid`，英文原话
+      里逐字写明是哪个字段、哪条规则（`alias: required`、`port: must be an integer between 1 and
+      65535`、各 token 字段共用的一句 `must be one word without invalid characters; aliases, host
+      names, and users cannot start with a dash`）；表单此前整条交给 `apiErrorText` —— 那个函数
+      有意保留 `ssh_host_invalid` 的服务端原话 —— 中文界面于是冒出英文，还一律落在别名框下面，
+      哪怕服务端点名的是地址、用户、端口或密钥文件。现在 `ssh-host-refusal.ts` 把原话拆成字段与
+      规则，改用表单自己对不合格取值用的本地句子放到对应字段下面；`ssh_host_exists` 仍落在别名
+      框，没见过的字段 / 规则与其他错误仍保留原话兜底。见「第四百八十八轮」一节。
+      （空号说明：HEAD 上的 `bbd56c260`（插件页的搜索栏和「已安装」固定在顶上）是另一条线的一笔、
+      没有落台账行，条目号 7.352 与轮次号 487 留空给它补记。）
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8682,6 +8698,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-18 | 7.348 | **会话创建与恢复的拒绝说成应用自己的话（两个错误码，主句 + 原话附注）**（`packages/web` 两本词典各补 `session_create_failed` / `session_unrecoverable` 与 `errors.detailNote`，`api-error.ts` 的 `DETAIL_CODES` 给这两个码把服务端原话接在本地主句后 + `api-error-text.test.ts` 补两码中英用例 + `first-send-refusal.test.ts` / `message-send-refusal.test.ts` 各补一条 + changelog 一对，**不碰接口、无新依赖**）：`services/session-service.ts` 把 core 创建失败收成 400 `session_create_failed`，`runtime/session-manager.ts` 的 `toUnrecoverableError` 把恢复失败收成 409 `session_unrecoverable`；具体原因只在服务端英文原话里，草稿首条发送、`/model` 切换、`/agent` 手递与会话恢复都经 `apiErrorText` 显示，词典缺句子时中文界面只印英文 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，219 接口 / 663 类型）· 6 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --check` 干净、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **396 文件 / 4361 通过 + 2 跳过**（本轮新增 4 条） · server（`--maxWorkers=3`）**241 文件 / 3454 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 3 文件 **77 passed**（`api-error-text.test.ts` 30、`first-send-refusal.test.ts` 9、`message-send-refusal.test.ts` 38）· 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器（两态）**：一次性数据根 `/root/adelie-fork-data/r483e`、端口 **8992**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、中文界面；① 草稿页已缓存默认模型 `custom/claude-4-8` 后由 API 把它从项目配置移除，点发送 → 真服务端答 400 `session_create_failed`，`draft-send-refusal` 逐字显示「没能发出这条消息：没能创建这个会话：检查所选的模型是否还在项目配置里、工作区是否还存在且是目录，再按后面的原因改好重试。 服务器原话：Model is not in the Project config: (provider=custom, model_id=claude-4-8)…」；② 创建会话并发一条任务写入 Trace 后移除 `custom/claude-4-7`、重启服务端再发送 → 真服务端答 409 `session_unrecoverable`，`send-refusal` 逐字显示「没能发出这条消息：这个会话无法恢复：它的对话记录或记录里引用的配置已经不在了；按后面的原因修好后再打开，或新建一个对话继续。 服务器原话：The original Session's Model is not in the Project config: (provider=custom, model_id=claude-4-7)…」；两态 app 自身无 console error（仅浏览器对刻意撞出的 400 / 409 打的 `Failed to load resource`）、无 pageerror；截图 `r483e/shots/{session-create-failed-zh,session-unrecoverable-zh}.png` 肉眼看过多行提示压在输入卡下方 / 上方、无布局破坏，长原话被两行截断时完整内容在 `data-tooltip` 里 · 端口只用 8992（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r483{e}`（还有首轮探索留下的 `r483` / `r483b` / `r483c` / `r483d`） | 8af381029 |
 | 2026-12-18 | 7.349 | **从回复分叉对话的拒绝说成应用自己的话（一个错误码，主句 + 原话附注）**（`packages/web` 两本词典各补 `invalid_fork_position`，`api-error.ts` 的 `DETAIL_CODES` 加上这个码 + `api-error-text.test.ts` 补中英用例 + `session-fork.spec.mjs` 钉住确认框里的本地主句 + changelog 一对，**不碰接口、无新依赖**）：`services/trace-service.ts` 的 `forkSessionTrace` 在选中的位置不再是已完成的任务边界时答 400 `invalid_fork_position`，九种具体原因（回复不在了、不是最终的助手回复、落在压缩摘要里、属于未完成的请求、还没完成、Trace 缺元数据等）共用这一个码并写在服务端英文原话里；回复页脚的分叉确认框经 `refusalText` 显示，词典缺句子时中文界面印出服务端英文 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，219 接口 / 663 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、7 个改动文件 `prettier --check` 干净、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **396 文件 / 4363 通过 + 2 跳过**（本轮新增 2 条） · server（`--maxWorkers=3`）**241 文件 / 3454 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 `api-error-text.test.ts` **32 passed** · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r484`、端口 **8994**（mock LLM 8993）、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、中文界面；创建会话用 mock 模型发一条消息得到已完成的回复，打开「从这里分叉对话」确认框后，把磁盘上收尾那条 `request_end` 的 `status` 由 `completed` 改成 `failed`（不改前端已解析的 `forkPosition`），点「分叉」→ 真服务端答 400 `invalid_fork_position` `The selected assistant reply belongs to an incomplete request.`，确认框逐字显示「操作被拒绝：没能从这条回复分叉对话：这条回复不再是可用的分叉点（…）——按后面的原因确认，或换一条已完成的回复再试。 服务器原话：The selected assistant reply belongs to an incomplete request.」，页面留在原会话；app 自身无 console error（仅浏览器对刻意撞出的 400 打的 `Failed to load resource`）、无 pageerror；截图 `r484/shots/invalid-fork-position-zh.png` 肉眼看过多行提示完整落在确认框里、无布局破坏 · **单跑 e2e** `session-fork.spec.mjs`（自带 mock 8995 / 服务端 8996、数据根 `r484e`）：**2 passed（16.8s）**，新加的本地主句断言在拒绝确认框里命中 · 端口只用 8993 / 8994 / 8995 / 8996，跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r484` 与 `r484e` | fb64fe1a5 |
 | 2026-12-18 | 7.351 | **导入 Trace 的拒绝说成应用自己的话（一个错误码，主句 + 原话附注）**（`packages/web` 两本词典改写 `invalid_trace` 主句、`api-error.ts` 的 `DETAIL_CODES` 加上这个码 + `api-error-text.test.ts` 补中英用例 + `trace-import-refusal.spec.mjs` 多一条畸形文件的拒绝 + changelog 一对，**不碰接口、无新依赖**）：`services/trace-service.ts` 的 `parseTraceShard` / `parseTraceBundle` / `importTraceBundle` 对十几种导入失败（不是合法 JSONL、没有记录、首条不是 `session_meta`、会话 ID 不合法、分片版本 / 数量 / 顺序不对、某一片属于别的会话等）都答 400 `invalid_trace`，具体原因只在服务端英文原话里；设置里的导入行经 `refusalText` 显示，词典此前只有一句泛泛的「该文件不是有效的 Trace 文件。」把原因整条丢掉；现在本地主句说处境与下一步，原话用「服务器原话：…」接在后面保留。空号说明：HEAD 上的 `74761e86e`（编辑器一次性补全接口）是另一条线的一笔、没有落台账行，条目号 7.350 与轮次号 485 留空给它补记 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型）· 5 个改动源码 / 测试 / spec 文件 `oxlint` **0 警告 0 错误**、7 个改动文件 `prettier --check` / `--write` 干净、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **396 文件 / 4365 通过 + 2 跳过**（本轮新增 2 条） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **38 passed**（`api-error-text.test.ts` 34、`trace-import-row.test.ts` 4）· 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r486`、端口 **8998**（mock LLM 8997）、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、中文界面；设置 → 通用 → 导入 Trace 行选一个畸形文件导入 → 真服务端答 400 `invalid_trace` `The file contains no Trace records.`，行内拒绝逐字显示「操作被拒绝：没能导入这个 Trace 文件：文件内容不完整、格式不对，或其中的会话 ID / 分片对不上——按后面的原因改好再导一次。 服务器原话：The file contains no Trace records.」，两行截断时长原话完整留在 `data-tooltip` 里；app 自身无 console error（仅浏览器对刻意撞出的 400 打的 `Failed to load resource`）、无 pageerror；截图 `r486/shots/invalid-trace-zh.png` 肉眼看过多行提示落在三个选择控件下方、无布局破坏 · **单跑 e2e** `trace-import-refusal.spec.mjs`（mock 8989 / 服务端 8988、数据根 `r486e`）：**3 passed（23.6s）**，新加的畸形文件用例断言导入行逐字显示本地主句与「服务器原话：The first record of The file must be session_meta.」 · 端口只用 8997 / 8998 / 8988 / 8989，跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r486` 与 `r486e` | 60613da7b |
+| 2026-12-18 | 7.353 | **ssh 主机表单的拒绝说成应用自己的话（一个错误码，按字段拆开）**（新增 `packages/web/src/features/machines/ssh-host-refusal.ts`、`ssh-host-dialog.tsx` 改用它、`packages/web/src/lib/strings.ts` / `strings-en.ts` 的 `machines.host` 补 `invalidAlias` / `invalidHostName` / `invalidUser` / `invalidIdentityFile` + `ssh-host-refusal.test.ts` 4 条 + changelog 一对，**不碰接口、无新依赖**）：`machines.ts` / `ssh-config.ts` 对不合格取值答 400 `ssh_host_invalid`，英文原话里逐字写明是哪个字段、哪条规则；表单此前整条交给 `apiErrorText`（有意保留服务端原话），中文界面冒出英文且一律落在别名框下面；现在按字段与规则拆开，用表单自己的本地句子放到对应字段下面，`ssh_host_exists` 仍落别名框、没见过的字段 / 规则与其他错误仍保留原话兜底。空号说明：HEAD 上的 `bbd56c260`（插件页的搜索栏和「已安装」固定在顶上）是另一条线的一笔、没有落台账行，条目号 7.352 与轮次号 487 留空给它补记 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型）· 3 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、7 个改动文件 `prettier --check` 干净、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1122**（较上轮 1121 +1，来自另一条线 `bbd56c260`） · cli **42 / 585** · web **397 文件 / 4369 通过 + 2 跳过**（较上轮 4365 +4，本轮新增 4 条；文件数 396 → 397 即新单测） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **38 passed**（`ssh-host-refusal.test.ts` 4、`api-error-text.test.ts` 34）· 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器（两态）**：一次性数据根 `/root/adelie-fork-data/r488`、端口 **9001**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、中文界面；改前（词典与对话框退到 `HEAD` 重建）：别名 `-dash` → 真服务端答 400 `ssh_host_invalid` `alias: must be one word...`，对话框在别名框下显示英文原话；别名 `good-box` + 地址 `host%h` → 400 `hostName: must be one word...`，英文仍落在别名框下；改后：`-dash` → 别名框下显示中文 `invalidAlias` 句，`host%h` → **地址（HostName）框下**显示中文 `invalidHostName` 句；两态 `consoleErrors: []`、`pageErrors: []`；截图 `r488/before/shots/{alias-invalid,hostname-invalid}.png` 与 `r488/shots/{alias-invalid,hostname-invalid}.png` 肉眼看过红边与提示落在正确字段、无布局破坏 · 端口只用 9001（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r488` | 81efa17f3 |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -46315,4 +46332,80 @@ git merge --ff-only origin/main` 报 `Already up to date`。
   `ssh_host_invalid`（`ssh-host-dialog.tsx` 经 `apiErrorText` 显示）。
 
 **提交**：代码、测试与 changelog **`60613da7b`**；台账（条目 7.351、上表那一行、本节）随本文件
+另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+
+## 第四百八十八轮：ssh 主机表单的拒绝说成应用自己的话（2026-12-18，条目 7.353）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `bbd56c260`（同日 18:34 另一条线的
+「插件页的搜索栏和「已安装」固定在顶上，只滚动列表」）；`git fetch origin && git merge --ff-only
+origin/main` 报 `Already up to date`。`grep` 台账找不到 `bbd56c260` —— 它是另一条线的一笔、没有落
+台账行，按 [[round-numbering-vs-unledgered-commits]] 的口径，条目号 7.352 与轮次号 487 留空给它
+补记，本轮取 7.353 / 第四百八十八轮。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、本机部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、`packages/docs/**`
+与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、3.6 要模型 key、4.1–4.3
+明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节到 7.351 全勾。上一轮末尾点名的两个候选逐一核过：
+① 插件 / 技能 / hook 的安装与管理拒绝 —— npm 与 import 错误多数已在 `S.plugins.importErrors` 里，
+`skill_exists` / `hook_exists` 有覆盖确认，`bad_request` 有意不映射；② `ssh_host_invalid` 是真实
+缺口 —— 客户端表单自己的校验比服务端松（如别名 `-dash`、地址 `host%h` 都会到服务端），服务端返
+400 `ssh_host_invalid` 的英文原话（`alias: must be one word...`），`ssh-host-dialog.tsx` 经
+`apiErrorText` 显示，而那个函数有意保留这个码的服务端原话，于是中文界面冒出英文、还一律落在别名
+字段下（哪怕服务端点名的是地址、用户、端口或密钥文件）。
+
+**做了什么**（web 一个新纯模块 + 一处对话框改动 + 两本词典 + 单测 + changelog 一对）：
+
+- `packages/web/src/features/machines/ssh-host-refusal.ts`（新）：`sshHostRefusal(err)` 返回
+  `{ field, text }`。`ssh_host_exists` → `{ field: "alias", text: S.machines.host.exists }`；
+  `ssh_host_invalid` 把原话按 `^([A-Za-z]+):\s*(.*)$` 拆成字段与规则（`required` →
+  `S.common.requiredField`；port 的 `must be an integer between 1 and 65535` →
+  `S.machines.host.portRange`；`must be one word without invalid characters; aliases, host names,
+  and users cannot start with a dash` → 各字段自己的 `invalidAlias` / `invalidHostName` /
+  `invalidUser` / `invalidIdentityFile`），落回该字段；未知字段 / 规则或其他错误仍 fallback
+  `{ field: "alias", text: apiErrorText(err) }`。
+- `packages/web/src/features/machines/ssh-host-dialog.tsx`：改用 `sshHostRefusal(err)`，把句子放到
+  `err.field` 下面；去掉 `ApiError` / `apiErrorText` 的 import。
+- `packages/web/src/lib/strings.ts` / `strings-en.ts`：`machines.host` 下补 `invalidAlias` /
+  `invalidHostName` / `invalidUser` / `invalidIdentityFile` 四句中英；`errors.byCode` 上方关于
+  `ssh_host_invalid` 有意不入表的注释改成指向本模块（别处经 `apiErrorText` 仍保留原话）。
+- `packages/web/test/ssh-host-refusal.test.ts`（新）：4 条 —— `ssh_host_exists`；七种字段与规则
+  的中英句子；未知字段 / 规则保留原话；其他码与普通 `Error` 的兜底。
+- changelog 一对 `changelog/unreleased/2026-12-18-ssh-host-invalid-refusal-in-app-words{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- `prettier --check` 7 个改动文件干净；`oxlint` 3 个改动源码 / 测试文件 **0 警告 0 错误**；
+  `git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220
+  接口 / 663 类型）。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** ·
+  ui **133 / 1122**（较上轮 1121 +1，来自另一条线 `bbd56c260`） · cli **42 / 585** · web
+  **397 文件 / 4369 通过 + 2 跳过**（较上轮 4365 +4，正是本轮新增 4 条） · server
+  （`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2
+  文件 **38 passed**（`ssh-host-refusal.test.ts` 4、`api-error-text.test.ts` 34）。
+- 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）。
+- **两态真看一眼（真服务端 + 真浏览器）**：一次性数据根 `/root/adelie-fork-data/r488`、端口
+  **9001**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、
+  `ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、中文界面。
+  改前（把两本词典与对话框退到 `HEAD`、临时移走新模块后重建）：别名 `-dash` → 真服务端答 400
+  `ssh_host_invalid` `alias: must be one word without invalid characters; aliases, host names, and
+  users cannot start with a dash`，对话框在别名框下显示英文原话；别名 `good-box` + 地址 `host%h`
+  → 400 `hostName: must be one word...`，英文仍落在别名框下。改后：`-dash` → 别名框下显示中文
+  `invalidAlias` 句，`host%h` → **地址（HostName）框下**显示中文 `invalidHostName` 句；两态
+  `consoleErrors: []`、`pageErrors: []`；截图 `r488/before/shots/{alias-invalid,hostname-invalid}.png`
+  与 `r488/shots/{alias-invalid,hostname-invalid}.png` 肉眼看过红边与提示落在正确字段、无布局破坏。
+- 端口只用 9001（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r488`。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+- 下一轮候选：`ignore_rule_exists`（成本中心忽略规则重复的 409，errors-panel 的 `runIgnore` 经
+  `apiErrorText` 显示）、`unknown_file`（插件翻译）、`goal_start_failed`、内置浏览器那一簇未映射
+  码；plugin / skill / hook 的安装管理本轮已核过多数已覆盖，`ssh_host_invalid` 本轮已收。
+
+**提交**：代码、测试与 changelog **`81efa17f3`**；台账（条目 7.353、上表那一行、本节）随本文件
 另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
