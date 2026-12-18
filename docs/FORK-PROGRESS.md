@@ -5334,6 +5334,16 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       接口）是另一条线的两笔、都没有落台账行，条目号 7.354 / 7.355 与轮次号 489 / 490 留空给
       它们补记。）
 
+- [x] **7.357 插件里已不存在的文件，拒绝说成应用自己的话（一个错误码）**
+      （**2026-12-19 第四百九十二轮**落地，提交见「已完成的轮次」；`packages/web` 两本词典各补
+      `unknown_file` + `api-error-text.test.ts` / `plugin-translation.test.ts` 补中英与面板用例 +
+      changelog 一对，**不碰接口、无新依赖**）：`http/routes/plugins.ts` 的
+      `POST /api/plugins/:plugin/translate` 在读者打开的那份文件已不在插件包里时答 404
+      `unknown_file`，英文原话带文件路径（插件库每次请求都从磁盘重读，更新后可能不再有这一份）；
+      插件详情的翻译面板经 `pluginTranslationErrorText` → `apiErrorText` 显示，词典缺句子时中文
+      界面就印出 `翻译失败：File is not part of the plugin: …`。现在由应用自己说明这个文件已经
+      不在插件里，并指出重新打开详情、从文件列表里再选一次就是重试。见「第四百九十二轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8711,6 +8721,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-18 | 7.351 | **导入 Trace 的拒绝说成应用自己的话（一个错误码，主句 + 原话附注）**（`packages/web` 两本词典改写 `invalid_trace` 主句、`api-error.ts` 的 `DETAIL_CODES` 加上这个码 + `api-error-text.test.ts` 补中英用例 + `trace-import-refusal.spec.mjs` 多一条畸形文件的拒绝 + changelog 一对，**不碰接口、无新依赖**）：`services/trace-service.ts` 的 `parseTraceShard` / `parseTraceBundle` / `importTraceBundle` 对十几种导入失败（不是合法 JSONL、没有记录、首条不是 `session_meta`、会话 ID 不合法、分片版本 / 数量 / 顺序不对、某一片属于别的会话等）都答 400 `invalid_trace`，具体原因只在服务端英文原话里；设置里的导入行经 `refusalText` 显示，词典此前只有一句泛泛的「该文件不是有效的 Trace 文件。」把原因整条丢掉；现在本地主句说处境与下一步，原话用「服务器原话：…」接在后面保留。空号说明：HEAD 上的 `74761e86e`（编辑器一次性补全接口）是另一条线的一笔、没有落台账行，条目号 7.350 与轮次号 485 留空给它补记 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型）· 5 个改动源码 / 测试 / spec 文件 `oxlint` **0 警告 0 错误**、7 个改动文件 `prettier --check` / `--write` 干净、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1121** · cli **42 / 585** · web **396 文件 / 4365 通过 + 2 跳过**（本轮新增 2 条） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **38 passed**（`api-error-text.test.ts` 34、`trace-import-row.test.ts` 4）· 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r486`、端口 **8998**（mock LLM 8997）、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、中文界面；设置 → 通用 → 导入 Trace 行选一个畸形文件导入 → 真服务端答 400 `invalid_trace` `The file contains no Trace records.`，行内拒绝逐字显示「操作被拒绝：没能导入这个 Trace 文件：文件内容不完整、格式不对，或其中的会话 ID / 分片对不上——按后面的原因改好再导一次。 服务器原话：The file contains no Trace records.」，两行截断时长原话完整留在 `data-tooltip` 里；app 自身无 console error（仅浏览器对刻意撞出的 400 打的 `Failed to load resource`）、无 pageerror；截图 `r486/shots/invalid-trace-zh.png` 肉眼看过多行提示落在三个选择控件下方、无布局破坏 · **单跑 e2e** `trace-import-refusal.spec.mjs`（mock 8989 / 服务端 8988、数据根 `r486e`）：**3 passed（23.6s）**，新加的畸形文件用例断言导入行逐字显示本地主句与「服务器原话：The first record of The file must be session_meta.」 · 端口只用 8997 / 8998 / 8988 / 8989，跑完都已停；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r486` 与 `r486e` | 60613da7b |
 | 2026-12-18 | 7.353 | **ssh 主机表单的拒绝说成应用自己的话（一个错误码，按字段拆开）**（新增 `packages/web/src/features/machines/ssh-host-refusal.ts`、`ssh-host-dialog.tsx` 改用它、`packages/web/src/lib/strings.ts` / `strings-en.ts` 的 `machines.host` 补 `invalidAlias` / `invalidHostName` / `invalidUser` / `invalidIdentityFile` + `ssh-host-refusal.test.ts` 4 条 + changelog 一对，**不碰接口、无新依赖**）：`machines.ts` / `ssh-config.ts` 对不合格取值答 400 `ssh_host_invalid`，英文原话里逐字写明是哪个字段、哪条规则；表单此前整条交给 `apiErrorText`（有意保留服务端原话），中文界面冒出英文且一律落在别名框下面；现在按字段与规则拆开，用表单自己的本地句子放到对应字段下面，`ssh_host_exists` 仍落别名框、没见过的字段 / 规则与其他错误仍保留原话兜底。空号说明：HEAD 上的 `bbd56c260`（插件页的搜索栏和「已安装」固定在顶上）是另一条线的一笔、没有落台账行，条目号 7.352 与轮次号 487 留空给它补记 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型）· 3 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、7 个改动文件 `prettier --check` 干净、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1122**（较上轮 1121 +1，来自另一条线 `bbd56c260`） · cli **42 / 585** · web **397 文件 / 4369 通过 + 2 跳过**（较上轮 4365 +4，本轮新增 4 条；文件数 396 → 397 即新单测） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **38 passed**（`ssh-host-refusal.test.ts` 4、`api-error-text.test.ts` 34）· 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器（两态）**：一次性数据根 `/root/adelie-fork-data/r488`、端口 **9001**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、中文界面；改前（词典与对话框退到 `HEAD` 重建）：别名 `-dash` → 真服务端答 400 `ssh_host_invalid` `alias: must be one word...`，对话框在别名框下显示英文原话；别名 `good-box` + 地址 `host%h` → 400 `hostName: must be one word...`，英文仍落在别名框下；改后：`-dash` → 别名框下显示中文 `invalidAlias` 句，`host%h` → **地址（HostName）框下**显示中文 `invalidHostName` 句；两态 `consoleErrors: []`、`pageErrors: []`；截图 `r488/before/shots/{alias-invalid,hostname-invalid}.png` 与 `r488/shots/{alias-invalid,hostname-invalid}.png` 肉眼看过红边与提示落在正确字段、无布局破坏 · 端口只用 9001（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r488` | 81efa17f3 |
 | 2026-12-18 | 7.356 | **忽略规则的重复拒绝说成应用自己的话（一个错误码）**（`packages/web` 两本词典各补 `ignore_rule_exists` + `api-error-text.test.ts` 补中英用例 + changelog 一对，**不碰接口、无新依赖**）：`http/routes/usage.ts` 的 `POST /usage/errors/ignores` 在同一来源、错误码与消息片段的忽略规则已存在时答 409 `ignore_rule_exists`，英文原话带 `[source] code`；异常面板的忽略确认框经 `apiErrorText` 显示，词典缺句子时中文界面印出服务端英文。空号说明：HEAD 上的 `b544f478f`（发 0.9.7）与 `7576a0850`（ui-gallery 补翻译配置的模拟接口）是另一条线的两笔、都没有落台账行，条目号 7.354 / 7.355 与轮次号 489 / 490 留空给它们补记 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型）· 3 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 干净、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1122** · cli **42 / 585** · web **397 文件 / 4370 通过 + 2 跳过**（本轮新增 1 条） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 `api-error-text.test.ts` **35 passed** · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r491`、端口 **9002**（mock LLM 9003）、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`、中文界面；用 mock 拒掉的 auth 轮（自定义模型 + `sk-auth-bad`）造出一条 `llm_fatal` 未预期记录，点行内「忽略这类异常」打开确认框，另一个请求先建好同一条规则（201），再点「忽略」→ 真服务端答 409 `ignore_rule_exists` `This Project already ignores [llm] llm_fatal.`，确认框逐字显示「操作被拒绝：这个项目已经有一条同样的忽略规则（来源、错误码与消息片段都相同）：不用重复添加，在「已忽略」视图里能看到它。」且不含英文原话，确认框留着；`consoleErrors: []`、`pageErrors: []`；截图 `r491/shots/ignore-rule-exists-zh.png` 肉眼看过多行提示完整落在确认框里、无裁切与布局破坏 · 端口只用 9002 / 9003（跑完都已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r491` | 1bbed5a5d |
+| 2026-12-19 | 7.357 | **插件里已不存在的文件，拒绝说成应用自己的话（一个错误码）**（`packages/web` 两本词典各补 `unknown_file` + `api-error-text.test.ts` 补中英用例 + `plugin-translation.test.ts` 补翻译面板用例 + changelog 一对，**不碰接口、无新依赖**）：`http/routes/plugins.ts` 的 `POST /api/plugins/:plugin/translate` 在文件已不在插件包里时答 404 `unknown_file`，英文原话带文件路径；插件详情的翻译面板经 `pluginTranslationErrorText` → `apiErrorText` 显示，词典缺句子时中文界面印出 `翻译失败：File is not part of the plugin: …`。现在由应用自己说明文件已经不在插件里、重新打开详情再选一次即可 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、6 个改动文件 `prettier --check` 干净、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1122** · cli **42 / 585** · web **397 文件 / 4372 通过 + 2 跳过**（较上轮 4370 +2，正是本轮两条新用例） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **46 passed**（`api-error-text.test.ts` 36、`plugin-translation.test.ts` 10） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r492`、端口 **9004**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`、中文界面；插件库目录放一个探针插件（`skills/demo/SKILL.md` + `skills/demo/guide.md`），打开 `/plugins` → `translate-probe` 详情 → 选中 `guide.md`（预览显示正文），把数据根里那份 `guide.md` 改名移走（插件库每次请求从磁盘重读），点「翻译成中文」→ 真服务端答 404 `unknown_file` `File is not part of the plugin: skills/demo/guide.md`，面板逐字显示「翻译失败：这个文件已经不在插件里了（插件可能刚更新过）：关掉插件详情再重新打开，从文件列表里再选一次。」（`data-tooltip` 同一句，截断时悬停可读全），不含英文原话；`consoleErrors: []`、`pageErrors: []`（`consoleWanted` 只有浏览器对故意撞出的 404 与既有的 `/machines` 403 打的 `Failed to load resource`）；截图 `r492/shots/unknown-file-zh.png` 肉眼看过长句以省略号截断、提示行在原位、无布局破坏；探针跑完把 `guide.md` 改回 · 端口只用 9004（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r492` | becbd7376 |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -46486,4 +46497,73 @@ origin/main` 报 `Already up to date`。`grep` 台账找不到 `bbd56c260` —�
   码。
 
 **提交**：代码、测试与 changelog **`1bbed5a5d`**；台账（条目 7.356、上表那一行、本节）随本文件
+另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第四百九十二轮：插件里已不存在的文件，拒绝说成应用自己的话（2026-12-19，条目 7.357）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `ee856b08c`（第四百九十一轮台账）；
+`git fetch origin && git merge --ff-only origin/main` 报 `Already up to date`。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、既有部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、`packages/docs/**`
+与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、3.6 要模型 key、
+4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节到 7.356 全勾。上一轮末尾点名的第一候选
+正是 `unknown_file`：`http/routes/plugins.ts` 的 `POST /api/plugins/:plugin/translate` 在读者
+打开的那份文件已不在插件包里时答 404 `unknown_file`，英文原话 `File is not part of the plugin:
+<path>`（插件库每次请求都从磁盘重读，更新后可能不再有这一份）。插件详情的翻译面板把拒绝交给
+`pluginTranslationErrorText` → `apiErrorText`，而 `errors.byCode` 没有这个码，中文界面就印出
+`翻译失败：File is not part of the plugin: …`。
+
+**做了什么**（web 两本词典 + 两个单测文件 + changelog 一对）：
+
+- `packages/web/src/lib/strings.ts` / `strings-en.ts`：`errors.byCode` 各补 `unknown_file`
+  （中文「这个文件已经不在插件里了（插件可能刚更新过）：关掉插件详情再重新打开，从文件列表里
+  再选一次。」，英文同义），注释写明它出自哪条路由、前端哪一处经 `pluginTranslationErrorText` →
+  `apiErrorText` 显示。
+- `packages/web/test/api-error-text.test.ts`：新增 `describe("plugin file lookup refusal")`，
+  中英各一遍、不落回服务端原话。
+- `packages/web/test/plugin-translation.test.ts`：新增一条，钉住翻译面板带 `翻译失败：` 前缀的
+  本地句子（`pluginTranslationErrorText` → `translateFailed(byCode.unknown_file)`）。
+- changelog 一对 `changelog/unreleased/2026-12-19-plugin-file-missing-refusal-in-app-words{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- `prettier --check` 6 个改动文件干净；`oxlint` 4 个改动源码 / 测试文件 **0 警告 0 错误**；
+  `git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220
+  接口 / 663 类型）。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** ·
+  ui **133 / 1122** · cli **42 / 585** · web **397 文件 / 4372 通过 + 2 跳过**（较上轮 4370 +2，
+  正是本轮两条新用例） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr
+  无测试文件（exit 0） · 目标单测 2 文件 **46 passed**（`api-error-text.test.ts` 36、
+  `plugin-translation.test.ts` 10）。
+- 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）。
+- **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r492`、端口 **9004**、
+  `ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、
+  `ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`、
+  中文界面。在该数据根的插件库目录放一个探针插件（`plugin.json` + `skills/demo/SKILL.md` +
+  `skills/demo/guide.md`），登录后打开 `/plugins` → 搜索并点开 `translate-probe` 详情 → 选中
+  `guide.md`（预览显示 `Notes read on demand.`），把数据根里那份 `guide.md` 改名移走（插件库
+  每次请求都从磁盘重读，而 `SKILL.md` 仍在、插件仍然有效），点「翻译成中文」→ 真服务端答 404
+  `unknown_file` `File is not part of the plugin: skills/demo/guide.md`；翻译面板逐字显示
+  「翻译失败：这个文件已经不在插件里了（插件可能刚更新过）：关掉插件详情再重新打开，从文件列表
+  里再选一次。」（`data-tooltip` 同一句，视觉上以省略号截断、悬停可读全），不含英文原话；
+  `consoleErrors: []`、`pageErrors: []`（浏览器日志只有对故意撞出的 404 与既有的
+  `/api/projects/…/machines` 403 打的 `Failed to load resource`）；截图
+  `r492/shots/unknown-file-zh.png` 肉眼看过长句以省略号截断、提示行在原位、无布局破坏；探针
+  跑完把 `guide.md` 改回去。
+- 端口只用 9004（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r492`。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+- 下一轮候选：`goal_start_failed`（`startGoal` 的 500，经 `sendRefusalLine` → `apiErrorText`
+  显示）、内置浏览器那一簇未映射码（`no_tab` / `no_such_tab` / `cdp_error` / `script_error`，
+  但内置浏览器只在桌面应用打开时可用、本机没有桌面壳）；其余可核的未映射码（`theme_invalid` /
+  `registry_theme_not_found` 等，动手前先核前端显示路径）。
+
+**提交**：代码、测试与 changelog **`becbd7376`**；台账（条目 7.357、上表那一行、本节）随本文件
 另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
