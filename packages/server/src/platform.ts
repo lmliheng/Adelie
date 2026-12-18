@@ -147,6 +147,7 @@ import { EventsRoutes } from "./http/routes/events.js";
 import { PluginRegistryRoutes, PluginRoutes } from "./http/routes/plugins.js";
 import { InstalledPluginRoutes } from "./http/routes/plugins-installed.js";
 import { SuggestIdRoutes } from "./http/routes/suggest-id.js";
+import { CompleteRoutes } from "./http/routes/complete.js";
 import { TerminalModule } from "./terminal/manager.js";
 import { SessionApiRoutes } from "./http/routes/sessions.js";
 import { Admin, Auth, AuthSessions, Users } from "./mechanisms/identity.js";
@@ -532,6 +533,7 @@ export class CompanyModule {}
     PluginRegistryRoutes,
     InstalledPluginRoutes,
     SuggestIdRoutes,
+    CompleteRoutes,
     ThemesRoutes,
     ThemeStylesheetRoutes,
   ],
