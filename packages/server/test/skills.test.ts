@@ -140,7 +140,10 @@ describe("skills api", () => {
     for (const plugin of plugins) {
       expect(plugin.description.length, plugin.name).toBeGreaterThan(0);
       expect(plugin.version, plugin.name).toMatch(/^\d{4}\.\d{2}\.\d{2}\.\d+$/);
-      expect(plugin.skills.length > 0 || plugin.hooks.length > 0, plugin.name).toBe(true);
+      expect(
+        plugin.skills.length > 0 || plugin.hooks.length > 0 || (plugin.workflows?.length ?? 0) > 0,
+        plugin.name,
+      ).toBe(true);
       for (const skill of plugin.skills) {
         // The short description (preferred in compact spots like cards) is passed through for
         // every returned skill; a skill's icon is its plugin's, sent once on the plugin item;

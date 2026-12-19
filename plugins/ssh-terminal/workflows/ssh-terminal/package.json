@@ -1,0 +1,42 @@
+{
+  "name": "ssh-terminal",
+  "version": "1.0.0",
+  "type": "module",
+  "penguin": {
+    "modules": [
+      {
+        "name": "Workflow",
+        "requires": {
+          "host": {
+            "iface": "@adelie/server#WorkflowHost",
+            "from": "Host"
+          }
+        },
+        "provides": {
+          "main": "@adelie/server#WorkflowMain"
+        },
+        "contributes": {
+          "WebModule.sessionTabs": [
+            {
+              "id": "ssh-terminal",
+              "key": "ssh",
+              "title": "SSH Terminal",
+              "titleZh": "SSH 终端",
+              "renderer": {
+                "iframe": {
+                  "src": "ui/index.html"
+                }
+              }
+            }
+          ]
+        },
+        "children": []
+      }
+    ],
+    "appCenter": {
+      "titleZh": "SSH 终端",
+      "title": "SSH Terminal",
+      "icon": "ui/icon.svg"
+    }
+  }
+}

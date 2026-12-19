@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SSH 终端 · SSH Terminal</title>
+    <link rel="stylesheet" href="/workflow-ui.css" />
+    <link rel="stylesheet" href="vendor/xterm.css" />
+    <style>
+      :root {
+        --fg: var(--wf-fg, #1f2328);
+        --muted: var(--wf-muted, #6b7280);
+        --line: var(--wf-border, #d8dee4);
+        --bg: var(--wf-bg, #ffffff);
+        --card: var(--wf-surface, #ffffff);
+        --fill: var(--wf-hover, #f6f8fa);
+        --accent: var(--wf-accent, #0969da);
+        --radius: var(--wf-radius, 10px);
+        --mono: var(--wf-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+        --ok: light-dark(#1a7f37, #3fb950);
+        --warn: light-dark(#9a6700, #d29922);
+        --bad: light-dark(#cf222e, #f85149);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        background: var(--bg);
+        color: var(--fg);
+        font-family: var(
+          --wf-font,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          "PingFang SC",
+          "Microsoft YaHei",
+          sans-serif
+        );
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      header {
+        flex: none;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 16px;
+        border-bottom: 1px solid var(--line);
+        min-height: 48px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .brand svg {
+        width: 20px;
+        height: 20px;
+        color: var(--accent);
+        flex: none;
+      }
+      .target {
+        font-family: var(--mono);
+        font-size: 12px;
+        color: var(--muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .spacer {
+        flex: 1;
+      }
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        flex: none;
+        font-size: 12px;
+        padding: 2px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .status::before {
+        content: "";
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .status.ok {
+        color: var(--ok);
+        border-color: color-mix(in srgb, var(--ok) 35%, transparent);
+      }
+      .status.warn {
+        color: var(--warn);
+        border-color: color-mix(in srgb, var(--warn) 35%, transparent);
+      }
+      .status.bad {
+        color: var(--bad);
+        border-color: color-mix(in srgb, var(--bad) 35%, transparent);
+      }
+      button {
+        font: inherit;
+        font-size: 13px;
+        padding: 6px 14px;
+        border-radius: 6px;
+        border: 1px solid var(--line);
+        background: var(--fill);
+        color: var(--fg);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      button:hover {
+        border-color: var(--accent);
+      }
+      button.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #ffffff;
+        font-weight: 500;
+      }
+      button.primary:hover {
+        filter: brightness(1.06);
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      main {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        padding: 16px;
+        gap: 12px;
+      }
+      .card {
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--card);
+        padding: 16px;
+      }
+      .card[hidden],
+      .terminal-panel[hidden],
+      [hidden] {
+        display: none !important;
+      }
+      h2 {
+        font-size: 14px;
+        font-weight: 600;
+        margin: 0 0 12px;
+      }
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px 14px;
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        font-size: 12px;
+        color: var(--muted);
+        min-width: 0;
+      }
+      input,
+      select {
+        font: inherit;
+        font-size: 13px;
+        color: var(--fg);
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 7px 9px;
+        outline: none;
+        min-width: 0;
+        width: 100%;
+      }
+      input:focus,
+      select:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 20%, transparent);
+      }
+      .field {
+        position: relative;
+        display: flex;
+      }
+      .field input {
+        padding-right: 58px;
+      }
+      .toggle {
+        position: absolute;
+        right: 4px;
+        top: 50%;
+        transform: translateY(-50%);
+        padding: 2px 8px;
+        font-size: 12px;
+        line-height: 1.6;
+        border: 1px solid transparent;
+        border-radius: 5px;
+        background: transparent;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .toggle:hover {
+        color: var(--fg);
+        border-color: var(--line);
+      }
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 14px;
+        flex-wrap: wrap;
+      }
+      .form-error {
+        color: var(--bad);
+        font-size: 12px;
+        min-height: 16px;
+      }
+      .form-note {
+        margin: 12px 0 0;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .terminal-panel {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .term-shell {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        background: #0d1117;
+        border: 1px solid #30363d;
+        border-radius: var(--radius);
+        padding: 10px 12px;
+      }
+      .term-shell .xterm {
+        height: auto;
+      }
+      #term {
+        min-width: 100%;
+      }
+      .term-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect
+            x="2.5"
+            y="4"
+            width="19"
+            height="16"
+            rx="3"
+            stroke="currentColor"
+            stroke-width="1.8"
+          />
+          <path
+            d="M7 9.5l3 2.5-3 2.5"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M12.5 14.5h4.5"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          />
+        </svg>
+        <span id="title">SSH 终端</span>
+      </div>
+      <span class="target" id="target" hidden></span>
+      <span class="spacer"></span>
+      <span class="status" id="status" role="status" aria-live="polite">未连接</span>
+      <button id="disconnect" type="button" hidden>断开</button>
+      <button id="new-connection" type="button" hidden>新建连接</button>
+    </header>
+    <main>
+      <section class="card" id="connect-card">
+        <h2 id="form-title">连接到主机</h2>
+        <form id="connect-form" novalidate>
+          <div class="form-grid">
+            <label>
+              <span id="l-host">主机</span>
+              <input
+                id="host"
+                name="host"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="10.0.0.5 或 ~/.ssh/config 的别名"
+              />
+            </label>
+            <label>
+              <span id="l-port">端口</span>
+              <input id="port" name="port" inputmode="numeric" value="22" />
+            </label>
+            <label>
+              <span id="l-user">用户</span>
+              <input
+                id="user"
+                name="user"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="（默认当前系统用户）"
+              />
+            </label>
+            <label>
+              <span id="l-auth">认证方式</span>
+              <select id="auth" name="auth">
+                <option value="default" id="opt-default">本机密钥 / SSH Agent</option>
+                <option value="key" id="opt-key">私钥文件</option>
+                <option value="password" id="opt-password">密码</option>
+              </select>
+            </label>
+            <label id="key-row" hidden>
+              <span id="l-key">私钥路径</span>
+              <input
+                id="keyPath"
+                name="keyPath"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="~/.ssh/id_ed25519"
+              />
+            </label>
+            <label id="password-row" hidden>
+              <span id="l-password">密码</span>
+              <span class="field">
+                <input id="password" name="password" type="password" autocomplete="off" />
+                <button
+                  type="button"
+                  class="toggle"
+                  id="toggle-password"
+                  aria-label="显示密码"
+                  aria-pressed="false"
+                >
+                  显示
+                </button>
+              </span>
+            </label>
+          </div>
+          <div class="actions">
+            <button class="primary" id="connect-btn" type="submit">连接</button>
+            <span class="form-error" id="form-error" role="alert"></span>
+          </div>
+        </form>
+        <p class="form-note" id="form-note">
+          连接由服务器上的 OpenSSH 发起：默认使用服务器上的密钥或
+          ssh-agent，也可以指定私钥文件或密码。表单只记住主机、端口、用户和私钥路径，不保存密码。
+        </p>
+      </section>
+      <section class="terminal-panel" id="terminal-panel" hidden>
+        <div class="term-shell" id="term-shell"><div id="term"></div></div>
+        <div class="term-foot">
+          <span id="term-hint">按键会直接发送到远程主机；终端固定为 80 × 24。</span>
+          <span>80 × 24</span>
+        </div>
+      </section>
+    </main>
+    <script src="vendor/xterm.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

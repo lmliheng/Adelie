@@ -1440,7 +1440,8 @@ export const zh = {
     reloading: "加载中…",
     history: "版本历史",
     /** One line over the version list: what these versions and their Restore buttons are. */
-    historyHint: "每次工作流成功加载都会保存一个版本；回滚会把工作流的文件换回所选版本，当前版本仍留在历史里。",
+    historyHint:
+      "每次工作流成功加载都会保存一个版本；回滚会把工作流的文件换回所选版本，当前版本仍留在历史里。",
     loadError: "加载失败",
     loadingHistory: "加载历史…",
     /** The full-page route while it is still finding out which page it should show. */

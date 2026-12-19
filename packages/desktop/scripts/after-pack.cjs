@@ -41,7 +41,5 @@ exports.default = async function afterPack(context) {
     fs.copyFileSync(path.join(staged, name), path.join(dest, name));
     copied += 1;
   }
-  console.log(
-    `[afterPack] restored ${copied} TypeScript lib declaration files into ${dest}`,
-  );
+  console.log(`[afterPack] restored ${copied} TypeScript lib declaration files into ${dest}`);
 };

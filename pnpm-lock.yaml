@@ -117,6 +117,9 @@ importers:
       '@adelie/software-development':
         specifier: workspace:*
         version: link:../../plugins/software-development
+      '@adelie/ssh-terminal':
+        specifier: workspace:*
+        version: link:../../plugins/ssh-terminal
       '@adelie/use-bento-slides':
         specifier: workspace:*
         version: link:../../plugins/use-bento-slides
@@ -232,6 +235,9 @@ importers:
       '@adelie/software-development':
         specifier: workspace:*
         version: link:../../plugins/software-development
+      '@adelie/ssh-terminal':
+        specifier: workspace:*
+        version: link:../../plugins/ssh-terminal
       '@adelie/use-bento-slides':
         specifier: workspace:*
         version: link:../../plugins/use-bento-slides
@@ -350,6 +356,9 @@ importers:
       '@adelie/software-development':
         specifier: workspace:*
         version: link:../../plugins/software-development
+      '@adelie/ssh-terminal':
+        specifier: workspace:*
+        version: link:../../plugins/ssh-terminal
       '@adelie/use-bento-slides':
         specifier: workspace:*
         version: link:../../plugins/use-bento-slides
@@ -903,6 +912,8 @@ importers:
 
   plugins/software-development: {}
 
+  plugins/ssh-terminal: {}
+
   plugins/use-bento-slides: {}
 
   plugins/use-claude-code: {}
@@ -993,6 +1004,9 @@ packages:
 
   '@adelie/software-development@file:plugins/software-development':
     resolution: {directory: plugins/software-development, type: directory}
+
+  '@adelie/ssh-terminal@file:plugins/ssh-terminal':
+    resolution: {directory: plugins/ssh-terminal, type: directory}
 
   '@adelie/use-bento-slides@file:plugins/use-bento-slides':
     resolution: {directory: plugins/use-bento-slides, type: directory}
@@ -5088,6 +5102,7 @@ snapshots:
       '@adelie/server': file:packages/server(supports-color@10.2.2)
       '@adelie/skill-porting': file:plugins/skill-porting
       '@adelie/software-development': file:plugins/software-development
+      '@adelie/ssh-terminal': file:plugins/ssh-terminal
       '@adelie/use-bento-slides': file:plugins/use-bento-slides
       '@adelie/use-claude-code': file:plugins/use-claude-code
       '@adelie/use-firecrawl': file:plugins/use-firecrawl
@@ -5133,6 +5148,7 @@ snapshots:
       '@adelie/requirements-box': file:plugins/requirements-box
       '@adelie/skill-porting': file:plugins/skill-porting
       '@adelie/software-development': file:plugins/software-development
+      '@adelie/ssh-terminal': file:plugins/ssh-terminal
       '@adelie/use-bento-slides': file:plugins/use-bento-slides
       '@adelie/use-claude-code': file:plugins/use-claude-code
       '@adelie/use-firecrawl': file:plugins/use-firecrawl
@@ -5173,6 +5189,7 @@ snapshots:
       '@adelie/requirements-box': file:plugins/requirements-box
       '@adelie/skill-porting': file:plugins/skill-porting
       '@adelie/software-development': file:plugins/software-development
+      '@adelie/ssh-terminal': file:plugins/ssh-terminal
       '@adelie/use-bento-slides': file:plugins/use-bento-slides
       '@adelie/use-claude-code': file:plugins/use-claude-code
       '@adelie/use-firecrawl': file:plugins/use-firecrawl
@@ -5288,6 +5305,8 @@ snapshots:
   '@adelie/skill-porting@file:plugins/skill-porting': {}
 
   '@adelie/software-development@file:plugins/software-development': {}
+
+  '@adelie/ssh-terminal@file:plugins/ssh-terminal': {}
 
   '@adelie/use-bento-slides@file:plugins/use-bento-slides': {}
 

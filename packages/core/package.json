@@ -72,6 +72,7 @@
     "@adelie/requirements-box": "workspace:*",
     "@adelie/skill-porting": "workspace:*",
     "@adelie/software-development": "workspace:*",
+    "@adelie/ssh-terminal": "workspace:*",
     "@adelie/use-bento-slides": "workspace:*",
     "@adelie/use-firecrawl": "workspace:*",
     "@adelie/use-lieflat-charts": "workspace:*",

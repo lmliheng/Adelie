@@ -19,6 +19,9 @@ packages/desktop/skills/
 # formatter pass would read as drift against the script's own output)
 packages/ui/src/fonts/misans/
 
+# vendored xterm.js / xterm.css (UMD build copied as-is; reformatting its minified code is not useful)
+plugins/ssh-terminal/workflows/ssh-terminal/ui/vendor/
+
 # docs-only area (mostly Chinese; not machine-formatted)
 specs/
 *.md

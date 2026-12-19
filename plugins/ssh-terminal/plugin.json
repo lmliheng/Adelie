@@ -1,0 +1,9 @@
+{
+  "description": "SSH Terminal: an App Center app that opens an interactive SSH session in the browser. The server's OpenSSH makes the connection (ssh -tt), output streams over SSE into an xterm.js page, and auth is the server's key/agent, a private key path, or a password (never stored). On Windows password auth uses SSH_ASKPASS with the bundled MSYS ssh (no sshpass needed). Switching tabs keeps the session alive and reattaches with its scrollback.",
+  "description_zh": "SSH 终端：应用中心里的网页交互式 SSH 会话。连接由 OpenSSH（ssh -tt）发起，输出经 SSE 送进 xterm.js 页面；认证可用服务器密钥/Agent、私钥文件路径或密码（不保存）。Windows 上密码认证走 SSH_ASKPASS + 自带的 MSYS ssh（不需要 sshpass）。切换标签后回到本页会自动重连仍在运行的会话并回放输出。",
+  "short_description": "Interactive SSH terminal app for the App Center.",
+  "short_description_zh": "应用中心里的网页交互式 SSH 终端应用。",
+  "version": "2026.12.19.4",
+  "category": "software-development",
+  "preinstall": false
+}

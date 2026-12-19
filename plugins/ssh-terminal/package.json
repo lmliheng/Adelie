@@ -1,0 +1,25 @@
+{
+  "name": "@adelie/ssh-terminal",
+  "version": "0.9.7",
+  "description": "SSH Terminal: an App Center app that opens an interactive SSH session in the browser, streaming an OpenSSH session over SSE into an xterm.js page and reattaching when the page is rebuilt.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lmliheng/Adelie.git",
+    "directory": "plugins/ssh-terminal"
+  },
+  "keywords": [
+    "adelie-plugin",
+    "penguin-harness"
+  ],
+  "files": [
+    "plugin.json",
+    "icon.svg",
+    "workflows",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}
