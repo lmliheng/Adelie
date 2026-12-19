@@ -3689,6 +3689,13 @@ export const zh = {
       "在线翻译这篇文档：优先用「设置 › 语音和翻译」里配置的翻译模型，未配置时用当前项目的默认模型；结果会缓存，不会改动插件文件。",
     translateNoModel:
       "还没有配置翻译模型：请在「设置 › 语音和翻译」里填写翻译密钥，或给当前项目设一个默认模型。",
+    /**
+     * The translation stream's `no_model` error event (ProjectConfigService.completeText): the
+     * Project's default model points at an entry its model list no longer has. The server's
+     * English sentence names the model id, but the pane shows the app's own instruction instead.
+     */
+    translateDefaultMissing:
+      "当前项目的默认模型不在项目的模型列表里：请到「设置 › 模型」重新添加它，或改选一个可用模型。",
     usedByAgents: (n: number): string => (n === 0 ? "未被使用" : `${n} 个 Agent 在用`),
     /** Title on a disabled quick-start button: it pre-selects one of the plugin's skills on the currently selected Agent, so the plugin has to be installed there first. */
     quickInvokeNeedsInstall: "先在当前 Agent 安装该插件后才能快捷调用",

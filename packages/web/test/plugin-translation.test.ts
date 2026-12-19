@@ -3,9 +3,10 @@
  * reads, chunk/done/error events interpreted, and the stream helper ending on `done`, throwing
  * the server's reason on `error` and treating an early close as a network failure.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "../src/api/client";
-import { S } from "../src/lib/strings";
+import { S, setActiveStrings, zh as ZH } from "../src/lib/strings";
+import { en as EN } from "../src/lib/strings-en";
 
 const translatePluginFile = vi.fn();
 
@@ -102,6 +103,10 @@ describe("interpretPluginTranslationEvent", () => {
 });
 
 describe("pluginTranslationErrorText", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
   it("shows the localized no-translation-model sentence without the failure prefix", () => {
     expect(
       pluginTranslationErrorText(
@@ -122,6 +127,25 @@ describe("pluginTranslationErrorText", () => {
     expect(pluginTranslationErrorText(new Error("boom"))).toBe(
       S.plugins.translateFailed(S.common.unknownError),
     );
+  });
+
+  it("says in the app's own words that the project's default model is missing from its list", () => {
+    // The SSE stream answers `no_model` (ProjectConfigService.completeText) when the Project's
+    // default model points at an entry its model list no longer has, with the model id in the
+    // English wire text. Both locales show the instruction, not the wire sentence.
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const err = new ApiError(
+        0,
+        "no_model",
+        "The default model deepseek/removed is not in this Project's model list.",
+      );
+      const text = pluginTranslationErrorText(err);
+      expect(text).toBe(dict.plugins.translateDefaultMissing);
+      expect(text).not.toContain("is not in this Project's model list");
+      if (dict === ZH) expect(text).toMatch(/[一-鿿]/);
+      else expect(text).toMatch(/default model/i);
+    }
   });
 
   it("says in the app's own words that the file is no longer part of the plugin", () => {

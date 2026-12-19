@@ -107,13 +107,19 @@ export function interpretPluginTranslationEvent(evt: PluginSseEvent): PluginTran
 }
 
 /**
- * A failure's display text: known codes localize (no translation model — either spelling — and
- * network), others say why.
+ * A failure's display text: known codes localize (no translation model — either spelling — the
+ * stream's `no_model`, and network), others say why.
  */
 export function pluginTranslationErrorText(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.code === "no_translation_model" || err.code === "no_default_model") {
       return S.plugins.translateNoModel;
+    }
+    // The stream's own `no_model` (ProjectConfigService.completeText): the Project's default
+    // model is not in its model list. A configuration state, not a failed call, so it reads as
+    // an instruction rather than under the translate-failed prefix.
+    if (err.code === "no_model") {
+      return S.plugins.translateDefaultMissing;
     }
     const text = apiErrorText(err);
     if (err.code === "network_error") return text;

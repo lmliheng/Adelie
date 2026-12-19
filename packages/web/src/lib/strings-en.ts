@@ -3621,6 +3621,13 @@ export const en: Strings = {
       "Translates this document online: the translation model set under Settings › Speech & translation is used when configured, otherwise the current project's default model; the result is cached and the plugin files are untouched.",
     translateNoModel:
       "No translation model is configured yet: set an API key under Settings › Speech & translation, or set a default model for this project.",
+    /**
+     * The translation stream's `no_model` error event (ProjectConfigService.completeText): the
+     * Project's default model points at an entry its model list no longer has. The server's
+     * English sentence names the model id, but the pane shows the app's own instruction instead.
+     */
+    translateDefaultMissing:
+      "The project's default model is not in its model list: add it back under Settings › Models, or pick another default model.",
     usedByAgents: (n: number): string =>
       n === 0 ? "not used yet" : n === 1 ? "used by 1 agent" : `used by ${n} agents`,
     /** Title on a disabled quick-start button: it pre-selects one of the plugin's skills on the currently selected agent, so the plugin has to be installed there first. */
