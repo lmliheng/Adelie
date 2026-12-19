@@ -36,6 +36,11 @@ publish:
   repo: Adelie
 directories:
   output: out
+# electron-builder drops every *.d.ts file from the packed app (its default excludedExts),
+# which includes the staged TypeScript compiler's lib.*.d.ts — without them every workflow
+# and plugin fails to compile (TS2318 Cannot find global type). The hook copies them back
+# after the app files are packed, before the installer is built.
+afterPack: ./scripts/after-pack.cjs
 # Everything the app runs, and nothing else. The mapped entry is the web build, which the
 # bundled server looks up relative to its own location and which comes straight from the web
 # package. No build order between the two packages guarantees it exists before this one

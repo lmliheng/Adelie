@@ -81,6 +81,18 @@ for (const app of dirs) {
   // that did not make it in is simply absent from every Agent's library, with nothing else
   // failing.
   const pluginFiles = pluginNames.map((name) => `node_modules/${name}/plugin.json`);
+  // The staged TypeScript payload ships typescript.js and lib.*.d.ts. electron-builder's
+  // default excludedExts drops every *.d.ts, leaving a compiler with no global types
+  // (TS2318) and every workflow failing; after-pack.cjs puts them back, and this pins it.
+  const tsLibDir = path.join(app, "dist", "node_modules", "typescript", "lib");
+  const tsLibDeclarations = fs.existsSync(tsLibDir)
+    ? fs.readdirSync(tsLibDir).filter((name) => /^lib\..*\.d\.ts$/.test(name)).length
+    : 0;
+  if (tsLibDeclarations === 0) {
+    problems.push(
+      `${app}: dist/node_modules/typescript/lib/lib.*.d.ts is missing from the packed app — workflows cannot compile.`,
+    );
+  }
   for (const rel of [
     "bin/penguin",
     "bin/penguin.cmd",
