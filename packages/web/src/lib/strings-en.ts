@@ -4467,6 +4467,13 @@ export const en: Strings = {
     processClearExited: "Clear exited",
     processClearExitedHint:
       "Clear every exited process — the output captured from them is discarded too",
+    /** Details card: a refused process action keeps its sentence there until the next attempt or Session switch. */
+    processStopRefused: (reason: string) =>
+      `Could not stop this background process; it is still running: ${reason}`,
+    processRemoveRefused: (reason: string) =>
+      `Could not remove this exited process; it is still listed: ${reason}`,
+    processClearExitedRefused: (reason: string) =>
+      `Could not clear the exited processes; the list is unchanged: ${reason}`,
     statTokens: "Total Tokens",
     /** Info-dropdown stats list: the tokens bullet's label and its cache-hit-rate parenthetical (rate = cacheRead ÷ all input, e.g. "68%"). */
     statTotalTokens: "Total Tokens",

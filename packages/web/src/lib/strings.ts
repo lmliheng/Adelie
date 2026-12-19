@@ -4577,6 +4577,11 @@ export const zh = {
     /** The list heading's text action: removes every exited entry at once; its hint says the captured output goes too. */
     processClearExited: "清除已退出",
     processClearExitedHint: "清除所有已退出的进程——它们已捕获的输出也会一并丢弃",
+    /** Details card: a refused process action keeps its sentence there until the next attempt or Session switch. */
+    processStopRefused: (reason: string) => `没能停止这个后台进程，它仍在运行：${reason}`,
+    processRemoveRefused: (reason: string) => `没能移除这条已退出的进程，它仍在列表里：${reason}`,
+    processClearExitedRefused: (reason: string) =>
+      `没能清除已退出的进程，列表仍保持原样：${reason}`,
     statTokens: "Token 累计",
     /** Info-dropdown stats list: the tokens bullet's label and its cache-hit-rate parenthetical (rate = cacheRead ÷ all input, e.g. "68%"). */
     statTotalTokens: "总 Token",

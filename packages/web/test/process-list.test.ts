@@ -6,9 +6,15 @@
  *   with the action's own "stale list" statuses; otherwise the first other failure is
  *   reported once, a network failure included.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { ApiError } from "../src/api/client";
-import { exitedProcessIds, reportableProcessFailure } from "../src/features/chat/process-list";
+import { S, setActiveStrings, zh as ZH } from "../src/lib/strings";
+import { en as EN } from "../src/lib/strings-en";
+import {
+  exitedProcessIds,
+  processActionRefused,
+  reportableProcessFailure,
+} from "../src/features/chat/process-list";
 
 const row = (processId: string, running: boolean) => ({ processId, running });
 
@@ -73,5 +79,55 @@ describe("reportableProcessFailure", () => {
     // Stop treats only 404 as stale: a 409 there is a real refusal worth saying.
     const conflict = new ApiError(409, "process_running", "running");
     expect(reportableProcessFailure([rejected(conflict)], [404])).toEqual({ error: conflict });
+  });
+});
+
+afterEach(() => {
+  setActiveStrings(ZH);
+});
+
+describe("processActionRefused", () => {
+  it("says each refused action in its own words, keeping the raw server message out", () => {
+    const stop = processActionRefused(
+      "stop",
+      new ApiError(500, "internal", "RAW ENGLISH SERVER MESSAGE"),
+    );
+    const remove = processActionRefused(
+      "remove",
+      new ApiError(500, "internal", "RAW ENGLISH SERVER MESSAGE"),
+    );
+    const clear = processActionRefused(
+      "clear",
+      new ApiError(500, "internal", "RAW ENGLISH SERVER MESSAGE"),
+    );
+    const reason = S.errors.byCode["internal"] as string;
+    expect(stop).toBe(S.chat.processStopRefused(reason));
+    expect(remove).toBe(S.chat.processRemoveRefused(reason));
+    expect(clear).toBe(S.chat.processClearExitedRefused(reason));
+    for (const line of [stop, remove, clear]) {
+      expect(line).not.toContain("RAW ENGLISH SERVER MESSAGE");
+    }
+    expect(new Set([stop, remove, clear]).size).toBe(3);
+  });
+
+  it("keeps a sentence the interface raised itself", () => {
+    expect(processActionRefused("stop", new Error("进程没有找到"))).toBe(
+      S.chat.processStopRefused("进程没有找到"),
+    );
+  });
+
+  it("falls back to the generic text when the value has nothing to say", () => {
+    expect(processActionRefused("clear", undefined)).toBe(
+      S.chat.processClearExitedRefused(S.common.unknownError),
+    );
+  });
+
+  it("speaks the interface's own language in English too", () => {
+    setActiveStrings(EN);
+    const line = processActionRefused("remove", new ApiError(500, "internal", "RAW"));
+    expect(line).toBe(EN.chat.processRemoveRefused(EN.errors.byCode["internal"] as string));
+    expect(line).toBe(
+      "Could not remove this exited process; it is still listed: The server hit an internal error. Please try again shortly.",
+    );
   });
 });

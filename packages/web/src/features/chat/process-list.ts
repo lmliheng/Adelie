@@ -6,6 +6,8 @@
  */
 import type { SessionProcessInfo } from "@adelie/server/api";
 import { ApiError } from "../../api/client";
+import { refusalText } from "../../lib/api-error";
+import { S } from "../../lib/strings";
 
 /**
  * The entries "clear exited" removes, in list order: every row that is no longer running.
@@ -38,4 +40,29 @@ export function reportableProcessFailure(
     return { error };
   }
   return null;
+}
+
+/**
+ * Which process-list action was refused: one row's Stop, one exited row's Remove, or the
+ * heading's "clear exited" batch.
+ */
+export type ProcessAction = "stop" | "remove" | "clear";
+
+/**
+ * The sentence the details card shows when a process action was refused. Kept in the card
+ * (next to the rows it is about) until the next attempt or a Session switch — a toast
+ * walked away after six seconds while the list still showed the entry. The reason goes
+ * through `refusalText`, the app-wide rule for refusal slots: server codes read in the
+ * reader's language, a sentence raised by the interface shown as written.
+ */
+export function processActionRefused(action: ProcessAction, error: unknown): string {
+  const reason = refusalText(error);
+  switch (action) {
+    case "stop":
+      return S.chat.processStopRefused(reason);
+    case "remove":
+      return S.chat.processRemoveRefused(reason);
+    case "clear":
+      return S.chat.processClearExitedRefused(reason);
+  }
 }

@@ -207,7 +207,8 @@ import { useSessionStream } from "./use-session-stream";
 import { DockToggles } from "./dock-toggles";
 import { toneInk } from "../../lib/tone";
 import { STAT_ICONS } from "../../lib/stat-icons";
-import { exitedProcessIds, reportableProcessFailure } from "./process-list";
+import { exitedProcessIds, processActionRefused, reportableProcessFailure } from "./process-list";
+import type { ProcessAction } from "./process-list";
 
 /** How often the background-process list refreshes while it can still change (a run may promote a command at any time; a running process can exit on its own). */
 const PROCESS_POLL_MS = 15_000;
@@ -398,6 +399,13 @@ export function ChatPage() {
   // flight (every exited row at once while "clear exited" runs).
   const [processes, setProcesses] = useState<SessionProcessInfo[]>([]);
   const [procBusy, setProcBusy] = useState<readonly string[] | null>(null);
+  // A refused Stop / Remove / Clear stays in the details card (next to the rows it is about)
+  // until the next attempt or a Session switch, tagged with the Session it belongs to since
+  // the page stays mounted across a switch.
+  const [processRefusal, setProcessRefusal] = useState<{
+    sessionId: string;
+    text: string;
+  } | null>(null);
   // Session Token buckets from the last usage fetch (the popover's tokens-line breakdown):
   // server-recorded values — they can trail the live chip mid-run and reconcile on idle.
   const [usageBuckets, setUsageBuckets] = useState<{
@@ -744,6 +752,11 @@ export function ChatPage() {
   // this effect would then flip the Agent back to the old session's Agent based on that,
   // causing the new chat to end up created on the old Agent.
   const selectedSessionId = selected?.sessionId ?? null;
+  // A process-action refusal belongs to the Session whose card showed it; switching sessions
+  // clears it (the card itself is rendered only for the selected Session anyway).
+  useEffect(() => {
+    setProcessRefusal(null);
+  }, [selectedSessionId]);
   const selectedAgentId = selected?.agentId ?? null;
   // The thinking level pinned on THIS Session, read straight off the Session row
   // (SessionInfo.thinkingLevel, written by the picker through PATCH — see
@@ -1262,6 +1275,7 @@ export function ChatPage() {
    */
   const runProcessAction = useCallback(
     async (
+      action: ProcessAction,
       processIds: readonly string[],
       request: (sessionId: string, processId: string) => Promise<void>,
       staleStatuses: readonly number[],
@@ -1269,12 +1283,15 @@ export function ChatPage() {
       if (!selected || procBusy !== null) return;
       const sessionId = selected.sessionId;
       setProcBusy(processIds);
+      setProcessRefusal(null);
       try {
         const results = await Promise.allSettled(
           processIds.map((processId) => request(sessionId, processId)),
         );
         const failure = reportableProcessFailure(results, staleStatuses);
-        if (failure !== null) toastError(apiErrorText(failure.error));
+        if (failure !== null) {
+          setProcessRefusal({ sessionId, text: processActionRefused(action, failure.error) });
+        }
       } finally {
         setProcBusy(null);
         api
@@ -1292,7 +1309,7 @@ export function ChatPage() {
   // so the follow-up refresh drops the row (a 404 means it already exited/was reaped —
   // same outcome, not an error worth surfacing).
   const onKillProcess = useCallback(
-    (processId: string) => runProcessAction([processId], api.killSessionProcess, [404]),
+    (processId: string) => runProcessAction("stop", [processId], api.killSessionProcess, [404]),
     [runProcessAction],
   );
 
@@ -1300,7 +1317,8 @@ export function ChatPage() {
   // A 404 means the entry is already gone, a 409 that it is in fact (still) running —
   // either way the follow-up refresh shows the truth, so neither is surfaced as an error.
   const onRemoveProcess = useCallback(
-    (processId: string) => runProcessAction([processId], api.removeSessionProcess, [404, 409]),
+    (processId: string) =>
+      runProcessAction("remove", [processId], api.removeSessionProcess, [404, 409]),
     [runProcessAction],
   );
 
@@ -1309,7 +1327,7 @@ export function ChatPage() {
   // stays, one already gone is no error) and running rows are never touched.
   const exitedIds = useMemo(() => exitedProcessIds(processes), [processes]);
   const onClearExitedProcesses = useCallback(
-    () => runProcessAction(exitedIds, api.removeSessionProcess, [404, 409]),
+    () => runProcessAction("clear", exitedIds, api.removeSessionProcess, [404, 409]),
     [runProcessAction, exitedIds],
   );
 
@@ -2923,6 +2941,15 @@ export function ChatPage() {
                     ))}
                   </ul>
                 </div>
+              )}
+              {processRefusal !== null && processRefusal.sessionId === selected.sessionId && (
+                <p
+                  data-testid="process-refusal"
+                  role="alert"
+                  className="text-xs text-red-600 dark:text-red-400"
+                >
+                  {processRefusal.text}
+                </p>
               )}
             </div>
           </Dropdown>
