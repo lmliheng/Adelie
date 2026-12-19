@@ -106,4 +106,28 @@ describe("TodoNotice", () => {
     expect(html).toContain(">Mark as read<");
     expect(html.match(/<button/g)).toHaveLength(1);
   });
+
+  it("draws a refused dismissal under the notice's line, and nothing when there is none", () => {
+    const refused = renderStatic(
+      createElement(TodoNotice, {
+        text: "3 skills can be updated",
+        dismissLabel: "Mark as read",
+        refusal: "Refused: server said no",
+        onDismiss: noop,
+      }),
+    );
+    expect(refused).toMatch(
+      /data-slot="body">3 skills can be updated<p role="alert" class="mt-1 break-words text-tone-danger-fg">Refused: server said no<\/p>/,
+    );
+    expect(todo(false)).not.toContain('role="alert"');
+    const empty = renderStatic(
+      createElement(TodoNotice, {
+        text: "3 skills can be updated",
+        dismissLabel: "Mark as read",
+        refusal: "",
+        onDismiss: noop,
+      }),
+    );
+    expect(empty).not.toContain('role="alert"');
+  });
 });

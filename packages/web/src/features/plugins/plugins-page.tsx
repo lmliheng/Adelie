@@ -96,7 +96,7 @@ import { S } from "../../lib/strings";
 import { apiErrorText } from "../../lib/api-error";
 import { useDocumentTitle } from "../../lib/use-document-title";
 import { useUpdateBadges } from "../../lib/use-update-badges";
-import { dismissTodo } from "../../lib/todo-dismissals";
+import { useTodoDismissal } from "../../lib/todo-dismissals";
 import {
   bulkFailureText,
   bulkOutcome,
@@ -309,6 +309,7 @@ export function PluginsPage() {
   const userId = user?.userId ?? null;
   const { currentProject, agents, currentAgent, setCurrentAgentId, reloadAgents } = useProject();
   const projectId = currentProject?.projectId ?? null;
+  const todoDismissal = useTodoDismissal(projectId);
 
   /** The plugins trail's raised badge, or undefined — the notice under the title acts on it or clears it. */
   const todo = useUpdateBadges().todos.plugins;
@@ -1108,7 +1109,8 @@ export function PluginsPage() {
               setBulkRefusal(null);
             }}
             dismissLabel={S.todo.dismiss}
-            onDismiss={() => dismissTodo(projectId, "plugins", todo.signature)}
+            refusal={todoDismissal.refusal}
+            onDismiss={() => todoDismissal.dismiss("plugins", todo.signature)}
           />
         )}
         {remote !== null && "error" in remote && remote.machineId === viewMachine && (

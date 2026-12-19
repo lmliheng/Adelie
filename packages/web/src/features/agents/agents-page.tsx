@@ -62,7 +62,7 @@ import { SEMANTIC_ID_PATTERN } from "../../lib/semantic-id";
 import { formatDateTime, formatRelativeDays } from "../../lib/format";
 import { useDocumentTitle } from "../../lib/use-document-title";
 import { useUpdateBadges } from "../../lib/use-update-badges";
-import { dismissTodo } from "../../lib/todo-dismissals";
+import { useTodoDismissal } from "../../lib/todo-dismissals";
 import { bulkFailureText, bulkOutcome, firstFailure, noticeCounts } from "../../lib/bulk-update";
 import { useAuth } from "../../state/auth";
 import { useLocale } from "../../state/locale";
@@ -279,6 +279,7 @@ export function AgentsPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const projectId = currentProject?.projectId;
+  const todoDismissal = useTodoDismissal(projectId ?? null);
 
   // Re-read whenever the picked directory changes. A directory that carries no Skills answers with
   // an empty list, which the field states in place of its hint rather than treating as a failure.
@@ -571,7 +572,8 @@ export function AgentsPage() {
               setKernelRefusal(null);
             }}
             dismissLabel={S.todo.dismiss}
-            onDismiss={() => dismissTodo(projectId ?? null, "agents", kernelTodo.signature)}
+            refusal={todoDismissal.refusal}
+            onDismiss={() => todoDismissal.dismiss("agents", kernelTodo.signature)}
           />
         )}
       </PageHeader>

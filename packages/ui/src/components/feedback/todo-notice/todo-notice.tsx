@@ -23,6 +23,9 @@
  * has already happened) passes none and shows the dismiss control alone. `onAction` opens the
  * page's confirmation rather than writing: a bulk overwrite is consented to before it runs.
  *
+ * A refused dismissal keeps its reason where the press happened: the caller passes the
+ * localized sentence as `refusal`, drawn under the notice's own line while the notice stands.
+ *
  * The top margin is built in: every page wants the same gap under its title. A page whose
  * container spaces its children overrides it, which is the right answer there too.
  */
@@ -35,6 +38,7 @@ export function TodoNotice({
   onAction,
   busy = false,
   dismissLabel,
+  refusal = null,
   onDismiss,
 }: {
   /** What is waiting — the trail's own sentence, unchanged from the dot's tooltip. */
@@ -50,6 +54,8 @@ export function TodoNotice({
   busy?: boolean;
   /** The clearing action's wording; "mark as read" where nothing is being updated. */
   dismissLabel: string;
+  /** Why the last dismissal write was refused, drawn under the line the reader just pressed. */
+  refusal?: string | null;
   onDismiss: () => void;
 }) {
   const offersAction = actionLabel !== undefined && onAction !== undefined;
@@ -77,6 +83,11 @@ export function TodoNotice({
         : {})}
     >
       {text}
+      {refusal !== null && refusal !== "" && (
+        <p role="alert" className="mt-1 break-words text-tone-danger-fg">
+          {refusal}
+        </p>
+      )}
     </Notice>
   );
 }

@@ -34,7 +34,7 @@ import { S } from "../../lib/strings";
 import { apiErrorText } from "../../lib/api-error";
 import { useDocumentTitle } from "../../lib/use-document-title";
 import { useUpdateBadges } from "../../lib/use-update-badges";
-import { dismissTodo } from "../../lib/todo-dismissals";
+import { useTodoDismissal } from "../../lib/todo-dismissals";
 import { refreshProjectTodos } from "../../lib/use-project-todos";
 import { formatMoney, humanizeTokens } from "../../lib/format";
 import { catalogEntryFor } from "@adelie/core/model-catalog";
@@ -170,6 +170,7 @@ export function UsagePage() {
   /** The Cost Center trail's raised badge, or undefined — the errors panel's notice clears it. */
   const todo = useUpdateBadges().todos.errors;
   const projectId = currentProject?.projectId ?? null;
+  const todoDismissal = useTodoDismissal(projectId);
   const [scope, setScope] = useState<UsageScope>("project");
   /** What the dashboard's answer is about: one Project, or all of them in one key. */
   const scopeKey = scope === "all" ? ALL_PROJECTS_KEY : projectId;
@@ -478,7 +479,8 @@ export function UsagePage() {
         <TodoNotice
           text={S.todo.unexpectedErrors(todo.count)}
           dismissLabel={S.todo.markRead}
-          onDismiss={() => dismissTodo(projectId, "errors", todo.signature)}
+          refusal={todoDismissal.refusal}
+          onDismiss={() => todoDismissal.dismiss("errors", todo.signature)}
         />
       )}
 

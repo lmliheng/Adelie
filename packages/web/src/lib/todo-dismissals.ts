@@ -21,12 +21,12 @@
  * the gate closed and says nothing — and it also keeps a dot from appearing on load only to
  * disappear a moment later.
  */
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createStore } from "zustand/vanilla";
 import { useStore } from "zustand/react";
-import { toastError } from "@adelie/ui";
 import * as api from "../api/endpoints";
-import { apiErrorText } from "./api-error";
+import { refusalText } from "./api-error";
+import { S } from "./strings";
 import type { TodoKey } from "./todo-badges";
 
 /** The `ui_prefs` key the whole map is stored under. */
@@ -90,10 +90,14 @@ const dismissStore = createStore<{ map: TodoDismissMap | null }>(() => ({ map: n
 
 let hydrating = false;
 
-function hydrate(): void {
-  if (hydrating || dismissStore.getState().map !== null) return;
+/**
+ * Reads the account's markers once. Returns a promise so tests can wait for the read without a
+ * mounted hook; callers that ignore it (the eager hook) keep the retry-on-next-mount behaviour.
+ */
+export function hydrateDismissals(): Promise<void> {
+  if (hydrating || dismissStore.getState().map !== null) return Promise.resolve();
   hydrating = true;
-  void api
+  return api
     .getPrefs()
     .then(({ prefs }) => {
       dismissStore.setState({ map: parseTodoDismissMap(prefs[TODO_PREFS_KEY]) });
@@ -114,7 +118,7 @@ function hydrate(): void {
  */
 export function useTodoDismissals(projectId: string | null, eager = false): TodoDismissals | null {
   useEffect(() => {
-    if (eager) hydrate();
+    if (eager) void hydrateDismissals();
   }, [eager]);
   return useStore(dismissStore, (s) =>
     s.map === null || projectId === null ? null : (s.map[projectId] ?? EMPTY),
@@ -125,19 +129,64 @@ export function useTodoDismissals(projectId: string | null, eager = false): Todo
 // overwrite a later dismissal, and compose each map from the last successful write.
 let saving: Promise<void> = Promise.resolve();
 
-/** Dismisses the shown signature once saved; a failed write leaves it available to retry. */
-export function dismissTodo(projectId: string | null, key: TodoKey, signature: string): void {
-  if (projectId === null) return;
+/**
+ * Dismisses the shown signature once saved; a failed write leaves it available to retry and
+ * resolves to the sentence the notice shows beside its own controls (7.19: the reason belongs
+ * where the press happened — a toast would walk away while the notice stands).
+ */
+export function dismissTodo(
+  projectId: string | null,
+  key: TodoKey,
+  signature: string,
+): Promise<string | null> {
+  if (projectId === null) return Promise.resolve(null);
   // No markers means no dot was raised, so there is nothing to wave away — and writing now
   // would persist a map missing every Project this session never read.
-  if (dismissStore.getState().map === null) return;
-  saving = saving
-    .then(async () => {
-      const map = dismissStore.getState().map!;
-      if (map[projectId]?.[key] === signature) return;
-      const next = withDismissal(map, projectId, key, signature);
+  if (dismissStore.getState().map === null) return Promise.resolve(null);
+  const run = saving.then(async (): Promise<string | null> => {
+    const map = dismissStore.getState().map!;
+    if (map[projectId]?.[key] === signature) return null;
+    const next = withDismissal(map, projectId, key, signature);
+    try {
       await api.putPrefs({ [TODO_PREFS_KEY]: next });
       dismissStore.setState({ map: next });
-    })
-    .catch((e: unknown) => toastError(apiErrorText(e)));
+      return null;
+    } catch (e) {
+      return S.common.refused(refusalText(e));
+    }
+  });
+  // The queue never rejects: a refusal is this attempt's answer, not a broken chain.
+  saving = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
+/**
+ * One page's dismissal control: runs {@link dismissTodo} for the Project on screen and keeps
+ * the refusal beside the notice. A new attempt, or a Project switch, drops the last sentence so
+ * the notice never carries an answer to a press that is no longer on screen.
+ */
+export function useTodoDismissal(projectId: string | null): {
+  refusal: string | null;
+  dismiss: (key: TodoKey, signature: string) => void;
+} {
+  const [refusal, setRefusal] = useState<string | null>(null);
+  const seq = useRef(0);
+  useEffect(() => {
+    seq.current += 1;
+    setRefusal(null);
+  }, [projectId]);
+  const dismiss = useCallback(
+    (key: TodoKey, signature: string) => {
+      const mine = ++seq.current;
+      setRefusal(null);
+      void dismissTodo(projectId, key, signature).then((reason) => {
+        if (mine === seq.current && reason !== null) setRefusal(reason);
+      });
+    },
+    [projectId],
+  );
+  return { refusal, dismiss };
 }

@@ -143,7 +143,7 @@ import {
 import { clearDraftModelRef } from "../chat/draft-cache";
 import { syncRowsWithCatalog } from "./catalog-sync";
 import { useUpdateBadges } from "../../lib/use-update-badges";
-import { dismissTodo } from "../../lib/todo-dismissals";
+import { useTodoDismissal } from "../../lib/todo-dismissals";
 import { noticeCounts } from "../../lib/bulk-update";
 import { refreshProjectTodos } from "../../lib/use-project-todos";
 import { buildImportedRows } from "./group-import";
@@ -761,6 +761,7 @@ export function ModelsPage() {
   useDocumentTitle(S.models.title);
   const { currentProject, agents } = useProject();
   const projectId = currentProject?.projectId ?? null;
+  const todoDismissal = useTodoDismissal(projectId);
   const isOwner = currentProject?.role === "owner";
   /** The Models trail's raised badge, or undefined — the header's two marks appear with it. */
   const todo = useUpdateBadges().todos.models;
@@ -1538,7 +1539,8 @@ export function ModelsPage() {
               setSyncRefusal(null);
             }}
             dismissLabel={S.todo.dismiss}
-            onDismiss={() => dismissTodo(projectId, "models", todo.signature)}
+            refusal={todoDismissal.refusal}
+            onDismiss={() => todoDismissal.dismiss("models", todo.signature)}
           />
         )}
       </PageHeader>
