@@ -6919,6 +6919,11 @@ export const zh = {
       invalid_password: "密码至少 8 位。",
       invalid_user_id: "用户名格式不对：需 2~32 位，以小写字母开头，仅含小写字母、数字与下划线。",
       admin_required: "仅管理员可执行此操作。",
+      // 管理员的单独路由用 `forbidden` 而不是 `admin_required`：版本回滚
+      // （`POST /api/version/history/rollback`，原话 "Rollback is admin-only."）与 `/api/hmr/*`
+      // 的升级路由。命令面板里的 Harness 历史浮层对所有登录用户可开，回滚按钮也照常显示，
+      // 非管理员确认后经 `refusalText` → `apiErrorText` 显示这句 —— 缺句子时中文界面印出服务端英文。
+      forbidden: "这个操作只有管理员可以执行：请让管理员来操作。",
       owner_required: "只有该项目的所有者可以执行此操作。",
       desktop_single_user: "桌面应用为单用户模式，用户管理不可用。",
       not_found: "资源不存在，或你没有访问权限。",

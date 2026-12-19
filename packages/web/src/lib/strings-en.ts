@@ -6808,6 +6808,11 @@ export const en: Strings = {
       invalid_user_id:
         "That username is not valid: it must be 2\u201332 characters, start with a lowercase letter, and use only lowercase letters, digits or underscores.",
       admin_required: "Only an admin can perform this operation.",
+      // The admin-only routes that do not go through the shared gate use `forbidden` rather than
+      // `admin_required`: version rollback (`POST /api/version/history/rollback`) and the `/api/hmr/*`
+      // upgrades. Any signed-in user can open the Harness history overlay from the palette and its
+      // Roll back button is shown as usual; the refusal travels `refusalText` → `apiErrorText`.
+      forbidden: "Only an admin can perform this action.",
       owner_required: "Only the owner of this Project can perform this operation.",
       desktop_single_user: "The desktop app is single-user; user management is unavailable.",
       not_found: "This resource does not exist, or you do not have access.",

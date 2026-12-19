@@ -816,6 +816,29 @@ describe("goal mode start refusal", () => {
   });
 });
 
+describe("admin-only rollback refusal", () => {
+  afterEach(() => {
+    setActiveStrings(ZH);
+  });
+
+  // POST /api/version/history/rollback answers 403 `forbidden` ("Rollback is admin-only.") for a
+  // non-admin; the Harness history overlay is reachable from the palette by any signed-in user,
+  // and its rollback refusal is shown through refusalText → apiErrorText. A Chinese screen must
+  // not print the wire sentence.
+  it("names forbidden in both locales instead of printing the wire sentence", () => {
+    for (const dict of [ZH, EN]) {
+      setActiveStrings(dict);
+      const err = new ApiError(403, "forbidden", "Rollback is admin-only.");
+      const text = apiErrorText(err);
+      expect(text, "forbidden is not localized").not.toContain("admin-only");
+      expect(text, "forbidden is not localized").toBe(dict.errors.byCode.forbidden);
+      expect(refusalText(err)).toBe(dict.errors.byCode.forbidden);
+      if (dict === ZH) expect(text).toMatch(/[一-鿿]/);
+      else expect(text).toMatch(/admin/i);
+    }
+  });
+});
+
 describe("session lifecycle refusals", () => {
   afterEach(() => {
     setActiveStrings(ZH);
