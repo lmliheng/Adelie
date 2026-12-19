@@ -5354,6 +5354,15 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       中文界面印出服务端英文。现在由应用自己说明目标模式没能启动、检查 goal 插件与钩子包后再
       试一次。见「第四百九十三轮」一节。
 
+- [x] **7.359 管理员专属的回滚操作，拒绝说成应用自己的话（一个错误码）**
+      （**2026-12-19 第四百九十四轮**落地，提交见「已完成的轮次」；`packages/web` 两本词典各补
+      `forbidden` + `api-error-text.test.ts` 补中英用例 + changelog 一对，**不碰接口、无新依赖**）：
+      `http/routes/version.ts` 的 `POST /api/version/history/rollback` 对非管理员答 403
+      `forbidden`，英文原话 `Rollback is admin-only.`（`/api/hmr/*` 的升级路由也答同一个码）；
+      命令面板里的 Harness 历史浮层对所有登录用户可开、非当前版本的回滚按钮也照常显示，按下后
+      经 `refusalText` → `apiErrorText` 显示，词典缺句子时中文界面印出服务端英文。现在由应用
+      自己说明这个操作只有管理员可以执行、请管理员来操作。见「第四百九十四轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8733,6 +8742,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-18 | 7.356 | **忽略规则的重复拒绝说成应用自己的话（一个错误码）**（`packages/web` 两本词典各补 `ignore_rule_exists` + `api-error-text.test.ts` 补中英用例 + changelog 一对，**不碰接口、无新依赖**）：`http/routes/usage.ts` 的 `POST /usage/errors/ignores` 在同一来源、错误码与消息片段的忽略规则已存在时答 409 `ignore_rule_exists`，英文原话带 `[source] code`；异常面板的忽略确认框经 `apiErrorText` 显示，词典缺句子时中文界面印出服务端英文。空号说明：HEAD 上的 `b544f478f`（发 0.9.7）与 `7576a0850`（ui-gallery 补翻译配置的模拟接口）是另一条线的两笔、都没有落台账行，条目号 7.354 / 7.355 与轮次号 489 / 490 留空给它们补记 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型）· 3 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、`prettier --write` 干净、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1122** · cli **42 / 585** · web **397 文件 / 4370 通过 + 2 跳过**（本轮新增 1 条） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 `api-error-text.test.ts` **35 passed** · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r491`、端口 **9002**（mock LLM 9003）、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`、中文界面；用 mock 拒掉的 auth 轮（自定义模型 + `sk-auth-bad`）造出一条 `llm_fatal` 未预期记录，点行内「忽略这类异常」打开确认框，另一个请求先建好同一条规则（201），再点「忽略」→ 真服务端答 409 `ignore_rule_exists` `This Project already ignores [llm] llm_fatal.`，确认框逐字显示「操作被拒绝：这个项目已经有一条同样的忽略规则（来源、错误码与消息片段都相同）：不用重复添加，在「已忽略」视图里能看到它。」且不含英文原话，确认框留着；`consoleErrors: []`、`pageErrors: []`；截图 `r491/shots/ignore-rule-exists-zh.png` 肉眼看过多行提示完整落在确认框里、无裁切与布局破坏 · 端口只用 9002 / 9003（跑完都已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r491` | 1bbed5a5d |
 | 2026-12-19 | 7.357 | **插件里已不存在的文件，拒绝说成应用自己的话（一个错误码）**（`packages/web` 两本词典各补 `unknown_file` + `api-error-text.test.ts` 补中英用例 + `plugin-translation.test.ts` 补翻译面板用例 + changelog 一对，**不碰接口、无新依赖**）：`http/routes/plugins.ts` 的 `POST /api/plugins/:plugin/translate` 在文件已不在插件包里时答 404 `unknown_file`，英文原话带文件路径；插件详情的翻译面板经 `pluginTranslationErrorText` → `apiErrorText` 显示，词典缺句子时中文界面印出 `翻译失败：File is not part of the plugin: …`。现在由应用自己说明文件已经不在插件里、重新打开详情再选一次即可 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、6 个改动文件 `prettier --check` 干净、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1122** · cli **42 / 585** · web **397 文件 / 4372 通过 + 2 跳过**（较上轮 4370 +2，正是本轮两条新用例） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **46 passed**（`api-error-text.test.ts` 36、`plugin-translation.test.ts` 10） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r492`、端口 **9004**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`、中文界面；插件库目录放一个探针插件（`skills/demo/SKILL.md` + `skills/demo/guide.md`），打开 `/plugins` → `translate-probe` 详情 → 选中 `guide.md`（预览显示正文），把数据根里那份 `guide.md` 改名移走（插件库每次请求从磁盘重读），点「翻译成中文」→ 真服务端答 404 `unknown_file` `File is not part of the plugin: skills/demo/guide.md`，面板逐字显示「翻译失败：这个文件已经不在插件里了（插件可能刚更新过）：关掉插件详情再重新打开，从文件列表里再选一次。」（`data-tooltip` 同一句，截断时悬停可读全），不含英文原话；`consoleErrors: []`、`pageErrors: []`（`consoleWanted` 只有浏览器对故意撞出的 404 与既有的 `/machines` 403 打的 `Failed to load resource`）；截图 `r492/shots/unknown-file-zh.png` 肉眼看过长句以省略号截断、提示行在原位、无布局破坏；探针跑完把 `guide.md` 改回 · 端口只用 9004（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r492` | becbd7376 |
 | 2026-12-19 | 7.358 | **目标模式启动失败的拒绝说成应用自己的话（一个错误码）**（`packages/web` 两本词典各补 `goal_start_failed` + `api-error-text.test.ts` 补中英用例 + `message-send-refusal.test.ts` 补发送框用例 + changelog 一对，**不碰接口、无新依赖**）：`runtime/session-manager.ts` 的 `startGoal` 在 goal 插件的 `user_prompt` 钩子没有给出第一轮上下文时答 500 `goal_start_failed`，英文原话 `The goal plugin's user_prompt hook gave no round-1 context.`；目标模式从发送框发出，经 `onSend` → `sendRefusalLine` → `apiErrorText` 显示，词典缺句子时中文界面印出服务端英文。现在由应用自己说明目标模式没能启动、检查 goal 插件与钩子包后再试一次 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型）· 4 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、6 个改动文件 `prettier --check` 干净、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1122** · cli **42 / 585** · web **397 文件 / 4374 通过 + 2 跳过**（较上轮 4372 +2，正是本轮两条新用例） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 2 文件 **76 passed**（`api-error-text.test.ts` 37、`message-send-refusal.test.ts` 39） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r493`、端口 **9006**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`、中文界面；经 API 给 `default_agent` 装上 `goal` 插件后把安装目录里 `hooks.json` 指名的 `start.mjs` 换成一个只输出 `{}` 的探针脚本（“钩子没给第一轮上下文”），新建会话打开 `/chat/<id>`，输入 `/goal` 点命令、填目标 `probe objective`、点「发送」→ 真服务端答 500 `goal_start_failed` `The goal plugin's user_prompt hook gave no round-1 context.`，发送框上方逐字显示「没能发出这条消息：目标模式没能启动：goal 插件没有给出第一轮要发给模型的内容。检查 goal 插件是否完整、其钩子包是否启用，再试一次。」且不含英文原话；`consoleErrors: []`、`pageErrors: []`（`consoleWanted` 只有浏览器对故意撞出的 500 与既有的 `/machines` 403 打的 `Failed to load resource`）；截图 `r493/shots/goal-start-failed-zh.png` 肉眼看过整句落在发送卡片上方、完整可读、无裁切与布局破坏 · 端口只用 9006（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r493` | 176a71b7a |
+| 2026-12-19 | 7.359 | **管理员专属的回滚操作，拒绝说成应用自己的话（一个错误码）**（`packages/web` 两本词典各补 `forbidden` + `api-error-text.test.ts` 补中英用例 + changelog 一对，**不碰接口、无新依赖**）：`http/routes/version.ts` 的 `POST /api/version/history/rollback` 对非管理员答 403 `forbidden`，英文原话 `Rollback is admin-only.`（`/api/hmr/*` 的升级路由也答同一个码）；命令面板里的 Harness 历史浮层对所有登录用户可开、非当前版本的回滚按钮也照常显示，按下后经 `refusalText` → `apiErrorText` 显示，词典缺句子时中文界面印出服务端英文。现在由应用自己说明这个操作只有管理员可以执行、请管理员来操作 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型）· 3 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、5 个改动文件 `prettier --check` 干净、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1122** · cli **42 / 585** · web **397 文件 / 4375 通过 + 2 跳过**（较上轮 4374 +1，正是本轮新用例） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 `api-error-text.test.ts` **38 passed**（首跑五个包并行时 core 1 条 / ui 2 条被负载拖红，单独复跑全绿） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r494`、端口 **9008**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`、中文界面；数据根里预置一条更旧且带 `versions/oldplatform-oldcli-oldweb/version.json` 的 `oldprobe1` 历史条目（`rollbackable: true`），以非管理员 `prober494` 登录打开 `/agents` → Ctrl+Alt+P 命令面板 → 「Harness 历史」→ 选中 `oldprobe1` → 「回滚到这个版本」→ 确认「回滚」→ 真服务端答 403 `forbidden` `Rollback is admin-only.`，浮层在按钮旁逐字显示「这个操作只有管理员可以执行：请让管理员来操作。」且不含英文原话；`consoleErrors: []`、`pageErrors: []`（`consoleWanted` 只有两条浏览器的 `Failed to load resource: … 403`：一条是故意撞出的回滚拒绝，一条是既有的 `/machines` 403）；截图 `r494/shots/forbidden-rollback-zh.png` 肉眼看过红字完整落在按钮同一行、无裁切与布局破坏 · 端口只用 9008（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r494` | 58dba8247 |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -46643,4 +46653,74 @@ origin/main` 报 `Already up to date`。`grep` 台账找不到 `bbd56c260` —�
   `registry_theme_not_found` 等，动手前先核前端显示路径）。
 
 **提交**：代码、测试与 changelog **`176a71b7a`**；台账（条目 7.358、上表那一行、本节）随本文件
+另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第四百九十四轮：管理员专属的回滚操作，拒绝说成应用自己的话（2026-12-19，条目 7.359）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `e4c41ff1a`（另一条线的「SSH 终端插件」）；
+`git fetch origin && git merge --ff-only origin/main` 报 `Already up to date`。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、本机部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、`packages/docs/**`
+与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、3.6 要模型 key、
+4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节到 7.358 全勾。上一轮末尾点名的候选逐一核过：
+内置浏览器那一簇（`no_tab` / `no_such_tab` / `cdp_error` / `script_error` 等）只在桌面壳打开时
+可用、本机没有桌面壳；`theme_invalid` / `registry_theme_not_found` 在
+`features/settings/theme-import.ts` 已有本地处理，不再落回 `apiErrorText`。于是按同一族继续扫
+服务端 `HttpError` 与 `byCode` 的差集，找出 `http/routes/version.ts` 的
+`POST /api/version/history/rollback` 对非管理员答 403 `forbidden`，英文原话
+`Rollback is admin-only.`（`/api/hmr/*` 的升级路由也答同一个码）。命令面板里的「Harness 历史」
+浮层（`features/harness/harness-history-overlay.tsx`）对所有登录用户都开得出来，非当前且可回滚的
+版本照常画着回滚按钮，`startRollback` 的拒绝经 `refusalText` → `apiErrorText` 显示，而
+`errors.byCode` 没有这个码，中文界面就印出服务端英文。
+
+**做了什么**（web 两本词典 + 一个单测文件 + changelog 一对）：
+
+- `packages/web/src/lib/strings.ts` / `strings-en.ts`：`errors.byCode` 各补 `forbidden`
+  （中文「这个操作只有管理员可以执行：请让管理员来操作。」，英文同义），注释写明它出自哪两条
+  管理员路由、前端哪一处经 `refusalText` → `apiErrorText` 显示。
+- `packages/web/test/api-error-text.test.ts`：新增 `describe("admin-only rollback refusal")`，
+  中英各一遍、不落回服务端原话，并钉住 `refusalText` 与 `apiErrorText` 一致。
+- changelog 一对 `changelog/unreleased/2026-12-19-admin-only-rollback-refusal-in-app-words{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- `prettier --check` 5 个改动文件干净；`oxlint` 3 个改动源码 / 测试文件 **0 警告 0 错误**；
+  `git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220
+  接口 / 663 类型）。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** ·
+  ui **133 / 1122** · cli **42 / 585** · web **397 文件 / 4375 通过 + 2 跳过**（较上轮 4374 +1，
+  正是本轮新用例） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr
+  无测试文件（exit 0） · 目标单测 `api-error-text.test.ts` **38 passed**（首跑五个包并行时
+  core 1 条 / ui 2 条被负载拖红，单独复跑全绿）。
+- 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）。
+- **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r494`、端口 **9008**、
+  `ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、
+  `ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`、
+  中文界面。数据根里预置一条更旧且带 `versions/oldplatform-oldcli-oldweb/version.json` 的
+  `oldprobe1` 历史条目（`rollbackable: true`），以非管理员 `prober494` 登录（`provisionAndLogin`），
+  打开 `/agents` → Ctrl+Alt+P 命令面板 → 「Harness 历史」→ 选中 `oldprobe1` →「回滚到这个版本」→
+  确认「回滚」→ 真服务端答 403 `forbidden` `Rollback is admin-only.`，浮层在按钮旁逐字显示
+  「这个操作只有管理员可以执行：请让管理员来操作。」且不含英文原话；`consoleErrors: []`、
+  `pageErrors: []`（`consoleWanted` 只有两条浏览器的
+  `Failed to load resource: … 403 (Forbidden)`：一条是故意撞出的回滚拒绝，一条是既有的
+  `/machines` 403）；截图 `r494/shots/forbidden-rollback-zh.png` 肉眼看过红字完整落在按钮同一行、
+  无裁切与布局破坏。
+- 端口只用 9008（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r494`。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+- 下一轮候选：插件在线翻译的 SSE 流错误码 `no_model`（`ProjectConfigService.completeText` 在
+  默认模型不在模型表里时给出，原话 `The default model … is not in this Project's model list.`，
+  `pluginTranslationErrorText` 目前只把 `no_translation_model` / `no_default_model` 说成本地句子）
+  与 `failed`（服务商自己的原因，按 7.330 / 7.331 的口径保留原话、主句已本地化）；再往后的
+  未映射码基本只在桌面壳 / 内置浏览器一侧（`desktop_shell_only`、`no_tab`、`tab_crashed` 等）或
+  已在各自界面有本地处理（`theme_invalid`、`plugin_config_invalid`、`file_changed` 等）。
+
+**提交**：代码、测试与 changelog **`58dba8247`**；台账（条目 7.359、上表那一行、本节）随本文件
 另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
