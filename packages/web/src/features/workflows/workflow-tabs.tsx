@@ -193,6 +193,10 @@ export function WorkflowFrame({
   // Removal is armed by a first click and sent by the second; the arm drops when the tab changes.
   const [removeArmed, setRemoveArmed] = useState(false);
   useEffect(() => setRemoveArmed(false), [tab.workflowId]);
+  // A rollback that succeeded says so: the files were swapped and the page reloaded, which
+  // otherwise looks like nothing happened when the page is the same form on both versions.
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => setNotice(null), [tab.workflowId]);
   // Every refusal here is a sentence the reader sees, and the server's own message is
   // English-only: `refusalText` answers by the error's code in the app's language instead
   // (lib/api-error.ts), keeping a locally raised condition's own words as they are.
@@ -217,6 +221,7 @@ export function WorkflowFrame({
   const reload = async () => {
     setBusy("reload");
     setFailure(null);
+    setNotice(null);
     try {
       onChanged(
         (await api.reloadWorkflow(projectId, agentId, tab.workflowId, tab.machineId)).workflow,
@@ -231,11 +236,13 @@ export function WorkflowFrame({
   const rollback = async (revision: string) => {
     setBusy("rollback");
     setFailure(null);
+    setNotice(null);
     try {
       onChanged(
         (await api.rollbackWorkflow(projectId, agentId, tab.workflowId, revision, tab.machineId))
           .workflow,
       );
+      setNotice(revision);
     } catch (err) {
       setFailure(refusalText(err));
     } finally {
@@ -387,11 +394,19 @@ export function WorkflowFrame({
           {failure}
         </NoticeStrip>
       )}
+      {notice !== null && (
+        <NoticeStrip banner tone="success" role="status" className="shrink-0 px-3 py-1.5 text-xs">
+          {S.workflows.restored(notice)}
+        </NoticeStrip>
+      )}
       <div
         id={historyId}
         hidden={!historyOpen || bare}
         className="max-h-64 shrink-0 overflow-y-auto border-b border-gray-200 dark:border-gray-800"
       >
+        <p className="px-3 py-1.5 text-xs text-gray-500 dark:text-gray-400">
+          {S.workflows.historyHint}
+        </p>
         {versions === null ? (
           <p className="px-3 py-2 text-xs text-gray-500">{S.workflows.loadingHistory}</p>
         ) : versions.length === 0 ? (
@@ -416,7 +431,7 @@ export function WorkflowFrame({
                       disabled={busy !== null}
                       onClick={() => void rollback(v.revision)}
                     >
-                      {S.workflows.restore}
+                      {busy === "rollback" ? S.workflows.rollingBack : S.workflows.restore}
                     </Button>
                   )}
                 </li>
@@ -437,5 +452,70 @@ export function WorkflowFrame({
         sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"
       />
     </div>
+  );
+}
+
+/**
+ * The workflow pages beside the chat, kept mounted across tab switches.
+ *
+ * A frame that is destroyed when the reader looks at the chat (or another workflow) loses
+ * everything that lives only in its document: a terminal's screen and its open connection,
+ * a form being filled in, the scroll position. So every visited tab keeps its frame
+ * mounted in place and switching only hides the others; a tab that leaves the list is
+ * dropped with its frame. (Anything the page itself must do on hide — say, stop a stream —
+ * it hears from `pagehide`/`visibilitychange` only when actually destroyed, so pages that
+ * need to survive a reload keep their state server-side and reattach on load.)
+ */
+export function WorkflowFrames({
+  tabs,
+  activeTab,
+  projectId,
+  agentId,
+  onChanged,
+  onRemoved,
+}: {
+  tabs: readonly WorkflowTab[];
+  activeTab: WorkflowTab | null;
+  projectId: string;
+  agentId: string;
+  onChanged: (workflow: WorkflowInfo) => void;
+  onRemoved: () => void;
+}) {
+  const [mounted, setMounted] = useState<string[]>([]);
+  // The active tab is rendered on this same pass, before the effect records it, so
+  // selecting a tab never flashes an empty slot for a frame.
+  const live =
+    activeTab !== null && !mounted.includes(activeTab.tabId)
+      ? [...mounted, activeTab.tabId]
+      : mounted;
+  useEffect(() => {
+    const ids = new Set(tabs.map((t) => t.tabId));
+    setMounted((prev) => {
+      const kept = prev.filter((id) => ids.has(id));
+      if (activeTab !== null && !kept.includes(activeTab.tabId)) kept.push(activeTab.tabId);
+      if (kept.length === prev.length && kept.every((id, i) => id === prev[i])) return prev;
+      return kept;
+    });
+  }, [tabs, activeTab]);
+  return (
+    <>
+      {tabs
+        .filter((t) => live.includes(t.tabId))
+        .map((t) => (
+          <div
+            key={t.tabId}
+            hidden={activeTab?.tabId !== t.tabId}
+            className="absolute inset-x-0 bottom-0 top-9 z-10"
+          >
+            <WorkflowFrame
+              projectId={projectId}
+              agentId={agentId}
+              tab={t}
+              onChanged={onChanged}
+              onRemoved={onRemoved}
+            />
+          </div>
+        ))}
+    </>
   );
 }

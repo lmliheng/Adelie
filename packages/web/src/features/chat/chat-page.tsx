@@ -58,7 +58,7 @@ import { switchDeskModel } from "../company/desk-model";
 import { useCompany } from "../../state/company";
 import { ApiError } from "../../api/client";
 import { S } from "../../lib/strings";
-import { useWorkflowTabs, WorkflowFrame, WorkflowTabStrip } from "../workflows/workflow-tabs";
+import { useWorkflowTabs, WorkflowFrames, WorkflowTabStrip } from "../workflows/workflow-tabs";
 import { apiErrorText } from "../../lib/api-error";
 import type { PermissionPick } from "../../lib/permission-level";
 import { configuredCompactionLimit } from "../../lib/context";
@@ -2610,22 +2610,20 @@ export function ChatPage() {
         active={workflowTabs.active}
         onSelect={workflowTabs.setActive}
       />
-      {workflowTabs.activeTab !== null && projectId !== null && agentId !== null && (
-        <div className="absolute inset-x-0 bottom-0 top-9 z-10">
-          <WorkflowFrame
-            // Per tab: the frame keeps this workflow's history fold, its error and its
-            // armed Remove, and none of that belongs to the next tab.
-            key={workflowTabs.activeTab.tabId}
-            projectId={projectId}
-            agentId={selected?.agentId ?? agentId}
-            tab={workflowTabs.activeTab}
-            onChanged={() => void workflowTabs.refresh()}
-            onRemoved={() => {
-              workflowTabs.setActive(null);
-              void workflowTabs.refresh();
-            }}
-          />
-        </div>
+      {projectId !== null && agentId !== null && (
+        // Visited tabs stay mounted (hidden while another tab or the chat is on screen), so
+        // switching tabs never destroys their pages — and with them a live SSH session.
+        <WorkflowFrames
+          tabs={workflowTabs.tabs}
+          activeTab={workflowTabs.activeTab}
+          projectId={projectId}
+          agentId={selected?.agentId ?? agentId}
+          onChanged={() => void workflowTabs.refresh()}
+          onRemoved={() => {
+            workflowTabs.setActive(null);
+            void workflowTabs.refresh();
+          }}
+        />
       )}
       {/* Thin top toolbar */}
       {selected && (

@@ -1365,14 +1365,19 @@ export const en: Strings = {
     brokenMark: "The current files failed to load",
     reload: "Reload",
     reloading: "Reloading…",
-    history: "History",
+    history: "Version history",
+    /** One line over the version list: what these versions and their rollback buttons are. */
+    historyHint:
+      "Every successful workflow load saves a version; rolling back puts the workflow's files back to that version, and the current one stays in the history.",
     loadError: "Load error",
     loadingHistory: "Loading history…",
     /** The full-page route while it is still finding out which page it should show. */
     loadingPage: "Opening the page…",
     noHistory: "No versions recorded yet.",
     current: "current",
-    restore: "Restore",
+    restore: "Roll back to this version",
+    rollingBack: "Rolling back…",
+    restored: (revision: string): string => `Rolled back to version ${revision}.`,
     remove: "Remove",
     fillApp: "Fill the app",
     /** `palette` is the formatted palette.toggle chord, null while unbound. */

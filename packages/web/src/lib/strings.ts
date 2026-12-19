@@ -1438,14 +1438,18 @@ export const zh = {
     brokenMark: "当前文件加载失败",
     reload: "重新加载",
     reloading: "加载中…",
-    history: "历史",
+    history: "版本历史",
+    /** One line over the version list: what these versions and their Restore buttons are. */
+    historyHint: "每次工作流成功加载都会保存一个版本；回滚会把工作流的文件换回所选版本，当前版本仍留在历史里。",
     loadError: "加载失败",
     loadingHistory: "加载历史…",
     /** The full-page route while it is still finding out which page it should show. */
     loadingPage: "正在打开页面…",
     noHistory: "还没有记录过版本。",
     current: "当前",
-    restore: "恢复",
+    restore: "回滚到此版本",
+    rollingBack: "回滚中…",
+    restored: (revision: string): string => `已回滚到版本 ${revision}。`,
     remove: "移除",
     fillApp: "占满应用",
     /** `palette` is the formatted palette.toggle chord, null while unbound. */
