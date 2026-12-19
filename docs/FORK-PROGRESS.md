@@ -5382,6 +5382,15 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       重试行只认 `timeout` / `malformed` / `network` 与旧 `failed`，`rate_limited` 落进
       「请求失败」/「the request failed」。现在两种语言都说明模型服务限流或配额用尽。见「第四百九十六轮」一节。
 
+- [x] **7.362 忽略提醒的写入被拒时，原因留在提醒旁边（四个页面的 `TodoNotice`）**
+      （**2026-12-19 第四百九十七轮**落地，提交见「已完成的轮次」；`packages/ui` 的 `TodoNotice`
+      加可选 `refusal` 槽、`packages/web` 的 `dismissTodo` 改为返回本地化拒绝句子并新增
+      `useTodoDismissal` 接住四个页面（用量 / 模型 / Agent / 插件）+ UI 新单测 1 条 + Web 新单测
+      2 条 + changelog 一对，**不碰接口、无新依赖**）：四个页面忽略提醒的写入
+      （`PUT /api/me/prefs` 整表合并）被拒时原先只弹一条六秒后自己消失的 toast，提醒本身照旧
+      挂在页面上；现在经 `refusalText` 说成读者的语言、画在提醒正文下面，直到下一次尝试或切换
+      Project，写入队列不因失败中断、失败时不改标记以便重试。见「第四百九十七轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8764,6 +8773,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-19 | 7.359 | **管理员专属的回滚操作，拒绝说成应用自己的话（一个错误码）**（`packages/web` 两本词典各补 `forbidden` + `api-error-text.test.ts` 补中英用例 + changelog 一对，**不碰接口、无新依赖**）：`http/routes/version.ts` 的 `POST /api/version/history/rollback` 对非管理员答 403 `forbidden`，英文原话 `Rollback is admin-only.`（`/api/hmr/*` 的升级路由也答同一个码）；命令面板里的 Harness 历史浮层对所有登录用户可开、非当前版本的回滚按钮也照常显示，按下后经 `refusalText` → `apiErrorText` 显示，词典缺句子时中文界面印出服务端英文。现在由应用自己说明这个操作只有管理员可以执行、请管理员来操作 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型）· 3 个改动源码 / 测试文件 `oxlint` **0 警告 0 错误**、5 个改动文件 `prettier --check` 干净、`git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1122** · cli **42 / 585** · web **397 文件 / 4375 通过 + 2 跳过**（较上轮 4374 +1，正是本轮新用例） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 `api-error-text.test.ts` **38 passed**（首跑五个包并行时 core 1 条 / ui 2 条被负载拖红，单独复跑全绿） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）· **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r494`、端口 **9008**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`、中文界面；数据根里预置一条更旧且带 `versions/oldplatform-oldcli-oldweb/version.json` 的 `oldprobe1` 历史条目（`rollbackable: true`），以非管理员 `prober494` 登录打开 `/agents` → Ctrl+Alt+P 命令面板 → 「Harness 历史」→ 选中 `oldprobe1` → 「回滚到这个版本」→ 确认「回滚」→ 真服务端答 403 `forbidden` `Rollback is admin-only.`，浮层在按钮旁逐字显示「这个操作只有管理员可以执行：请让管理员来操作。」且不含英文原话；`consoleErrors: []`、`pageErrors: []`（`consoleWanted` 只有两条浏览器的 `Failed to load resource: … 403`：一条是故意撞出的回滚拒绝，一条是既有的 `/machines` 403）；截图 `r494/shots/forbidden-rollback-zh.png` 肉眼看过红字完整落在按钮同一行、无裁切与布局破坏 · 端口只用 9008（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r494` | 58dba8247 |
 | 2026-12-19 | 7.360 | **插件翻译的默认模型缺失，说成应用自己的话（一个 SSE 错误码）**（`packages/web` 两本词典各补 `plugins.translateDefaultMissing` + `plugin-translation.test.ts` 补中英用例 + changelog 一对，**不碰接口、无新依赖**；`pluginTranslationErrorText` 把翻译 SSE 的 `no_model` 映射成那句指令、不带 `翻译失败：` 前缀；项目配置里的默认模型被从模型列表移除后 `completeText` 答 `no_model`，英文原话带模型 id，中文界面此前印出服务端英文） | `prettier --check` 6 个改动文件干净（含两笔 changelog）· `oxlint` 2 个改动源码 / 测试文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1122** · cli **42 / 585** · web **397 文件 / 4376 通过 + 2 跳过**（较上轮 4375 +1，正是本轮新用例） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 目标单测 `plugin-translation.test.ts` **11 passed** · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r495b`、端口 **9012**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`、中文界面；把一次性项目的 `.project_config.toml` 的 `default_model` 改指向不在 `models` 里的 `deepseek/removed-probe-model`，以 `prober495` 登录打开 `/plugins` → 搜到 `translate-probe` → 打开 `skills/demo/guide.md` → 点「翻译成中文」→ 服务端答 200 SSE 并流回 `error` `no_model`，面板在按钮旁逐字显示「当前项目的默认模型不在项目的模型列表里：请到「设置 › 模型」重新添加它，或改选一个可用模型。」（`data-tooltip` 同一句，视觉上以省略号截断、悬停可读全），不带 `翻译失败：` 前缀、不含英文原话 `is not in this Project's model list`；`consoleErrors: []`、`pageErrors: []`（`consoleWanted` 只有既有的 `/machines` 403 一条）；截图 `r495/shots/default-model-missing-zh.png` 肉眼看过无布局破坏 · 端口只用 9012（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r495b` | 75e88a0ea |
 | 2026-12-19 | 7.361 | **被限流的请求在重试行里说出原因（`rate_limited` 一个错误码，web 与 CLI）**（`packages/web/src/lib/strings.ts` / `strings-en.ts` 的 `S.chat.reconnect` 与 `packages/cli/src/i18n.ts` 的 `reconnectLabel` 两语言各补 `rate_limited` 分支、`packages/web/test/chat-reconnect-string.test.ts` 新单测 + `packages/cli/test/i18n.test.ts` 补用例 + changelog 一对，**不碰接口、无新依赖**）：5.42 把服务商 429 从 `network` 分出来（`request_end.error_code = rate_limited`），而重连提示只认 `timeout` / `malformed` / `network` / 旧 `failed`，被限流的请求原先落进「请求失败」/「the request failed」；现在两种语言都说「模型服务限流或配额用尽」/ rate-limited | `prettier --check` 7 个改动文件干净（含两笔 changelog）· `oxlint` 5 个代码 / 测试文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1122** · cli **42 文件 / 586 通过**（较上轮 585 +1，正是本轮新用例；`i18n.test.ts` **11 passed**） · web **398 文件 / 4378 通过 + 2 跳过**（较上轮 4376 +2，正是本轮新文件；`chat-reconnect-string.test.ts` **2 passed**） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r496a`、端口 **9015**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`；探针内起一个 127.0.0.1:9022 的假服务商，对所有请求答 429（Anthropic 形状 `rate_limit_error`），以 `prober496` 登录用 PUT `/models` 把 `custom/claude-4-8` 指向它并建会话，输入消息后真服务端流回 `request_end` `rate_limited`，聊天流显示「[重试] 模型服务限流或配额用尽，第 1 次重试，2 秒后发起…」（含重试与放弃两颗按钮），整页不含旧的「请求失败」；`providerHits: 6`、`consoleErrors: []`、`pageErrors: []`（`consoleWanted` 只有一条既有的 403）；截图 `r496/shots/rate-limited-retry-zh.png` 肉眼看过整行无裁切、无布局破坏 · 端口只用 9015 与 9022（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r496a`，探针与截图在 scratchpad 的 `r496/` 下 | bda49c15e |
+| 2026-12-19 | 7.362 | **忽略提醒的写入被拒时，原因留在提醒旁边（四个页面的 `TodoNotice`）**（`packages/ui/src/components/feedback/todo-notice/todo-notice.tsx` 加可选 `refusal` 槽 + `packages/web/src/lib/todo-dismissals.ts` 的 `dismissTodo` 改为返回经 `refusalText` 本地化的拒绝句子、队列永不因失败中断，并新增 `useTodoDismissal` + 四个页面（`features/usage/usage-page.tsx` / `features/models/models-page.tsx` / `features/agents/agents-page.tsx` / `features/plugins/plugins-page.tsx`）接上提醒的拒绝位 + `packages/ui/test/notice.test.ts` 补 1 条 + `packages/web/test/todo-dismissal-refusal.test.ts` 新 2 条 + changelog 一对，**不碰接口、无新依赖**）：四个页面点「忽略 / 标记为已读」写 `PUT /api/me/prefs` 被拒时原先只有一条六秒后消失的 toast，提醒照旧挂着；现在拒绝句画在提醒正文下面、留在原地到下一次尝试或切换 Project，失败不改标记以便重试 | `prettier --write` 后 `--check` 干净（10 个改动文件）· `oxlint` 8 个改动源码 / 测试文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过**（首跑并行时 `path-prepend` 1 条 5s 超时，单独复跑全绿） · ui **133 / 1123**（较上轮 1122 +1，正是本轮 `notice.test.ts` 新用例） · cli **42 / 586** · web **399 文件 / 4380 通过 + 2 跳过**（较上轮 4378 +2，正是本轮新单测文件；`todo-dismissal-refusal.test.ts` **2 passed**） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r497`、端口 **9016**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`、中文界面；往 `web.db` 的 `error_records` 种一条近 7 天的 `unexpected` 错误，`/usage` 出现「1 条未预期错误」提醒与「标记为已读」；把 `PUT /api/me/prefs` 用 `page.route` 答成 500 `internal` + 英文原话，点击后提醒正文下面逐字出现「操作被拒绝：服务器内部错误，请稍后重试。」（不含英文原话），等 6.5 秒后仍在、提醒仍在；放开拦截再点一次 → 真服务端写入成功、提醒与拒绝句都消失；`prefsPutHits: 1`（被拒那次）、`consoleErrors: []`、`pageErrors: []`（`consoleWanted` 只有既有的 `/machines` 403 与故意造的 500 各一条）；截图 `r497/shots/todo-dismiss-refused-zh.png`、`todo-dismiss-cleared-zh.png` 肉眼看过拒绝句落在提醒第二行、按钮同行、无裁切与布局破坏 · 端口只用 9016（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r497`，探针与截图在 scratchpad 的 `r497/` 下 | 41d52b255 |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -46882,4 +46892,74 @@ origin/main` 报 `Already up to date`。`grep` 台账找不到 `bbd56c260` —�
   （需先定原因画在哪，拖动后的排布没有确认框），或 `todo-dismissals` 那处写入。
 
 **提交**：代码、测试与 changelog **`bda49c15e`**；台账（条目 7.361、上表那一行、本节）随本文件
+另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第四百九十七轮：忽略提醒的写入被拒时，原因留在提醒旁边（2026-12-19，条目 7.362）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `4f865a6b8`（第四百九十六轮台账）；
+`git fetch origin && git merge --ff-only origin/main` 报 `Already up to date`。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、本机部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、`packages/docs/**`
+与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、3.6 要模型 key、
+4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节到 7.361 全勾。上一轮末尾点名的两个候选
+逐个核过：apps-page 的排列拒绝要先定原因画在哪（拖动后的排布没有确认框），而 `todo-dismissals`
+那处写入很明确 —— 四个页面（用量 / 模型 / Agent / 插件）的 `TodoNotice` 点「忽略 / 标记为已读」
+写 `PUT /api/me/prefs`，被拒时只弹一条六秒后自己消失的 toast，提醒本身照旧挂在页面上，读者
+不知道这次写入没有成功；这正是 7.19「写入被拒的原因留在尝试发生的地方」那一族剩下的最后一类。
+
+**做了什么**（ui 组件 1 个 + web 1 个 lib + 四个页面 + 两份单测 + changelog 一对，不碰接口、无新依赖）：
+
+- `packages/ui/src/components/feedback/todo-notice/todo-notice.tsx`：`TodoNotice` 增加可选
+  `refusal`，有句子时在提醒正文下面画一行 `role="alert"`、危险色、`break-words` 的话。
+- `packages/web/src/lib/todo-dismissals.ts`：`dismissTodo` 改为 `Promise<string | null>` —— 成功
+  返回 `null`，失败返回 `S.common.refused(refusalText(e))`（按错误码本地化，不再只用
+  `apiErrorText`＋toast）；写队列永不因失败中断；新增 `useTodoDismissal(projectId)` 接住拒绝
+  句子，新一次尝试或切换 Project 时清掉；导出 `hydrateDismissals()` 供测试等待首次读取。
+- 四个页面（`features/usage/usage-page.tsx` / `features/models/models-page.tsx` /
+  `features/agents/agents-page.tsx` / `features/plugins/plugins-page.tsx`）把 `onDismiss` 改走
+  `todoDismissal.dismiss(...)` 并把 `refusal={todoDismissal.refusal}` 交给 `TodoNotice`。
+- `packages/ui/test/notice.test.ts`：加一条断言拒绝句在正文下面、无句子 / 空串时不画。
+- `packages/web/test/todo-dismissal-refusal.test.ts`：新文件两条 —— 被拒时返回中文本地拒绝句且
+  不改标记、重试按读到的整张表合并写回、已写过再按不发请求；英文原文句子同样来自词典。
+- changelog 一对 `changelog/unreleased/2026-12-19-todo-dismiss-refusal-in-place{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- `prettier --write` 后 `--check` 干净；`oxlint` 8 个改动源码 / 测试文件 **0 警告 0 错误**；
+  `git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220
+  接口 / 663 类型）。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过**
+  （与 web / server 并行首跑时 `path-prepend` 1 条 5s 超时，单独复跑全绿） · ui **133 / 1123**
+  （较上轮 1122 +1，正是本轮 `notice.test.ts` 新用例） · cli **42 / 586** · web **399 文件 /
+  4380 通过 + 2 跳过**（较上轮 4378 +2，正是本轮新单测文件；`todo-dismissal-refusal.test.ts`
+  **2 passed**） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件
+  （exit 0）。
+- 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）。
+- **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r497`、端口 **9016**、
+  `ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、
+  `ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`、
+  中文界面。往 `web.db` 的 `error_records` 种一条近 7 天的 `unexpected` 错误，以 `prober497`
+  登录打开 `/usage`：出现「1 条未预期错误」提醒与「标记为已读」。用 `page.route` 把
+  `PUT /api/me/prefs` 答成 500 `internal` 英文原话，点「标记为已读」后提醒正文下面逐字出现
+  「操作被拒绝：服务器内部错误，请稍后重试。」（不含英文原话），等 6.5 秒后句子与提醒都还在；
+  放开拦截再按同一按钮，真服务端写入成功、提醒与拒绝句一起消失（`noticeGone: true`、
+  `alertGone: true`）。`consoleErrors: []`、`pageErrors: []`（`consoleWanted` 只有既有的
+  `/machines` 403 与故意造的 500 各一条）；截图 `r497/shots/todo-dismiss-refused-zh.png` 与
+  `todo-dismiss-cleared-zh.png` 肉眼看过拒绝句落在提醒第二行、按钮在同一行右侧、无裁切与布局
+  破坏。
+- 端口只用 9016（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r497`，探针与截图在 scratchpad 的 `r497/` 下。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+- 下一轮候选：`apps-page` 的应用隐藏 / 恢复与排布被拒时仍走 `toastError` —— 本轮核过，需要在
+  页面上先定原因画在哪（页面顶部的 `failure` 通知位可复用，拖动后的排布没有确认框），属 7.19
+  那一族的下一处；再往后服务端未映射码基本只在桌面壳 / 内置浏览器一侧或已在各自界面有本地处理。
+
+**提交**：代码、测试与 changelog **`41d52b255`**；台账（条目 7.362、上表那一行、本节）随本文件
 另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
