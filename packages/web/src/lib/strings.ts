@@ -4528,9 +4528,11 @@ export const zh = {
             ? "响应不完整或无法解析"
             : kind === "network"
               ? "网络或服务暂时不可用"
-              : kind === "failed"
-                ? "模型服务返回错误"
-                : "请求失败";
+              : kind === "rate_limited"
+                ? "模型服务限流或配额用尽"
+                : kind === "failed"
+                  ? "模型服务返回错误"
+                  : "请求失败";
       const action =
         state === "gaveUp"
           ? `第 ${attempt} 次尝试后放弃${errorMessage ? `：${errorMessage}` : ""}`

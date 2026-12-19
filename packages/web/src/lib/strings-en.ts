@@ -4416,9 +4416,11 @@ export const en: Strings = {
             ? "Response incomplete or unparseable"
             : kind === "network"
               ? "Network or service temporarily unavailable"
-              : kind === "failed"
-                ? "The model provider returned an error"
-                : "The request failed";
+              : kind === "rate_limited"
+                ? "The model provider rate-limited the request or its quota is exhausted"
+                : kind === "failed"
+                  ? "The model provider returned an error"
+                  : "The request failed";
       const action =
         state === "gaveUp"
           ? `giving up after attempt ${attempt}${errorMessage ? `: ${errorMessage}` : ""}`

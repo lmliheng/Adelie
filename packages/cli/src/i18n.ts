@@ -2240,9 +2240,11 @@ const en: Messages = {
           ? "response incomplete or unparseable"
           : kind === "network"
             ? "network or service temporarily unavailable"
-            : kind === "failed"
-              ? "the model provider returned an error"
-              : "the request failed")(errorCode ?? status)}; sending retry #${attempt}…`,
+            : kind === "rate_limited"
+              ? "the model provider rate-limited the request or its quota is exhausted"
+              : kind === "failed"
+                ? "the model provider returned an error"
+                : "the request failed")(errorCode ?? status)}; sending retry #${attempt}…`,
   compactionStart: (mode, reason) =>
     mode === "discard"
       ? `[compaction] discarding context (${reason})…`
@@ -3352,9 +3354,11 @@ const zh: Messages = {
           ? "响应不完整或无法解析"
           : kind === "network"
             ? "网络或服务暂时不可用"
-            : kind === "failed"
-              ? "模型服务返回错误"
-              : "请求失败")(errorCode ?? status)}，正在发起第 ${attempt} 次重试……`,
+            : kind === "rate_limited"
+              ? "模型服务限流或配额用尽"
+              : kind === "failed"
+                ? "模型服务返回错误"
+                : "请求失败")(errorCode ?? status)}，正在发起第 ${attempt} 次重试……`,
   compactionStart: (mode, reason) =>
     mode === "discard"
       ? `[压缩] 正在丢弃旧上下文（${reason}）……`

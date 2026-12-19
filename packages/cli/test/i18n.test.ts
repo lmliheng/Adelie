@@ -192,6 +192,15 @@ describe("getMessages", () => {
     expect(getMessages("zh").client.noServer()).not.toBe(getMessages("en").client.noServer());
   });
 
+  it("names a rate-limited retry cause in both languages", () => {
+    const zh = getMessages("zh").reconnectLabel("retryable", 1, "rate_limited");
+    expect(zh).toContain("模型服务限流或配额用尽");
+    expect(zh).not.toContain("请求失败");
+    const en = getMessages("en").reconnectLabel("retryable", 1, "rate_limited");
+    expect(en).toContain("rate-limited");
+    expect(en).not.toContain("the request failed");
+  });
+
   it("header shows the version and Agent / Workspace / Model on their own lines", () => {
     for (const lang of ["en", "zh"] as const) {
       const lines = getMessages(lang).header("run", "1.2.3", "ag", "/ws", "mod").split("\n");
