@@ -1493,7 +1493,11 @@ export const zh = {
     hiddenTitle: "已隐藏的应用",
     hiddenEmpty: "没有隐藏的应用。",
     restore: "重新显示",
-    arrangeFailed: "排列没保存下来：",
+    arrangeRefused: (reason: string) => `排列没能保存，仍是原来的顺序：${reason}`,
+    hideRefused: (title: string, reason: string) =>
+      `没能把「${title}」从应用中心隐藏，它还在列表里：${reason}`,
+    restoreRefused: (title: string, reason: string) =>
+      `没能重新显示「${title}」，它还在已隐藏的应用里：${reason}`,
     fromPlugin: (name: string) => `来自插件 ${name}`,
     /** A tile without a declared icon: the first letter of the title. */
     letterTile: (title: string) => [...title][0] ?? "?",

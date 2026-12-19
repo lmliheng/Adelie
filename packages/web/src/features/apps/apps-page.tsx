@@ -25,7 +25,6 @@ import {
   PageHeader,
   SearchInput,
   Skeleton,
-  toastError,
 } from "@adelie/ui";
 import * as api from "../../api/endpoints";
 import { apiErrorText } from "../../lib/api-error";
@@ -42,6 +41,7 @@ import {
   type AppView,
 } from "./apps-arrangement";
 import { readRecent, rememberRecent } from "./apps-recent";
+import { appsWriteRefused } from "./apps-write-refusal";
 
 const NO_SHORTCUTS: AppCenterResponse = {
   shortcuts: [],
@@ -134,6 +134,9 @@ export function AppsPage() {
   const [listing, setListing] = useState<AppCenterResponse | null>(null);
   const [hidden, setHidden] = useState<AppCenterShortcut[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
+  // A refused write stays on the page until the next attempt or Project switch (7.19): a
+  // toast would walk away while the grid still looks as if nothing had been tried.
+  const [writeRefusal, setWriteRefusal] = useState<string | null>(null);
   const [opened, setOpened] = useState<string | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [query, setQuery] = useState("");
@@ -165,6 +168,7 @@ export function AppsPage() {
   useEffect(() => {
     setListing(null);
     setQuery("");
+    setWriteRefusal(null);
     setRecent(projectId === "" ? [] : readRecent(projectId));
     void load();
   }, [load, projectId]);
@@ -212,21 +216,25 @@ export function AppsPage() {
   /** Stores the arrangement as the viewer's layout; a failure says so and keeps the old one. */
   const arrange = async (next: AppView[]) => {
     const layout = layoutOf(next);
+    setWriteRefusal(null);
     setListing((prev) => (prev === null ? prev : { ...prev, layout }));
     try {
       await api.putAppCenterLayout(projectId, layout);
     } catch (err) {
-      toastError(`${S.apps.arrangeFailed}${apiErrorText(err)}`);
+      setWriteRefusal(appsWriteRefused({ kind: "arrange" }, err));
       void load();
     }
   };
 
   const setShown = async (shortcut: AppCenterShortcut, show: boolean) => {
+    setWriteRefusal(null);
     try {
       await api.setWorkflowAppCenter(projectId, shortcut.agentId, shortcut.workflowId, show);
       await load();
     } catch (err) {
-      toastError(apiErrorText(err));
+      setWriteRefusal(
+        appsWriteRefused({ kind: show ? "restore" : "hide", title: titleOf(shortcut) }, err),
+      );
     }
   };
 
@@ -309,6 +317,11 @@ export function AppsPage() {
         <Notice tone="danger" className="mb-4">
           {S.apps.loadFailed}
           {failure}
+        </Notice>
+      )}
+      {writeRefusal !== null && (
+        <Notice tone="danger" role="alert" className="mb-4">
+          {writeRefusal}
         </Notice>
       )}
       {listingNow.unavailable.agents.length > 0 && (

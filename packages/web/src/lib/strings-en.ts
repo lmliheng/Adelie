@@ -1422,7 +1422,12 @@ export const en: Strings = {
     hiddenTitle: "Hidden apps",
     hiddenEmpty: "Nothing is hidden.",
     restore: "Show again",
-    arrangeFailed: "The arrangement was not saved: ",
+    arrangeRefused: (reason: string) =>
+      `The arrangement was not saved; the previous order is still shown: ${reason}`,
+    hideRefused: (title: string, reason: string) =>
+      `Could not hide “${title}” from the App Center; it is still listed: ${reason}`,
+    restoreRefused: (title: string, reason: string) =>
+      `Could not show “${title}” again; it is still in Hidden apps: ${reason}`,
     fromPlugin: (name: string) => `From the plugin ${name}`,
     /** A tile without a declared icon: the first letter of the title. */
     letterTile: (title: string) => [...title][0] ?? "?",
