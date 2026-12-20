@@ -17,6 +17,12 @@
  *
  * Names are the `File.name`s the reader saw in the picker, joined by the sentence's own dictionary
  * (Chinese 、, English ", ") — the same convention as every other list the app writes out.
+ *
+ * The second refusal here is the press that finds one of those staged tiles in its error state:
+ * nothing is posted while a failed upload is still staged, and the tile and its retry button stay
+ * exactly as they were, so the reason stays above the card until that upload succeeds or the tile
+ * is removed. It used to be a toast, which left the Send button looking like it had not
+ * registered after six seconds.
  */
 import { S } from "../../lib/strings";
 
@@ -73,4 +79,12 @@ export function attachmentRefusalLine(rejected: readonly RefusedFile[]): string 
   if (overImage !== null) lines.push(S.chat.tooManyImages(overImage.max, overImage.dropped));
   else if (tooMany.length > 0) lines.push(S.chat.tooManyImages(imageMaxCount, tooMany.length));
   return lines.join(" ");
+}
+
+/**
+ * The line the composer draws when Send is pressed while `failed` staged uploads are still in
+ * their error state, or null when there are none (the caller clears the slot with this too).
+ */
+export function failedUploadRefusal(failed: number): string | null {
+  return failed > 0 ? S.chat.attachmentsFailed : null;
 }

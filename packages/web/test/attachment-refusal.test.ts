@@ -11,7 +11,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { en as EN } from "../src/lib/strings-en";
 import { S, setActiveStrings, zh as ZH } from "../src/lib/strings";
-import { attachmentRefusalLine } from "../src/features/chat/attachment-refusal";
+import {
+  attachmentRefusalLine,
+  failedUploadRefusal,
+} from "../src/features/chat/attachment-refusal";
 
 afterEach(() => {
   setActiveStrings(ZH);
@@ -91,5 +94,18 @@ describe("attachmentRefusalLine", () => {
     expect(attachmentRefusalLine([{ name: "a.png", imageMaxCount: 20 }])).toBe(
       EN.chat.tooManyImages(20, 1),
     );
+  });
+});
+
+describe("failedUploadRefusal", () => {
+  it("says nothing when no staged upload is in its error state", () => {
+    expect(failedUploadRefusal(0)).toBeNull();
+  });
+
+  it("says why Send sent nothing while a failed upload is still staged, in the active language", () => {
+    expect(failedUploadRefusal(1)).toBe(S.chat.attachmentsFailed);
+    expect(failedUploadRefusal(3)).toBe(S.chat.attachmentsFailed);
+    setActiveStrings(EN);
+    expect(failedUploadRefusal(2)).toBe(EN.chat.attachmentsFailed);
   });
 });

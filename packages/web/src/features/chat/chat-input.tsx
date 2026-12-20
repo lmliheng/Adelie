@@ -124,7 +124,6 @@ import {
   ToolbarTrigger,
   ZoomableImage,
   noAutofill,
-  toastError,
   toastInfo,
 } from "@adelie/ui";
 import type { MenuSelectOption, TagInputChip } from "@adelie/ui";
@@ -177,7 +176,7 @@ import { modelWindowBelowCompactionLimit } from "../../lib/context";
 import { splitMediaFiles } from "../../lib/file-drop";
 import { isLongPaste, longPasteFileName } from "../../lib/long-paste";
 import { splitBySize, splitByTransport } from "../../lib/upload-limits";
-import { attachmentRefusalLine } from "./attachment-refusal";
+import { attachmentRefusalLine, failedUploadRefusal } from "./attachment-refusal";
 import type { RefusedFile } from "./attachment-refusal";
 import { appendMediaParts, dataUrlBytes, videoFromUrl } from "../../lib/video-input";
 import type { ComposerVideo } from "../../lib/video-input";
@@ -2007,9 +2006,10 @@ export function ChatInput({
       return;
     }
     if (tray.failed > 0) {
-      toastError(S.chat.attachmentsFailed);
+      setUploadSendRefusal(failedUploadRefusal(tray.failed));
       return;
     }
+    setUploadSendRefusal(null);
     if (running) {
       // Queue branch: the whole draft goes out through the normal composition path, posted
       // with queueIfBusy — the server holds it and auto-sends once this run finishes (a staged
@@ -2154,6 +2154,18 @@ export function ChatInput({
    * see attachment-refusal.ts for why the sentence is drawn above the card instead of toasted.
    */
   const [mediaRefusal, setMediaRefusal] = useState<string | null>(null);
+
+  /**
+   * What pressing Send said when a staged image was still in its error state. Nothing was posted,
+   * and the failed tile and its retry button in the card did not change — so the sentence stays
+   * above the card until that upload succeeds or its tile is removed (7.19's rule; a six-second
+   * toast left Send looking like it had never registered — failedUploadRefusal).
+   */
+  const [uploadSendRefusal, setUploadSendRefusal] = useState<string | null>(null);
+  const failedImageCount = images.filter((image) => image.state === "error").length;
+  useEffect(() => {
+    if (failedImageCount === 0) setUploadSendRefusal(null);
+  }, [failedImageCount]);
 
   /** What the tray needs from this composer at intake: where it uploads, the limits, the refusal sink. */
   const trayIntake = (refused: RefusedFile[]) => ({
@@ -2827,6 +2839,21 @@ export function ChatInput({
           className={`anim-fade mb-1 line-clamp-2 break-words text-xs ${toneInk.danger}`}
         >
           {mediaRefusal}
+        </p>
+      )}
+
+      {/* The press that found a staged upload in its error state: drawn here for the same reason
+          as the intake refusal above — the failed tile and its retry button in the card did not
+          change, and the press sent nothing (failedUploadRefusal). */}
+      {uploadSendRefusal !== null && (
+        <p
+          role="alert"
+          data-testid="attachment-send-refusal"
+          data-tooltip={uploadSendRefusal}
+          data-tooltip-content="text"
+          className={`anim-fade mb-1 line-clamp-2 break-words text-xs ${toneInk.danger}`}
+        >
+          {uploadSendRefusal}
         </p>
       )}
 
