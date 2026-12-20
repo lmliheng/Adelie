@@ -4105,6 +4105,9 @@ export const en: Strings = {
       /** "Allow access" itself was refused: the folder is still unreadable, and the box stays. */
       accessRefused: (reason: string): string =>
         `Could not ask the system for access to this folder; it is still unreadable: ${reason}`,
+      /** "Open System Settings" itself was refused: the folder still has to be allowed by hand. */
+      settingsRefused: (reason: string): string =>
+        `Could not open System Settings; this folder still has to be allowed by hand: ${reason}`,
       /** Opens System Settings at the Privacy & Security pane the box names. */
       openSystemSettings: "Open System Settings",
       loadFailed: "Can't open this folder",

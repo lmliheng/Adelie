@@ -131,7 +131,7 @@ test("a refused Allow access keeps its reason in the refused-folder box, past th
 
   // The reason lands in that box (not in a notification), says the server's code in the app's
   // words and not its raw English message, and stays past the six seconds a toast lives.
-  const refusal = finder.getByTestId("finder-access-refusal");
+  const refusal = finder.getByTestId("finder-box-refusal");
   await expect(refusal).toHaveText(ACCESS_REFUSED);
   await expect(refusal).not.toContainText("RAW ENGLISH SERVER MESSAGE");
   await expect(notices.getByRole("button")).toHaveCount(0);
@@ -145,7 +145,7 @@ test("a refused Allow access keeps its reason in the refused-folder box, past th
   await allow.click();
   await expect.poll(() => accessAskHits).toBe(2);
   await expect(finder.getByRole("option", { name: "inside" })).toBeVisible();
-  await expect(finder.getByTestId("finder-access-refusal")).toHaveCount(0);
+  await expect(finder.getByTestId("finder-box-refusal")).toHaveCount(0);
   expect(consoleErrors, "app console errors").toEqual([]);
   expect(pageErrors, "page errors").toEqual([]);
 });

@@ -48,6 +48,7 @@ import {
   clearButton,
   defaultPlaces,
   deniedBox,
+  openSettingsRefused,
   finderKeyAction,
   finderMenuItems,
   historyStep,
@@ -580,6 +581,34 @@ describe("a refused Allow access", () => {
     setActiveStrings(EN);
     expect(accessAskRefused(new ApiError(500, "internal", "RAW"))).toBe(
       EN.chat.finder.accessRefused(EN.errors.byCode["internal"] as string),
+    );
+  });
+});
+
+describe("a refused Open System Settings", () => {
+  it("says the folder still has to be allowed by hand, in the app's words rather than the server's", () => {
+    const line = openSettingsRefused(new ApiError(500, "internal", "RAW ENGLISH SERVER MESSAGE"));
+    expect(line).toBe(S.chat.finder.settingsRefused(S.errors.byCode["internal"] as string));
+    expect(line).not.toContain("RAW ENGLISH SERVER MESSAGE");
+    expect(line).toContain("手动放行");
+  });
+
+  it("keeps a sentence the interface raised itself", () => {
+    expect(openSettingsRefused(new Error("桌面壳没有回应"))).toBe(
+      S.chat.finder.settingsRefused("桌面壳没有回应"),
+    );
+  });
+
+  it("falls back to the generic text when the value has nothing to say", () => {
+    expect(openSettingsRefused(undefined)).toBe(
+      S.chat.finder.settingsRefused(S.common.unknownError),
+    );
+  });
+
+  it("speaks the interface's own language in English too", () => {
+    setActiveStrings(EN);
+    expect(openSettingsRefused(new ApiError(500, "internal", "RAW"))).toBe(
+      EN.chat.finder.settingsRefused(EN.errors.byCode["internal"] as string),
     );
   });
 });

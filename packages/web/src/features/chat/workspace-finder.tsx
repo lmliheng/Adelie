@@ -41,7 +41,9 @@
  * field comes back holding that path and the reason stays under the bar, instead of leaving the
  * old path on screen and taking both the reason and the text away. "Allow access" refused inside
  * the unreadable-folder box is the same rule: the box and its button stay, and the reason is
- * written in the box rather than in a toast that expires over it.
+ * written in the box rather than in a toast that expires over it. "Open System Settings"
+ * refused inside the same box is the same rule: the box and its buttons stay, and the reason
+ * stays beside them.
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type {
@@ -68,7 +70,6 @@ import {
   isContextMenuKey,
   isLongPressPointer,
   noAutofill,
-  toastError,
   toastSuccess,
   useRowContextMenu,
 } from "@adelie/ui";
@@ -106,6 +107,7 @@ import {
   loadQuickAccess,
   locationName,
   locationPlaces,
+  openSettingsRefused,
   parentOf,
   quickAccessPlaces,
   recentWorkspaces,
@@ -335,12 +337,13 @@ export function WorkspaceFinder({
   /** This server has no shell to ask: a desktop window attached to a server started elsewhere. */
   const [shellUnreachable, setShellUnreachable] = useState(false);
   /**
-   * Why the last "Allow access" was refused, tagged with the folder it was asked for and drawn
-   * inside that folder's own box until the next attempt or a move to another folder. The box
-   * stays on screen with the button that asked, so the reason belongs there rather than in a
-   * toast that expires over an unchanged box (7.19's rule for a refused write).
+   * Why the last "Allow access" or "Open System Settings" was refused, tagged with the folder it
+   * was asked for and drawn inside that folder's own box until the next attempt or a move to
+   * another folder. The box stays on screen with the button that asked, so the reason belongs
+   * there rather than in a toast that expires over an unchanged box (7.19's rule for a refused
+   * write).
    */
-  const [accessRefusal, setAccessRefusal] = useState<{ path: string; text: string } | null>(null);
+  const [boxRefusal, setBoxRefusal] = useState<{ path: string; text: string } | null>(null);
 
   /**
    * Monotonic id of the newest listing request. Only the newest may publish: navigations race
@@ -362,9 +365,9 @@ export function WorkspaceFinder({
     const m = opts.machine === undefined ? machine : opts.machine;
     const seq = ++loadSeq.current;
     setLoading(true);
-    // Another folder (or a retry of this one) answers for itself: the last "Allow access"
-    // refusal was about the listing that stood before this read.
-    setAccessRefusal(null);
+    // Another folder (or a retry of this one) answers for itself: the last box refusal was
+    // about the listing that stood before this read.
+    setBoxRefusal(null);
     api
       .listDirs(projectId, target, m)
       .then((res) => {
@@ -713,7 +716,7 @@ export function WorkspaceFinder({
     setAccess({ path: target, ask: { phase: "asking" } });
     // A new attempt makes the sentence about the last one stale, so it goes before this one can
     // fail — a refusal that repeats then arrives as a fresh sentence rather than as none.
-    setAccessRefusal(null);
+    setBoxRefusal(null);
     api
       .requestDirAccess(projectId, target)
       .then((res) => {
@@ -727,12 +730,21 @@ export function WorkspaceFinder({
           (err.code === "shell_unreachable" || err.code === "desktop_shell_only")
         )
           setShellUnreachable(true);
-        else setAccessRefusal({ path: target, text: accessAskRefused(err) });
+        else setBoxRefusal({ path: target, text: accessAskRefused(err) });
       });
   };
 
+  /**
+   * Opens the Privacy & Security pane the box names. Refused, the box stays and says so beside
+   * its buttons, exactly as for "Allow access"; a new attempt clears the sentence that was
+   * about the last one.
+   */
   const openSystemSettings = (pane: DesktopPrivacyPane) => {
-    void api.openPrivacySettings(pane).catch((err: unknown) => toastError(apiErrorText(err)));
+    const target = view.path;
+    setBoxRefusal(null);
+    void api
+      .openPrivacySettings(pane)
+      .catch((err: unknown) => setBoxRefusal({ path: target, text: openSettingsRefused(err) }));
   };
 
   /** The address bar becomes a path field holding the folder on screen, ready to be typed over. */
@@ -1616,15 +1628,15 @@ export function WorkspaceFinder({
               </Button>
             )}
           </div>
-          {denied !== null && accessRefusal?.path === view.path && (
+          {denied !== null && boxRefusal?.path === view.path && (
             <p
               role="alert"
-              data-testid="finder-access-refusal"
-              data-tooltip={accessRefusal.text}
+              data-testid="finder-box-refusal"
+              data-tooltip={boxRefusal.text}
               data-tooltip-content="text"
               className={`mt-2 line-clamp-2 break-words text-xs ${toneInk.danger}`}
             >
-              {accessRefusal.text}
+              {boxRefusal.text}
             </p>
           )}
         </NoticeStrip>

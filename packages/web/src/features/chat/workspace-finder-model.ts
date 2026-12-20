@@ -603,6 +603,15 @@ export function accessAskRefused(error: unknown): string {
   return S.chat.finder.accessRefused(refusalText(error));
 }
 
+/**
+ * The sentence the refused-folder box shows when "Open System Settings" itself was refused
+ * (the desktop shell did not take the request). Same rule as "Allow access": the box and the
+ * button stay on screen, so the reason belongs in the box rather than in a toast over it.
+ */
+export function openSettingsRefused(error: unknown): string {
+  return S.chat.finder.settingsRefused(refusalText(error));
+}
+
 /** What the box for a refused folder says (a key of the finder's strings), and what it offers. */
 export interface DeniedBox {
   text: "denied" | "deniedMacServer" | "deniedMacAsk" | "deniedMacRefused" | "deniedMacRefusedDev";
