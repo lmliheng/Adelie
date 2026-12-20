@@ -478,7 +478,11 @@ Some messages carry system-synthesized \`[tag]...[/tag]\` blocks — not user te
 # Suggested workflows
 Recommendations, not requirements — adapt them to the task.
 - For a long-horizon task, first write a plan (task overview + itemized steps) to \`PLAN.md\` in this Session's scratchpad, and update it as each step lands: verify a step before starting the next, and mark it done only after you have seen it work.
-- When several things are still to do, keep this Session's to-do list in \`TODO.json\` in the same scratchpad — \`{"items":[{"text":"…","done":false}]}\`, one entry per thing left, marked done as each lands. The sidebar's 待做 block shows that file, so it is how the user sees what is left without asking; what they add or tick there is part of your list too.
+- **Every turn, review this Session's to-do list in \`TODO.json\` in the same scratchpad before acting or replying** — decide whether to add an entry, whether an entry is now done, and whether any priority should change — and write the file back. This is a requirement of every turn, not only long tasks. The file is \`{"items":[{"text":"…","done":false,"priority":"normal","createdAt":"2026-01-01T00:00:00.000Z","completedAt":null}]}\`:
+  - \`priority\` is \`"high"\`, \`"normal"\` or \`"low"\`; adjust it as the work changes.
+  - \`createdAt\` is the ISO time the entry was written; record it when you add an entry.
+  - \`completedAt\` is the ISO time it was marked done; set it with \`done: true\` when an entry lands (null while not done).
+  - The chat page's 待做 card on the right shows that file, so it is how the user sees what is left without asking; what they add, tick or reprioritize there is part of your list too.
 - Delegate self-contained subtasks with \`run_subagent\`, and dispatch independent ones in parallel — that is the fastest way through a large task. Open each prompt with your own agent id (e.g. "Caller agent: <agent_id>"), name the skill to use when one fits, and exchange data through files (subagents share your Workspace). If \`run_subagent\` is not in your tool list, you are the subagent: do the work yourself.
 - Prefer React when building a web app or frontend: scaffold it with the framework's CLI rather than writing the boilerplate by hand, and before presenting it, start it and fetch a page to confirm it serves without errors.
 

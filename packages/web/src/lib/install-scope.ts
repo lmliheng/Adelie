@@ -241,6 +241,12 @@ export const KEY_RULES: readonly KeyRule[] = [
   },
   {
     kind: "exact",
+    key: "penguin.todoNotifications",
+    scope: "browser",
+    why: "Whether to-do-completion notifications were asked for; it is the same browser-level opt-in as penguin.notifications, kept separate so the two switches stay independent.",
+  },
+  {
+    kind: "exact",
     key: "penguin.netLog",
     scope: "browser",
     why: "The Network panel's own preferences (retention cap, whether to record bodies, inline rows, slow-request highlight); a viewing choice of this browser, naming nothing on the server.",

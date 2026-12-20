@@ -3040,10 +3040,21 @@ export interface GoalResponse {
   goal: GoalStateView | null;
 }
 
-/** One entry of a Session's to-do list — the sidebar's 待做 block. */
+/** How urgent one to-do entry is. The default when absent (older files) is `"normal"`. */
+export type TodoPriority = "high" | "normal" | "low";
+
+/**
+ * One entry of the Session's `TODO.json`. `priority`, `createdAt` and `completedAt` were added
+ * after the file existed: entries written before then simply lack them, and an entry without a
+ * priority reads as `"normal"`. `createdAt` is when the entry was written, `completedAt` when it
+ * was marked done (null or absent while not done).
+ */
 export interface SessionTodoItem {
   text: string;
   done: boolean;
+  priority?: TodoPriority;
+  createdAt?: string;
+  completedAt?: string | null;
 }
 
 /**

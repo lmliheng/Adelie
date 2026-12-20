@@ -19,14 +19,20 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   NOTIFICATIONS_KEY,
+  TODO_NOTIFICATIONS_KEY,
   enableNotifications,
+  enableTodoNotifications,
   notificationHintFor,
   notificationPermission,
   notificationsEnabledVersion,
   readNotificationsEnabled,
+  readTodoNotificationsEnabled,
   requestNotificationPermission,
   subscribeNotificationsEnabled,
+  subscribeTodoNotificationsEnabled,
+  todoNotificationsEnabledVersion,
   writeNotificationsEnabled,
+  writeTodoNotificationsEnabled,
 } from "../src/lib/notification-pref";
 import { blockedStorage, memoryStorage } from "./helpers/storage";
 
@@ -78,6 +84,39 @@ describe("the stored opt-in", () => {
     const broken = blockedStorage();
     expect(readNotificationsEnabled(broken)).toBe(false);
     expect(() => writeNotificationsEnabled(true, broken)).not.toThrow();
+  });
+});
+
+describe("the to-do notification opt-in", () => {
+  it("is its own stored preference, independent of task completion", () => {
+    const storage = memoryStorage();
+    writeTodoNotificationsEnabled(true, storage);
+    expect(readTodoNotificationsEnabled(storage)).toBe(true);
+    expect(storage.map.get(TODO_NOTIFICATIONS_KEY)).toBe("1");
+    expect(readNotificationsEnabled(storage)).toBe(false);
+  });
+
+  it("tells its own subscribers and enables on a granted permission", async () => {
+    const storage = memoryStorage();
+    let notified = 0;
+    const stop = subscribeTodoNotificationsEnabled(() => {
+      notified += 1;
+    });
+    const before = todoNotificationsEnabledVersion();
+    stubNotification("granted");
+
+    await expect(enableTodoNotifications(storage)).resolves.toBe("granted");
+    expect(readTodoNotificationsEnabled(storage)).toBe(true);
+    expect(notified).toBeGreaterThan(0);
+    expect(todoNotificationsEnabledVersion()).toBeGreaterThan(before);
+    stop();
+  });
+
+  it("stays off when permission is denied", async () => {
+    const storage = memoryStorage();
+    stubNotification("denied");
+    await expect(enableTodoNotifications(storage)).resolves.toBe("denied");
+    expect(readTodoNotificationsEnabled(storage)).toBe(false);
   });
 });
 

@@ -146,6 +146,7 @@ import type { BackgroundMoveAnswer } from "./background-move";
 import { ChatDropRegion } from "./drop-zone";
 import { ConversationOutline, OutlineMenuButton, useOutlineRailFit } from "./conversation-outline";
 import { DraftView } from "./draft-view";
+import { SessionTodosCard } from "../account/session-todos";
 import { prepareNewChatDraft } from "./new-chat";
 import {
   heldRouteSession,
@@ -2974,7 +2975,7 @@ export function ChatPage() {
                 — the sidebar, the mobile top bar, the toolbar above and the docked panels beside
                 it (terminal panes included) are all outside, where a file drop is inert (see
                 drop-zone.tsx). `relative` bounds the drop overlay to this column. */}
-            <ChatDropRegion className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+            <ChatDropRegion className="@container relative flex min-h-0 min-w-0 flex-1 flex-col">
               {draft ? (
                 // Draft state: DraftView's vertically centered input card + Agent / Workspace
                 // selection panel; the Session is only created once the first message is sent. Keyed
@@ -2995,7 +2996,12 @@ export function ChatPage() {
                 // Keyed by Session: the whole block does a light fade-in when switching sessions.
                 <div
                   key={selected?.sessionId ?? "empty"}
-                  className="anim-fade flex min-h-0 flex-1 flex-col"
+                  className={`anim-fade flex min-h-0 flex-1 flex-col${
+                    // The 待做 card's fixed rail on the right (22rem: 20rem square + gaps) when
+                    // the chat column is wide enough for it, so the conversation never sits
+                    // under the card.
+                    selected !== null ? " @min-[960px]:pr-[22rem]" : ""
+                  }`}
                 >
                   {selected ? (
                     stream.error ? (
@@ -3126,6 +3132,9 @@ export function ChatPage() {
                   )}
                 </div>
               )}
+              {/* The open conversation's to-do list: a fixed square on the right side of the
+                  chat column (visible on wide columns, where the rail keeps it off the text). */}
+              {selected && <SessionTodosCard sessionId={selected.sessionId} />}
             </ChatDropRegion>
 
             {rightMount.view && (

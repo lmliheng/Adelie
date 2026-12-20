@@ -287,6 +287,15 @@ Terminals open as tabs in the docks, or on the standalone `/terminal` page.
 
 The three terminal keys use the Control key on a Mac too.
 
+## The to-do list
+
+On a wide enough conversation, a fixed-size square **To do** card (20rem on a side, following the theme) floats on the right side of the chat area, beside the conversation rather than over it; the list inside scrolls. It is `TODO.json` in this conversation's scratchpad: the agent reads and writes the same file with its own tools, so what you tick, remove, add or reprioritize here is there on its next turn, and what it adds or completes as it works shows up when the turn ends. A write that fails puts that one change back and says so; **Try again** retries it.
+
+- Every row carries a checkbox, the text, a priority chip (**High** / **Normal** / **Low**; click to cycle Normal → High → Low), the time it was **Added**, and once done, the time it was **Done**.
+- The header count is *how many are left / how many there are*; typing in the box at the bottom and pressing Enter adds an entry (stamped with its written time and Normal priority).
+- The agent is instructed to review the list every turn — whether to add an entry, which one is done, and whether a priority should change — recording `createdAt`, `completedAt` and `priority` in `TODO.json`.
+- Completing an entry raises one notification (an in-app toast; a system notification while the window is in the background). It has its own switch, separate from **Task completion notifications**, both under [Settings › General](/settings).
+
 ## Check Session stats
 
 The right side of the chat toolbar shows the Session's totals: Tokens, cost and elapsed time. While the conversation has background tasks, an icon with their count sits beside them. On a narrow screen, a single **Session info** icon stands in for all of them. While a Task runs, an hourglass and **Running** show next to the title.

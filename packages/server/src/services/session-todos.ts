@@ -1,18 +1,19 @@
 /**
  * A Session's to-do list: `TODO.json` in its scratchpad — the file the Agent keeps (its default
- * instructions say so), the sidebar's 待做 block renders, and the reader edits through
+ * instructions say so), the chat page's 待做 card renders, and the reader edits through
  * `PUT /api/sessions/:sessionId/todos`. It follows the goal plugin's `GOAL.json`: a JSON file in
  * the Session's scratchpad, written by the model and read by the server, so both sides work on
  * one list rather than two that drift.
  *
  * The file is **agent-writable**, so nothing read out of it is trusted. An entry that is not a
- * `{ text, done }` pair is dropped, and a text past the cap is cut rather than refused — the
- * model's own writing must never turn a read into a 500, and a page that cannot render the list
- * is worse than one showing a shortened entry.
+ * `{ text, done }` pair is dropped, invalid `priority` / `createdAt` / `completedAt` values are
+ * dropped rather than failing the read, and a text past the cap is cut rather than refused —
+ * the model's own writing must never turn a read into a 500, and a page that cannot render the
+ * list is worse than one showing a shortened entry.
  */
 import path from "node:path";
 import { sessionScratchpadDir } from "@adelie/core";
-import type { SessionTodoItem } from "../api/types.js";
+import type { SessionTodoItem, TodoPriority } from "../api/types.js";
 
 /** How many entries one list may hold. */
 export const MAX_TODO_ITEMS = 200;
@@ -29,6 +30,22 @@ export function todosFilePath(
   return path.join(sessionScratchpadDir(root, projectId, agentId, sessionId), "TODO.json");
 }
 
+/** How long a timestamp string may be — guard against a model pasting an essay into the field. */
+const MAX_TODO_TIMESTAMP = 64;
+
+/** A timestamp as the file may carry it: a trimmed parseable date/time string, or null. */
+function timestampOf(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (trimmed === "" || trimmed.length > MAX_TODO_TIMESTAMP) return null;
+  return Number.isFinite(Date.parse(trimmed)) ? trimmed : null;
+}
+
+/** Whether a priority value is one of the three the list knows. */
+function priorityOf(value: unknown): TodoPriority | null {
+  return value === "high" || value === "normal" || value === "low" ? value : null;
+}
+
 /** One entry, whatever came out of the file, or null when it is not an entry at all. */
 function entryOf(value: unknown): SessionTodoItem | null {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
@@ -36,7 +53,18 @@ function entryOf(value: unknown): SessionTodoItem | null {
   if (typeof item.text !== "string") return null;
   const text = item.text.trim();
   if (text === "") return null;
-  return { text: text.slice(0, MAX_TODO_TEXT), done: item.done === true };
+  const done = item.done === true;
+  const entry: SessionTodoItem = { text: text.slice(0, MAX_TODO_TEXT), done };
+  const priority = priorityOf(item.priority);
+  if (priority !== null) entry.priority = priority;
+  const createdAt = timestampOf(item.createdAt);
+  if (createdAt !== null) entry.createdAt = createdAt;
+  // A completion time only means something on a done entry; a stray one on an open entry is dropped.
+  if (done) {
+    const completedAt = timestampOf(item.completedAt);
+    if (completedAt !== null) entry.completedAt = completedAt;
+  }
+  return entry;
 }
 
 /** The entries a `TODO.json` holds, or [] for anything that is not that file. */
@@ -90,7 +118,34 @@ export function normalizeTodosInput(value: unknown): SessionTodoItem[] {
     if (item.done !== undefined && typeof item.done !== "boolean") {
       throw new Error(`items[${i}].done must be a boolean.`);
     }
-    out.push({ text, done: item.done === true });
+    const done = item.done === true;
+    const entry: SessionTodoItem = { text, done };
+    if (item.priority !== undefined) {
+      const priority = priorityOf(item.priority);
+      if (priority === null) {
+        throw new Error(`items[${i}].priority must be "high", "normal" or "low".`);
+      }
+      entry.priority = priority;
+    }
+    if (item.createdAt !== undefined) {
+      const createdAt = timestampOf(item.createdAt);
+      if (createdAt === null) {
+        throw new Error(`items[${i}].createdAt must be an ISO timestamp.`);
+      }
+      entry.createdAt = createdAt;
+    }
+    if (item.completedAt !== undefined) {
+      if (item.completedAt === null) {
+        entry.completedAt = null;
+      } else {
+        const completedAt = timestampOf(item.completedAt);
+        if (completedAt === null) {
+          throw new Error(`items[${i}].completedAt must be an ISO timestamp or null.`);
+        }
+        entry.completedAt = completedAt;
+      }
+    }
+    out.push(entry);
   }
   return out;
 }

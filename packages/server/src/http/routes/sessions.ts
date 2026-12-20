@@ -1808,7 +1808,7 @@ export function sessionsRoutes(deps: SessionsRouteDeps): Hono<AppEnv> {
   });
 
   // The Session's to-do list: `TODO.json` in its scratchpad, the same kind of file the goal
-  // plugin keeps. The sidebar's 待做 block reads it here; the Agent writes the same file with
+  // plugin keeps. The chat page's 待做 card reads it here; the Agent writes the same file with
   // its own tools, so both sides work on one list. A missing file is an empty list, not a 404 —
   // every Session has this, most simply never filled it in.
   app.get("/:sessionId/todos", async (c) => {

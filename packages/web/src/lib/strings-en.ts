@@ -1292,6 +1292,9 @@ export const en: Strings = {
     notifications: "Task completion notifications",
     notificationsInfo:
       "Shows a system notification when a Task finishes while the window is hidden or unfocused, or when a remote machine finishes installing and connects; clicking it opens that page. Turning this on asks the system for permission on the spot — the system asks once, never again after a refusal, and the only way back is its own notification settings.",
+    todoNotifications: "To-do completion notifications",
+    todoNotificationsInfo:
+      "Shows a notice whenever an entry of the to-do list on the right of a conversation is completed (ticked here or marked done by the Agent in TODO.json); a system notification takes over while the window is in the background. Separate from task completion notifications — each switch governs its own kind. Turning it on also asks the system for notification permission.",
     notificationsDenied:
       "The system has denied notifications for this app. Allow them in your system notification settings, then turn this on again.",
     notificationsDismissed:
@@ -1673,6 +1676,10 @@ export const en: Strings = {
     machineConnectedTitle: "Remote machine connected",
     machineConnectedBody: (alias: string): string =>
       `"${alias}" is installed and connected — you can start a conversation`,
+    /** To-do completion (its own switch; see lib/notification-pref `TODO_NOTIFICATIONS_KEY`). */
+    todoDoneTitle: "To-do completed",
+    todoDoneBody: (text: string): string => `"${text}" is done`,
+    todoDoneToast: (text: string): string => `To-do completed: ${text}`,
   },
 
   /**
@@ -1962,7 +1969,7 @@ export const en: Strings = {
     passwordMismatch: "New passwords do not match",
     initialPasswordBanner: "This account is using its initial password. Please change it soon.",
     changeNow: "Change now",
-    /** The sidebar foot's 待做 block: this Session's own to-do list (TODO.json in its scratchpad). */
+    /** The chat page's 待做 card: this Session's own to-do list (TODO.json in its scratchpad). */
     todos: {
       title: "To do",
       empty: "Nothing on this conversation's list yet",
@@ -1976,6 +1983,13 @@ export const en: Strings = {
       failed: "That change was not saved and has been put back",
       readFailed: "This conversation's to-do list could not be read",
       retry: "Try again",
+      priorityHigh: "High",
+      priorityNormal: "Normal",
+      priorityLow: "Low",
+      priorityCycle: "Change priority",
+      priorityLabel: (label: string): string => `Priority: ${label}`,
+      addedAt: (time: string): string => `Added ${time}`,
+      doneAt: (time: string): string => `Done ${time}`,
     },
     /**
      * The user-level vault dialog (the account menu's "User secrets" row): this account's own

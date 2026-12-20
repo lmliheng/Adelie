@@ -1357,6 +1357,9 @@ export const zh = {
     notifications: "任务完成通知",
     notificationsInfo:
       "Task 在窗口失焦或隐藏时结束、远程机器装好并连上时，弹一条系统通知，点击即回到对应页面。打开这个开关会当场向系统申请通知权限——系统只问这一次，被拒之后不再询问，只能到系统的通知设置里改回来。",
+    todoNotifications: "待做完成通知",
+    todoNotificationsInfo:
+      "对话右侧待做清单里每完成一条（自己勾选或 Agent 在 TODO.json 里写完成），都弹一条提示；窗口不在前台时改发系统通知。和「任务完成通知」分开，各管各的；打开时同样会向系统申请通知权限。",
     notificationsDenied: "系统已拒绝本应用的通知权限。请先在系统的通知设置中允许，再打开这个开关。",
     notificationsDismissed:
       "权限提示被关闭、没有给出答复，通知因此保持关闭。再次打开这个开关可以重新申请。",
@@ -1732,6 +1735,10 @@ export const zh = {
     /** A machine's install/connect job finished: the machine can take a conversation now. */
     machineConnectedTitle: "远程机器已连接",
     machineConnectedBody: (alias: string): string => `「${alias}」已装好并连上，可以开始对话了`,
+    /** To-do completion (its own switch; see lib/notification-pref `TODO_NOTIFICATIONS_KEY`). */
+    todoDoneTitle: "待做完成",
+    todoDoneBody: (text: string): string => `「${text}」已完成`,
+    todoDoneToast: (text: string): string => `待做完成：${text}`,
   },
 
   /**
@@ -2014,9 +2021,9 @@ export const zh = {
     initialPasswordBanner: "当前账号正在使用初始密码，建议尽快修改",
     changeNow: "去修改",
     /**
-     * The sidebar foot's 待做 block: this Session's own to-do list, kept in its scratchpad as
+     * The chat page's 待做 card: this Session's own to-do list, kept in its scratchpad as
      * TODO.json — the same file the Agent writes. `count` is what is left out of how many;
-     * `failed` says an edit was put back, which the block must never do silently.
+     * `failed` says an edit was put back, which the card must never do silently.
      */
     todos: {
       title: "待做",
@@ -2031,6 +2038,13 @@ export const zh = {
       failed: "待做没能保存，这一步已经撤回",
       readFailed: "没能读到这个会话的待做清单",
       retry: "重试",
+      priorityHigh: "高",
+      priorityNormal: "中",
+      priorityLow: "低",
+      priorityCycle: "调整优先级",
+      priorityLabel: (label: string): string => `优先级：${label}`,
+      addedAt: (time: string): string => `写下 ${time}`,
+      doneAt: (time: string): string => `完成 ${time}`,
     },
     /**
      * The user-level vault dialog (the account menu's 用户密钥 row): this account's own

@@ -1440,7 +1440,7 @@ export const postTask = (
 export const getGoal = (sessionId: string) =>
   apiFetch<GoalResponse>(`/api/sessions/${encodeURIComponent(sessionId)}/goal`);
 
-/** The Session's to-do list (the sidebar's 待做 block), read from TODO.json in its scratchpad. */
+/** The Session's to-do list (the chat page's 待做 card), read from TODO.json in its scratchpad. */
 export const getSessionTodos = (sessionId: string) =>
   apiFetch<SessionTodosResponse>(`/api/sessions/${encodeURIComponent(sessionId)}/todos`);
 

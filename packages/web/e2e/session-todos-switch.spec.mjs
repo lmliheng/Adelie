@@ -1,5 +1,5 @@
 /**
- * Regression: the sidebar foot's 待做 block belongs to the conversation that is open, so switching
+ * Regression: the chat page's 待做 card belongs to the conversation that is open, so switching
  * conversations has to swap the list with it — and nothing read or written for the conversation
  * just left may paint itself over the new one.
  *
@@ -77,13 +77,14 @@ test("opening another conversation swaps the 待做 list with it", async ({ page
 
   await page.goto(`/chat/${first}`);
   const sidebar = page.getByRole("complementary");
-  await expect(sidebar.getByText("甲的第一条")).toBeVisible();
+  const card = page.getByTestId("session-todos");
+  await expect(card.getByText("甲的第一条")).toBeVisible();
 
   await sidebar.locator("li", { hasText: secondTitle }).first().click();
   await expect(page).toHaveURL(new RegExp(second));
 
-  await expect(sidebar.getByText("乙的唯一一条")).toBeVisible();
-  await expect(sidebar.getByText("甲的第一条")).toHaveCount(0);
+  await expect(card.getByText("乙的唯一一条")).toBeVisible();
+  await expect(card.getByText("甲的第一条")).toHaveCount(0);
 });
 
 test("a write answered after the switch does not take over the new list", async ({ page }) => {
@@ -99,19 +100,20 @@ test("a write answered after the switch does not take over the new list", async 
 
   await page.goto(`/chat/${first}`);
   const sidebar = page.getByRole("complementary");
-  await expect(sidebar.getByText("甲的第一条")).toBeVisible();
+  const card = page.getByTestId("session-todos");
+  await expect(card.getByText("甲的第一条")).toBeVisible();
 
   // Tick an entry of the first conversation…
-  await sidebar.getByRole("button", { name: "标记为已完成" }).first().click();
+  await card.getByRole("button", { name: "标记为已完成" }).first().click();
   // …and open the second one before that tick's answer comes back.
   await sidebar.locator("li", { hasText: secondTitle }).first().click();
   await expect(page).toHaveURL(new RegExp(second));
-  await expect(sidebar.getByText("乙的唯一一条")).toBeVisible();
+  await expect(card.getByText("乙的唯一一条")).toBeVisible();
 
   // The late answer belongs to the conversation it was written for, which is no longer open.
   await page.waitForTimeout(3500);
-  await expect(sidebar.getByText("乙的唯一一条")).toBeVisible();
-  await expect(sidebar.getByText("甲的第一条")).toHaveCount(0);
+  await expect(card.getByText("乙的唯一一条")).toBeVisible();
+  await expect(card.getByText("甲的第一条")).toHaveCount(0);
 });
 
 test("a read that fails shows the reason, not the previous conversation's list", async ({
@@ -131,12 +133,13 @@ test("a read that fails shows the reason, not the previous conversation's list",
 
   await page.goto(`/chat/${first}`);
   const sidebar = page.getByRole("complementary");
-  await expect(sidebar.getByText("甲的第一条")).toBeVisible();
+  const card = page.getByTestId("session-todos");
+  await expect(card.getByText("甲的第一条")).toBeVisible();
 
   await sidebar.locator("li", { hasText: secondTitle }).first().click();
   await expect(page).toHaveURL(new RegExp(second));
 
-  await expect(sidebar.getByText("没能读到这个会话的待做清单", { exact: false })).toBeVisible();
-  await expect(sidebar.getByText("甲的第一条")).toHaveCount(0);
-  await expect(sidebar.getByText("乙的唯一一条")).toHaveCount(0);
+  await expect(card.getByText("没能读到这个会话的待做清单", { exact: false })).toBeVisible();
+  await expect(card.getByText("甲的第一条")).toHaveCount(0);
+  await expect(card.getByText("乙的唯一一条")).toHaveCount(0);
 });

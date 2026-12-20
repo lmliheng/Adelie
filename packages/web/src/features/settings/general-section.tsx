@@ -14,12 +14,17 @@ import { PrefRow, Segmented, ToggleRow } from "@adelie/ui";
 import { S } from "../../lib/strings";
 import {
   enableNotifications,
+  enableTodoNotifications,
   notificationHintFor,
   notificationPermission,
   notificationsEnabledVersion,
   readNotificationsEnabled,
+  readTodoNotificationsEnabled,
   subscribeNotificationsEnabled,
+  subscribeTodoNotificationsEnabled,
+  todoNotificationsEnabledVersion,
   writeNotificationsEnabled,
+  writeTodoNotificationsEnabled,
 } from "../../lib/notification-pref";
 import type { NotificationAccess } from "../../lib/notification-pref";
 import { useCompany } from "../../state/company";
@@ -36,6 +41,8 @@ export function GeneralSection() {
 
   useSyncExternalStore(subscribeNotificationsEnabled, notificationsEnabledVersion);
   const notificationsOn = readNotificationsEnabled();
+  useSyncExternalStore(subscribeTodoNotificationsEnabled, todoNotificationsEnabledVersion);
+  const todoNotificationsOn = readTodoNotificationsEnabled();
   // What the platform last answered: its own state, because a refusal has to stay on screen
   // as a hint after the click that produced it. `asked` goes with it, so a prompt closed
   // without an answer is told apart from a browser that was simply never asked.
@@ -84,6 +91,25 @@ export function GeneralSection() {
           // Only a granted request stores the preference, so anything else leaves the
           // switch where it was and turns the hint on instead.
           void enableNotifications().then((answer) => {
+            setAccess(answer);
+            setAsked(true);
+          });
+        }}
+      />
+      {/* To-do completion has its own switch, separate from task completion: each kind of
+          notice turns on and off on its own, and both share the same OS permission. */}
+      <ToggleRow
+        label={S.settings.todoNotifications}
+        hint={notificationHint}
+        info={S.settings.todoNotificationsInfo}
+        checked={todoNotificationsOn}
+        disabled={access === "unsupported"}
+        onChange={(on) => {
+          if (!on) {
+            writeTodoNotificationsEnabled(false);
+            return;
+          }
+          void enableTodoNotifications().then((answer) => {
             setAccess(answer);
             setAsked(true);
           });

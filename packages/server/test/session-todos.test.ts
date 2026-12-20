@@ -135,6 +135,9 @@ describe("a Session's to-do list", () => {
       { items: [{ done: true }] },
       { items: [{ text: "   " }] },
       { items: [{ text: "x".repeat(MAX_TODO_TEXT + 1) }] },
+      { items: [{ text: "x", priority: "urgent" }] },
+      { items: [{ text: "x", createdAt: "not a date" }] },
+      { items: [{ text: "x", completedAt: "not a date" }] },
       { items: Array.from({ length: MAX_TODO_ITEMS + 1 }, () => ({ text: "x" })) },
     ];
     for (const body of bad) {
@@ -167,6 +170,44 @@ describe("the to-do file's parser", () => {
     ]);
   });
 
+  it("keeps priority and the written/completed times, dropping invalid ones", () => {
+    const raw = JSON.stringify({
+      items: [
+        {
+          text: "带优先级",
+          done: false,
+          priority: "high",
+          createdAt: "2026-12-20T01:02:03.000Z",
+          completedAt: "2026-12-20T04:00:00.000Z", // ignored: the entry is not done
+        },
+        {
+          text: "已完成",
+          done: true,
+          priority: "low",
+          createdAt: "2026-12-20T01:02:03.000Z",
+          completedAt: "2026-12-20T02:03:04.000Z",
+        },
+        { text: "坏字段", done: false, priority: "urgent", createdAt: "not a date" },
+      ],
+    });
+    expect(parseTodos(raw)).toEqual([
+      {
+        text: "带优先级",
+        done: false,
+        priority: "high",
+        createdAt: "2026-12-20T01:02:03.000Z",
+      },
+      {
+        text: "已完成",
+        done: true,
+        priority: "low",
+        createdAt: "2026-12-20T01:02:03.000Z",
+        completedAt: "2026-12-20T02:03:04.000Z",
+      },
+      { text: "坏字段", done: false },
+    ]);
+  });
+
   it("stops at the cap rather than reading an unbounded file", () => {
     const items = Array.from({ length: MAX_TODO_ITEMS + 20 }, (_, i) => ({ text: `t${i}` }));
     expect(parseTodos(JSON.stringify({ items }))).toHaveLength(MAX_TODO_ITEMS);
@@ -179,9 +220,36 @@ describe("the client's list, normalized", () => {
     expect(normalizeTodosInput([{ text: "a", done: true }])).toEqual([{ text: "a", done: true }]);
   });
 
+  it("keeps priority and timestamps when given", () => {
+    expect(
+      normalizeTodosInput([
+        {
+          text: "a",
+          done: true,
+          priority: "high",
+          createdAt: "2026-12-20T01:02:03.000Z",
+          completedAt: "2026-12-20T02:03:04.000Z",
+        },
+        { text: "b", done: false, priority: "low", completedAt: null },
+      ]),
+    ).toEqual([
+      {
+        text: "a",
+        done: true,
+        priority: "high",
+        createdAt: "2026-12-20T01:02:03.000Z",
+        completedAt: "2026-12-20T02:03:04.000Z",
+      },
+      { text: "b", done: false, priority: "low", completedAt: null },
+    ]);
+  });
+
   it("refuses a shape it cannot store", () => {
     expect(() => normalizeTodosInput("x")).toThrow(/array/);
     expect(() => normalizeTodosInput([null])).toThrow(/items\[0\]/);
     expect(() => normalizeTodosInput([{ text: "a", done: "yes" }])).toThrow(/done/);
+    expect(() => normalizeTodosInput([{ text: "a", priority: "urgent" }])).toThrow(/priority/);
+    expect(() => normalizeTodosInput([{ text: "a", createdAt: "soon" }])).toThrow(/createdAt/);
+    expect(() => normalizeTodosInput([{ text: "a", completedAt: 42 }])).toThrow(/completedAt/);
   });
 });

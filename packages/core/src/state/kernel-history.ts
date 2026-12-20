@@ -22,7 +22,7 @@ import { createHash } from "node:crypto";
  * change without it moving. (The reverse — moving it with no default change — is inert rather
  * than an error: nothing is keyed by version, so there is no table to fall out of sync with.)
  */
-export const KERNEL_VERSION = "2026-12-09";
+export const KERNEL_VERSION = "2026-12-20";
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -230,12 +230,16 @@ export function isKernelOutdated(kernelVersion: string | null | undefined): bool
  *   (a low-cost check to tell likely causes apart before rerunning the suite), and asked for a
  *   valid candidate to be saved at the requested path before further refinement. The prompt
  *   tab moved.
- * - `2026-12-09` (current) — the default system prompt's # Output gained the formula rule:
+ * - `2026-12-09` — the default system prompt's # Output gained the formula rule:
  *   math goes in `\(…\)`, `\[…\]` or `$$…$$`, never single-dollar `$…$`, which the interface
  *   leaves as written (in prose it is usually a shell variable or a price). The prompt tab moved.
+ * - `2026-12-20` (current) — the default system prompt's # Suggested workflows made reviewing
+ *   the Session's to-do list a requirement of every turn (add, mark done, change priority),
+ *   with `priority`, `createdAt` and `completedAt` in `TODO.json`. The chat page's 待做 card
+ *   on the right replaced the sidebar block. The prompt tab moved.
  */
 export const KERNEL_DEFAULT_TAB_HASHES: Readonly<Record<KernelTab, string>> = {
-  prompt: "2e7a1b0bbb7088df350e7bd0a52ff957c7d5896f2ac4f2e2195e27e986a6f6fa",
+  prompt: "fe600a571a1fd4c17ed95553e684af50def13b0ee58be8b57df7b6aae4d629e9",
   runtime: "5dfea06a5e801950c24f44f5527e62435ae4facc311a6587e53aa69983ab0346",
   tools: "a5e067fe58899be651c3c0541f587b2d5999030dc3008a39737a8fe21f5f7a23",
   skills: "7e343aa692e5eaeadfc8add6bb375fb50ac33ef81ebe460490fc219b0f3d707f",
@@ -267,6 +271,7 @@ export const KERNEL_SUPERSEDED_TAB_HASHES: KernelSupersededTabHashes = {
     "6dc01249afe8b031a76a226763e3da93bda9fc69cf5868dfb045578365d69825", // the to-do-list template, before the thinking-language rule joined # Personality
     "bdfdd83cd085846b19a98f70278c8b54d4a30ebcda90ebf36e785ecbfe5a2af2", // the thinking-language template, before the deliverable-checking and tool-execution refinement
     "72be07b0ad3446f04d8a225673d132df4378bfdab40d7e243f3494179cf24c5c", // the deliverable-checking template, before the formula-delimiter rule joined # Output
+    "2e7a1b0bbb7088df350e7bd0a52ff957c7d5896f2ac4f2e2195e27e986a6f6fa", // the formula-delimiter template, before the per-turn to-do review and timestamps
   ],
   runtime: [
     "808ae1d1b544f46daff4f59f1e62357b89a61f60803061e86b10635616e0102c", // compaction.max_context_length was 128000, before the rise to 256000

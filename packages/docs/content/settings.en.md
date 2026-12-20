@@ -37,7 +37,7 @@ Personal preferences apply the moment they are touched. There is no Save button 
 
 Where your personal preferences are stored:
 
-- In this browser: language, currency, notifications, theme, terminal theme, font size, accent, the shortcuts launcher, and tool short names.
+- In this browser: language, currency, task completion notifications, to-do completion notifications, theme, terminal theme, font size, accent, the shortcuts launcher, and tool short names.
 - With your account on the server: your profile, your keyboard shortcuts and your personal Company mode switch.
 
 The Server pages are admin-only and server-global. A non-admin sees neither those entries nor any hint that they exist: they are left with the Personal pages alone, and the rail draws no group headings at all.
@@ -89,11 +89,12 @@ The **General** page is personal.
 | **Language** | English / 中文 / System | System follows the browser. |
 | **Currency** | USD $ / CNY ¥ | The display currency for prices. Storage is always USD. Conversion happens only at the edge of the screen. |
 | **Task completion notifications** | On / Off (off by default) | Shows a system notification when a Task finishes while the window is hidden or unfocused. Clicking the notification opens that Session. |
+| **To-do completion notifications** | On / Off (off by default) | Shows an in-app notice whenever an entry of the conversation's to-do list on the right is completed (ticked here or marked done by the Agent in `TODO.json`); a system notification takes over while the window is in the background. Independent of task completion notifications. |
 | **Company mode** | On / Off (on by default) | Shown only while an admin has turned company mode on for the server. Off hides your own **Development** / **Company** switch and nothing else; organizations keep running. See [Company mode](/company-mode). |
 | **Import Trace** | — | Turns a Trace file into a conversation. The row is there only if you own a Project. See [Import a Trace](#import-a-trace). |
 
 > [!NOTE]
-> Turning on **Task completion notifications** asks the system for permission on the spot. The system asks only once: after a refusal the switch stays off with a hint, and the only way back is the system's own notification settings. A browser without system notifications shows the switch disabled.
+> Turning on **Task completion notifications** or **To-do completion notifications** asks the system for permission on the spot. The system asks only once: after a refusal the switch stays off with a hint, and the only way back is the system's own notification settings. A browser without system notifications shows both switches disabled.
 
 ### Import a Trace
 
