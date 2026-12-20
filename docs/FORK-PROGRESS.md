@@ -5448,6 +5448,17 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       只有一条六秒后消失的 toast 提到失败；现在失败原因和「重试」按钮留在框里，不再宣称项目
       没有规则。见「第五百零五轮」一节。
 
+- [x] **7.371 「在文件夹中显示」被拒时，原因留在预览上方**
+      （**2026-12-21 第五百零六轮**落地，提交见「已完成的轮次」；`packages/web` 的
+      `features/chat/reveal-in-folder-refusal.ts` 新增 `revealInFolderRefused`（经 `refusalText`
+      本地化）+ `features/chat/workspace-browser.tsx` 把 `revealInFolder` 的失败从 `toastError`
+      换成预览上方的 `p[data-testid="files-reveal-refusal"][role="alert"]`（按文件路径归属，
+      下一次尝试先清旧句子）+ 两本词典补 `files.revealRefused` +
+      `test/reveal-in-folder-refusal.test.ts` 新 4 条 + 新 e2e `e2e/files-reveal-refusal.spec.mjs`
+      （2 条）+ changelog 一对，**不碰接口、无新依赖**）：桌面壳窗口里预览文件头上那颗
+      「在文件夹中显示」被系统拒绝时，原先只有一条六秒后消失的 toast；现在句子留在预览上方，
+      预览与按钮都原样留着。见「第五百零六轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8837,6 +8848,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-20 | 7.366 | **「打开系统设置」被拒时，原因留在「无法读取此文件夹」框里，不再只弹通知**（不是移植：`packages/web/src/features/chat/workspace-finder-model.ts` 新增 `openSettingsRefused`（经 `refusalText` 本地化）+ `features/chat/workspace-finder.tsx` 把 `openPrivacySettings` 失败从 `toastError` 换成同一个框内拒绝槽（`accessRefusal` 改名 `boxRefusal`，元素标识 `p[data-testid="finder-box-refusal"][role="alert"]`，随 `view.path` 记、下一次尝试或重新读文件夹时清掉）+ 两本词典的 `chat.finder.settingsRefused` + `test/workspace-finder.test.ts` 补 4 条（中英、本地句子、兜底）+ 新 e2e `e2e/finder-settings-refusal.spec.mjs`（旧 spec 跟上新标识）+ changelog 一对，**不碰接口、无新依赖**）：Workspace 选择器的无法读取框里，「打开系统设置」请求本身被拒时原先只有一条六秒后自己消失的 toast，框和按钮看上去毫无变化；现在句子写在框里、保持不动的按钮旁边，壳接受后清掉 | `prettier --write` / `oxlint` 3 个源码与测试文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **400 文件 / 4398 通过 + 2 跳过**（较上轮 4394 +4，正是本轮新用例；`workspace-finder.test.ts` **41 passed**） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件 · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r501-pass*` 与 `r501-shot`、端口 **9021**（mock 模型 9022）与 **9023 / 9024**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`、Electron/Mac UA；`page.route` 把目录列表的 `platform` 写成 `darwin`、目标文件夹答 403 `dir_permission_denied`、`POST …/dirs/access` 答 `{granted:false, packaged:true}` 让框出现「打开系统设置」：把 `POST /api/desktop/privacy-settings` 答 500 `internal` 英文原话、点「打开系统设置」→ 框内逐字出现「没能打开系统设置，仍需要手动放行这个文件夹：服务器内部错误，请稍后重试。」（不含英文原话），通知区 **0** 个按钮，7 秒后仍在；放开拦截答 204 再点 → 句子清掉、`settingsHits: 2`；app 自身 `consoleErrors: []`、`pageErrors: []`（仅浏览器对刻意撞出的 403 / 500 打的 `Failed to load resource`） · **相邻回归**：新 spec + `finder-access-refusal` 1 + `finder-address-refusal` 2 + `finder-delete-folder-refusal` 2 + `finder-new-folder-refusal` 2 **8 passed（56.2s）** · 截图 `r501/shot/shots/settings-refused-zh.png` 肉眼看过拒绝句落在黄色框内按钮下一行、无裁切与布局破坏 · 端口只用 9021–9024（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r501-*`，探针与截图在 scratchpad 的 `r501/` 下 | d1ab7d0dd |
 | 2026-12-20 | 7.369 | **附件上传失败时按发送，原因留在输入框卡片上方，不再只弹通知**（不是移植：`packages/web/src/features/chat/attachment-refusal.ts` 新增 `failedUploadRefusal` 纯函数（经 `S.chat.attachmentsFailed` 按当前语言作答，零失败返 `null`）+ `features/chat/chat-input.tsx` 把 `tray.failed > 0` 时的 `toastError` 换成卡片上方 `p[data-testid="attachment-send-refusal"][role="alert"]`（重试成功或移除失败图片后清掉，下一次按发送重答）+ `test/attachment-refusal.test.ts` 补 2 条 + 新 e2e `e2e/attachment-send-refusal.spec.mjs`（2 条）+ changelog 一对，**不碰接口、无新依赖、无新文案**）：输入框里还有图片停在上传失败时按发送什么也没发、失败小图与重试按钮原样留着，原先只有一条六秒后消失的 toast 说明；现在句子留在卡片上方，直到重试成功或移除那张图片。空号说明：HEAD 上的 `9214a24af` 与 `b07ac8a84` 是另一条线的两笔待做改动、没有落台账行，条目号 7.367 / 7.368 与轮次号 502 / 503 留空给它们补记 | `prettier --write` / `--check` 6 个改动文件干净 · `oxlint` 4 个改动源码 / 测试 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **400 文件 / 4410 通过 + 2 跳过**（较上轮 4398 +12；含本轮新单测 2 条与 HEAD 上待做两笔带来的 10 条） · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r502-pass*` 与 `r502-shot`、端口 **9031 / 9032** 与 **9033 / 9034**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`；`page.route` 把 `POST /api/me/uploads` 答 500 `text/plain`、选一张 1px PNG 等重试按钮出现、填文字后点发送 → 卡片上方逐字出现「有附件未能上传，重试或移除后再发送。」（通知区不含这句话）、`tasksAfterBlockedSend: 0`、7 秒后仍在；解除拦截点重试 → 句子清掉、`uploadsAfterRetry: 2`，再点发送 → `tasksAfterRetrySend: 1`；`consoleErrors: []`、`pageErrors: []`（仅浏览器对刻意撞出的 500 打的 `Failed to load resource`） · **新 spec 真跑**：`attachment-send-refusal` **2 passed（17.9s）**；**相邻回归**（新 spec + `attachment-refusal` 2 条）**4 passed（30.0s）** · **反证（改前源码 + 重建 web）**：两处源码退回 `HEAD` 重建后同 spec **2 failed**（找不到 `attachment-send-refusal`，只剩 toast）；从留底拷回（sha256 `5e5f7e7a…` / `6326d624…` 一致）+ 重建 → 4 passed · 截图 `r502/shot/shots/send-refused-zh.png` 肉眼看过拒绝句落在卡片上方、无裁切与布局破坏（768×16） · 端口只用 9031–9034（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r502-*`，探针与截图在 scratchpad 的 `r502/` 下 | 49c4405f9 |
 | 2026-12-20 | 7.370 | **忽略规则读取失败时，原因留在规则框里，不再显示成「还没有忽略规则」**（不是移植：`packages/web/src/features/usage/errors-panel.tsx` 给 `IgnoreRulesBox` 加 `loadRefusal` 槽与可选 `onRetry`，面板把规则读取失败从 `toastError` 换成框内的 `p[data-testid="ignore-rules-load-refusal"][role="alert"]`（旁边「重试」按钮清掉旧句子并沿 `rulesVersion` 重读）+ 两本词典补 `usage.errorsIgnoreRulesRefused` + `test/errors-panel.test.ts` 补 3 条（空状态不误报、无处理器不画按钮、中英）+ 新 e2e `e2e/errors-rules-read-refusal.spec.mjs` + changelog 一对，**不碰接口、无新依赖**）：成本中心「已忽略」视图读取忽略规则失败时，规则框原先显示成「还没有忽略规则。」空状态、只有一条六秒后消失的 toast 提失败；现在失败原因和「重试」按钮留在框里，不再宣称项目没有规则 | `prettier --write` 7 个改动文件干净 · `oxlint` 3 个源码 / 测试 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **400 文件 / 4413 通过 + 2 跳过**（较上轮 4410 +3，正是本轮新用例） · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r505-pass-a`（与 `r505-shot-a`）、端口 **9051**（相邻回归的 mock 9052）、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`；`page.route` 把 `GET /api/projects/*/usage/errors/ignores` 答 500 `{code:"errors_read_failed", message:"rules store is closed"}`，点「已忽略」→ 规则框内逐字出现「没能读出忽略规则，这不代表没有规则；点「重试」再读一次：rules store is closed」（拒绝框 918×60、文字行 443×16），「还没有忽略规则。」计数 **0**、通知区按钮 **0**、7 秒后仍在；放开拦截点「重试」→ 句子清掉、空状态出现；`pageErrors: []`，`consoleErrors` 只有浏览器对刻意撞出的 500 与这个 App 正常的 `/machines` 403 打的 `Failed to load resource` · **新 spec 真跑**：`errors-rules-read-refusal` **1 passed（9.8s）** · **相邻回归**：新 spec 1 + `errors-ignore` 5 + `errors-clear-count-refusal` 1 **7 passed（50.6s）** · 截图 `r505/shot/rules-read-refused-zh.png` 肉眼看过拒绝句与「重试」落在规则框内、无裁切与布局破坏 · 端口只用 9051 / 9052（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r505-*`，探针与截图在 scratchpad 的 `r505/` 下 | 4b9ac583e |
+| 2026-12-21 | 7.371 | **「在文件夹中显示」被拒时，原因留在预览上方**（不是移植：`packages/web/src/features/chat/reveal-in-folder-refusal.ts` 新增 `revealInFolderRefused`（经 `refusalText` 本地化）+ `features/chat/workspace-browser.tsx` 把 `revealInFolder` 失败从 `toastError` 换成预览上方 `p[data-testid="files-reveal-refusal"][role="alert"]`（按文件路径归属，下一次尝试先清旧句子）+ 两本词典补 `files.revealRefused` + `test/reveal-in-folder-refusal.test.ts` 新 4 条 + 新 e2e `e2e/files-reveal-refusal.spec.mjs`（2 条）+ changelog 一对，**不碰接口、无新依赖**）：桌面壳窗口里预览文件头上的「在文件夹中显示」被拒时，原先只有一条六秒后消失的 toast；现在句子留在预览上方，预览与按钮都原样留着 | `prettier --write` / `--check` 6 个改动文件干净 · `oxlint` 4 个源码 / 测试 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **401 文件 / 4417 通过 + 2 跳过**（较上轮 400 / 4413 +1 文件 +4 条，正是本轮新单测） · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r506-e2e`、端口 **9061**（mock 模型 9062）、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`；`page.route` 把 `GET /api/me` 的 `desktopMode` / `sessionVia` 补成 `true` / `"desktop"`（伪装桌面壳自己的窗口）、把 `POST …/files/reveal` 答 502 `reveal_failed`（原话 `spawn xdg-open ENOENT`），点「在文件夹中显示」→ 预览上方逐字出现「没能用系统的文件管理器显示它所在的文件夹：无法打开文件夹。」（不含 ENOENT；拒绝行 512×25），通知区按钮 **0**、预览与按钮仍在、7 秒后仍在；放行后重试 → 句子清掉、共 2 次请求；第二条用例确认换到另一文件不继承、回到原文件还在、重试成功清掉；`pageErrors: []`，`consoleErrors` 只有这个伪装壳向非桌面模式服务端要的三条桌面接口 404（`/api/desktop/title-bar|tray|update`）、正常的 `/machines` 403 与刻意撞出的 502 · **新 spec 真跑**：`files-reveal-refusal` **2 passed（17.1s）** · **相邻回归**：`editor-save-refusal` 2 + `files-edit-open-refusal` 2 **4 passed（31.9s）** · **反证（改前组件）**：`workspace-browser.tsx` 退回 `HEAD` 重建 web → 同 spec **2 failed**（`files-reveal-refusal` 找不到）；从留底拷回（sha256 `1ab85ff0…` 一致）+ 重建 → **2 passed** · 截图 `r506/shot/reveal-refused-zh.png` 肉眼看过拒绝行落在文件头与预览之间、无裁切与布局破坏 · 端口只用 9061 / 9062（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r506-e2e`，探针与截图在 scratchpad 的 `r506/` 下 | 312be49d4 |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -47427,3 +47439,81 @@ e2e + changelog 一对，不碰接口、无新依赖）：
 - 下一轮候选：继续在 `packages/web/src` 里扫仍走 `toastError` 的写入 / 读取失败 —— `chat-page.tsx` 的思考等级切换压缩失败兜底（`thinkingSwitchCompactFailed`）、`agents-page.tsx` 与 `plugins-page.tsx` 批量写入后重读 Agent 列表失败的兜底、`workspace-browser.tsx` 的「在文件夹中显示」失败；动手前先核哪一处界面上还有可留句子的位置（渲染函数自己给的原因，或下一个与它同按钮的就地槽）。
 
 **提交**：代码、测试、changelog 与新 spec **`4b9ac583e`**；台账（条目 7.370、上表那一行、本节）随本文件另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第五百零六轮：「在文件夹中显示」被拒时，原因留在预览上方（2026-12-21，条目 7.371）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `654889200`（第五百零五轮台账）；`git fetch origin && git merge --ff-only origin/main` 报 `Already up to date`。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、本机部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、
+`packages/docs/**` 与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、
+3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节清单到 7.370 全勾。上一轮
+末尾点名的下一轮候选逐条核过：`chat-page.tsx` 的 `thinkingSwitchCompactFailed` 在第二百五十九轮
+已定为「有意保持通知」的复合结果（压缩真的开始后才失败，宿主是对话里的压缩行）；`agents-page.tsx`
+与 `plugins-page.tsx` 批量写入后重读 Agent 列表失败的兜底目前只在对话框 `refusal` 槽或页面提醒旁
+有位置，而 `TodoNotice.refusal` 是「忽略写入被拒」的专用槽，要改得另立页面级拒绝槽；剩下来的
+`workspace-browser.tsx` 的「在文件夹中显示」最干净：预览面板本来就有一排同形的拒绝行（编辑器打不开、
+上传被拒、保存被拒），按钮又是一颗普通图标按钮，被拒后预览与按钮原样留在原处——正是 7.19 规则里
+「原因留在按钮旁边、留到下一次尝试」的那一处。
+
+**做了什么**（web 源码 2 个文件 + 新纯函数 1 个 + 两本词典 + 新单测 4 条 + 新 e2e 2 条 + changelog
+一对，不碰接口、无新依赖）：
+
+- `packages/web/src/features/chat/reveal-in-folder-refusal.ts`：新增 `revealInFolderRefused(error)`，
+  经 `refusalText` 按当前语言读出原因（`reveal_failed` 走词典既有本地化句子，不露出服务端英文）。
+- `packages/web/src/features/chat/workspace-browser.tsx`：新增 `revealRefusal: { path, text }`（同
+  `editRefusal` 的形状，按文件路径归属）；`revealInFolder` 每次尝试先清旧句子，失败时不再
+  `toastError`，改为写进这个状态并画在预览上方（`p[data-testid="files-reveal-refusal"][role="alert"]`、
+  两行截断 + 悬停看全文，编辑器打开或换到别的文件时不显示）；删掉不再使用的 `toastError` 导入，
+  注释跟着改写。
+- `packages/web/src/lib/strings.ts` 与 `strings-en.ts`：`files` 各补 `revealRefused(reason)`。
+- `packages/web/test/reveal-in-folder-refusal.test.ts`：新 4 条 —— 服务端错误码落本地句子且不含英文
+  原话、本地自己抛出的句子保留、空值兜底、英文界面（该文件 4 条）。
+- `packages/web/e2e/files-reveal-refusal.spec.mjs`：真服务端上把 `GET /api/me` 补成
+  `desktopMode: true` / `sessionVia: "desktop"` 让桌面壳窗口的按钮出现，把
+  `POST …/files/reveal` 答 502 `reveal_failed`（原话 `spawn xdg-open ENOENT`）：句子逐字出现、
+  通知区 **0**、预览与按钮仍在、7 秒后仍在；放行后重试句子清掉、共 2 次请求；第二条验证句子只跟
+  自己的文件、回到原文件还在、重试成功清掉（2 条都过）。
+- changelog 一对 `changelog/unreleased/2026-12-21-files-reveal-refusal-in-place{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- `npx prettier --write` 6 个改动文件干净（复检 `--check`：All matched files use Prettier code
+  style!）；`npx oxlint` 4 个改动源码 / 测试 / spec 文件 **0 警告 0 错误**；`git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220
+  接口 / 663 类型）。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** ·
+  ui **133 / 1123** · cli **42 / 586** · web **401 文件 / 4417 通过 + 2 跳过**（较上轮 400 / 4413
+  +1 文件 +4 条，正是本轮新单测；`reveal-in-folder-refusal.test.ts` **4 passed**） · server
+  （`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0）。
+- 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）。
+- **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r506-e2e`、端口 **9061**
+  （mock 模型 9062）、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、
+  `ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`；
+  `page.route` 把 `GET /api/me` 补成 `desktopMode: true` / `sessionVia: "desktop"`、把
+  `POST …/files/reveal` 答 502 `reveal_failed`：预览上方逐字出现「没能用系统的文件管理器显示它
+  所在的文件夹：无法打开文件夹。」（不含 ENOENT；拒绝行 512×25），通知区 **0** 个按钮、
+  预览与按钮仍在、7 秒后仍在；放行后重试句子清掉；`pageErrors: []`，`consoleErrors` 只有这个
+  伪装壳向非桌面模式服务端要的三条桌面接口 404（`/api/desktop/title-bar|tray|update`）、正常的
+  `/machines` 403 与刻意撞出的 502。
+- **新 spec 真跑**：`files-reveal-refusal` **2 passed（17.1s；恢复改后组件后复跑 12.5s）**。
+- **相邻回归**：`editor-save-refusal` 2 + `files-edit-open-refusal` 2 **4 passed（31.9s）**。
+- **反证（改前组件）**：`workspace-browser.tsx` 退回 `HEAD` + 重建 web + 同一 spec → **2 failed**
+  （找不到 `files-reveal-refusal`，只剩 toast）；从留底拷回（sha256 `1ab85ff0…` 一致）+ 重建 →
+  **2 passed**。
+- 截图 `r506/shot/reveal-refused-zh.png` 肉眼看过拒绝行落在文件头与预览之间、无裁切与布局破坏。
+- 端口只用 9061 / 9062（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r506-e2e`，探针与截图在 scratchpad 的 `r506/` 下。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+- 下一轮候选：继续在 `packages/web/src` 里扫仍走 `toastError` 的写入 —— `agents-page.tsx` 与
+  `plugins-page.tsx` 批量写入后重读 Agent 列表失败的兜底（先定它在页面级拒绝槽还是提醒旁的
+  位置）、`browser-actions.ts` 打开内置浏览器标签失败、`workspace-browser.tsx` 的
+  `channel-header` 取消归档（菜单行，注明有意）；动手前先核哪一处界面上还有可留句子的位置。
+
+**提交**：代码、测试、changelog 与新 spec **`312be49d4`**；台账（条目 7.371、上表那一行、本节）
+随本文件另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
