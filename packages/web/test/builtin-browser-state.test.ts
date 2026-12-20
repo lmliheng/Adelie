@@ -22,6 +22,7 @@ import {
   guestByKey,
   guestForTab,
   guestKey,
+  openRefusalInScope,
   reduceBrowser,
   shouldReveal,
   tabBusy,
@@ -523,6 +524,29 @@ describe("the new-tab page", () => {
     );
     expect(twice.opening).toBe(1);
     expect(run(READY, { type: "opening", delta: -1 }).opening).toBe(0);
+  });
+});
+
+describe("a refused tab-open", () => {
+  it("belongs to its own conversation, and clears on the next attempt or a later success", () => {
+    const refused = run(
+      READY,
+      { type: "open-refusal", scope: "", text: "无法打开标签页：x" },
+      { type: "open-refusal", scope: "s2", text: "无法打开标签页：y" },
+    );
+    expect(openRefusalInScope(refused)).toBe("无法打开标签页：x");
+    expect(openRefusalInScope(refused, "s2")).toBe("无法打开标签页：y");
+    expect(openRefusalInScope(refused, "s3")).toBeNull();
+
+    const cleared = reduceBrowser(refused, { type: "open-refusal", scope: "", text: null });
+    expect(openRefusalInScope(cleared)).toBeNull();
+    expect(openRefusalInScope(cleared, "s2")).toBe("无法打开标签页：y");
+
+    // Nothing to clear, or the same reason again: the state is kept as it is.
+    expect(reduceBrowser(refused, { type: "open-refusal", scope: "s3", text: null })).toBe(refused);
+    expect(
+      reduceBrowser(refused, { type: "open-refusal", scope: "", text: "无法打开标签页：x" }),
+    ).toBe(refused);
   });
 });
 

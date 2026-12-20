@@ -85,6 +85,11 @@ export interface BrowserState {
   metrics: BuiltinBrowserMetrics | null;
   /** This window's own requests for a new tab that have not been answered yet. */
   opening: number;
+  /**
+   * Why opening a tab in each conversation was refused, by scope (`""` = the default scope),
+   * until a later attempt was made. The panel shows it above the page it kept.
+   */
+  openRefusal: Readonly<Record<string, string>>;
 }
 
 export type BrowserAction =
@@ -107,7 +112,9 @@ export type BrowserAction =
   /** The browser's settings as the server holds them (read, or answered to a save). */
   | { type: "settings"; settings: BuiltinBrowserSettings }
   /** This window asked for a new tab (1), or heard the answer (-1). */
-  | { type: "opening"; delta: 1 | -1 };
+  | { type: "opening"; delta: 1 | -1 }
+  /** Opening a tab in one conversation was refused (`text`), or the reason is being cleared (null). */
+  | { type: "open-refusal"; scope: string; text: string | null };
 
 export const INITIAL_BROWSER_STATE: BrowserState = {
   supported: false,
@@ -121,6 +128,7 @@ export const INITIAL_BROWSER_STATE: BrowserState = {
   homepage: null,
   metrics: null,
   opening: 0,
+  openRefusal: {},
 };
 
 /** The key a guest is known by, from the request that created it. */
@@ -290,6 +298,15 @@ export function reduceBrowser(state: BrowserState, action: BrowserAction): Brows
         : { ...state, homepage: action.settings.homepage };
     case "opening":
       return { ...state, opening: Math.max(0, state.opening + action.delta) };
+    case "open-refusal": {
+      if (action.text === null) {
+        if (!(action.scope in state.openRefusal)) return state;
+        const { [action.scope]: _dropped, ...rest } = state.openRefusal;
+        return { ...state, openRefusal: rest };
+      }
+      if (state.openRefusal[action.scope] === action.text) return state;
+      return { ...state, openRefusal: { ...state.openRefusal, [action.scope]: action.text } };
+    }
   }
 }
 
@@ -303,6 +320,11 @@ export function browserOffered(state: BrowserState): boolean {
 export function activeTab(state: BrowserState, scope = ""): BuiltinBrowserTab | null {
   const id = state.activeTabId[scope] ?? null;
   return tabsInScope(state, scope).find((tab) => tab.id === id) ?? null;
+}
+
+/** Why this conversation's last tab-open was refused, when the reason has not been cleared. */
+export function openRefusalInScope(state: BrowserState, scope = ""): string | null {
+  return state.openRefusal[scope] ?? null;
 }
 
 export function guestByKey(state: BrowserState, key: string): BrowserGuest | null {

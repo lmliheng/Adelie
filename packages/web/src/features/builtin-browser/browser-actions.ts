@@ -7,14 +7,12 @@
  * used with no conversation (a draft), and the Caller's own conversation otherwise (scope.ts).
  */
 import type { BuiltinBrowserTab } from "@adelie/server/api";
-import { toastError } from "@adelie/ui";
 import * as api from "../../api/endpoints";
 import { ApiError } from "../../api/client";
-import { apiErrorText } from "../../lib/api-error";
-import { S } from "../../lib/strings";
 import { openPanel } from "../dock/dock-state";
 import { dispatchBrowser } from "./browser-store";
 import type { BrowserGuest } from "./browser-state";
+import { openTabRefused } from "./open-refusal";
 import { browserScope } from "./scope";
 
 /**
@@ -50,21 +48,27 @@ export async function refreshBrowserSettings(): Promise<void> {
  * Opens a tab in `scope` and brings it to the front: at `url`, or else at the new-tab page the
  * server picks, the homepage, or a blank page without one. The tab once it exists, else null.
  * While the request is on its way the store counts it, so the panel does not open the new-tab
- * page beside it.
+ * page beside it. A refusal is kept in the store for the panel to draw (`openRefusal`, keyed by
+ * `scope`) — the panel is where the button that retries it stays, and a toast would be gone
+ * while that button sits there looking untouched.
  */
 export async function openBrowserTab(
   url?: string,
   scope = browserScope(),
 ): Promise<BuiltinBrowserTab | null> {
+  // A sentence from the last attempt belongs to that attempt.
+  dispatchBrowser({ type: "open-refusal", scope, text: null });
   dispatchBrowser({ type: "opening", delta: 1 });
   try {
     const { tab } = await api.openBuiltinBrowserTab(
       url === undefined ? { activate: true } : { url, activate: true },
       scope,
     );
+    // Another attempt may have failed while this one was on its way; this tab is an answer too.
+    dispatchBrowser({ type: "open-refusal", scope, text: null });
     return tab;
   } catch (err) {
-    toastError(S.builtinBrowser.openFailed(apiErrorText(err)));
+    dispatchBrowser({ type: "open-refusal", scope, text: openTabRefused(err) });
     return null;
   } finally {
     dispatchBrowser({ type: "opening", delta: -1 });

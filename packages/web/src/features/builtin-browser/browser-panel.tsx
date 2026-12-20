@@ -15,6 +15,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Button, EmptyState } from "@adelie/ui";
 import { S } from "../../lib/strings";
+import { toneInk } from "../../lib/tone";
 import { dockVersion, subscribeDock } from "../dock/dock-state";
 import { isBlankUrl, isWebUrl } from "./address";
 import { activateBrowserTab, closeBrowserTab, openBrowserTab } from "./browser-actions";
@@ -25,6 +26,7 @@ import {
   browserOffered,
   currentActivity,
   guestForTab,
+  openRefusalInScope,
   tabBusy,
   tabsInScope,
   type BrowserState,
@@ -161,6 +163,7 @@ function BrowserSurface({
   const goHome = homepage !== null ? () => navigate(homepage) : null;
   const reload = () => drive(tabId, (view) => view.reload());
   const tabs = tabsInScope(state, scope);
+  const refusal = openRefusalInScope(state, scope);
 
   return (
     <div ref={rootRef} className="flex h-full min-h-0 flex-col">
@@ -193,6 +196,19 @@ function BrowserSurface({
         onOpenExternal={openExternal}
         onDevTools={() => drive(tabId, (view) => view.openDevTools())}
       />
+      {/* A refused tab-open left the strip, the toolbar and the page as they were; the reason
+          stays here, above the page, until the next attempt (or a tab that did open) clears it. */}
+      {refusal !== null && (
+        <p
+          role="alert"
+          data-testid="builtin-browser-open-refusal"
+          data-tooltip={refusal}
+          data-tooltip-content="text"
+          className={`shrink-0 border-b border-gray-200 px-3 py-1 line-clamp-2 break-words text-xs dark:border-gray-800 ${toneInk.danger}`}
+        >
+          {refusal}
+        </p>
+      )}
       <div
         ref={slotRef}
         data-testid="builtin-browser-viewport"
