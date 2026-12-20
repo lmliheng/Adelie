@@ -83,7 +83,6 @@ import {
   isLongPressPointer,
   languageForFileName,
   noAutofill,
-  toastError,
   toastInfo,
   toastSuccess,
   useCopied,
@@ -169,6 +168,7 @@ import { PdfPreview } from "./pdf-preview";
 import { claimOnce } from "./dock-command-once";
 import { editorSaveRefusal, editorSaveTooLargeRefusal } from "./editor-save-refusal";
 import { editOpenFailedRefusal, editOpenTooLargeRefusal } from "./edit-open-refusal";
+import { revealInFolderRefused } from "./reveal-in-folder-refusal";
 import { uploadRefusalLine } from "./upload-refusal";
 import { pickSkipLine, withPickSkips } from "./pick-skip-refusal";
 import { recallWorkspaceView, rememberWorkspaceView } from "./workspace-view-memory";
@@ -630,6 +630,13 @@ export function WorkspaceBrowser({
    * path so another file's preview can never show it.
    */
   const [editRefusal, setEditRefusal] = useState<{ path: string; text: string } | null>(null);
+  /**
+   * The words of a "Show in folder" the machine refused, and the file they are about: the preview
+   * and the header's button are untouched either way, so the sentence is drawn above the preview
+   * rather than in a toast that outlives nothing (see reveal-in-folder-refusal.ts). Keyed by path
+   * so another file's preview can never show it.
+   */
+  const [revealRefusal, setRevealRefusal] = useState<{ path: string; text: string } | null>(null);
   const [saveConfirm, setSaveConfirm] = useState(false);
   /** A save the server refused because the file had changed (non-null shows the conflict dialog). */
   const [conflict, setConflict] = useState<{ name: string } | null>(null);
@@ -2025,14 +2032,18 @@ export function WorkspaceBrowser({
   /**
    * Asks the server to show the file in the machine's file manager. Only the shell's own
    * window offers this, so a refusal here is a real failure — no file manager on the box, or
-   * a command that would not start — and it is reported rather than swallowed. Nothing on
-   * screen changes either way: the window that opens is not this one.
+   * a command that would not start — and it is reported rather than swallowed. The window that
+   * opens is not this one, so nothing on screen changes either way: the reason stays above the
+   * preview until the next attempt (see reveal-in-folder-refusal.ts).
    */
   const revealInFolder = async (filePath: string): Promise<void> => {
+    // This attempt answers the sentence of the last one: the words on screen are always about a
+    // press the reader can still see the button for.
+    setRevealRefusal(null);
     try {
       await files.reveal(filePath);
     } catch (err) {
-      toastError(apiErrorText(err));
+      setRevealRefusal({ path: filePath, text: revealInFolderRefused(err) });
     }
   };
 
@@ -3091,6 +3102,21 @@ export function WorkspaceBrowser({
           className={`shrink-0 border-b border-gray-200 px-3 py-1 line-clamp-2 break-words text-xs dark:border-gray-800 ${toneInk.danger}`}
         >
           {editRefusal.text}
+        </p>
+      )}
+
+      {/* A "Show in folder" the machine refused: the preview and the header's button are still
+          there, and pressing it again is the retry — so the reason stays above the preview it is
+          about (reveal-in-folder-refusal.ts), never in a toast that goes away. */}
+      {editor === null && revealRefusal !== null && revealRefusal.path === preview?.path && (
+        <p
+          role="alert"
+          data-testid="files-reveal-refusal"
+          data-tooltip={revealRefusal.text}
+          data-tooltip-content="text"
+          className={`shrink-0 border-b border-gray-200 px-3 py-1 line-clamp-2 break-words text-xs dark:border-gray-800 ${toneInk.danger}`}
+        >
+          {revealRefusal.text}
         </p>
       )}
 

@@ -5475,6 +5475,13 @@ export const zh = {
     download: "下载",
     /** Desktop shell's own window only: opens the previewed file's directory in the OS file manager. */
     revealInFolder: "在文件夹中显示",
+    /**
+     * Above the preview when "Show in folder" was refused: the file is still where it was and the
+     * header's button is the retry (see reveal-in-folder-refusal.ts). A reason, like every other
+     * slot in this panel.
+     */
+    revealRefused: (reason: string): string =>
+      `没能用系统的文件管理器显示它所在的文件夹：${reason}`,
     /** Row / preview context menu: the two entries both kinds carry, then the kind-specific one. */
     copyPath: "复制相对路径",
     addToChat: "添加到对话",

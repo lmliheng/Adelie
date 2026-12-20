@@ -5353,6 +5353,9 @@ export const en: Strings = {
     download: "Download",
     /** Desktop shell's own window only: opens the previewed file's directory in the OS file manager. */
     revealInFolder: "Show in folder",
+    /** Above the preview when "Show in folder" was refused (see reveal-in-folder-refusal.ts). */
+    revealRefused: (reason: string): string =>
+      `Could not show its folder in the system file manager: ${reason}`,
     /** Row / preview context menu: the two entries both kinds carry, then the kind-specific one. */
     copyPath: "Copy relative path",
     addToChat: "Add to conversation",
