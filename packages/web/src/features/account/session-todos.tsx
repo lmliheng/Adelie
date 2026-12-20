@@ -1,6 +1,7 @@
 /**
- * The chat page's 待做 card: the open Session's own to-do list, shown in a fixed square on the
- * right side of the conversation.
+ * The chat page's 待做 toggle: the open Session's own to-do list, kept behind a toolbar button
+ * (left of the dock switches) that pops a square card open below it. While the card is closed the
+ * button carries a red `+N` badge for entries added since the list was last opened.
  *
  * The list is not this component's — it is `TODO.json` in the Session's scratchpad, the same
  * kind of per-Session file the goal plugin keeps. The Agent writes it with its own tools as it
@@ -24,11 +25,15 @@
  *   change (the reader's tick or the Agent's rewrite): entries that just became done raise the
  *   to-do notification — an in-app toast, plus a system notification while the window is away —
  *   when the to-do notification switch is on. The initial read is only a baseline.
+ * - **The red badge counts entries added since the card was last open.** What has been seen is
+ *   kept per Session in `localStorage` (`penguin.todosSeen.<sessionId>`, a JSON array of entry
+ *   identities). A first visit seeds that baseline silently; opening the card marks everything
+ *   on screen as seen; a closed card shows `+N` over the button for the difference.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { SessionTodoItem, TodoPriority } from "@adelie/server/api";
-import { GlyphIcon, ICONS, Input, toastSuccess } from "@adelie/ui";
+import { Badge, GlyphIcon, ICON_SIZE, ICONS, Input, toastSuccess } from "@adelie/ui";
 import * as api from "../../api/endpoints";
 import { formatMessageTime } from "../../lib/format";
 import { notificationPermission, readTodoNotificationsEnabled } from "../../lib/notification-pref";
@@ -127,6 +132,67 @@ export function newlyCompletedTodos(
   return fresh;
 }
 
+/**
+ * An entry's identity for the "seen" record: its text plus the moment it was written (absent on
+ * entries the Agent or an older client left untimed). Two entries with the same text written at
+ * different times are different entries, so only really-new ones raise the badge.
+ */
+export function todoIdentity(item: SessionTodoItem): string {
+  return `${item.createdAt ?? ""}\u0000${item.text}`;
+}
+
+/**
+ * The entries that are not among the ones already seen, compared by identity as a multiset so a
+ * duplicate entry is still counted once more than what was seen.
+ */
+export function newTodosSince(
+  seen: readonly string[],
+  items: readonly SessionTodoItem[],
+): SessionTodoItem[] {
+  const left = new Map<string, number>();
+  for (const key of seen) left.set(key, (left.get(key) ?? 0) + 1);
+  const fresh: SessionTodoItem[] = [];
+  for (const item of items) {
+    const key = todoIdentity(item);
+    const count = left.get(key) ?? 0;
+    if (count > 0) left.set(key, count - 1);
+    else fresh.push(item);
+  }
+  return fresh;
+}
+
+/** Per-Session storage key for the entries the card has already shown. */
+const TODOS_SEEN_PREFIX = "penguin.todosSeen.";
+
+/** The stored identities for a Session, or null when nothing was stored (or it is unreadable). */
+function readSeen(sessionId: string): string[] | null {
+  try {
+    const raw = localStorage.getItem(TODOS_SEEN_PREFIX + sessionId);
+    if (raw === null) return null;
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return null;
+    return parsed.filter((value): value is string => typeof value === "string");
+  } catch {
+    return null;
+  }
+}
+
+function writeSeen(sessionId: string, keys: readonly string[]): void {
+  try {
+    localStorage.setItem(TODOS_SEEN_PREFIX + sessionId, JSON.stringify(keys));
+  } catch {
+    // Storage unavailable (private mode, blocked data): the badge still follows this page.
+  }
+}
+
+/** Whether two identity lists hold the same entries, order-insensitive. */
+function sameIdentities(a: readonly string[], b: readonly string[]): boolean {
+  if (a.length !== b.length) return false;
+  const x = [...a].sort();
+  const y = [...b].sort();
+  return x.every((value, i) => value === y[i]);
+}
+
 /** `MM-DD HH:mm`-style local time for an entry's written/completed stamp. */
 export function formatTodoTime(iso: string, locale: Locale): string {
   const ms = Date.parse(iso);
@@ -186,6 +252,8 @@ export function useSessionTodos(sessionId: string | null): {
   failed: "read" | "write" | null;
   /** The open conversation's list is not here yet — its read is in the air. */
   loading: boolean;
+  /** A successful read for this conversation has landed (its list is on screen). */
+  loaded: boolean;
   save: (next: SessionTodoItem[]) => void;
   reload: () => void;
 } {
@@ -291,6 +359,7 @@ export function useSessionTodos(sessionId: string | null): {
     items,
     failed: mine ? state.failed : null,
     loading: sessionId !== null && !mine,
+    loaded,
     save,
     reload: () => setNonce((n) => n + 1),
   };
@@ -378,13 +447,25 @@ function TodoRow({
 }
 
 /**
- * The card itself: a fixed square on the right side of the conversation, with a header row
- * (title, remaining/total, the add field stays at the bottom), a vertically scrolling list of
- * entries and the field the reader adds one with. Rendered for a real Session only — a draft has
- * no conversation to keep a list for, and its id is not one the server would answer for.
+ * The card itself: a 20rem square popped below the toolbar button, with a header row (title,
+ * remaining/total, the add field stays at the bottom), a vertically scrolling list of entries and
+ * the field the reader adds one with. Rendered for a real Session only, while the pop-up is open.
  */
-export function SessionTodosCard({ sessionId }: { sessionId: string | null }): ReactNode {
-  const { items, failed, loading, save, reload } = useSessionTodos(sessionId);
+export function SessionTodosPanel({
+  sessionId,
+  items,
+  failed,
+  loading,
+  save,
+  reload,
+}: {
+  sessionId: string;
+  items: SessionTodoItem[];
+  failed: "read" | "write" | null;
+  loading: boolean;
+  save: (next: SessionTodoItem[]) => void;
+  reload: () => void;
+}): ReactNode {
   const { locale } = useLocale();
   const [draft, setDraft] = useState("");
 
@@ -393,8 +474,6 @@ export function SessionTodosCard({ sessionId }: { sessionId: string | null }): R
   }, [sessionId]);
 
   const left = useMemo(() => remainingTodos(items), [items]);
-
-  if (sessionId === null) return null;
 
   const add = (): void => {
     const next = addTodo(items, draft);
@@ -406,7 +485,7 @@ export function SessionTodosCard({ sessionId }: { sessionId: string | null }): R
   return (
     <aside
       data-testid="session-todos"
-      className="absolute top-4 right-4 z-10 hidden size-[20rem] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-lg @min-[960px]:flex"
+      className="flex size-[20rem] flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-lg"
     >
       <header className="flex shrink-0 items-center gap-2 border-b border-line-muted px-3 py-2">
         <GlyphIcon d={ICONS.listChecks} size={14} className="shrink-0 text-accent" />
@@ -460,5 +539,142 @@ export function SessionTodosCard({ sessionId }: { sessionId: string | null }): R
         />
       </div>
     </aside>
+  );
+}
+
+/**
+ * The toolbar's 待做 button: opens the pop-up card below it, carries the red `+N` badge while
+ * closed, and closes on a click outside or Escape. The list itself is read for the open
+ * Session even while closed, so the badge can count entries added since the card was last open
+ * and the completion notifications still fire.
+ */
+export function SessionTodosToggle({ sessionId }: { sessionId: string | null }): ReactNode {
+  const { items, failed, loading, loaded, save, reload } = useSessionTodos(sessionId);
+  const [open, setOpen] = useState(false);
+  const [seenState, setSeenState] = useState<{
+    session: string | null;
+    keys: string[] | null;
+  }>(() => ({
+    session: sessionId,
+    keys: sessionId === null ? null : readSeen(sessionId),
+  }));
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  /**
+   * How far the card has to shift left so that it opens to the right of the button without
+   * running off the window's right edge.
+   */
+  const [shift, setShift] = useState(0);
+
+  // The card drops toward the bottom-right corner of the button; clamp it inside the window.
+  useLayoutEffect(() => {
+    if (!open) {
+      setShift(0);
+      return;
+    }
+    const place = (): void => {
+      const panel = panelRef.current;
+      const wrap = wrapRef.current;
+      if (panel === null || wrap === null) return;
+      // `offsetWidth` rather than the rect: the pop-in animation's scale would shrink the rect.
+      const width = panel.offsetWidth;
+      const overflow = wrap.getBoundingClientRect().left + width - (window.innerWidth - 8);
+      setShift(Math.min(0, -Math.ceil(overflow)));
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [open, sessionId]);
+
+  // A different conversation starts closed, with that conversation's own seen marks.
+  useEffect(() => {
+    setOpen(false);
+    setSeenState({ session: sessionId, keys: sessionId === null ? null : readSeen(sessionId) });
+  }, [sessionId]);
+
+  // First visit to a conversation: the list as it stands is the baseline, silently.
+  useEffect(() => {
+    if (sessionId === null || !loaded) return;
+    if (seenState.session !== sessionId || seenState.keys !== null) return;
+    const keys = items.map(todoIdentity);
+    writeSeen(sessionId, keys);
+    setSeenState({ session: sessionId, keys });
+  }, [sessionId, loaded, items, seenState]);
+
+  // While the card is open, whatever is on screen counts as seen (new entries included).
+  useEffect(() => {
+    if (!open || sessionId === null || !loaded) return;
+    if (seenState.session !== sessionId) return;
+    const keys = items.map(todoIdentity);
+    if (seenState.keys !== null && sameIdentities(seenState.keys, keys)) return;
+    writeSeen(sessionId, keys);
+    setSeenState({ session: sessionId, keys });
+  }, [open, sessionId, loaded, items, seenState]);
+
+  // A click outside the button and its card, or Escape, puts the card away.
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: PointerEvent): void => {
+      if (wrapRef.current !== null && !wrapRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+
+  if (sessionId === null) return null;
+
+  const unseen =
+    loaded && seenState.session === sessionId && seenState.keys !== null
+      ? newTodosSince(seenState.keys, items).length
+      : 0;
+
+  return (
+    <div ref={wrapRef} className="relative shrink-0">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-label={S.account.todos.title}
+        data-tooltip={S.account.todos.title}
+        data-testid="session-todos-toggle"
+        onClick={() => setOpen((value) => !value)}
+        className={`relative flex h-7 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium transition-colors duration-150 ${
+          open ? "bg-line-muted text-fg" : "text-fg-muted hover:bg-line-muted hover:text-fg"
+        }`}
+      >
+        <GlyphIcon d={ICONS.listChecks} size={ICON_SIZE.iconButton} />
+        {!open && unseen > 0 && (
+          <span className="pointer-events-none absolute -top-1 -right-1">
+            <Badge tone="danger" variant="solid" size="sm">
+              {unseen > 99 ? "99+" : `+${unseen}`}
+            </Badge>
+          </span>
+        )}
+      </button>
+      {open && (
+        <div
+          ref={panelRef}
+          className="anim-pop absolute top-full left-0 z-30 mt-2 origin-top-left"
+          style={{ marginLeft: shift }}
+        >
+          <SessionTodosPanel
+            sessionId={sessionId}
+            items={items}
+            failed={failed}
+            loading={loading}
+            save={save}
+            reload={reload}
+          />
+        </div>
+      )}
+    </div>
   );
 }

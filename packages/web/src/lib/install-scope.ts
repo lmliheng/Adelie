@@ -321,6 +321,12 @@ export const KEY_RULES: readonly KeyRule[] = [
   },
   {
     kind: "family",
+    key: "penguin.todosSeen.",
+    scope: "install",
+    why: "To-do badge read marks keyed by Session id; against a new root every Session is new by definition.",
+  },
+  {
+    kind: "family",
     key: "penguin.agentCreationNoticeKept.",
     scope: "install",
     why: "A 'keep' answer about one Session that offered to delete itself; keyed by Session id, so a new root has none of them.",

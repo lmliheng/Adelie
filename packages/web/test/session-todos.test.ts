@@ -12,10 +12,12 @@ import type { SessionTodoItem } from "@adelie/server/api";
 import {
   addTodo,
   cycleTodoPriority,
+  newTodosSince,
   newlyCompletedTodos,
   nextTodoPriority,
   removeTodo,
   remainingTodos,
+  todoIdentity,
   todoPriority,
   toggleTodo,
 } from "../src/features/account/session-todos";
@@ -102,5 +104,32 @@ describe("which entries just completed", () => {
     const one: SessionTodoItem = { text: "同名", done: true, completedAt: NOW };
     const two: SessionTodoItem = { text: "同名", done: true, completedAt: NOW };
     expect(newlyCompletedTodos([one], [one, two])).toEqual([two]);
+  });
+});
+
+describe("which entries are new for the red badge", () => {
+  it("identifies an entry by its written time and text", () => {
+    expect(todoIdentity({ text: "a", done: false, createdAt: NOW })).toBe(`${NOW}\u0000a`);
+    expect(todoIdentity({ text: "a", done: false })).toBe("\u0000a");
+    // Same text written at another moment is another entry.
+    expect(todoIdentity({ text: "a", done: false, createdAt: NOW })).not.toBe(
+      todoIdentity({ text: "a", done: false, createdAt: "2026-12-21T00:00:00.000Z" }),
+    );
+  });
+
+  it("lists only entries whose identity is not among the seen ones", () => {
+    const old: SessionTodoItem = { text: "旧的", done: false, createdAt: NOW };
+    const added: SessionTodoItem = { text: "新加的", done: false, createdAt: NOW };
+    const seen = [todoIdentity(old)];
+    expect(newTodosSince(seen, [old, added])).toEqual([added]);
+    expect(newTodosSince(seen, [old])).toEqual([]);
+    expect(newTodosSince(seen, [added])).toEqual([added]);
+  });
+
+  it("counts duplicated identities as a multiset", () => {
+    const entry: SessionTodoItem = { text: "同名", done: false };
+    const key = todoIdentity(entry);
+    expect(newTodosSince([key], [entry, { ...entry }])).toEqual([{ ...entry }]);
+    expect(newTodosSince([key, key], [entry, { ...entry }])).toEqual([]);
   });
 });

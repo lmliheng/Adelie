@@ -48,6 +48,7 @@ const INSTALL_STATE: Record<string, string> = {
   "penguin.pinnedSessions.default_project": '["session-1"]',
   "penguin.sessionOrder.default_project.workspace": '["session-1"]',
   "penguin.sessionSeen.default_project": '{"session-1":"2026-08-26T00:00:00Z"}',
+  "penguin.todosSeen.session-1": '["2026-12-20T00:00:00.000Z\\u0000first entry"]',
   "penguin.groupOrder.default_project.workspace": '["/srv/app"]',
   "penguin.sidebarCollapsedGroups.default_project": '["/srv/app"]',
   "penguin.sidebarPinnedGroups.default_project": '["/srv/app"]',

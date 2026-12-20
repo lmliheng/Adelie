@@ -57,6 +57,12 @@ async function seedTodos(page, sessionId, texts) {
   expect(res.ok(), "seed todos").toBeTruthy();
 }
 
+/** Open the pop-up to-do card from its toolbar button. */
+async function openTodos(page) {
+  await page.getByTestId("session-todos-toggle").click();
+  await expect(page.getByTestId("session-todos")).toBeVisible();
+}
+
 /** Two titled conversations, each with its own list. */
 async function seedPair(page) {
   const projects = await (await page.request.get(`${BASE}/api/projects`)).json();
@@ -77,11 +83,15 @@ test("opening another conversation swaps the 待做 list with it", async ({ page
 
   await page.goto(`/chat/${first}`);
   const sidebar = page.getByRole("complementary");
+  await openTodos(page);
   const card = page.getByTestId("session-todos");
   await expect(card.getByText("甲的第一条")).toBeVisible();
 
   await sidebar.locator("li", { hasText: secondTitle }).first().click();
   await expect(page).toHaveURL(new RegExp(second));
+  // Switching conversations puts the pop-up away; it opens again on the new list.
+  await expect(card).toHaveCount(0);
+  await openTodos(page);
 
   await expect(card.getByText("乙的唯一一条")).toBeVisible();
   await expect(card.getByText("甲的第一条")).toHaveCount(0);
@@ -100,6 +110,7 @@ test("a write answered after the switch does not take over the new list", async 
 
   await page.goto(`/chat/${first}`);
   const sidebar = page.getByRole("complementary");
+  await openTodos(page);
   const card = page.getByTestId("session-todos");
   await expect(card.getByText("甲的第一条")).toBeVisible();
 
@@ -108,6 +119,7 @@ test("a write answered after the switch does not take over the new list", async 
   // …and open the second one before that tick's answer comes back.
   await sidebar.locator("li", { hasText: secondTitle }).first().click();
   await expect(page).toHaveURL(new RegExp(second));
+  await openTodos(page);
   await expect(card.getByText("乙的唯一一条")).toBeVisible();
 
   // The late answer belongs to the conversation it was written for, which is no longer open.
@@ -133,11 +145,13 @@ test("a read that fails shows the reason, not the previous conversation's list",
 
   await page.goto(`/chat/${first}`);
   const sidebar = page.getByRole("complementary");
+  await openTodos(page);
   const card = page.getByTestId("session-todos");
   await expect(card.getByText("甲的第一条")).toBeVisible();
 
   await sidebar.locator("li", { hasText: secondTitle }).first().click();
   await expect(page).toHaveURL(new RegExp(second));
+  await openTodos(page);
 
   await expect(card.getByText("没能读到这个会话的待做清单", { exact: false })).toBeVisible();
   await expect(card.getByText("甲的第一条")).toHaveCount(0);
