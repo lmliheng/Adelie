@@ -5412,6 +5412,18 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       列表照旧不变；现在经 `refusalText` 说成读者的语言、写明是哪种动作和结果，过期的
       404 / 409 仍照旧吞掉（刷新会显示真实结果）。见「第四百九十九轮」一节。
 
+- [x] **7.366 「打开系统设置」被拒时，原因留在「无法读取此文件夹」框里，不再只弹通知**
+      （**2026-12-20 第五百零一轮**落地，提交见「已完成的轮次」；`packages/web` 的
+      `workspace-finder-model.ts` 新增 `openSettingsRefused` 纯函数（经 `refusalText` 本地化，
+      说明文件夹仍需要手动放行）、`workspace-finder.tsx` 把 `openPrivacySettings` 失败从
+      `toastError` 换成同一个框内拒绝槽（`accessRefusal` 改名 `boxRefusal`，元素标识
+      `finder-box-refusal`，随 `view.path` 记、下一次尝试或重读文件夹时清掉）+ 两本词典补
+      `chat.finder.settingsRefused` + `test/workspace-finder.test.ts` 补 4 条 + 新 e2e
+      `e2e/finder-settings-refusal.spec.mjs`（旧 `finder-access-refusal.spec.mjs` 跟上新标识）
+      + changelog 一对，**不碰接口、无新依赖**）：Workspace 选择器的无法读取框里，
+      「打开系统设置」请求本身被拒时原先只有一条六秒后自己消失的 toast，框和按钮看上去毫无
+      变化；现在句子写在框里、保持不动的按钮旁边，壳接受后清掉。见「第五百零一轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8798,6 +8810,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-20 | 7.363 | **应用中心的写入被拒时，原因留在页面上，不再只弹通知（隐藏 / 恢复与排布）**（不是移植：新增 `packages/web/src/features/apps/apps-write-refusal.ts` 纯函数（经 `refusalText` 本地化，三种写入各有句子）+ `features/apps/apps-page.tsx` 把三处 `toastError` 换成页面顶部的危险色 `Notice`（`role="alert"`，留到下一次尝试或切换 Project；排列被拒仍重读服务端保存的顺序）+ 两本词典的 `apps.arrangeRefused` / `hideRefused` / `restoreRefused`（替换 `arrangeFailed`）+ 新单测 `test/apps-write-refusal.test.ts`（6 条，含中英、本地句子、兜底）+ changelog 一对，**不碰接口、无新依赖**）：应用中心页的排列保存、隐藏与重新显示被拒时原先只有一条六秒后自己消失的 toast，页面照旧不变；现在经 `refusalText` 说成读者的语言、写明是哪种写入和哪一张应用 | `prettier --check` 7 个改动文件干净 · `oxlint` 3 个改动源码 / 测试文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **400 文件 / 4386 通过 + 2 跳过**（较上轮 4380 +6，正是本轮新单测文件；`apps-write-refusal.test.ts` **6 passed**） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件 · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r498`、端口 **9017**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`；新建项目 `prober498-apps` 与 `default_agent` 并写三个工作流清单（看板 / 演示 / 隐藏应用，后者 `show:false`），`/apps` 选中该项目后：把 `PUT …/app-center/layout` 答成 500 `internal` 英文原话、拖第一格到第二格 → 页面顶部逐字出现「排列没能保存，仍是原来的顺序：服务器内部错误，请稍后重试。」（不含英文原话），等 6.5 秒仍在；把看板的 `PATCH …/app-center` 答成 500 → 出现「没能把「看板」从应用中心隐藏，它还在列表里：服务器内部错误，请稍后重试。」且 6.5 秒仍在，放开拦截再按 → 看板真的进已隐藏区、句子清掉；对隐藏应用的恢复同样被拒时出现「没能重新显示「隐藏应用」，它还在已隐藏的应用里：服务器内部错误，请稍后重试。」（6.5 秒仍在），放开后恢复成功、句子清掉；`layoutPutHits: 1` / `hidePatchHits: 1` / `restorePatchHits: 1`，`consoleErrors: []`、`pageErrors: []`（`consoleWanted` 只有既有的 `/machines` 403 与故意造的三个 500）；截图 `r498/shots/arrange-refused-zh.png` / `hide-refused-zh.png` / `restore-refused-zh.png` / `restored-zh.png` 肉眼看过提示条落在页头下方、无裁切与布局破坏 · 端口只用 9017（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r498`，探针与截图在 scratchpad 的 `r498/` 下 | 1eb9bef0e |
 | 2026-12-20 | 7.364 | **后台进程的停止 / 移除 / 清除被拒时，原因留在详情卡片里，不再只弹通知**（不是移植：新增 `packages/web/src/features/chat/process-list.ts` 的 `processActionRefused`（经 `refusalText` 本地化，`stop` / `remove` / `clear` 三种动作各有句子）+ `features/chat/chat-page.tsx` 把进程操作失败从 `toastError` 换成详情卡片底部的 `p[data-testid="process-refusal"][role="alert"]`（留到下一次尝试或切换 Session，并按 Session id 隔离）+ 两本词典的 `chat.processStopRefused` / `processRemoveRefused` / `processClearExitedRefused` + `test/process-list.test.ts` 补 4 条（三种动作不落英文原话、本地句子、兜底、英文界面）+ changelog 一对，**不碰接口、无新依赖**）：Session 详情卡片后台进程列表的「停止」/「移除」/「清除已退出」被拒时原先只有一条几秒后自己消失的 toast，列表照旧不变；现在经 `refusalText` 说成读者的语言、写明是哪种动作和结果，过期的 404 / 409 仍照旧吞掉 | `prettier --check` 7 个改动文件干净 · `oxlint` 3 个改动源码 / 测试文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **400 文件 / 4390 通过 + 2 跳过**（较上轮 4386 +4，正是本轮新用例；`process-list.test.ts` **11 passed**） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件 · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r499`、端口 **9019**（mock 模型 9025）、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`；新建项目 `prober499-procs` 与 `default_agent`、把模型指向 e2e mock，发 `background pair test` 得到 `sleep 600`（运行中）与 `sleep 0.5`（已退出）两行：把 `POST …/processes/:id/kill` 答成 500 `internal` 英文原话、点「停止」→ 卡片底部逐字出现「没能停止这个后台进程，它仍在运行：服务器内部错误，请稍后重试。」（不含英文原话），6.5 秒后仍在；放开拦截再点 → 行消失、句子清掉；把 `DELETE …/processes/:id` 答成 500、点「移除」→ 「没能移除这条已退出的进程，它仍在列表里：服务器内部错误，请稍后重试。」（6.5 秒仍在）；再点「清除已退出」→ 句子换成「没能清除已退出的进程，列表仍保持原样：服务器内部错误，请稍后重试。」（6.5 秒仍在）；放开拦截后清除成功、整个「会话进程」区消失、句子清掉，`GET /api/sessions/:id/processes` 为空；`hits: {post: 1, delete: 2}`，`consoleErrors: []`、`pageErrors: []`（`consoleWanted` 只有既有的 `/machines` 403 与故意造的三个 500）；截图 `r499/shots/stop-refused-zh.png` / `remove-refused-zh.png` / `clear-refused-zh.png` / `cleared-zh.png` 肉眼看过红字落在进程列表下方的卡片底部、无裁切与布局破坏 · 端口只用 9019 / 9025（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r499`，探针与截图在 scratchpad 的 `r499/` 下 | af5c737d3 |
 | 2026-12-20 | 7.365 | **「允许访问」被拒时，原因留在「无法读取此文件夹」框里，不再只弹通知**（不是移植：`packages/web/src/features/chat/workspace-finder-model.ts` 新增 `accessAskRefused`（经 `refusalText` 本地化）+ `features/chat/workspace-finder.tsx` 把 `requestDirAccess` 的非 `shell_unreachable` / `desktop_shell_only` 拒绝从 `toastError` 换成框内 `p[data-testid="finder-access-refusal"][role="alert"]`（随 `view.path` 记、下一次尝试或重新读文件夹时清掉）+ 两本词典的 `chat.finder.accessRefused` + `test/workspace-finder.test.ts` 补 4 条（中英、本地句子、兜底）+ 新 e2e `e2e/finder-access-refusal.spec.mjs` + changelog 一对，**不碰接口、无新依赖**）：Workspace 选择器的无法读取框里，「允许访问」请求本身被拒时原先只有一条六秒后自己消失的 toast，框和按钮看上去毫无变化；现在句子写在框里、按钮旁边，重试获准后清掉 | `prettier --write` / `oxlint` 3 个源码与测试文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **400 文件 / 4394 通过 + 2 跳过**（较上轮 4390 +4，正是本轮新单测；`workspace-finder.test.ts` **37 passed**） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件 · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r500-pass*`、端口 **9021**（mock 模型 9022）、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`、Electron/Mac UA；`page.route` 把目录列表的 `platform` 写成 `darwin`、目标文件夹答 403 `dir_permission_denied`、`POST …/dirs/access` 答 500 `internal` 英文原话：点「允许访问」→ 框内逐字出现「没能向系统申请访问这个文件夹，它仍然读不了：服务器内部错误，请稍后重试。」（不含英文原话），通知区 **0** 个按钮，7 秒后仍在；放开拦截答 200 `granted:true` 再点 → 列出 `inside`、句子清掉、`accessAskHits: 2`；app 自身 `consoleErrors: []`、`pageErrors: []`（仅浏览器对刻意撞出的 403 / 500 打的 `Failed to load resource`） · **反证（真界面，改前组件）**：`git show HEAD:…/workspace-finder.tsx` 换回 + 重建 web + 同一 spec → **1 failed**（`finder-access-refusal` 不存在，只剩 toast）；从留底拷回（sha256 `af95afa2…` 一致）+ 重建 → 1 passed · **相邻回归**：`finder-access-refusal` + `finder-address-refusal` ×2 + `finder-delete-folder-refusal` ×2 + `finder-new-folder-refusal` ×2 **7 passed（45.2s）** · 截图 `r500/shot/shots/access-refused-zh.png` 肉眼看过拒绝句落在黄色框内按钮下一行、无裁切与布局破坏 · 端口只用 9021–9024（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r500-*`，探针与截图在 scratchpad 的 `r500/` 下 | 988b2e001 |
+| 2026-12-20 | 7.366 | **「打开系统设置」被拒时，原因留在「无法读取此文件夹」框里，不再只弹通知**（不是移植：`packages/web/src/features/chat/workspace-finder-model.ts` 新增 `openSettingsRefused`（经 `refusalText` 本地化）+ `features/chat/workspace-finder.tsx` 把 `openPrivacySettings` 失败从 `toastError` 换成同一个框内拒绝槽（`accessRefusal` 改名 `boxRefusal`，元素标识 `p[data-testid="finder-box-refusal"][role="alert"]`，随 `view.path` 记、下一次尝试或重新读文件夹时清掉）+ 两本词典的 `chat.finder.settingsRefused` + `test/workspace-finder.test.ts` 补 4 条（中英、本地句子、兜底）+ 新 e2e `e2e/finder-settings-refusal.spec.mjs`（旧 spec 跟上新标识）+ changelog 一对，**不碰接口、无新依赖**）：Workspace 选择器的无法读取框里，「打开系统设置」请求本身被拒时原先只有一条六秒后自己消失的 toast，框和按钮看上去毫无变化；现在句子写在框里、保持不动的按钮旁边，壳接受后清掉 | `prettier --write` / `oxlint` 3 个源码与测试文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **400 文件 / 4398 通过 + 2 跳过**（较上轮 4394 +4，正是本轮新用例；`workspace-finder.test.ts` **41 passed**） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件 · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r501-pass*` 与 `r501-shot`、端口 **9021**（mock 模型 9022）与 **9023 / 9024**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`、Electron/Mac UA；`page.route` 把目录列表的 `platform` 写成 `darwin`、目标文件夹答 403 `dir_permission_denied`、`POST …/dirs/access` 答 `{granted:false, packaged:true}` 让框出现「打开系统设置」：把 `POST /api/desktop/privacy-settings` 答 500 `internal` 英文原话、点「打开系统设置」→ 框内逐字出现「没能打开系统设置，仍需要手动放行这个文件夹：服务器内部错误，请稍后重试。」（不含英文原话），通知区 **0** 个按钮，7 秒后仍在；放开拦截答 204 再点 → 句子清掉、`settingsHits: 2`；app 自身 `consoleErrors: []`、`pageErrors: []`（仅浏览器对刻意撞出的 403 / 500 打的 `Failed to load resource`） · **相邻回归**：新 spec + `finder-access-refusal` 1 + `finder-address-refusal` 2 + `finder-delete-folder-refusal` 2 + `finder-new-folder-refusal` 2 **8 passed（56.2s）** · 截图 `r501/shot/shots/settings-refused-zh.png` 肉眼看过拒绝句落在黄色框内按钮下一行、无裁切与布局破坏 · 端口只用 9021–9024（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r501-*`，探针与截图在 scratchpad 的 `r501/` 下 | d1ab7d0dd |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -47207,3 +47220,75 @@ e2e + changelog 一对，不碰接口、无新依赖）：
 
 **提交**：代码、测试、changelog 与新 spec **`988b2e001`**；台账（条目 7.365、上表那一行、
 本节）随本文件另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第五百零一轮：「打开系统设置」被拒时，原因留在「无法读取此文件夹」框里（2026-12-20，条目 7.366）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `212bd477c`（第五百轮台账）；
+`git fetch origin && git merge --ff-only origin/main` 报 `Already up to date`。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、本机部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、
+`packages/docs/**` 与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、
+3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节清单到 7.364 全勾（7.365
+记在上表与上一节）。上一轮末尾点名的下一轮候选第一条就是 `workspace-finder.tsx` 的
+`openPrivacySettings`：同一只「无法读取此文件夹」框里，「打开系统设置」请求失败时仍只弹一条
+六秒后自己消失的 toast，框和按钮看上去毫无变化。
+
+**做了什么**（web 源码 2 个文件 + 新导出纯函数 1 个 + 两本词典 + 既有单测补 4 条 + 1 个新 e2e +
+旧 e2e 跟上标识 + changelog 一对，不碰接口、无新依赖）：
+
+- `packages/web/src/features/chat/workspace-finder-model.ts`：新增 `openSettingsRefused(error)`，
+  经 `refusalText` 把错误读成读者的语言，用 `S.chat.finder.settingsRefused(reason)` 说明系统设置
+  没能打开、文件夹仍需要手动放行。
+- `packages/web/src/features/chat/workspace-finder.tsx`：`openSystemSettings` 的失败从
+  `toastError` 改成写进框内同一个拒绝槽（`accessRefusal` 改名 `boxRefusal`，注释与元素标识
+  `finder-box-refusal` 一起调整）；每次尝试先清掉旧句子，随 `view.path` 记；框与按钮保持不动。
+  删掉不再使用的 `toastError` 导入，文件头那段拒绝规则补上这一处。
+- `packages/web/src/lib/strings.ts` 与 `strings-en.ts`：`chat.finder` 补 `settingsRefused`。
+- `packages/web/test/workspace-finder.test.ts`：补 4 条 —— 服务端错误码落本地句子且不含英文原话、
+  本地自己抛出的句子保留、空值兜底、英文界面（共 41 条）。
+- `packages/web/e2e/finder-settings-refusal.spec.mjs`：真服务端上摆出 macOS 桌面壳的框（目录列表
+  `platform: darwin`、目标文件夹 403 `dir_permission_denied`、Electron/Mac UA、
+  `POST /dirs/access` 答 `{granted:false, packaged:true}` 让「打开系统设置」出现、
+  `POST /api/desktop/privacy-settings` 答 500 `internal`），断言句子落在框里、通知区无按钮、
+  7 秒后仍在、壳接受 204 后清掉，app 自身无 console error / pageerror。
+- `packages/web/e2e/finder-access-refusal.spec.mjs`：元素标识跟上 `finder-box-refusal`。
+- changelog 一对 `changelog/unreleased/2026-12-20-finder-settings-refusal-in-place{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- `prettier --write` 7 个改动文件 unchanged（`workspace-finder.test.ts` 被格式化后无额外语义变化）、
+  `oxlint` 3 个改动源码 / 测试文件 **0 警告 0 错误**、`git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，
+  220 接口 / 663 类型）。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** ·
+  ui **133 / 1123** · cli **42 / 586** · web **400 文件 / 4398 通过 + 2 跳过**（较上轮 4394 +4，
+  正是本轮新用例；`workspace-finder.test.ts` **41 passed**） · server（`--maxWorkers=3`）
+  **242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件（exit 0）。
+- 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）。
+- **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r501-pass`、端口 **9021**
+  （e2e mock 模型 **9022**）、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、
+  `ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`；
+  新 spec 单独真跑：点「打开系统设置」→ 框内逐字出现「没能打开系统设置，仍需要手动放行这个文件夹：
+  服务器内部错误，请稍后重试。」（不含英文原话），通知区 **0** 个按钮，7 秒后仍在；放开拦截答 204
+  再点 → 句子清掉、`settingsHits: 2`；app 自身 `consoleErrors: []`、`pageErrors: []`（仅浏览器对
+  刻意撞出的 403 / 500 打的 `Failed to load resource`）。
+- **相邻回归**：新 spec + `finder-access-refusal` 1 + `finder-address-refusal` 2 +
+  `finder-delete-folder-refusal` 2 + `finder-new-folder-refusal` 2 **8 passed（56.2s）**。
+- 截图 `r501/shot/shots/settings-refused-zh.png` 肉眼看过拒绝句落在黄色框内按钮下一行、无裁切
+  与布局破坏；`r501/shot/shot-result.json` 里 `refusalBox` 为 516×16、`refusalAfter7s` 仍在、
+  `consoleErrors: []`。
+- 端口只用 9021–9024（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r501-*`，探针与截图在 scratchpad 的 `r501/` 下。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+- 下一轮候选：继续在 `packages/web/src` 里扫仍走 `toastError` 的写入 ——
+  `chat-input.tsx` 的附件失败（`attachmentsFailed`）以及 `chat-page.tsx` 的思考等级切换压缩失败
+  兜底；动手前先核哪一处界面上还有可留句子的位置。
+
+**提交**：代码、测试、changelog 与新 spec **`d1ab7d0dd`**；台账（条目 7.366、上表那一行、本节）
+随本文件另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
