@@ -5424,6 +5424,19 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       「打开系统设置」请求本身被拒时原先只有一条六秒后自己消失的 toast，框和按钮看上去毫无
       变化；现在句子写在框里、保持不动的按钮旁边，壳接受后清掉。见「第五百零一轮」一节。
 
+- [x] **7.369 附件上传失败时按发送，原因留在输入框卡片上方，不再只弹通知**
+      （**2026-12-20 第五百零四轮**落地，提交见「已完成的轮次」；`packages/web` 的
+      `features/chat/attachment-refusal.ts` 新增 `failedUploadRefusal` 纯函数、`chat-input.tsx`
+      把按发送遇到失败上传时的 `toastError` 换成卡片上方的
+      `p[data-testid="attachment-send-refusal"][role="alert"]`（上传重试成功或移除失败图片后清掉）
+      + `test/attachment-refusal.test.ts` 补 2 条 + 新 e2e `e2e/attachment-send-refusal.spec.mjs`
+      + changelog 一对，**不碰接口、无新依赖、无新文案**）：图片上传失败时按发送什么也没发、
+      失败小图与重试按钮原样留着，原先只有一条六秒后消失的 toast 说明；现在句子留在卡片上方，
+      直到重试成功或移除那张图片。见「第五百零四轮」一节。
+      （空号说明：HEAD 上的 `9214a24af`（待做清单移到对话右侧方形卡片、完成一条即通知）与
+      `b07ac8a84`（待做改成工具栏弹出的悬浮卡片、新增待做亮红点）是另一条线的两笔、都没有落
+      台账行，条目号 7.367 / 7.368 与轮次号 502 / 503 留空给它们补记。）
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8811,6 +8824,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-20 | 7.364 | **后台进程的停止 / 移除 / 清除被拒时，原因留在详情卡片里，不再只弹通知**（不是移植：新增 `packages/web/src/features/chat/process-list.ts` 的 `processActionRefused`（经 `refusalText` 本地化，`stop` / `remove` / `clear` 三种动作各有句子）+ `features/chat/chat-page.tsx` 把进程操作失败从 `toastError` 换成详情卡片底部的 `p[data-testid="process-refusal"][role="alert"]`（留到下一次尝试或切换 Session，并按 Session id 隔离）+ 两本词典的 `chat.processStopRefused` / `processRemoveRefused` / `processClearExitedRefused` + `test/process-list.test.ts` 补 4 条（三种动作不落英文原话、本地句子、兜底、英文界面）+ changelog 一对，**不碰接口、无新依赖**）：Session 详情卡片后台进程列表的「停止」/「移除」/「清除已退出」被拒时原先只有一条几秒后自己消失的 toast，列表照旧不变；现在经 `refusalText` 说成读者的语言、写明是哪种动作和结果，过期的 404 / 409 仍照旧吞掉 | `prettier --check` 7 个改动文件干净 · `oxlint` 3 个改动源码 / 测试文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **400 文件 / 4390 通过 + 2 跳过**（较上轮 4386 +4，正是本轮新用例；`process-list.test.ts` **11 passed**） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件 · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r499`、端口 **9019**（mock 模型 9025）、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`；新建项目 `prober499-procs` 与 `default_agent`、把模型指向 e2e mock，发 `background pair test` 得到 `sleep 600`（运行中）与 `sleep 0.5`（已退出）两行：把 `POST …/processes/:id/kill` 答成 500 `internal` 英文原话、点「停止」→ 卡片底部逐字出现「没能停止这个后台进程，它仍在运行：服务器内部错误，请稍后重试。」（不含英文原话），6.5 秒后仍在；放开拦截再点 → 行消失、句子清掉；把 `DELETE …/processes/:id` 答成 500、点「移除」→ 「没能移除这条已退出的进程，它仍在列表里：服务器内部错误，请稍后重试。」（6.5 秒仍在）；再点「清除已退出」→ 句子换成「没能清除已退出的进程，列表仍保持原样：服务器内部错误，请稍后重试。」（6.5 秒仍在）；放开拦截后清除成功、整个「会话进程」区消失、句子清掉，`GET /api/sessions/:id/processes` 为空；`hits: {post: 1, delete: 2}`，`consoleErrors: []`、`pageErrors: []`（`consoleWanted` 只有既有的 `/machines` 403 与故意造的三个 500）；截图 `r499/shots/stop-refused-zh.png` / `remove-refused-zh.png` / `clear-refused-zh.png` / `cleared-zh.png` 肉眼看过红字落在进程列表下方的卡片底部、无裁切与布局破坏 · 端口只用 9019 / 9025（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r499`，探针与截图在 scratchpad 的 `r499/` 下 | af5c737d3 |
 | 2026-12-20 | 7.365 | **「允许访问」被拒时，原因留在「无法读取此文件夹」框里，不再只弹通知**（不是移植：`packages/web/src/features/chat/workspace-finder-model.ts` 新增 `accessAskRefused`（经 `refusalText` 本地化）+ `features/chat/workspace-finder.tsx` 把 `requestDirAccess` 的非 `shell_unreachable` / `desktop_shell_only` 拒绝从 `toastError` 换成框内 `p[data-testid="finder-access-refusal"][role="alert"]`（随 `view.path` 记、下一次尝试或重新读文件夹时清掉）+ 两本词典的 `chat.finder.accessRefused` + `test/workspace-finder.test.ts` 补 4 条（中英、本地句子、兜底）+ 新 e2e `e2e/finder-access-refusal.spec.mjs` + changelog 一对，**不碰接口、无新依赖**）：Workspace 选择器的无法读取框里，「允许访问」请求本身被拒时原先只有一条六秒后自己消失的 toast，框和按钮看上去毫无变化；现在句子写在框里、按钮旁边，重试获准后清掉 | `prettier --write` / `oxlint` 3 个源码与测试文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **400 文件 / 4394 通过 + 2 跳过**（较上轮 4390 +4，正是本轮新单测；`workspace-finder.test.ts` **37 passed**） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件 · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r500-pass*`、端口 **9021**（mock 模型 9022）、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`、Electron/Mac UA；`page.route` 把目录列表的 `platform` 写成 `darwin`、目标文件夹答 403 `dir_permission_denied`、`POST …/dirs/access` 答 500 `internal` 英文原话：点「允许访问」→ 框内逐字出现「没能向系统申请访问这个文件夹，它仍然读不了：服务器内部错误，请稍后重试。」（不含英文原话），通知区 **0** 个按钮，7 秒后仍在；放开拦截答 200 `granted:true` 再点 → 列出 `inside`、句子清掉、`accessAskHits: 2`；app 自身 `consoleErrors: []`、`pageErrors: []`（仅浏览器对刻意撞出的 403 / 500 打的 `Failed to load resource`） · **反证（真界面，改前组件）**：`git show HEAD:…/workspace-finder.tsx` 换回 + 重建 web + 同一 spec → **1 failed**（`finder-access-refusal` 不存在，只剩 toast）；从留底拷回（sha256 `af95afa2…` 一致）+ 重建 → 1 passed · **相邻回归**：`finder-access-refusal` + `finder-address-refusal` ×2 + `finder-delete-folder-refusal` ×2 + `finder-new-folder-refusal` ×2 **7 passed（45.2s）** · 截图 `r500/shot/shots/access-refused-zh.png` 肉眼看过拒绝句落在黄色框内按钮下一行、无裁切与布局破坏 · 端口只用 9021–9024（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r500-*`，探针与截图在 scratchpad 的 `r500/` 下 | 988b2e001 |
 | 2026-12-20 | 7.366 | **「打开系统设置」被拒时，原因留在「无法读取此文件夹」框里，不再只弹通知**（不是移植：`packages/web/src/features/chat/workspace-finder-model.ts` 新增 `openSettingsRefused`（经 `refusalText` 本地化）+ `features/chat/workspace-finder.tsx` 把 `openPrivacySettings` 失败从 `toastError` 换成同一个框内拒绝槽（`accessRefusal` 改名 `boxRefusal`，元素标识 `p[data-testid="finder-box-refusal"][role="alert"]`，随 `view.path` 记、下一次尝试或重新读文件夹时清掉）+ 两本词典的 `chat.finder.settingsRefused` + `test/workspace-finder.test.ts` 补 4 条（中英、本地句子、兜底）+ 新 e2e `e2e/finder-settings-refusal.spec.mjs`（旧 spec 跟上新标识）+ changelog 一对，**不碰接口、无新依赖**）：Workspace 选择器的无法读取框里，「打开系统设置」请求本身被拒时原先只有一条六秒后自己消失的 toast，框和按钮看上去毫无变化；现在句子写在框里、保持不动的按钮旁边，壳接受后清掉 | `prettier --write` / `oxlint` 3 个源码与测试文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **400 文件 / 4398 通过 + 2 跳过**（较上轮 4394 +4，正是本轮新用例；`workspace-finder.test.ts` **41 passed**） · server（`--maxWorkers=3`）**242 文件 / 3457 通过 + 6 跳过** · hmr 无测试文件 · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r501-pass*` 与 `r501-shot`、端口 **9021**（mock 模型 9022）与 **9023 / 9024**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`、Electron/Mac UA；`page.route` 把目录列表的 `platform` 写成 `darwin`、目标文件夹答 403 `dir_permission_denied`、`POST …/dirs/access` 答 `{granted:false, packaged:true}` 让框出现「打开系统设置」：把 `POST /api/desktop/privacy-settings` 答 500 `internal` 英文原话、点「打开系统设置」→ 框内逐字出现「没能打开系统设置，仍需要手动放行这个文件夹：服务器内部错误，请稍后重试。」（不含英文原话），通知区 **0** 个按钮，7 秒后仍在；放开拦截答 204 再点 → 句子清掉、`settingsHits: 2`；app 自身 `consoleErrors: []`、`pageErrors: []`（仅浏览器对刻意撞出的 403 / 500 打的 `Failed to load resource`） · **相邻回归**：新 spec + `finder-access-refusal` 1 + `finder-address-refusal` 2 + `finder-delete-folder-refusal` 2 + `finder-new-folder-refusal` 2 **8 passed（56.2s）** · 截图 `r501/shot/shots/settings-refused-zh.png` 肉眼看过拒绝句落在黄色框内按钮下一行、无裁切与布局破坏 · 端口只用 9021–9024（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r501-*`，探针与截图在 scratchpad 的 `r501/` 下 | d1ab7d0dd |
+| 2026-12-20 | 7.369 | **附件上传失败时按发送，原因留在输入框卡片上方，不再只弹通知**（不是移植：`packages/web/src/features/chat/attachment-refusal.ts` 新增 `failedUploadRefusal` 纯函数（经 `S.chat.attachmentsFailed` 按当前语言作答，零失败返 `null`）+ `features/chat/chat-input.tsx` 把 `tray.failed > 0` 时的 `toastError` 换成卡片上方 `p[data-testid="attachment-send-refusal"][role="alert"]`（重试成功或移除失败图片后清掉，下一次按发送重答）+ `test/attachment-refusal.test.ts` 补 2 条 + 新 e2e `e2e/attachment-send-refusal.spec.mjs`（2 条）+ changelog 一对，**不碰接口、无新依赖、无新文案**）：输入框里还有图片停在上传失败时按发送什么也没发、失败小图与重试按钮原样留着，原先只有一条六秒后消失的 toast 说明；现在句子留在卡片上方，直到重试成功或移除那张图片。空号说明：HEAD 上的 `9214a24af` 与 `b07ac8a84` 是另一条线的两笔待做改动、没有落台账行，条目号 7.367 / 7.368 与轮次号 502 / 503 留空给它们补记 | `prettier --write` / `--check` 6 个改动文件干净 · `oxlint` 4 个改动源码 / 测试 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **400 文件 / 4410 通过 + 2 跳过**（较上轮 4398 +12；含本轮新单测 2 条与 HEAD 上待做两笔带来的 10 条） · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r502-pass*` 与 `r502-shot`、端口 **9031 / 9032** 与 **9033 / 9034**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`；`page.route` 把 `POST /api/me/uploads` 答 500 `text/plain`、选一张 1px PNG 等重试按钮出现、填文字后点发送 → 卡片上方逐字出现「有附件未能上传，重试或移除后再发送。」（通知区不含这句话）、`tasksAfterBlockedSend: 0`、7 秒后仍在；解除拦截点重试 → 句子清掉、`uploadsAfterRetry: 2`，再点发送 → `tasksAfterRetrySend: 1`；`consoleErrors: []`、`pageErrors: []`（仅浏览器对刻意撞出的 500 打的 `Failed to load resource`） · **新 spec 真跑**：`attachment-send-refusal` **2 passed（17.9s）**；**相邻回归**（新 spec + `attachment-refusal` 2 条）**4 passed（30.0s）** · **反证（改前源码 + 重建 web）**：两处源码退回 `HEAD` 重建后同 spec **2 failed**（找不到 `attachment-send-refusal`，只剩 toast）；从留底拷回（sha256 `5e5f7e7a…` / `6326d624…` 一致）+ 重建 → 4 passed · 截图 `r502/shot/shots/send-refused-zh.png` 肉眼看过拒绝句落在卡片上方、无裁切与布局破坏（768×16） · 端口只用 9031–9034（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r502-*`，探针与截图在 scratchpad 的 `r502/` 下 | 49c4405f9 |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -47291,4 +47305,79 @@ e2e + changelog 一对，不碰接口、无新依赖）：
   兜底；动手前先核哪一处界面上还有可留句子的位置。
 
 **提交**：代码、测试、changelog 与新 spec **`d1ab7d0dd`**；台账（条目 7.366、上表那一行、本节）
+随本文件另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第五百零四轮：附件上传失败时按发送，原因留在输入框卡片上方（2026-12-20，条目 7.369）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `b07ac8a84`（另一条线的待做悬浮卡片改动）；
+`git fetch origin && git merge --ff-only origin/main` 报 `Already up to date`。HEAD 上两笔
+`9214a24af` / `b07ac8a84`（待做清单的方形卡片 / 悬浮卡片与完成通知）没有落台账行，本轮按空号惯例
+把条目号 7.367 / 7.368 与轮次号 502 / 503 留给它们补记。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、本机部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、
+`packages/docs/**` 与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、
+3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节清单到 7.366 全勾（两笔待做
+改动未记在清单里）。上一轮末尾点名的下一轮候选第一条就是 `chat-input.tsx` 的附件失败
+（`attachmentsFailed`）：有一张暂存图片停在上传失败状态时按发送什么也不会发出去，失败小图与它的
+重试按钮原样留在卡片里，原先只有一条六秒后自己消失的 toast 说明原因。
+
+**做了什么**（web 源码 2 个文件 + 纯函数 1 个 + 既有单测补 2 条 + 1 个新 e2e + changelog 一对，
+不碰接口、无新依赖、无新文案）：
+
+- `packages/web/src/features/chat/attachment-refusal.ts`：新增 `failedUploadRefusal(failed)`，失败数
+  大于零时返回 `S.chat.attachmentsFailed`（两本词典既有句子），为零时返回 `null`；文件头补上这
+  第二种拒绝的说明。
+- `packages/web/src/features/chat/chat-input.tsx`：新增 `uploadSendRefusal` 状态；`send()` 在
+  `tray.failed > 0` 时不再 `toastError`，改为写进这个拒绝槽并把句子画在输入框卡片上方
+  （`p[data-testid="attachment-send-refusal"][role="alert"]`、两行截断 + 悬停看全文）；
+  失败图片数归零（重试成功或移除该小图）时清掉，下一次能发出去的发送也会先清掉；删掉不再使用的
+  `toastError` 导入。
+- `packages/web/test/attachment-refusal.test.ts`：补 2 条 —— 零失败返回 `null`、中英两种语言下
+  都返回各自的 `attachmentsFailed` 句子（该文件共 9 条）。
+- `packages/web/e2e/attachment-send-refusal.spec.mjs`：真服务端上把 `POST /api/me/uploads` 用
+  `page.route` 答 500，选一张 1px PNG 等重试按钮出现，填文字点发送 → 卡片上方逐字出现
+  「有附件未能上传，重试或移除后再发送。」、通知区不含这句、没有发出任何 `/tasks` 请求、7 秒后
+  仍在；解除拦截点重试 → 句子清掉、共 2 次上传、再点发送发出 1 次任务；第二条用例验证移除失败
+  图片后句子清掉（2 条都过）。
+- changelog 一对 `changelog/unreleased/2026-12-20-attachment-send-refusal-in-place{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- `prettier --write` / `--check` 6 个改动文件干净；`oxlint` 4 个改动源码 / 测试 / spec 文件
+  **0 警告 0 错误**；`git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，
+  220 接口 / 663 类型）。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** ·
+  ui **133 / 1123** · cli **42 / 586** · web **400 文件 / 4410 通过 + 2 跳过**（较上轮 4398 +12；
+  含本轮新单测 2 条与 HEAD 上待做两笔带来的 10 条） · server（`--maxWorkers=3`）**242 文件 /
+  3459 通过 + 6 跳过** · hmr 无测试文件（exit 0）。
+- 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）。
+- **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r502-pass2`（spec）与 `r502-shot`
+  （截图）、端口 **9031 / 9032** 与 **9033 / 9034**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、
+  `ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`；
+  新 spec 2 passed（17.9s）；截图画廊的 1px PNG 上传被 `page.route` 拒成 500 后按发送：
+  卡片上方出现「有附件未能上传，重试或移除后再发送。」（`refusalBox` 768×16），通知区只有「关闭」
+  没有这句，`tasksAfterBlockedSend: 0`，7 秒后仍在；解除拦截重试后 `refusalAfterRetry: 0`、
+  `uploadsAfterRetry: 2`、再发送 `tasksAfterRetrySend: 1`；`consoleErrors: []`、`pageErrors: []`
+  （`consoleAll` 只有浏览器对刻意撞出的 500 打的 `Failed to load resource`）。
+- **相邻回归**：新 spec 2 条 + `attachment-refusal.spec.mjs` 2 条 **4 passed（30.0s）**。
+- **反证（真界面，改前组件）**：把 `attachment-refusal.ts` 与 `chat-input.tsx` 退回 `HEAD` 重建
+  web，同一 spec **2 failed**（`attachment-send-refusal` 找不到，只剩 toast）；从留底拷回
+  （sha256 `5e5f7e7a…` / `6326d624…` 一致）+ 重建 → 4 passed。
+- 截图 `r502/shot/shots/send-refused-zh.png` 肉眼看过拒绝句落在输入卡片上方、无裁切与布局破坏。
+- 端口只用 9031–9034（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r502-*`，探针与截图在 scratchpad 的 `r502/` 下。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+- 下一轮候选：继续在 `packages/web/src` 里扫仍走 `toastError` 的写入 ——
+  `chat-page.tsx` 的思考等级切换压缩失败兜底（`thinkingSwitchCompactFailed`）、
+  `errors-panel.tsx` 的忽略/取消忽略、`ticket-dialog.tsx` 的工单写入与 `agents-page.tsx` 的
+  保存；动手前先核哪一处界面上还有可留句子的位置。
+
+**提交**：代码、测试、changelog 与新 spec **`49c4405f9`**；台账（条目 7.369、上表那一行、本节）
 随本文件另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
