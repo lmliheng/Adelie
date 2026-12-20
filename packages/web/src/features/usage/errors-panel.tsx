@@ -24,7 +24,6 @@ import {
   Input,
   Pager,
   Segmented,
-  toastError,
   toastSuccess,
 } from "@adelie/ui";
 import * as api from "../../api/endpoints";
@@ -222,6 +221,8 @@ export function IgnoreRulesBox({
   rules,
   onUnignore,
   refusal = null,
+  loadRefusal = null,
+  onRetry,
 }: {
   /** null while the list is not read yet (never fetched, or a read that failed) — drawn as the empty state, which is also what a Project with no rules shows. */
   rules: UsageErrorIgnoreRule[] | null;
@@ -232,6 +233,12 @@ export function IgnoreRulesBox({
    * a notification that dismisses itself (7.19's rule).
    */
   refusal?: IgnoreUndoRefusal | null;
+  /**
+   * Why the rules themselves could not be read. Drawn in place of the empty state — a failed read
+   * is not "no rules yet" — beside the 重试 button that asks again.
+   */
+  loadRefusal?: string | null;
+  onRetry?: () => void;
 }) {
   return (
     <div className="mt-3 rounded-lg border border-gray-200 px-3 py-2 text-xs dark:border-gray-800">
@@ -241,7 +248,28 @@ export function IgnoreRulesBox({
         </span>
         <span className="text-gray-400 dark:text-gray-500">{S.usage.errorsIgnoreNotice}</span>
       </div>
-      {rules === null || rules.length === 0 ? (
+      {loadRefusal !== null ? (
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <p
+            role="alert"
+            data-testid="ignore-rules-load-refusal"
+            data-tooltip={S.usage.errorsIgnoreRulesRefused(loadRefusal)}
+            data-tooltip-content="text"
+            className={`min-w-0 line-clamp-2 break-words ${toneInk.danger}`}
+          >
+            {S.usage.errorsIgnoreRulesRefused(loadRefusal)}
+          </p>
+          {onRetry !== undefined && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="shrink-0 rounded-md border border-gray-200 px-2 py-0.5 text-gray-500 transition-colors duration-150 hover:border-gray-300 hover:text-gray-700 dark:border-gray-800 dark:hover:border-gray-700 dark:hover:text-gray-300"
+            >
+              {S.common.retry}
+            </button>
+          )}
+        </div>
+      ) : rules === null || rules.length === 0 ? (
         <p className="mt-1 text-gray-400 dark:text-gray-500">{S.usage.errorsIgnoreRuleNone}</p>
       ) : (
         <ul className="mt-1 space-y-1">
@@ -580,6 +608,10 @@ export function ErrorsPanel({
   // them, and a request whose answer is not on screen is a request not worth making. A member never
   // asks — the route is the owner's, and the ignored rows and the count are theirs to see anyway.
   const [rules, setRules] = useState<UsageErrorIgnoreRule[] | null>(null);
+  // Why the rules read failed. Kept in the rule box instead of a toast that dismisses itself: the
+  // box would otherwise show "no ignore rules yet" for a read that never answered, and the reason
+  // has to stand beside the 重试 button that asks again (7.19's rule).
+  const [rulesRefusal, setRulesRefusal] = useState<string | null>(null);
   // Bumped after a rule is added or removed, so the list above re-reads without a second state
   // machine: the version is the effect's dependency, and the effect is what fetches.
   const [rulesVersion, setRulesVersion] = useState(0);
@@ -607,20 +639,26 @@ export function ErrorsPanel({
   useEffect(() => {
     if (kindFilter !== "ignored" || !canIgnore) {
       setRules(null);
+      setRulesRefusal(null);
       return;
     }
     let cancelled = false;
+    // A new read is in flight: the previous read's refusal was about an earlier ask.
+    setRulesRefusal(null);
     api
       .getUsageErrorIgnores(projectId)
       .then((res) => {
-        if (!cancelled) setRules(res.rules);
+        if (cancelled) return;
+        setRules(res.rules);
+        setRulesRefusal(null);
       })
       .catch((e: unknown) => {
         // Leave the list out rather than blanking it under an error: the table below is the
-        // reader's actual answer, and the rules are the explanation of it.
+        // reader's actual answer, and the rules are the explanation of it. The reason goes back
+        // into the box so it does not read as "no ignore rules yet".
         if (!cancelled) {
           setRules(null);
-          toastError(apiErrorText(e));
+          setRulesRefusal(apiErrorText(e));
         }
       });
     return () => {
@@ -747,6 +785,8 @@ export function ErrorsPanel({
         <IgnoreRulesBox
           rules={rules}
           refusal={undoRefusal}
+          loadRefusal={rulesRefusal}
+          onRetry={() => setRulesVersion((v) => v + 1)}
           onUnignore={(rule) => void unignore("rule", rule.id, ignoreRuleText(rule))}
         />
       )}

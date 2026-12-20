@@ -5728,6 +5728,13 @@ export const zh = {
     errorsIgnoreFragmentHint: "留空则忽略这一来源与错误码下的全部记录。",
     errorsIgnoreRules: "忽略规则",
     errorsIgnoreRuleNone: "还没有忽略规则。",
+    /**
+     * The rules list could not be read. Drawn inside the rule box in place of the empty state:
+     * saying "no ignore rules yet" for a failed read would claim the Project has none, and the
+     * reason belongs with the 重试 button that asks again rather than in a toast (7.19's rule).
+     */
+    errorsIgnoreRulesRefused: (reason: string): string =>
+      `没能读出忽略规则，这不代表没有规则；点「重试」再读一次：${reason}`,
     /** A rule narrowed to a message fragment says so; a whole-class rule says nothing extra. */
     errorsIgnoreRuleFragment: (fragment: string): string => `消息含「${fragment}」`,
     errorsIgnoreRuleHidden: (count: number): string => `已隐藏 ${count} 条`,

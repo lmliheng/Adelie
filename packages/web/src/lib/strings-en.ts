@@ -5607,6 +5607,13 @@ export const en: Strings = {
     errorsIgnoreFragmentHint: "Leave empty to ignore every record with this source and code.",
     errorsIgnoreRules: "Ignore rules",
     errorsIgnoreRuleNone: "No ignore rules yet.",
+    /**
+     * The rules list could not be read. Drawn inside the rule box in place of the empty state:
+     * saying "no ignore rules yet" for a failed read would claim the Project has none, and the
+     * reason belongs with the Retry button that asks again rather than in a toast (7.19's rule).
+     */
+    errorsIgnoreRulesRefused: (reason: string): string =>
+      `Could not read the ignore rules — this does not mean there are none. Press Retry to read them again: ${reason}`,
     /** A rule narrowed to a message fragment says so; a whole-class rule says nothing extra. */
     errorsIgnoreRuleFragment: (fragment: string): string => `message contains "${fragment}"`,
     errorsIgnoreRuleHidden: (count: number): string =>

@@ -359,6 +359,48 @@ describe("IgnoreRulesBox", () => {
     }
   });
 
+  it("draws a failed rules read in place of the empty state, with Retry beside the reason", () => {
+    const html = renderToStaticMarkup(
+      createElement(IgnoreRulesBox, {
+        rules: null,
+        onUnignore: () => {},
+        loadRefusal: "boom",
+        onRetry: () => {},
+      }),
+    );
+    expect(html).toContain('data-testid="ignore-rules-load-refusal"');
+    expect(html).toContain(S.usage.errorsIgnoreRulesRefused("boom"));
+    expect(html).toContain(`>${S.common.retry}<`);
+    // A failed read is not a Project with no rules: the empty state must not be claimed.
+    expect(html).not.toContain(S.usage.errorsIgnoreRuleNone);
+    // Without a retry handler no dead button is drawn.
+    const noRetry = renderToStaticMarkup(
+      createElement(IgnoreRulesBox, {
+        rules: null,
+        onUnignore: () => {},
+        loadRefusal: "boom",
+      }),
+    );
+    expect(noRetry).toContain(S.usage.errorsIgnoreRulesRefused("boom"));
+    expect(noRetry).not.toContain(`>${S.common.retry}<`);
+  });
+
+  for (const [locale, dict] of Object.entries({ zh, en })) {
+    it(`${locale}: a failed rules read speaks the active language`, () => {
+      setActiveStrings(dict);
+      const html = renderToStaticMarkup(
+        createElement(IgnoreRulesBox, {
+          rules: null,
+          onUnignore: () => {},
+          loadRefusal: "boom",
+          onRetry: () => {},
+        }),
+      );
+      expect(html).toContain(dict.usage.errorsIgnoreRulesRefused("boom"));
+      expect(html).not.toContain(dict.usage.errorsIgnoreRuleNone);
+    });
+  }
+
   it("gives each rule what it covers, how much and how new, and the way back out", () => {
     const html = box([rule()]);
     expect(html).toContain("[llm] llm_retried");
