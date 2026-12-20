@@ -4200,6 +4200,9 @@ export const zh = {
       allowAccess: "允许访问",
       /** The same button while the app's read waits for the user to answer macOS. */
       allowAccessWaiting: "等待 macOS 询问…",
+      /** "Allow access" itself was refused: the folder is still unreadable, and the box stays. */
+      accessRefused: (reason: string): string =>
+        `没能向系统申请访问这个文件夹，它仍然读不了：${reason}`,
       /** Opens System Settings at the Privacy & Security pane the box names. */
       openSystemSettings: "打开系统设置",
       loadFailed: "无法打开此文件夹",

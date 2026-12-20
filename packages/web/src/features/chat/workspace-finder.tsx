@@ -39,7 +39,9 @@
  * box goes, and nothing on screen then claims a folder was made. The address bar answers a
  * path the same way: a path that is not a folder is a typo in the field that holds it, so the
  * field comes back holding that path and the reason stays under the bar, instead of leaving the
- * old path on screen and taking both the reason and the text away.
+ * old path on screen and taking both the reason and the text away. "Allow access" refused inside
+ * the unreadable-folder box is the same rule: the box and its button stay, and the reason is
+ * written in the box rather than in a toast that expires over it.
  */
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type {
@@ -85,6 +87,7 @@ import { useSessions } from "../../state/sessions";
 import {
   EMPTY_HISTORY,
   TYPE_SELECT_RESET_MS,
+  accessAskRefused,
   addToQuickAccess,
   baseName,
   canGoBack,
@@ -331,6 +334,13 @@ export function WorkspaceFinder({
   const [access, setAccess] = useState<{ path: string; ask: AccessAsk } | null>(null);
   /** This server has no shell to ask: a desktop window attached to a server started elsewhere. */
   const [shellUnreachable, setShellUnreachable] = useState(false);
+  /**
+   * Why the last "Allow access" was refused, tagged with the folder it was asked for and drawn
+   * inside that folder's own box until the next attempt or a move to another folder. The box
+   * stays on screen with the button that asked, so the reason belongs there rather than in a
+   * toast that expires over an unchanged box (7.19's rule for a refused write).
+   */
+  const [accessRefusal, setAccessRefusal] = useState<{ path: string; text: string } | null>(null);
 
   /**
    * Monotonic id of the newest listing request. Only the newest may publish: navigations race
@@ -352,6 +362,9 @@ export function WorkspaceFinder({
     const m = opts.machine === undefined ? machine : opts.machine;
     const seq = ++loadSeq.current;
     setLoading(true);
+    // Another folder (or a retry of this one) answers for itself: the last "Allow access"
+    // refusal was about the listing that stood before this read.
+    setAccessRefusal(null);
     api
       .listDirs(projectId, target, m)
       .then((res) => {
@@ -698,6 +711,9 @@ export function WorkspaceFinder({
         return ask === null ? null : { path: target, ask };
       });
     setAccess({ path: target, ask: { phase: "asking" } });
+    // A new attempt makes the sentence about the last one stale, so it goes before this one can
+    // fail — a refusal that repeats then arrives as a fresh sentence rather than as none.
+    setAccessRefusal(null);
     api
       .requestDirAccess(projectId, target)
       .then((res) => {
@@ -711,7 +727,7 @@ export function WorkspaceFinder({
           (err.code === "shell_unreachable" || err.code === "desktop_shell_only")
         )
           setShellUnreachable(true);
-        else toastError(apiErrorText(err));
+        else setAccessRefusal({ path: target, text: accessAskRefused(err) });
       });
   };
 
@@ -1600,6 +1616,17 @@ export function WorkspaceFinder({
               </Button>
             )}
           </div>
+          {denied !== null && accessRefusal?.path === view.path && (
+            <p
+              role="alert"
+              data-testid="finder-access-refusal"
+              data-tooltip={accessRefusal.text}
+              data-tooltip-content="text"
+              className={`mt-2 line-clamp-2 break-words text-xs ${toneInk.danger}`}
+            >
+              {accessRefusal.text}
+            </p>
+          )}
         </NoticeStrip>
       </div>
     );

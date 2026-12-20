@@ -4102,6 +4102,9 @@ export const en: Strings = {
       allowAccess: "Allow access",
       /** The same button while the app's read waits for the user to answer macOS. */
       allowAccessWaiting: "Waiting for macOS…",
+      /** "Allow access" itself was refused: the folder is still unreadable, and the box stays. */
+      accessRefused: (reason: string): string =>
+        `Could not ask the system for access to this folder; it is still unreadable: ${reason}`,
       /** Opens System Settings at the Privacy & Security pane the box names. */
       openSystemSettings: "Open System Settings",
       loadFailed: "Can't open this folder",

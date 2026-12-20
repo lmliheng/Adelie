@@ -32,11 +32,15 @@
  * - A new folder's name is one segment: a separator, `.` / `..`, a NUL or nothing at all is
  *   refused before the request, since the server would say the same thing.
  */
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { DirEntryInfo, DirListResponse, DirLocation } from "@adelie/server/api";
+import { ApiError } from "../src/api/client";
+import { S, setActiveStrings, zh as ZH } from "../src/lib/strings";
+import { en as EN } from "../src/lib/strings-en";
 import {
   EMPTY_HISTORY,
   NO_EDITS,
+  accessAskRefused,
   addToQuickAccess,
   canGoBack,
   canGoForward,
@@ -547,6 +551,36 @@ describe("a folder the server may not read", () => {
       const box = deniedBox({ platform: "darwin", desktopShell: true, machine: null, ask });
       expect(box.allow !== "none" || box.settings !== null, ask.phase).toBe(true);
     }
+  });
+});
+
+afterEach(() => {
+  setActiveStrings(ZH);
+});
+
+describe("a refused Allow access", () => {
+  it("says the folder is still unreadable, in the app's words rather than the server's", () => {
+    const line = accessAskRefused(new ApiError(500, "internal", "RAW ENGLISH SERVER MESSAGE"));
+    expect(line).toBe(S.chat.finder.accessRefused(S.errors.byCode["internal"] as string));
+    expect(line).not.toContain("RAW ENGLISH SERVER MESSAGE");
+    expect(line).toContain("仍然读不了");
+  });
+
+  it("keeps a sentence the interface raised itself", () => {
+    expect(accessAskRefused(new Error("桌面壳没有回应"))).toBe(
+      S.chat.finder.accessRefused("桌面壳没有回应"),
+    );
+  });
+
+  it("falls back to the generic text when the value has nothing to say", () => {
+    expect(accessAskRefused(undefined)).toBe(S.chat.finder.accessRefused(S.common.unknownError));
+  });
+
+  it("speaks the interface's own language in English too", () => {
+    setActiveStrings(EN);
+    expect(accessAskRefused(new ApiError(500, "internal", "RAW"))).toBe(
+      EN.chat.finder.accessRefused(EN.errors.byCode["internal"] as string),
+    );
   });
 });
 

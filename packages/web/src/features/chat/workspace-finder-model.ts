@@ -17,12 +17,14 @@ import type {
   DirListResponse,
   DirLocation,
 } from "@adelie/server/api";
+import { refusalText } from "../../lib/api-error";
 import {
   TEMP_WORKSPACE_GROUP_KEY,
   isTempWorkspace,
   workspaceGroupMachine,
   workspaceGroupPath,
 } from "../../lib/session-grouping";
+import { S } from "../../lib/strings";
 
 /** A path the dirs API accepts as-is: posix absolute, a drive path, or a UNC share. */
 export function isAbsoluteDirPath(path: string): boolean {
@@ -588,6 +590,18 @@ export const TYPE_SELECT_RESET_MS = 900;
  */
 export type AccessAsk =
   { phase: "idle" } | { phase: "asking" } | { phase: "asked"; packaged: boolean };
+
+/**
+ * The sentence the refused-folder box shows when "Allow access" itself was refused (the shell
+ * could not be asked, or answered something other than the two codes that turn the box into the
+ * browser-tab explanation). Kept in the box beside the button that asked — the box is still on
+ * screen, and the folder is still unreadable — rather than in a toast that leaves the same box
+ * looking untouched (7.19's rule for a refused write). The reason goes through `refusalText`,
+ * the app-wide rule for refusal slots.
+ */
+export function accessAskRefused(error: unknown): string {
+  return S.chat.finder.accessRefused(refusalText(error));
+}
 
 /** What the box for a refused folder says (a key of the finder's strings), and what it offers. */
 export interface DeniedBox {
