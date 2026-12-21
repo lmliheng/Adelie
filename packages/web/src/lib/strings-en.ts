@@ -7507,7 +7507,12 @@ export const en: Strings = {
       done: "Once paired, the phone appears in this list by itself.",
     },
     confirmForget: (name: string) => `Forget ${name}? The record goes; the audit trail stays.`,
-    forgetFailed: "Forgetting it failed: ",
+    /**
+     * In the forget confirmation when the DELETE was refused: the phone is still listed and the
+     * card's own button is the retry (see devices/forget-refusal.ts).
+     */
+    forgetRefused: (reason: string) =>
+      `Could not forget this device — it is still listed: ${reason}`,
     loadFailed: "Reading devices failed: ",
     /** The folded card's badge for a phone whose bridge is not connected. */
     bridgeBadge: "Bridge offline",

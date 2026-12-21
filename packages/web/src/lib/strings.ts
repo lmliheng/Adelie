@@ -7511,7 +7511,11 @@ export const zh = {
       done: "配对成功后手机会自己出现在列表里。",
     },
     confirmForget: (name: string) => `移除 ${name}？记录会删掉，审计保留。`,
-    forgetFailed: "移除失败：",
+    /**
+     * In the forget confirmation when the DELETE was refused: the phone is still listed and the
+     * card's own button is the retry (see devices/forget-refusal.ts).
+     */
+    forgetRefused: (reason: string) => `没能移除这台设备，它仍在列表里：${reason}`,
     loadFailed: "读取设备失败：",
     /**
      * The folded card's badge for a phone whose bridge is not connected: the card is still here,

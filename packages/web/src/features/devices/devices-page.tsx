@@ -40,6 +40,7 @@ import type { Tone } from "../../lib/tone";
 import { useDocumentTitle } from "../../lib/use-document-title";
 import { auditActionLabel, auditActorLabel } from "./audit-label";
 import { adbNotice } from "./adb-notice";
+import { forgetDeviceRefused } from "./forget-refusal";
 
 /** The bridge samples readings every 15 s; the page follows that cadence rather than guessing. */
 const POLL_MS = 15_000;
@@ -175,6 +176,8 @@ export function DevicesPage() {
   const [pairError, setPairError] = useState<string | null>(null);
   const [forgetTarget, setForgetTarget] = useState<DeviceView | null>(null);
   const [forgetting, setForgetting] = useState(false);
+  /** Why the last forget inside the card was refused; the card stays open and holds it (7.19). */
+  const [forgetRefusal, setForgetRefusal] = useState<string | null>(null);
 
   const reload = useCallback(
     async (quiet = true) => {
@@ -301,13 +304,16 @@ export function DevicesPage() {
   const confirmForget = async () => {
     if (forgetTarget === null) return;
     setForgetting(true);
+    setForgetRefusal(null);
     try {
       await api.forgetDevice(projectId, forgetTarget.id);
       if (openId === forgetTarget.id) setOpenId(null);
       setForgetTarget(null);
       await reload();
     } catch (err) {
-      setError(`${S.devices.forgetFailed}${apiErrorText(err)}`);
+      // The card stays open (it only closes on a landed DELETE) and says why: the page-level
+      // strip sits behind the card's scrim and the next list poll clears it.
+      setForgetRefusal(forgetDeviceRefused(err));
     } finally {
       setForgetting(false);
     }
@@ -429,7 +435,11 @@ export function DevicesPage() {
                     onScreenshot={() => void screenshot(device)}
                     onNotifications={() => void showNotifications(device)}
                     onPermissions={() => setPermsOpen(true)}
-                    onForget={() => setForgetTarget(device)}
+                    onForget={() => {
+                      // A new question, not the last one: the previous refusal is not its answer.
+                      setForgetRefusal(null);
+                      setForgetTarget(device);
+                    }}
                   />
                 )}
               </Card>
@@ -537,11 +547,16 @@ export function DevicesPage() {
       <ConfirmModal
         open={forgetTarget !== null}
         title={S.devices.buttons.forget}
-        onClose={() => setForgetTarget(null)}
+        onClose={() => {
+          if (forgetting) return;
+          setForgetTarget(null);
+          setForgetRefusal(null);
+        }}
         onConfirm={() => void confirmForget()}
         confirmLabel={S.devices.buttons.forget}
         cancelLabel={S.common.cancel}
         busy={forgetting}
+        refusal={forgetRefusal === null ? undefined : forgetRefusal}
       >
         <p className="text-sm text-fg-muted">
           {forgetTarget === null ? "" : S.devices.confirmForget(forgetTarget.name)}
