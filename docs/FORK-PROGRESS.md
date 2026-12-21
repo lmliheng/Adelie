@@ -5495,6 +5495,19 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       归档中的频道在菜单里点「取消归档」，菜单随点击收起；被拒时原先只有一条六秒后自己消失的
       toast，频道仍显示已归档、菜单行看上去像没按过。见「第五百零九轮」一节。
 
+- [x] **7.375 停靠栏已有标签页时新建终端被拒，原因留在标签栏下方**
+      （**2026-12-21 第五百一十轮**落地，提交见「已完成的轮次」；`packages/web` 的
+      `features/dock/dock-terminal.ts` 把创建失败的去向改为按停靠栏记录（位置 + picker / tabs），
+      新增 `readTerminalCreateRefusalAt` / `clearTerminalPickerRefusal`，没有停靠栏在屏时仍走通知；
+      `features/dock/dock-panel.tsx` 在已有标签页的分支里画
+      `p[data-testid="dock-terminal-create-refusal"][role="alert"]`（内容区顶部、标签页上方）；
+      两本词典删掉不再使用的 `terminal.createFailed`，通知与选择器共用 `createRefused`；
+      `test/dock-terminal-create-refusal.test.ts` 改 1 条 + 新 2 条 +
+      `e2e/dock-terminal-create-refusal.spec.mjs` 补第 2 条 + changelog 一对，**不碰接口、无新依赖**）：
+      停靠栏已有标签页时用「+」菜单的新建终端被拒，原先只有一条六秒后消失的 toast，标签页与
+      运行中的终端原样不动；现在句子留在标签页上方，只归属发起请求的那个停靠栏，下一次尝试
+      或创建成功时清掉。见「第五百一十轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8888,6 +8901,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-21 | 7.372 | **打开内置浏览器标签被拒时，原因留在面板里**（不是移植：`packages/web/src/features/builtin-browser/open-refusal.ts` 新增 `openTabRefused`（经 `refusalText` 本地化）+ `features/builtin-browser/browser-state.ts` 新增按对话分开的 `openRefusal` 与 reducer 动作 `open-refusal`（`openRefusalInScope` 选择器）+ `features/builtin-browser/browser-actions.ts` 把 `openBrowserTab` 的失败从 `toastError` 换成写进该拒绝槽（下一次尝试与成功打开都会清掉）+ `features/builtin-browser/browser-panel.tsx` 在工具栏下方画 `p[data-testid="builtin-browser-open-refusal"][role="alert"]`（两行截断 + `data-tooltip`）+ `test/builtin-browser-open-refusal.test.ts` 新 4 条 + `test/builtin-browser-state.test.ts` 补 1 条 + 新 e2e `e2e/builtin-browser-open-refusal.spec.mjs` + changelog 一对，**不碰接口、无新依赖、无新文案**）：内置浏览器面板里打开标签被拒时，原先只有一条六秒后消失的 toast，标签条、工具栏与已有页面原样不变；现在句子留在工具栏与页面之间，直到下一次尝试或一次成功打开 | `npx prettier --write` 9 个改动文件干净 · `npx oxlint` 7 个源码 / 测试 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **402 文件 / 4422 通过 + 2 跳过**（较上轮 401 / 4417 +1 文件 +5 条，正是本轮新单测 4 + 状态 1） · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r507-e2e`、端口 **9071**（mock 模型 9072）、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`；`page.route` 把 `GET /api/builtin-browser/status` 答有 tab 的可用状态、把 `POST /api/builtin-browser/tabs` 答 503 `shell_unreachable`（原话 `desktop shell is not connected`），点「+」→ 工具栏与视口之间逐字出现「无法打开标签页：无法联系桌面应用。」（拒绝行 512×25），通知区按钮 **0**、「示例站点」标签仍在、7 秒后仍在；放行后重试句子清掉、共 2 次请求；`pageErrors: []`，`consoleErrors` 只有浏览器对刻意撞出的 503 打的 `Failed to load resource` · **新 spec 真跑**：`builtin-browser-open-refusal` **1 passed（12.1s）** · **相邻回归**：`builtin-browser-homepage-refusal` 1 + `builtin-browser-clear-refusal` 1 + `builtin-browser-scope` 1 **3 passed（26.1s）** · **反证（改前组件）**：`browser-state.ts` / `browser-actions.ts` / `browser-panel.tsx` 退回 `HEAD` + 重建 web → 同 spec **1 failed**（`builtin-browser-open-refusal` 找不到）；从留底拷回（sha256 4 份一致）+ 重建 → **1 passed（10.9s）** · 截图 `r507/shot/open-refused-zh.png` 肉眼看过拒绝行落在工具栏下方、页面视口上方，无裁切与布局破坏 · 端口只用 9071 / 9072（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r507-e2e`，探针与截图在 scratchpad 的 `r507/` 下 | 51358c606 |
 | 2026-12-21 | 7.373 | **批量更新之后重读 Agent 列表失败时，原因留在列表上方**（不是移植：新增 `packages/web/src/lib/bulk-reload-refusal.ts` 的 `bulkReloadRefused`（经 `refusalText` 本地化）+ 两本词典补 `todo.listRefreshFailed` + `features/agents/agents-page.tsx` 与 `features/plugins/plugins-page.tsx` 把批量更新写入之后的 `reloadAgents()` 失败从 `toastError` 换成页面上方的危险色 `Notice`（`role="alert"`，下一次批量尝试与切换 Project 清掉）+ `test/bulk-reload-refusal.test.ts` 新 4 条 + 新 e2e `e2e/bulk-reload-refusal.spec.mjs`（2 条）+ changelog 一对，**不碰接口、无新依赖**）：Agent 页批量内核更新或插件页批量更新写入后重读 Agent 列表失败时原先只有一条六秒后消失的 toast，列表仍是按下之前的样子；现在句子留在列表上方，说明写入已发出而列表没能刷新 | `npx prettier --write` 7 个改动文件干净 · `npx oxlint` 5 个源码 / 测试 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **403 文件 / 4426 通过 + 2 跳过**（较上轮 402 / 4422 +1 文件 +4 条，正是本轮新单测） · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r508-e2e`、端口 **9111**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`；`page.route` 把 GET Agent 列表补上 `pluginUpdates` / `kernelOutdated`，批量写入 POST 成功并让紧接着的那次 GET 答 500 `internal`：两个页面都在列表上方逐字出现「批量更新之后，Agent 列表没能刷新，页面上仍是更新前的列表：服务器内部错误，请稍后重试。」（拒绝条 515×16），通知区没有这句、6.5 秒后仍在，放开后重试清掉；`pageErrors: []`，`consoleErrors` 只有浏览器对两次刻意撞出的 500 打的 `Failed to load resource` · **新 spec 真跑**：`bulk-reload-refusal` **2 passed（18.2s）** · **相邻回归**：`bulk-update-refusal` 2 条与共 **4 passed（22.3s）** · **反证（改前组件）**：`agents-page.tsx` / `plugins-page.tsx` / 两本词典退回 `HEAD` + 重建 web → 同 spec **2 failed**；从留底拷回（sha256 4 份一致）+ 重建 → **2 passed（18.2s）** · 截图 `r508/shot/plugins-reload-refused-zh.png`、`agents-reload-refused-zh.png` 肉眼看过拒绝条落在待办提示下方、列表上方，无裁切与布局破坏 · 端口只用 9111（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r508-e2e`，探针与截图在 scratchpad 的 `r508/` 下 | 8cfbbd99d |
 | 2026-12-21 | 7.374 | **频道取消归档被拒时，原因留在频道标题栏下方**（不是移植：新增 `packages/web/src/features/company/channel-archive-refusal.ts` 的 `unarchiveRefused`（经 `refusalText` 本地化）+ 两本词典补 `company.channels.unarchiveRefused` + `features/company/channel-header.tsx` 把取消归档（`setArchived(false, false)`）失败从 `toastError` 换成标题栏下方的 `p[data-testid="channel-unarchive-refusal"][role="alert"]`（留到下一次尝试或切换频道）+ `test/channel-unarchive-refusal.test.ts` 新 4 条 + `e2e/channel-refusal.spec.mjs` 补第 4 条 + changelog 一对，**不碰接口、无新依赖**）：归档中的频道在菜单里点「取消归档」的拒绝语不再只弹六秒 toast，现在留在标题栏正下方 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型）· `oxlint` 4 个改动源码 / 测试 / spec 文件 **0 警告 0 错误** · `prettier --write` 8 个改动文件干净 · `git diff --check` 干净 · 逐包 test **`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **404 文件 / 4430 通过 + 2 跳过**（+1 文件 / +4 条即本笔；首轮与 core/ui 并行时各有一条扫描类超时，单独复跑均全绿） · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0）· **新 spec 真跑**：`channel-refusal` **4 passed（29.0s）**（真服务端 9121 + mock 9122 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r509-e2e`）· **探针**：`refusedText` 逐字「这个频道没能取消归档：channel store is locked」、拒绝行 992×25 落在标题栏正下方、通知区 0、写请求 1 次、6.5 秒后仍在、放行重试后句子清掉且服务端 `archived=false`；`pageErrors: []`，`consoleErrors` 只有正常的 `/machines` 403 与刻意撞出的 500；截图 `r509/shot/channel-unarchive-refused-zh.png` 与 `channel-unarchive-cleared-zh.png` 肉眼看过无裁切与布局破坏 · 端口只用 9121 / 9122（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r509-e2e`，探针与截图在 scratchpad 的 `r509/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | b0ce1ab39 |
+| 2026-12-21 | 7.375 | **停靠栏已有标签页时新建终端被拒，原因留在标签栏下方**（不是移植：`packages/web/src/features/dock/dock-terminal.ts` 把创建失败的句子按停靠栏记录（`position` + `surface: picker / tabs`），新增 `readTerminalCreateRefusalAt` 与 `clearTerminalPickerRefusal`，无停靠栏在屏时仍走 `toastError` 且文案改为本地化的 `createRefused`；`features/dock/dock-panel.tsx` 的已有标签页分支在内容区顶部、标签页上方画 `p[data-testid="dock-terminal-create-refusal"][role="alert"]`，并把 picker 的清除改为只清本停靠栏的 picker 句子；两本词典删掉不再使用的 `terminal.createFailed` + `test/dock-terminal-create-refusal.test.ts` 改 1 条 + 新 2 条 + `e2e/dock-terminal-create-refusal.spec.mjs` 补第 2 条 + changelog 一对，**不碰接口、无新依赖**）：停靠栏已有标签页时点「+」菜单的新建终端被拒，原先只有一条六秒后消失的 toast，标签页与运行中的终端原样不动；现在句子留在标签页上方，只归属发起请求的那个停靠栏，下一次尝试或创建成功时清掉 | `npx prettier --check` 6 个改动文件 + changelog 一对干净 · `npx oxlint` 4 个改动源码 / 测试 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **404 文件 / 4432 通过 + 2 跳过**（较上轮 404 / 4430 +2 条，正是本轮新单测；`dock-terminal-create-refusal.test.ts` **8 passed**） · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9123 + mock 9124 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r510-e2e*`，`dock-terminal-create-refusal` **2 passed（25.0s）**（含新增的已有标签页那条） · **相邻回归**：`dock.spec.mjs` 10 条 + `mobile-dock.spec.mjs` 1 条 **11 passed（44.5s）** · **反证（改前组件）**：两处源码与两本词典退回 `HEAD` + 重建 web → 新 spec **1 failed**（找不到 `dock-terminal-create-refusal`）；从留底拷回（sha256 4 份一致）+ 重建 → **2 passed（23.8s）** · **真服务端 + 真浏览器探针**：拒绝句逐字「无法打开终端：服务器没能启动 shell。若反复出现，请检查服务器上的终端依赖（node-pty 与它的 spawn-helper）是否完整可用。」、拒绝行 960×16 落在标签栏与终端之间、通知区 0、标签页 1→1（被拒时仍是那一个）→2（重试成功）、写请求 1 次、6.5 秒后仍在、重试成功后句子清掉；`pageErrors: []`，`consoleErrors` 只有空数据根上正常的 `/machines` 403、刻意撞出的 500 与代码原有的 `[terminal] create failed` 记录；截图 `r510/hot/dock-terminal-refused-zh.png` 与 `dock-terminal-cleared-zh.png` 肉眼看过，拒绝行就在标签栏下方、终端内容上方，无裁切与布局破坏 · 端口只用 9123 / 9124（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r510-*`，探针与截图在 scratchpad 的 `r510/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | 6f98dd7a6 |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -47795,4 +47809,85 @@ changelog 一对，不碰接口、无新依赖）：
   已带错误）；动手前先核哪一处界面上还有可留句子的位置。
 
 **提交**：代码、测试、changelog 与 e2e 补充 **`b0ce1ab39`**；台账（条目 7.374、上表那一行、
+本节）随本文件另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第五百一十轮：停靠栏已有标签页时新建终端被拒，原因留在标签栏下方（2026-12-21，条目 7.375）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `2cb866c80`（第五百零九轮台账）；
+`git fetch origin && git merge --ff-only origin/main` 报 `Already up to date`。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、本机部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、
+`packages/docs/**` 与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、
+3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节清单到 7.374 全勾。
+上一轮末尾点名的下一轮候选里，`dock-terminal.ts` 在有标签页时点「+」新建终端失败最干净：停靠栏
+面板本身就在屏幕上，标签条与运行中的终端原样不动，正是 7.19 规则里「原因留在按钮旁边、留到
+下一次尝试」的落点；模块里已有的拒绝句存储可以直接按停靠栏带上位置，只把它从「只给空选择器」
+扩到「已有标签页的停靠栏也留」；无停靠栏在屏（停靠栏隐藏时按快捷键）仍走通知，而且通知文案
+改为与选择器同一句本地化的 `createRefused`。`chat-page.tsx` 的 `thinkingSwitchCompactFailed`
+切换照样生效、没有清楚的载体，`use-update-flow.ts` 的更新请求在弹窗关闭时的通知是有意保留，
+`plugins-page.tsx` 的 `deploymentFailedToast` 对应行本身已带错误，所以先做这一处。
+
+**做了什么**（web 源码 4 个文件 + 单测与 e2e 各改一处 + changelog 一对，不碰接口、无新依赖）：
+
+- `packages/web/src/features/dock/dock-terminal.ts`：`createRefusal` 从字符串改为
+  `{ text, position, surface: "picker" | "tabs" }`，新增 `readTerminalCreateRefusalAt(position)`
+  与 `clearTerminalPickerRefusal(position)`（只退休本停靠栏的 picker 句子），以 `refusalTarget()`
+  替换 `pickerOnScreen()`：优先本次点击所属的空选择器，否则落在这个新标签会进入的停靠栏的标签上方
+  （没指定位置时底部优先），没有停靠栏在屏时返回 null 走 `toastError`，且通知也用
+  `terminalCreateRefused(detail)` 的本地化句子。
+- `packages/web/src/features/dock/dock-panel.tsx`：拒绝句按 `position` 订阅；已有标签页分支把内容区
+  包成纵向 flex，在标签页上方画 `p[data-testid="dock-terminal-create-refusal"][role="alert"]`
+  （两行截断 + `data-tooltip`）；标签页出现时只清本停靠栏的 picker 句子。
+- `packages/web/src/lib/strings.ts` 与 `strings-en.ts`：删掉不再使用的
+  `terminal.createFailed`，`createRefused` 的注释改为覆盖三个落点。
+- `packages/web/test/dock-terminal-create-refusal.test.ts`：把「有标签页仍走通知」那条改为
+  「有标签页时句子留在本停靠栏、不发通知」，新增「只归属发起请求的停靠栏，不动另一侧的选择器」
+  与「无停靠栏在屏仍走通知且用本地化句子」两条。
+- `packages/web/e2e/dock-terminal-create-refusal.spec.mjs`：新增第二条用例，先经选择器开一个真
+  终端，再让下一次 POST 失败：句子逐字出现、标签页仍只有 1 个、通知区为空、7 秒后仍在；放开后
+  同一菜单开出第二个终端、句子清掉。
+- changelog 一对 `changelog/unreleased/2026-12-21-dock-terminal-create-refusal-with-tabs{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- `npx prettier --check` 8 个改动文件干净；`npx oxlint` 4 个改动源码 / 测试 / spec 文件
+  **0 警告 0 错误**；`git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220
+  接口 / 663 类型）。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** ·
+  ui **133 / 1123** · cli **42 / 586** · web **404 文件 / 4432 通过 + 2 跳过**（较上轮 +2 条，正是
+  本轮新单测；`dock-terminal-create-refusal.test.ts` **8 passed**） · server（`--maxWorkers=3`）
+  **242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0）。
+- 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）。
+- **新 spec 真跑**：真服务端 9123 + mock 9124 + `/usr/bin/chromium` + 一次性数据根
+  `/root/adelie-fork-data/r510-e2e*`，`dock-terminal-create-refusal` **2 passed（25.0s）**（含新增
+  的已有标签页那条）。
+- **相邻回归**：`dock.spec.mjs` 10 条 + `mobile-dock.spec.mjs` 1 条（过滤词一并命中）**11 passed
+  （44.5s）**，其中「失败创建走通知」那条（停靠栏隐藏时按 Ctrl+`）仍通过。
+- **反证（改前组件）**：`dock-terminal.ts` / `dock-panel.tsx` / 两本词典退回 `HEAD` + 重建 web →
+  同 spec 的已有标签页那条 **1 failed**（`dock-terminal-create-refusal` 找不到）；从留底拷回
+  （sha256 4 份一致）+ 重建 → **2 passed（23.8s）**。
+- **真服务端 + 真浏览器探针**：同一套服务，另起用户与会话、经选择器开一个真终端后只把 POST 答
+  500：拒绝句逐字「无法打开终端：服务器没能启动 shell。若反复出现，请检查服务器上的终端依赖
+  （node-pty 与它的 spawn-helper）是否完整可用。」、拒绝行 **960×16** 落在标签栏与终端之间、
+  通知区 0、标签页 1→1→2、写请求 1 次、6.5 秒后仍在、放行后重试句子清掉；`pageErrors: []`，
+  `consoleErrors` 只有空数据根上正常的 `/machines` 403、刻意撞出的 500 与代码原有的
+  `[terminal] create failed` 记录；截图 `r510/hot/dock-terminal-refused-zh.png` 与
+  `dock-terminal-cleared-zh.png` 肉眼看过，拒绝行在标签栏下方、终端内容上方，无裁切与布局破坏。
+- 端口只用 9123 / 9124（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r510-*`，探针与截图在 scratchpad 的 `r510/` 下。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+- 下一轮候选：继续扫 `packages/web/src` 里仍走 `toastError` 的写入 —— `chat-page.tsx` 思考
+  等级切换后台压缩失败后的 `thinkingSwitchCompactFailed`（切换照样生效，需找载体）、
+  `plugins-page.tsx` 装模块插件成功后 load 失败的 `deploymentFailedToast`（对应行本身已带
+  错误）、`use-update-flow.ts` 在弹窗关闭时的几处更新请求兜底（注释写明有意）；动手前先核
+  哪一处界面上还有可留句子的位置。
+
+**提交**：代码、测试、changelog 与 e2e 补充 **`6f98dd7a6`**；台账（条目 7.375、上表那一行、
 本节）随本文件另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
