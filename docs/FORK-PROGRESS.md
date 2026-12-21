@@ -5520,6 +5520,16 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       卡片里、隔着遮罩，下一次列表轮询还会把它清掉；现在句子留在卡片里，重试就是同一个按钮。
       见「第五百一十一轮」一节。
 
+- [x] **7.377 两张凭据表的覆盖确认框被拒时，原因留在框里**
+      （**2026-12-22 第五百一十二轮**落地，提交见「已完成的轮次」；`packages/web` 的
+      `components/account/user-vault-dialog.tsx` 与 `features/agents/vault-tab.tsx` 把「覆盖已有
+      密钥 / 环境变量」确认框改成只在写入落地后才关（新增 `overwriteRefusal` 状态与
+      `confirmOverwrite`，确认框接上 `ConfirmModal` 的 `refusal` 槽，沿用 `S.common.refused`；
+      重新打开前清掉旧句子），不再在确认时先关框、把被拒的原因写到下层添加表单的键名字段上；
+      `e2e/vault-overwrite-refusal.spec.mjs` 新 2 条 + changelog 一对，**不碰接口、无新依赖、
+      无新文案**）：覆盖同名密钥被拒时，密钥在服务端仍是旧值，确认框留在原处、重试就是同一个
+      按钮。见「第五百一十二轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8915,6 +8925,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-21 | 7.374 | **频道取消归档被拒时，原因留在频道标题栏下方**（不是移植：新增 `packages/web/src/features/company/channel-archive-refusal.ts` 的 `unarchiveRefused`（经 `refusalText` 本地化）+ 两本词典补 `company.channels.unarchiveRefused` + `features/company/channel-header.tsx` 把取消归档（`setArchived(false, false)`）失败从 `toastError` 换成标题栏下方的 `p[data-testid="channel-unarchive-refusal"][role="alert"]`（留到下一次尝试或切换频道）+ `test/channel-unarchive-refusal.test.ts` 新 4 条 + `e2e/channel-refusal.spec.mjs` 补第 4 条 + changelog 一对，**不碰接口、无新依赖**）：归档中的频道在菜单里点「取消归档」的拒绝语不再只弹六秒 toast，现在留在标题栏正下方 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型）· `oxlint` 4 个改动源码 / 测试 / spec 文件 **0 警告 0 错误** · `prettier --write` 8 个改动文件干净 · `git diff --check` 干净 · 逐包 test **`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **404 文件 / 4430 通过 + 2 跳过**（+1 文件 / +4 条即本笔；首轮与 core/ui 并行时各有一条扫描类超时，单独复跑均全绿） · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0）· **新 spec 真跑**：`channel-refusal` **4 passed（29.0s）**（真服务端 9121 + mock 9122 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r509-e2e`）· **探针**：`refusedText` 逐字「这个频道没能取消归档：channel store is locked」、拒绝行 992×25 落在标题栏正下方、通知区 0、写请求 1 次、6.5 秒后仍在、放行重试后句子清掉且服务端 `archived=false`；`pageErrors: []`，`consoleErrors` 只有正常的 `/machines` 403 与刻意撞出的 500；截图 `r509/shot/channel-unarchive-refused-zh.png` 与 `channel-unarchive-cleared-zh.png` 肉眼看过无裁切与布局破坏 · 端口只用 9121 / 9122（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r509-e2e`，探针与截图在 scratchpad 的 `r509/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | b0ce1ab39 |
 | 2026-12-21 | 7.375 | **停靠栏已有标签页时新建终端被拒，原因留在标签栏下方**（不是移植：`packages/web/src/features/dock/dock-terminal.ts` 把创建失败的句子按停靠栏记录（`position` + `surface: picker / tabs`），新增 `readTerminalCreateRefusalAt` 与 `clearTerminalPickerRefusal`，无停靠栏在屏时仍走 `toastError` 且文案改为本地化的 `createRefused`；`features/dock/dock-panel.tsx` 的已有标签页分支在内容区顶部、标签页上方画 `p[data-testid="dock-terminal-create-refusal"][role="alert"]`，并把 picker 的清除改为只清本停靠栏的 picker 句子；两本词典删掉不再使用的 `terminal.createFailed` + `test/dock-terminal-create-refusal.test.ts` 改 1 条 + 新 2 条 + `e2e/dock-terminal-create-refusal.spec.mjs` 补第 2 条 + changelog 一对，**不碰接口、无新依赖**）：停靠栏已有标签页时点「+」菜单的新建终端被拒，原先只有一条六秒后消失的 toast，标签页与运行中的终端原样不动；现在句子留在标签页上方，只归属发起请求的那个停靠栏，下一次尝试或创建成功时清掉 | `npx prettier --check` 6 个改动文件 + changelog 一对干净 · `npx oxlint` 4 个改动源码 / 测试 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **404 文件 / 4432 通过 + 2 跳过**（较上轮 404 / 4430 +2 条，正是本轮新单测；`dock-terminal-create-refusal.test.ts` **8 passed**） · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9123 + mock 9124 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r510-e2e*`，`dock-terminal-create-refusal` **2 passed（25.0s）**（含新增的已有标签页那条） · **相邻回归**：`dock.spec.mjs` 10 条 + `mobile-dock.spec.mjs` 1 条 **11 passed（44.5s）** · **反证（改前组件）**：两处源码与两本词典退回 `HEAD` + 重建 web → 新 spec **1 failed**（找不到 `dock-terminal-create-refusal`）；从留底拷回（sha256 4 份一致）+ 重建 → **2 passed（23.8s）** · **真服务端 + 真浏览器探针**：拒绝句逐字「无法打开终端：服务器没能启动 shell。若反复出现，请检查服务器上的终端依赖（node-pty 与它的 spawn-helper）是否完整可用。」、拒绝行 960×16 落在标签栏与终端之间、通知区 0、标签页 1→1（被拒时仍是那一个）→2（重试成功）、写请求 1 次、6.5 秒后仍在、重试成功后句子清掉；`pageErrors: []`，`consoleErrors` 只有空数据根上正常的 `/machines` 403、刻意撞出的 500 与代码原有的 `[terminal] create failed` 记录；截图 `r510/hot/dock-terminal-refused-zh.png` 与 `dock-terminal-cleared-zh.png` 肉眼看过，拒绝行就在标签栏下方、终端内容上方，无裁切与布局破坏 · 端口只用 9123 / 9124（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r510-*`，探针与截图在 scratchpad 的 `r510/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | 6f98dd7a6 |
 | 2026-12-21 | 7.376 | **移除设备被拒时，原因留在确认框里**（不是移植：新增 `packages/web/src/features/devices/forget-refusal.ts` 的 `forgetDeviceRefused`（经 `refusalText` 本地化）+ 两本词典把 `devices.forgetFailed` 换成 `devices.forgetRefused` + `features/devices/devices-page.tsx` 把 `confirmForget` 失败从页面级 `error` 条换成 `forgetRefusal` 状态、给 `ConfirmModal` 接上 `refusal` 槽（`role="alert"`，问题下方、重试按钮上方；关闭或重新打开时清掉）+ `test/devices-forget-refusal.test.ts` 新 4 条 + `e2e/devices-forget-refusal.spec.mjs` 新 2 条 + changelog 一对，**不碰接口、无新依赖**）：设备页的「移除设备」确认框在 DELETE 被拒时本来就留着、设备仍在列表里，但原因写进列表上方的页面级错误条 —— 不在卡片里、隔着遮罩，下一次列表轮询还会把它清掉，卡片自身看起来像按了没反应；现在拒绝语留在卡片自己的 `refusal` 槽，重试就是同一个按钮 | `npx prettier --check` 6 个改动文件 + changelog 一对干净 · `npx oxlint` 4 个改动源码 / 测试 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过**（较上轮 404 / 4432 +1 文件 +4 条，正是本轮新单测；`devices-forget-refusal.test.ts` **4 passed**） · server **242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9131 + mock 9132 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r511-e2e`，`devices-forget-refusal` **2 passed（12.6s）** · **相邻回归**：`devices.spec.mjs` **7 passed（29.5s）** · **反证（改前产物）**：三份源码退回 `HEAD` + 重建 web → 同 spec 第一条 **1 failed**（`dialog.getByRole('alert')` 找不到；第二条因串行未跑），探针改前读数 `alertCount: 0`、页面级错误条逐字「移除失败：服务器内部错误，请稍后重试。」；从留底拷回（sha256 4 份一致）+ 重建 → **2 passed（11.9s）** · **探针改后读数**：拒绝句逐字「没能移除这台设备，它仍在列表里：服务器内部错误，请稍后重试。」、拒绝框 302×50 在问题与按钮之间、对话框与设备卡片都在、6.5 秒后仍在；`pageErrors: []`，`consoleErrors` 只有刻意撞出的 500；截图 `r511/shots/forget-refusal-zh.png` 与 `before-forget-refusal-zh.png` 肉眼看过 · 端口只用 9131 / 9132（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r511-e2e`，探针与截图在 scratchpad 的 `r511/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `7150d2ea6` |
+| 2026-12-22 | 7.377 | **两张凭据表的覆盖确认框被拒时，原因留在框里**（不是移植：`packages/web/src/components/account/user-vault-dialog.tsx` 与 `features/agents/vault-tab.tsx` 把「覆盖已有密钥 / 环境变量」的确认框改成只在写入落地后才关（新增 `overwriteRefusal` 状态与 `confirmOverwrite`，确认框接上 `ConfirmModal` 的 `refusal` 槽（`role="alert"`，问题下方、保存按钮上方，沿用 `S.common.refused`；重新打开前清掉旧句子），不再在确认时先关框、把被拒的原因写到下层添加表单的键名字段上）+ 新 `e2e/vault-overwrite-refusal.spec.mjs`（2 条：Agent 表、账户表）+ changelog 一对，**不碰接口、无新依赖、无新文案**）：两张凭据表重新添加同名密钥时先问一句；被拒时密钥在服务端仍是旧值，现在确认框留在原处、原因在框里，重试就是同一个按钮 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --write` / `--check` 5 个改动文件干净 · `npx oxlint` 3 个改动源码 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9141 + mock 9142 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r512-e2e`，`vault-overwrite-refusal` **2 passed（10.7s）** · **相邻回归**：`vault-delete-refusal.spec.mjs` 2 + `vault-ai-add.spec.mjs` 2 **4 passed（13.0s）** · **反证（改前产物）**：两个源码文件退回 `HEAD` + 重建 web → 同 spec **2 failed**（确认框里找不到 `vault is read-only`）；从留底拷回（sha256 2 份一致）+ 重建 → **2 passed（6.2s）** · **探针改后读数**：账户表的覆盖确认框里拒绝句逐字「操作被拒绝：vault is read-only」、拒绝框 302×34 在问题与按钮之间、下层添加表单里 alert 0、通知区按钮 0、6.5 秒后仍在；放行重试后确认框与添加表单一起关、密钥行仍在；`pageErrors: []`，`consoleErrors` 只有刻意撞出的 500；截图 `r512/shots/overwrite-refusal-zh.png` 与 `overwrite-cleared-zh.png` 肉眼看过无裁切与布局破坏 · 端口只用 9141 / 9142（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r512-e2e`，探针与截图在 scratchpad 的 `r512/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `7bc5f52ce` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -47978,3 +47989,74 @@ changelog 一对，不碰接口、无新依赖）：
 
 **提交**：代码、测试、changelog 与 e2e 补充 **`7150d2ea6`**；台账（条目 7.376、上表那一行、
 本节）随本文件另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第五百一十二轮：两张凭据表的覆盖确认框被拒时，原因留在框里（2026-12-22，条目 7.377）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `68600cf59`（第五百一十一轮台账）；
+`git fetch origin && git merge --ff-only origin/main` 报 `Already up to date`。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、本机部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、
+`packages/docs/**` 与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、
+3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节清单到 7.376 全勾。
+上一轮点名了 `components/account/user-vault-dialog.tsx` 的「覆盖已有密钥」确认框：两张凭据表
+（账户的全局密钥、Agent 自己的保险柜）在重新添加同名密钥时都会先弹覆盖确认框，但 `addEntry`
+在确认时先 `setOverwriting(null)` 关框、再等 PUT 返回；被拒时原因写进下层添加表单的 `addErrors.key`
+（键名字段本就合法，且下一次敲键就清掉），确认框自己像按了没反应。这与 7.31 修过的两张表删除
+确认框、以及 7.19 起的规则（原因留在发出请求的卡片里）是同一类缺陷，且两处代码对称、无需模型
+key、自带 e2e 基础设施。
+
+**做了什么**（web 源码 2 个文件 + 新 e2e + changelog 一对，不碰接口、无新依赖、无新文案）：
+
+- `packages/web/src/components/account/user-vault-dialog.tsx` 与
+  `packages/web/src/features/agents/vault-tab.tsx`：新增 `overwriteRefusal` 状态与
+  `confirmOverwrite`；`addEntry` 遇到已存在的键只负责打开确认框（先清旧句子），不再在确认时
+  先关框；确认框的 `onConfirm` 走 `confirmOverwrite`，只在 `persist` 成功后才同时关掉确认框与
+  添加表单，失败则把原因写进 `overwriteRefusal`；确认框接上 `ConfirmModal` 的 `refusal` 槽
+  （`S.common.refused`，`role="alert"`，问题下方、保存按钮上方）。取消后重新打开清掉上一句
+  （一次尝试一条原因）。Agent 表保留原来那条「同名覆盖不要重复发已有键名」的注释。
+- 这不改普通新增（非覆盖）被拒时的既有做法：仍落在添加表单的键名字段上（7.31 的 changelog
+  已写明有意保留；那条路径下卡片底下就是它发起的那张表单）。
+- `packages/web/e2e/vault-overwrite-refusal.spec.mjs`（2 条，Agent 表与账户表各一条）：PUT 拦成
+  500 一次，确认框留着重试按钮上方逐字出现拒绝原因、下层表单里没有 alert、通知区无按钮、写请求
+  带的是新值；取消重开不带旧句子；放行后同一按钮重试，两张框都关、密钥行仍在。
+- changelog 一对 `changelog/unreleased/2026-12-22-vault-overwrite-refusal{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- `npx prettier --write` / `--check` 5 个改动文件干净；`npx oxlint` 3 个改动源码 / spec 文件
+  **0 警告 0 错误**；`git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220
+  接口 / 663 类型）。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** ·
+  ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server
+  （`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0）。
+- 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）。
+- **新 spec 真跑**：真服务端 9141 + mock 9142 + `/usr/bin/chromium` + 一次性数据根
+  `/root/adelie-fork-data/r512-e2e`，`vault-overwrite-refusal` **2 passed（10.7s）**。
+- **相邻回归**：`vault-delete-refusal.spec.mjs` 2 + `vault-ai-add.spec.mjs` 2 **4 passed（13.0s）**。
+- **反证（改前产物）**：`user-vault-dialog.tsx` 与 `vault-tab.tsx` 退回 `HEAD` + 重建 web → 同
+  spec **2 failed**（确认框里找不到 `vault is read-only`）；从留底拷回（sha256 2 份一致）+ 重建
+  → **2 passed（6.2s）**。
+- **真服务端 + 真浏览器探针**：账户表的覆盖确认框里拒绝句逐字「操作被拒绝：vault is
+  read-only」、拒绝框 **302×34** 落在问题与按钮之间、下层添加表单里 alert 0、通知区按钮 0、
+  6.5 秒后仍在；放行重试后确认框与添加表单一起关、密钥行仍在、`putCount` 2；
+  `pageErrors: []`，`consoleErrors` 只有刻意撞出的 500；截图 `r512/shots/overwrite-refusal-zh.png`
+  与 `overwrite-cleared-zh.png` 肉眼看过，无裁切与布局破坏。
+- 端口只用 9141 / 9142（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r512-e2e`，探针与截图在 scratchpad 的 `r512/` 下。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+- 下一轮候选：继续扫剩下的 `toastError` 写入 —— 上一轮点名的 `chat-page.tsx` 思考等级切换后台
+  压缩失败后的 `thinkingSwitchCompactFailed`（切换照样生效，需找载体）、`plugins-page.tsx` 装
+  模块插件成功后 load 失败的 `deploymentFailedToast`（对应行本身已带错误）、
+  `use-update-flow.ts` 在弹窗关闭时的几处更新请求兜底（注释写明有意）；另 `plugin-import-dialog`
+  的 `toastError(outcome.text)` 与 `ticket-dialog.tsx` 的 `toastError(reason)` 还没核过。动手前
+  先核哪一处界面上还有可留句子的位置。
+
+**提交**：代码、e2e 与 changelog 一对 **`7bc5f52ce`**；台账（条目 7.377、上表那一行、本节）
+随本文件另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
