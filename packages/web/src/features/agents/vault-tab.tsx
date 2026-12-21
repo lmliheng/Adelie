@@ -85,6 +85,9 @@ export function VaultTab({
   const [deleteRefusal, setDeleteRefusal] = useState<string | null>(null);
   // Existing key pending overwrite confirmation (adding a key that's already configured replaces its value).
   const [overwriting, setOverwriting] = useState<string | null>(null);
+  // The server's words for an overwrite it refused, drawn inside that same confirmation: the
+  // reason has to outlive the six-second toast, because retrying is the next thing the user does.
+  const [overwriteRefusal, setOverwriteRefusal] = useState<string | null>(null);
   /**
    * Assign-user-secrets dialog: the account's global table (null while loading, and after a
    * failed load) and the key names ticked in it. Read fresh on every open rather than cached —
@@ -160,11 +163,12 @@ export function VaultTab({
     }
     setAddErrors({});
     // Submitting an already-configured key overwrites its value (unrecoverable): confirm first.
-    if (overwriting !== key && (entries ?? []).some((e) => e.key === key)) {
+    // A fresh attempt starts without the previous refusal: that sentence belonged to the last one.
+    if ((entries ?? []).some((e) => e.key === key)) {
+      setOverwriteRefusal(null);
       setOverwriting(key);
       return;
     }
-    setOverwriting(null);
     // Upsert by same key name: don't resend the existing entry too, to avoid a 400 from PUT's duplicate-key validation.
     const err = await persist({ entries: [...keepEntries(key), { key, value: valueInput }] });
     if (err !== null) {
@@ -172,6 +176,25 @@ export function VaultTab({
       setAddErrors({ key: err });
       return;
     }
+    setAdding(false);
+  };
+
+  /**
+   * Confirm modal's "Save": only a written overwrite closes both cards. A refused one keeps the
+   * confirmation — and the server's words inside it — so the retry is the same button instead of
+   * the reason landing on the add form's key field underneath it.
+   */
+  const confirmOverwrite = async () => {
+    if (overwriting === null) return;
+    // Upsert by same key name: don't resend the existing entry too, to avoid a 400 from PUT's duplicate-key validation.
+    const err = await persist({
+      entries: [...keepEntries(overwriting), { key: overwriting, value: valueInput }],
+    });
+    if (err !== null) {
+      setOverwriteRefusal(err);
+      return;
+    }
+    setOverwriting(null);
     setAdding(false);
   };
 
@@ -476,7 +499,8 @@ export function VaultTab({
         cancelLabel={S.common.cancel}
         busy={busy}
         onClose={() => setOverwriting(null)}
-        onConfirm={() => void addEntry()}
+        onConfirm={() => void confirmOverwrite()}
+        refusal={overwriteRefusal === null ? undefined : S.common.refused(overwriteRefusal)}
       >
         <p className="text-sm text-gray-600 dark:text-gray-300">
           {overwriting !== null ? S.vault.overwriteConfirm(overwriting) : ""}

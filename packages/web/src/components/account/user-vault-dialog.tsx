@@ -53,6 +53,9 @@ export function UserVaultDialog({ open, onClose }: { open: boolean; onClose: () 
   // has to outlive the six-second toast, because retrying is the next thing the user does.
   const [deleteRefusal, setDeleteRefusal] = useState<string | null>(null);
   const [overwriting, setOverwriting] = useState<string | null>(null);
+  // The server's words for an overwrite it refused, drawn inside that same confirmation: the
+  // reason has to outlive the six-second toast, because retrying is the next thing the user does.
+  const [overwriteRefusal, setOverwriteRefusal] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setEntries(null);
@@ -110,16 +113,35 @@ export function UserVaultDialog({ open, onClose }: { open: boolean; onClose: () 
     }
     setAddErrors({});
     // Submitting an already-configured key overwrites its value (unrecoverable): confirm first.
-    if (overwriting !== key && (entries ?? []).some((e) => e.key === key)) {
+    // A fresh attempt starts without the previous refusal: that sentence belonged to the last one.
+    if ((entries ?? []).some((e) => e.key === key)) {
+      setOverwriteRefusal(null);
       setOverwriting(key);
       return;
     }
-    setOverwriting(null);
     const err = await persist({ entries: [...keepEntries(key), { key, value: valueInput }] });
     if (err !== null) {
       setAddErrors({ key: err });
       return;
     }
+    setAdding(false);
+  };
+
+  /**
+   * Confirm modal's "Save": only a written overwrite closes both cards. A refused one keeps the
+   * confirmation — and the server's words inside it — so the retry is the same button instead of
+   * the reason landing on the add form's key field underneath it.
+   */
+  const confirmOverwrite = async () => {
+    if (overwriting === null) return;
+    const err = await persist({
+      entries: [...keepEntries(overwriting), { key: overwriting, value: valueInput }],
+    });
+    if (err !== null) {
+      setOverwriteRefusal(err);
+      return;
+    }
+    setOverwriting(null);
     setAdding(false);
   };
 
@@ -356,7 +378,8 @@ export function UserVaultDialog({ open, onClose }: { open: boolean; onClose: () 
         cancelLabel={S.common.cancel}
         busy={busy}
         onClose={() => setOverwriting(null)}
-        onConfirm={() => void addEntry()}
+        onConfirm={() => void confirmOverwrite()}
+        refusal={overwriteRefusal === null ? undefined : S.common.refused(overwriteRefusal)}
       >
         <p className="text-sm text-gray-600 dark:text-gray-300">
           {overwriting !== null ? S.account.userVault.overwriteConfirm(overwriting) : ""}
