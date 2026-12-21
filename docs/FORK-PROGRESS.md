@@ -5530,6 +5530,18 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       无新文案**）：覆盖同名密钥被拒时，密钥在服务端仍是旧值，确认框留在原处、重试就是同一个
       按钮。见「第五百一十二轮」一节。
 
+- [x] **7.378 「压缩后切换」的压缩没成功时，句子留在输入卡片上方**
+      （**2026-12-22 第五百一十三轮**落地，提交见「已完成的轮次」；`packages/web` 的
+      `features/chat/chat-page.tsx` 把「压缩后切换」的压缩结束为失败 / 中止时的提示从
+      `toastError(S.chat.thinkingSwitchCompactFailed)` 改为写进 `thinkingRefusal`
+      （按 Session 记，与思考等级写入被拒共用输入卡片上方的 `role="alert"` 槽，下一次选择或
+      PATCH 被拒时替换）；`features/chat/chat-input.tsx` 给该行加 `data-testid="thinking-refusal"`
+      并更新注释；`e2e/mock-llm.mjs` 新增「compaction fail test」分支（只把携带默认压缩提示词的
+      压缩请求答 400）+ 新 `e2e/thinking-switch-compact-failed.spec.mjs` 1 条 + changelog 一对，
+      **不碰接口、无新依赖、无新文案**）：压缩启动后失败 / 中止时，思考等级照常切换，但这个
+      两面的事实以前只在一条六秒后消失的通知里，盖在已经显示新等级的控件上；现在句子留在卡片
+      上方，直到下一次选择。见「第五百一十三轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8926,6 +8938,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-21 | 7.375 | **停靠栏已有标签页时新建终端被拒，原因留在标签栏下方**（不是移植：`packages/web/src/features/dock/dock-terminal.ts` 把创建失败的句子按停靠栏记录（`position` + `surface: picker / tabs`），新增 `readTerminalCreateRefusalAt` 与 `clearTerminalPickerRefusal`，无停靠栏在屏时仍走 `toastError` 且文案改为本地化的 `createRefused`；`features/dock/dock-panel.tsx` 的已有标签页分支在内容区顶部、标签页上方画 `p[data-testid="dock-terminal-create-refusal"][role="alert"]`，并把 picker 的清除改为只清本停靠栏的 picker 句子；两本词典删掉不再使用的 `terminal.createFailed` + `test/dock-terminal-create-refusal.test.ts` 改 1 条 + 新 2 条 + `e2e/dock-terminal-create-refusal.spec.mjs` 补第 2 条 + changelog 一对，**不碰接口、无新依赖**）：停靠栏已有标签页时点「+」菜单的新建终端被拒，原先只有一条六秒后消失的 toast，标签页与运行中的终端原样不动；现在句子留在标签页上方，只归属发起请求的那个停靠栏，下一次尝试或创建成功时清掉 | `npx prettier --check` 6 个改动文件 + changelog 一对干净 · `npx oxlint` 4 个改动源码 / 测试 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **404 文件 / 4432 通过 + 2 跳过**（较上轮 404 / 4430 +2 条，正是本轮新单测；`dock-terminal-create-refusal.test.ts` **8 passed**） · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9123 + mock 9124 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r510-e2e*`，`dock-terminal-create-refusal` **2 passed（25.0s）**（含新增的已有标签页那条） · **相邻回归**：`dock.spec.mjs` 10 条 + `mobile-dock.spec.mjs` 1 条 **11 passed（44.5s）** · **反证（改前组件）**：两处源码与两本词典退回 `HEAD` + 重建 web → 新 spec **1 failed**（找不到 `dock-terminal-create-refusal`）；从留底拷回（sha256 4 份一致）+ 重建 → **2 passed（23.8s）** · **真服务端 + 真浏览器探针**：拒绝句逐字「无法打开终端：服务器没能启动 shell。若反复出现，请检查服务器上的终端依赖（node-pty 与它的 spawn-helper）是否完整可用。」、拒绝行 960×16 落在标签栏与终端之间、通知区 0、标签页 1→1（被拒时仍是那一个）→2（重试成功）、写请求 1 次、6.5 秒后仍在、重试成功后句子清掉；`pageErrors: []`，`consoleErrors` 只有空数据根上正常的 `/machines` 403、刻意撞出的 500 与代码原有的 `[terminal] create failed` 记录；截图 `r510/hot/dock-terminal-refused-zh.png` 与 `dock-terminal-cleared-zh.png` 肉眼看过，拒绝行就在标签栏下方、终端内容上方，无裁切与布局破坏 · 端口只用 9123 / 9124（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r510-*`，探针与截图在 scratchpad 的 `r510/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | 6f98dd7a6 |
 | 2026-12-21 | 7.376 | **移除设备被拒时，原因留在确认框里**（不是移植：新增 `packages/web/src/features/devices/forget-refusal.ts` 的 `forgetDeviceRefused`（经 `refusalText` 本地化）+ 两本词典把 `devices.forgetFailed` 换成 `devices.forgetRefused` + `features/devices/devices-page.tsx` 把 `confirmForget` 失败从页面级 `error` 条换成 `forgetRefusal` 状态、给 `ConfirmModal` 接上 `refusal` 槽（`role="alert"`，问题下方、重试按钮上方；关闭或重新打开时清掉）+ `test/devices-forget-refusal.test.ts` 新 4 条 + `e2e/devices-forget-refusal.spec.mjs` 新 2 条 + changelog 一对，**不碰接口、无新依赖**）：设备页的「移除设备」确认框在 DELETE 被拒时本来就留着、设备仍在列表里，但原因写进列表上方的页面级错误条 —— 不在卡片里、隔着遮罩，下一次列表轮询还会把它清掉，卡片自身看起来像按了没反应；现在拒绝语留在卡片自己的 `refusal` 槽，重试就是同一个按钮 | `npx prettier --check` 6 个改动文件 + changelog 一对干净 · `npx oxlint` 4 个改动源码 / 测试 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过**（较上轮 404 / 4432 +1 文件 +4 条，正是本轮新单测；`devices-forget-refusal.test.ts` **4 passed**） · server **242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9131 + mock 9132 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r511-e2e`，`devices-forget-refusal` **2 passed（12.6s）** · **相邻回归**：`devices.spec.mjs` **7 passed（29.5s）** · **反证（改前产物）**：三份源码退回 `HEAD` + 重建 web → 同 spec 第一条 **1 failed**（`dialog.getByRole('alert')` 找不到；第二条因串行未跑），探针改前读数 `alertCount: 0`、页面级错误条逐字「移除失败：服务器内部错误，请稍后重试。」；从留底拷回（sha256 4 份一致）+ 重建 → **2 passed（11.9s）** · **探针改后读数**：拒绝句逐字「没能移除这台设备，它仍在列表里：服务器内部错误，请稍后重试。」、拒绝框 302×50 在问题与按钮之间、对话框与设备卡片都在、6.5 秒后仍在；`pageErrors: []`，`consoleErrors` 只有刻意撞出的 500；截图 `r511/shots/forget-refusal-zh.png` 与 `before-forget-refusal-zh.png` 肉眼看过 · 端口只用 9131 / 9132（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r511-e2e`，探针与截图在 scratchpad 的 `r511/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `7150d2ea6` |
 | 2026-12-22 | 7.377 | **两张凭据表的覆盖确认框被拒时，原因留在框里**（不是移植：`packages/web/src/components/account/user-vault-dialog.tsx` 与 `features/agents/vault-tab.tsx` 把「覆盖已有密钥 / 环境变量」的确认框改成只在写入落地后才关（新增 `overwriteRefusal` 状态与 `confirmOverwrite`，确认框接上 `ConfirmModal` 的 `refusal` 槽（`role="alert"`，问题下方、保存按钮上方，沿用 `S.common.refused`；重新打开前清掉旧句子），不再在确认时先关框、把被拒的原因写到下层添加表单的键名字段上）+ 新 `e2e/vault-overwrite-refusal.spec.mjs`（2 条：Agent 表、账户表）+ changelog 一对，**不碰接口、无新依赖、无新文案**）：两张凭据表重新添加同名密钥时先问一句；被拒时密钥在服务端仍是旧值，现在确认框留在原处、原因在框里，重试就是同一个按钮 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --write` / `--check` 5 个改动文件干净 · `npx oxlint` 3 个改动源码 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9141 + mock 9142 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r512-e2e`，`vault-overwrite-refusal` **2 passed（10.7s）** · **相邻回归**：`vault-delete-refusal.spec.mjs` 2 + `vault-ai-add.spec.mjs` 2 **4 passed（13.0s）** · **反证（改前产物）**：两个源码文件退回 `HEAD` + 重建 web → 同 spec **2 failed**（确认框里找不到 `vault is read-only`）；从留底拷回（sha256 2 份一致）+ 重建 → **2 passed（6.2s）** · **探针改后读数**：账户表的覆盖确认框里拒绝句逐字「操作被拒绝：vault is read-only」、拒绝框 302×34 在问题与按钮之间、下层添加表单里 alert 0、通知区按钮 0、6.5 秒后仍在；放行重试后确认框与添加表单一起关、密钥行仍在；`pageErrors: []`，`consoleErrors` 只有刻意撞出的 500；截图 `r512/shots/overwrite-refusal-zh.png` 与 `overwrite-cleared-zh.png` 肉眼看过无裁切与布局破坏 · 端口只用 9141 / 9142（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r512-e2e`，探针与截图在 scratchpad 的 `r512/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `7bc5f52ce` |
+| 2026-12-22 | 7.378 | **「压缩后切换」的压缩没成功时，句子留在输入卡片上方**（不是移植：`packages/web/src/features/chat/chat-page.tsx` 把「压缩后切换」的压缩结束为失败 / 中止时的提示从 `toastError(S.chat.thinkingSwitchCompactFailed)` 改为写进 `thinkingRefusal`（按 Session 记，与思考等级写入被拒共用输入卡片上方的 `role="alert"` 槽，下一次选择或 PATCH 被拒时替换）；`features/chat/chat-input.tsx` 给该行加 `data-testid="thinking-refusal"` 并更新注释；`e2e/mock-llm.mjs` 新增「compaction fail test」分支（只把携带默认压缩提示词的压缩请求答 400）+ 新 `e2e/thinking-switch-compact-failed.spec.mjs` 1 条 + changelog 一对，**不碰接口、无新依赖、无新文案**）：压缩启动后失败 / 中止时思考等级照常切换，但这个两面的事实以前只在一条六秒后消失的通知里，现在句子留在卡片上方，下一次选择替换它 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `prettier --check` 6 个改动文件干净 · `oxlint` 4 个改动源码 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过**（并行并发时 `path-prepend` 一条 5.3s 超时，单独复跑 15 条通过、全量复跑全绿） · ui **133 / 1123**（并行并发时 `token-contract` 40.9s 超时，单独复跑全绿） · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过**（并行并发时 `workflows` 两条超时，单文件 14 条通过、全量复跑全绿） · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9151 + mock 9152 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r513-e2e2`，`thinking-switch-compact-failed` **1 passed（12.8s）** · **相邻回归**（数据根 `r513-reg`，9153 / 9154）：`compact-refusal` 2 + `thinking-level-refusal` 2 + `thinking-switch-compact-failed` 1 + `thinking-switch-compact-refusal` 2 **7 passed（1.1m）** · **反证（改前产物）**：两个源码文件退回 `HEAD` + 重建 web → 同 spec **1 failed**（`getByTestId('thinking-refusal')` 找不到，改动前只有 toast）；从留底拷回（sha256 两份一致）+ 重建 → **1 passed（12.7s）** · **探针改后读数**：拒绝行逐字「压缩未成功完成，思考等级已照常切换。」、拒绝框 **768×16** 在输入卡片上方（y 754 + 16 ≤ 783）、触发按钮显示「高」、通知区无错误 toast、7 秒后仍在；`pageErrors: []`，`consoleErrors: []`；截图 `r513/shots/compact-failed-line-zh.png` 与 `compact-failed-line-7s-zh.png` 肉眼看过，无裁切与布局破坏 · 端口只用 9151–9156（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r513-*`，探针与截图在 scratchpad 的 `r513/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `e0291e159` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -48059,4 +48072,88 @@ key、自带 e2e 基础设施。
   先核哪一处界面上还有可留句子的位置。
 
 **提交**：代码、e2e 与 changelog 一对 **`7bc5f52ce`**；台账（条目 7.377、上表那一行、本节）
+随本文件另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第五百一十三轮：「压缩后切换」的压缩没成功时，句子留在输入卡片上方（2026-12-22，条目 7.378）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `c2e0b0cd2`（第五百一十二轮台账）；
+`git fetch origin && git merge --ff-only origin/main` 报 `Already up to date`。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、本机部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、
+`packages/docs/**` 与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、
+3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节清单到 7.377 全勾。
+上一轮末尾点名继续扫剩下的 `toastError` 写入，先核了那几处：`plugin-import-dialog` 的
+`toastError(outcome.text)` 是「发起请求的弹窗已经被取消关掉、句子没有框可落」的有意兜底
+（`importFailure` 写着「dialogOpen 取答案回来那一刻」）；`ticket-dialog` 的 `toastError(reason)`
+只是没传 `refuse` 时的兜底，而现在四处 `run(...)` 调用全都传了 `setRefusal` /
+`setProgressRefusal`；`use-update-flow.ts` 那几条是「弹窗关着才走通知」的注释写明有意；
+`messaging-binding-editor` 的 `refusal.toast` 与 `org-session-groups` 的 `openDesk` 是折叠侧栏
+没有行可写句子的兜底。真正还留在卡片外的是 `chat-page.tsx` 的 `thinkingSwitchCompactFailed`：
+会话中途选思考等级并把「压缩后切换」按下，`POST /compact` 只答 202、压缩在后台跑；压缩失败 /
+中止时切换照常落地（设计如此），但提示只活在一条六秒后自己消失的通知里，而输入框里的控件已经
+显示新的等级、对话里也留着一条失败记录。它属于同一族（原因留在发起处旁边），不需要模型 key，
+mock 与真浏览器的基础设施都齐。
+
+**做了什么**（web 源码 2 个文件 + mock 分支 + 新 e2e + changelog 一对，不碰接口、无新依赖、无新文案）：
+
+- `packages/web/src/features/chat/chat-page.tsx`：`heldThinkingSwitch` 释放选择时，失败 / 中止的
+  分支不再 `toastError(S.chat.thinkingSwitchCompactFailed)`，改为写进 `thinkingRefusal`
+  （`{ sessionId, text }`，与思考等级写入被拒共用输入卡片上方那条 `role="alert"` 槽）。
+  `applyTurnThinkingLevel` 在发 PATCH 前同步清掉旧句子，随后设置新句子；若 PATCH 本身被拒，
+  它的 `catch` 稍后写进 `thinkingLevelRefused(e)` 覆盖之（切换真的没成，仍以那条为准）。
+  成功压缩的 `toastSuccess` 保持通知（成功提示不必留在屏幕上）。注释写明这一槽的两种来源。
+- `packages/web/src/features/chat/chat-input.tsx`：该行加 `data-testid="thinking-refusal"`，
+  属性注释与行内注释跟上「写入被拒或压缩后切换的压缩失败」两种情形。
+- `packages/web/e2e/mock-llm.mjs`：新增「compaction fail test」分支 —— 只在请求同时带着这个
+  会话的标记与 core 默认压缩提示词（`Summarize the task transcript above`）时答 400
+  （确定性拒绝、不重试），让压缩立刻以 failed 结束；普通轮次照常回复。
+- `packages/web/e2e/thinking-switch-compact-failed.spec.mjs`（1 条）：真服务端 + mock，先发一轮
+  完成对话，选「高」→「压缩后切换」，断言 `thinking-refusal` 在输入卡片上方且逐字显示
+  `thinkingSwitchCompactFailed`、触发按钮显示「高」、PATCH 带着 `thinkingLevel: "high"`、
+  通知区不含该句、7 秒后该行仍在。
+- changelog 一对 `changelog/unreleased/2026-12-22-thinking-switch-compact-failed{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220
+  接口 / 663 类型）。
+- `npx prettier --check` 6 个改动文件干净；`npx oxlint` 4 个改动源码 / spec 文件 **0 警告 0
+  错误**；`git diff --check` 干净。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过**
+  · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server
+  （`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0）。
+  注：五个包同时在跑的那一轮里，core 的 `path-prepend` 一条 5.3 s 超时、ui 的
+  `token-contract` 40.9 s 超时、server 的 `workflows` 两条超时（都是并行满负载的墙钟，不是
+  断言）；各自单独复跑全绿（core `path-prepend` 15 条 1.2 s、ui 全量 24.7 s、server
+  `workflows` 14 条 56.6 s 与全量 132.8 s），与上一轮基线同数。
+- 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）。
+- **新 spec 真跑**：真服务端 9151 + mock 9152 + `/usr/bin/chromium` + 一次性数据根
+  `/root/adelie-fork-data/r513-e2e2`，`thinking-switch-compact-failed` **1 passed（12.8s）**；
+  恢复改后源码重建后的复核 **1 passed（12.7s）**。
+- **相邻回归**（数据根 `r513-reg`，真服务端 9153 + mock 9154）：`compact-refusal` 2 +
+  `thinking-level-refusal` 2 + `thinking-switch-compact-failed` 1 +
+  `thinking-switch-compact-refusal` 2 **7 passed（1.1m）**。
+- **反证（改前产物）**：`chat-page.tsx` 与 `chat-input.tsx` 退回 `HEAD` + 重建 web → 同 spec
+  **1 failed**（`getByTestId('thinking-refusal')` 找不到；改动前只有一条 toast）；从留底拷回
+  （sha256 两份一致）+ 重建 → **1 passed**。
+- **探针改后读数**：拒绝行逐字「压缩未成功完成，思考等级已照常切换。」、盒子 **768×16** 在
+  输入卡片上方（y 754 + 16 ≤ 783）、触发按钮显示「高」、通知区无错误 toast、7 秒后仍在；
+  `pageErrors: []`，`consoleErrors: []`；截图 `r513/shots/compact-failed-line-zh.png` 与
+  `compact-failed-line-7s-zh.png` 肉眼看过，无裁切与布局破坏。
+- 端口只用 9151–9156（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r513-*`，探针与截图在 scratchpad 的 `r513/` 下。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+- 剩下的 `toastError` 写入逐处核过，基本都有意（取消关掉的导入弹窗、没有行的折叠侧栏、弹窗
+  关着才通知的更新流）；`plugins-page.tsx` 的 `deploymentFailedToast` 只是把行里已有的
+  `row.error` 再说一遍。下一轮候选：`runCompaction` 的无 `onRefused` 兜底路径（两个调用点都
+  传了处理器）、`plugins-page.tsx` 的 `deploymentFailedToast`、或继续找别的页面里「原因只活在
+  通知里」的写入。动手前先核哪一处界面上还有可留句子的位置。
+
+**提交**：代码、e2e 与 changelog 一对 **`e0291e159`**；台账（条目 7.378、上表那一行、本节）
 随本文件另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
