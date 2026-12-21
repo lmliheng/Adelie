@@ -279,9 +279,7 @@ export const en: Strings = {
     killShell: "Kill this terminal",
     /** Boundary drag handle between the dock and the main content (double-click resets). */
     /** Hover menu when the user has no live terminal yet. */
-    /** Pane body when creating/attaching a shell failed (the server message follows). */
-    createFailed: "Could not start a terminal",
-    /** The same failure where the dock's picker can keep it: under the row that asked. */
+    /** A create the server refused: under the picker's row, above the dock's tabs, or toasted. */
     createRefused: (reason: string): string => `Could not open a terminal: ${reason}`,
     /** A create that 404s: the server predates the terminal API (or the shell attached to an older one). */
     noTerminalApi:

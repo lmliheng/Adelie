@@ -73,19 +73,30 @@ function isBadCwd(err: unknown): boolean {
 }
 
 /**
- * The sentence a failed create left where the dock's picker draws it, or null.
+ * The sentence a failed create left where the click came from, and which dock surface it
+ * belongs to, or null.
  *
  * The picker's terminal row is a surface that ASKED for the shell, and a create that fails
  * leaves that picker exactly as it was — same row, same place. So the sentence belongs under
- * it, where it stays until the next attempt, rather than in a notice that dismisses itself
- * six seconds after a click that looked like it did nothing (the rule every refusal slot in
- * the app follows). Module-level because the create is raised from places with no React
- * context: the picker's own row, the terminal.toggle command, the sidebar's menu.
+ * it, where it stays until the next attempt (the rule every refusal slot in the app follows).
+ * With a tab already on screen, the "+" menu's "new terminal" (and the `terminal.new`
+ * shortcut with a dock showing) leaves that dock exactly as it was too — same tabs, same
+ * terminal — so its sentence stays at the top of that dock's body, above the tabs, instead
+ * of a notice that dismisses itself six seconds after a click that looked like it did
+ * nothing. A create raised with NO dock on screen (the toggle with the dock hidden, a route
+ * without docks) has no surface to keep it and still goes to the toast.
  *
- * Only the empty dock writes here (see pickerOnScreen): a "+" over an existing tab has no
- * surface of its own, and its failure keeps going to the toast it always had.
+ * Module-level because the create is raised from places with no React context: the picker's
+ * own row, the "+" menu, the terminal.toggle command, the sidebar's menu.
  */
-let createRefusal: string | null = null;
+interface TerminalCreateRefusal {
+  text: string;
+  /** The dock whose surface carries the sentence; the narrow merged view is "bottom". */
+  position: DockPosition;
+  /** Which surface of that dock asked: the empty picker, or a dock that already has tabs. */
+  surface: "picker" | "tabs";
+}
+let createRefusal: TerminalCreateRefusal | null = null;
 const createRefusalListeners = new Set<() => void>();
 
 /** Subscribed by the dock panel, through useSyncExternalStore. */
@@ -96,9 +107,14 @@ export function subscribeTerminalCreateRefusal(listener: () => void): () => void
   };
 }
 
-/** The sentence the picker is to draw; null when the last create landed or was never refused. */
+/** The sentence the last refused create left, whichever dock it belongs to; null when none. */
 export function readTerminalCreateRefusal(): string | null {
-  return createRefusal;
+  return createRefusal?.text ?? null;
+}
+
+/** The sentence ONE dock panel is to draw; null when the refusal belongs to the other dock. */
+export function readTerminalCreateRefusalAt(position: DockPosition): string | null {
+  return createRefusal !== null && createRefusal.position === position ? createRefusal.text : null;
 }
 
 /**
@@ -112,8 +128,23 @@ export function clearTerminalCreateRefusal(): void {
   for (const listener of createRefusalListeners) listener();
 }
 
-function setCreateRefusal(text: string): void {
-  createRefusal = text;
+/**
+ * Retires a picker's sentence once a tab takes the picker's place in THAT dock — the surface
+ * that was clicked is gone. A sentence left on a dock that already had tabs is left alone: it
+ * still describes the "+" press, and stays until the next attempt.
+ */
+export function clearTerminalPickerRefusal(position: DockPosition): void {
+  if (createRefusal === null) return;
+  if (createRefusal.surface !== "picker" || createRefusal.position !== position) return;
+  clearTerminalCreateRefusal();
+}
+
+function setCreateRefusal(
+  text: string,
+  position: DockPosition,
+  surface: TerminalCreateRefusal["surface"],
+): void {
+  createRefusal = { text, position, surface };
   for (const listener of createRefusalListeners) listener();
 }
 
@@ -131,11 +162,28 @@ export function terminalCreateRefused(detail: string): string {
 }
 
 /**
- * Whether an empty dock — the picker — is on screen right now: exactly the views
- * dockViews() lists with no tabs (one open dock with no tabs draws its picker).
+ * Where a failed create's sentence stays: the picker that was pressed (under its terminal
+ * row), else the dock the new tab would have joined (above its tabs), else null when no dock
+ * is on screen — a hidden dock has no surface, and the caller keeps the toast.
+ *
+ * A bare `position` is the default the new tab would land in ("bottom", see addTerminalTab);
+ * a picker press passes the dock it belongs to, which is also the right one when the other
+ * dock is open with tabs.
  */
-function pickerOnScreen(): boolean {
-  return dockViews().some((view) => view.tabs.length === 0);
+function refusalTarget(
+  position?: DockPosition,
+): { position: DockPosition; surface: TerminalCreateRefusal["surface"] } | null {
+  const views = dockViews();
+  if (views.length === 0) return null;
+  const picker = views.find(
+    (view) => view.tabs.length === 0 && (position === undefined || view.position === position),
+  );
+  if (picker !== undefined) return { position: picker.position, surface: "picker" };
+  const target =
+    (position !== undefined ? views.find((view) => view.position === position) : undefined) ??
+    views.find((view) => view.position === "bottom") ??
+    views[0]!;
+  return { position: target.position, surface: "tabs" };
 }
 
 /**
@@ -144,10 +192,10 @@ function pickerOnScreen(): boolean {
  * or a path this server cannot see) falls back to home rather than leaving the user with
  * no terminal at all.
  * Failures surface where the click came from: the empty dock's picker keeps the sentence
- * under its terminal row, and any other caller (a "+" over a running tab, the toggle with
- * the dock hidden) still gets the toast — with no tab created there is no surface of its
- * own to carry the error, and a swallowed create looks like nothing happened, which is
- * exactly how a server-side spawn failure used to present.
+ * under its terminal row, a dock with tabs keeps it above the tabs (see refusalTarget), and a
+ * caller with no dock on screen (the toggle with the dock hidden) gets the toast — with no tab
+ * created there is no surface of its own to carry the error, and a swallowed create looks
+ * like nothing happened, which is exactly how a server-side spawn failure used to present.
  */
 export async function createShellInDock(position?: DockPosition): Promise<void> {
   // The machine is named explicitly: there is no terminal id yet for the routing rule to
@@ -186,12 +234,15 @@ export async function createShellInDock(position?: DockPosition): Promise<void> 
         ? `${message} — ${S.terminal.noTerminalApi}`
         : message;
     console.error("[terminal] create failed:", detail);
-    if (pickerOnScreen()) {
-      // The picker is the surface that asked: its row is still there to press again, so the
-      // sentence stays under it (dock-panel) instead of dismissing itself in six seconds.
-      setCreateRefusal(terminalCreateRefused(detail));
+    const sentence = terminalCreateRefused(detail);
+    const target = refusalTarget(position);
+    if (target !== null) {
+      // A dock is on screen with the control that asked: its picker or its tab area keeps
+      // the sentence, so the click does not look like it did nothing once a toast expires.
+      setCreateRefusal(sentence, target.position, target.surface);
     } else {
-      toastError(`${S.terminal.createFailed}: ${detail}`);
+      // No dock surface at all: the toast is the only trace, and it says the same sentence.
+      toastError(sentence);
     }
   } finally {
     void refreshTerminals();

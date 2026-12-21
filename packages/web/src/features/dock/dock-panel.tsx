@@ -96,11 +96,11 @@ import type { TerminalInfo } from "../terminal/terminal-view";
 import { invalidateSlotClips } from "../builtin-browser/slot-registry";
 import { confirmClose } from "./close-guard";
 import {
-  clearTerminalCreateRefusal,
+  clearTerminalPickerRefusal,
   createShellInDock,
   detachTerminal,
   openTerminalInDock,
-  readTerminalCreateRefusal,
+  readTerminalCreateRefusalAt,
   subscribeTerminalCreateRefusal,
 } from "./dock-terminal";
 import { DockDragOverlay, dockDropCandidate } from "./dock-drag";
@@ -298,12 +298,13 @@ export function DockPanel({
 }: DockPanelProps) {
   useSyncExternalStore(subscribeDock, dockVersion);
   const terminals = useSyncExternalStore(subscribeTerminals, liveTerminals);
-  // A shell create raised from this dock's picker that failed: its sentence stays under that
-  // picker (see dock-terminal), the way every other refusal in the app stays beside the
-  // control that raised it.
-  const createRefusal = useSyncExternalStore(
-    subscribeTerminalCreateRefusal,
-    readTerminalCreateRefusal,
+  const { position, merged, tabs, activeKey } = view;
+  // A shell create raised from this dock that failed: its sentence stays where the click came
+  // from — under the empty picker's terminal row, or above the tabs when the dock already had
+  // a tab (see dock-terminal) — the way every other refusal in the app stays beside the
+  // control that raised it. Only this dock draws it.
+  const createRefusal = useSyncExternalStore(subscribeTerminalCreateRefusal, () =>
+    readTerminalCreateRefusalAt(position),
   );
   const closeShortcut = useShortcutLabel("terminal.close");
   const toggleChord = useDisplayedBinding("terminal.toggle");
@@ -311,7 +312,6 @@ export function DockPanel({
   // what re-renders the strip when a definition arrives for a tab it already shows.
   const offered = useDockPanels();
   const terminalById = new Map(terminals.map((t) => [t.id, t]));
-  const { position, merged, tabs, activeKey } = view;
   const horizontal = position === "bottom";
   const other: DockPosition = position === "right" ? "bottom" : "right";
   const [addOpen, setAddOpen] = useState(false);
@@ -319,10 +319,11 @@ export function DockPanel({
   const activeTab = tabs.find((tab) => tabKey(tab) === activeKey) ?? null;
 
   // A sentence the picker left is retired once a tab takes the picker's place: it described a
-  // click made at that picker, and that surface is gone.
+  // click made at that picker, and that surface is gone. A sentence from a "+" over tabs is
+  // not this effect's to clear: its dock still looks as it did.
   useEffect(() => {
-    if (tabs.length > 0) clearTerminalCreateRefusal();
-  }, [tabs.length]);
+    if (tabs.length > 0) clearTerminalPickerRefusal(position);
+  }, [tabs.length, position]);
 
   // The store decides which surface (if any) is fullscreen; this one is it while it is open and
   // the store names its position (the merged view's is "bottom", like the bottom dock's).
@@ -844,7 +845,7 @@ export function DockPanel({
         <DockPicker choices={pickerChoices} horizontal={horizontal} />
         {/* The picker drew the terminal row that was pressed: a create that failed leaves its
             sentence here, under that row, until the next attempt or until a tab replaces the
-            picker (the effect below retires it then, so it cannot reappear later). */}
+            picker (the effect above retires it then, so it cannot reappear later). */}
         {createRefusal !== null && (
           <p
             role="alert"
@@ -858,29 +859,45 @@ export function DockPanel({
         )}
       </div>
     ) : (
-      <div className="relative min-h-0 flex-1">
-        {tabs.map((tab) => {
-          const key = tabKey(tab);
-          const active = key === activeKey;
-          return (
-            <div key={key} className={active ? "flex h-full min-h-0 flex-col" : "hidden"}>
-              {/* A hidden dock's shown tab is no more on screen than a covered one: the
-                  bodies gate their polling and their reload-on-return on this, and a
-                  collapsed dock should cost nothing while it is away. */}
-              {tab.kind === "panel" ? (
-                <PanelBody
-                  id={tab.panel}
-                  position={position}
-                  merged={merged}
-                  active={active && open}
-                  fullscreen={fullscreen}
-                />
-              ) : (
-                <TerminalBody id={tab.terminalId} active={active && open} />
-              )}
-            </div>
-          );
-        })}
+      <div className="flex min-h-0 flex-1 flex-col">
+        {/* The "+" menu's new terminal (or the terminal.new shortcut) with a tab already on
+            screen: the click left the dock exactly as it was, so its refusal stays here, above
+            the tabs, until the next attempt (dock-terminal). */}
+        {createRefusal !== null && (
+          <p
+            role="alert"
+            data-testid="dock-terminal-create-refusal"
+            data-tooltip={createRefusal}
+            data-tooltip-content="text"
+            className={`mx-4 mt-2 mb-1 line-clamp-2 break-words text-xs ${toneInk.danger}`}
+          >
+            {createRefusal}
+          </p>
+        )}
+        <div className="relative min-h-0 flex-1">
+          {tabs.map((tab) => {
+            const key = tabKey(tab);
+            const active = key === activeKey;
+            return (
+              <div key={key} className={active ? "flex h-full min-h-0 flex-col" : "hidden"}>
+                {/* A hidden dock's shown tab is no more on screen than a covered one: the
+                    bodies gate their polling and their reload-on-return on this, and a
+                    collapsed dock should cost nothing while it is away. */}
+                {tab.kind === "panel" ? (
+                  <PanelBody
+                    id={tab.panel}
+                    position={position}
+                    merged={merged}
+                    active={active && open}
+                    fullscreen={fullscreen}
+                  />
+                ) : (
+                  <TerminalBody id={tab.terminalId} active={active && open} />
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
     );
 

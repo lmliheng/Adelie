@@ -299,9 +299,7 @@ export const zh = {
     newShell: "新建终端",
     /** Tab strip ×: kills the shell itself (server-side), unlike closing the dock. */
     killShell: "关闭此终端",
-    /** Pane body when creating/attaching a shell failed (the server message follows). */
-    createFailed: "终端创建失败",
-    /** The same failure where the dock's picker can keep it: under the row that asked. */
+    /** A create the server refused: under the picker's row, above the dock's tabs, or toasted. */
     createRefused: (reason: string): string => `无法打开终端：${reason}`,
     /** A create that 404s: the server predates the terminal API (or the shell attached to an older one). */
     noTerminalApi:

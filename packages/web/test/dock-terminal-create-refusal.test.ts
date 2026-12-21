@@ -1,15 +1,15 @@
 /**
- * Creating a shell from the dock's EMPTY picker (features/dock/dock-terminal.ts).
+ * Creating a shell from the dock's surfaces (features/dock/dock-terminal.ts).
  *
- * The picker's terminal row is a surface that asked for the shell, and a create that fails
- * leaves that picker exactly as it was — so the sentence belongs under the row (dock-panel
- * draws it) instead of a notice that dismisses itself six seconds after a click that seemed
- * to do nothing. The picker's sentence must not swallow the toast for the callers that have
- * no such surface (+ over a running tab, the toggle with the dock hidden), and it must go
- * away the moment a later attempt lands.
+ * The dock that asked is where a failed create's sentence stays: under the empty picker's
+ * terminal row, or above the tabs when the dock already holds one (dock-panel draws it) —
+ * the click left that surface exactly as it was, so the reason belongs there instead of in
+ * a notice that dismisses itself six seconds after a click that seemed to do nothing. Only a
+ * caller with NO dock on screen (the toggle with the dock hidden) has no such surface and
+ * still gets the toast; the sentence goes away the moment a later attempt lands.
  *
- * What is pinned here is the module store: which attempt writes a sentence, which attempt
- * does not, and that the toast keeps the cases the picker cannot carry.
+ * What is pinned here is the module store: which attempt writes a sentence for which dock,
+ * which attempt does not, and that the toast keeps the case the docks cannot carry.
  */
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { toastStore } from "@adelie/ui";
@@ -94,22 +94,60 @@ describe("a shell create the server refused", () => {
     expect(dock.dockTabs("bottom").map(dock.tabKey)).toEqual(["terminal:term-recovered"]);
   });
 
-  it("still goes to the toast when the dock already holds a tab — no picker, no place of its own", async () => {
-    // A "+" over a running tab: the dock has something on screen that the click did not come
-    // from, so the sentence has nowhere of its own to stay.
+  it("keeps the sentence in the dock when a tab is already there — the dock is the surface that asked", async () => {
+    // A "+" over a running tab: the dock stays exactly as it was (same tab, same terminal),
+    // so the sentence stays above its tabs (dock-panel) and draws no toast.
     dock.addTerminalTab("term-live");
     expect(dock.dockViews().every((view) => view.tabs.length > 0)).toBe(true);
+    stubFetch((request) =>
+      request.method === "POST" ? spawnFailure() : json({ terminals: liveShells() }),
+    );
+
+    await terminal.createShellInDock("bottom");
+
+    expect(terminal.readTerminalCreateRefusal()).toBe(`无法打开终端：${SPAWN_REFUSED}`);
+    expect(terminal.readTerminalCreateRefusalAt("bottom")).toBe(`无法打开终端：${SPAWN_REFUSED}`);
+    expect(terminal.readTerminalCreateRefusalAt("right")).toBeNull();
+    expect(toastStore.getState().items).toEqual([]);
+  });
+
+  it("keeps a refusal for the dock that asked, not the other open dock's picker", async () => {
+    // The bottom dock holds a tab while the right dock shows its empty picker: a "+" pressed
+    // in the bottom dock is bottom's to answer, and the picker's own sentence is not touched.
+    dock.addTerminalTab("term-live");
+    dock.toggleDock("right");
+    expect(
+      dock.dockViews().some((view) => view.position === "right" && view.tabs.length === 0),
+    ).toBe(true);
+    stubFetch((request) =>
+      request.method === "POST" ? spawnFailure() : json({ terminals: liveShells() }),
+    );
+
+    await terminal.createShellInDock("bottom");
+
+    expect(terminal.readTerminalCreateRefusalAt("bottom")).toBe(`无法打开终端：${SPAWN_REFUSED}`);
+    expect(terminal.readTerminalCreateRefusalAt("right")).toBeNull();
+    expect(toastStore.getState().items).toEqual([]);
+  });
+
+  it("still goes to the toast when no dock is on screen — there is no surface to keep it", async () => {
+    // The toggle with the dock hidden (or a route without docks): nothing on screen was
+    // pressed, so the notice stays the only report, using the same localized sentence.
+    expect(dock.dockViews()).toHaveLength(0);
     stubFetch((request) => (request.method === "POST" ? spawnFailure() : json({ terminals: [] })));
 
     await terminal.createShellInDock("bottom");
 
     expect(terminal.readTerminalCreateRefusal()).toBeNull();
     const toasts = toastStore.getState().items.map((item) => item.text);
-    expect(toasts).toHaveLength(1);
-    expect(toasts[0]).toContain("终端创建失败");
-    expect(toasts[0]).toContain(SPAWN_REFUSED);
+    expect(toasts).toEqual([`无法打开终端：${SPAWN_REFUSED}`]);
   });
 });
+
+/** The shell the dock's existing tab belongs to — alive, so the tab survives the refresh. */
+function liveShells(): unknown[] {
+  return [{ id: "term-live", name: "shell", cwd: "/root", alive: true }];
+}
 
 describe("the words of a refused create", () => {
   it("says a mapped refusal code in the reader's language, not the server's message", () => {

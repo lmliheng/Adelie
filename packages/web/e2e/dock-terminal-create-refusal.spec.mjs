@@ -1,16 +1,16 @@
 /**
- * Regression: a shell create the server refuses, STARTED FROM THE DOCK'S PICKER, keeps its
- * reason under that picker's terminal row instead of leaving it in a notice that dismisses
- * itself six seconds later.
+ * Regression: a shell create the server refuses keeps its reason where the click came from
+ * instead of leaving it in a notice that dismisses itself six seconds later.
  *
  * An open dock with no tabs is the picker ("choose what to open here"), and pressing its
  * terminal row is a click that used to leave the screen exactly as it was — the row still
  * there, the shell still absent, and the reason in a toast. Now the sentence stays under the
  * picker, in the reader's language (the refusal code's sentence, not the server's English
- * message), until the next attempt; a create that lands takes it away. The keyboard path
- * with the dock hidden is unchanged (no surface of its own there — dock.spec.mjs pins that
- * one as a toast). The picker is the surface that asked, and the sentence is where the next
- * attempt is made.
+ * message), until the next attempt; a create that lands takes it away. A dock that already
+ * holds a tab is the surface the "+" menu's "new terminal" asks: the tabs and the running
+ * terminal stay as they were, so the sentence stays above the tabs. The keyboard path with
+ * the dock hidden is unchanged (no surface of its own there — dock.spec.mjs pins that one as
+ * a toast).
  */
 import { test, expect } from "@playwright/test";
 import { provisionAndLogin } from "./auth.mjs";
@@ -128,6 +128,56 @@ test("a shell create refused from the empty dock's picker keeps its reason under
   await expect(page.locator('[data-testid="dock-terminal-body"][data-status="ready"]')).toBeVisible(
     { timeout: 20000 },
   );
+  await expect(sentence).toHaveCount(0);
+  await killAllTerminals(page.request);
+});
+
+test("a shell create refused from a dock that already has a tab keeps its reason above the tabs", async ({
+  page,
+}) => {
+  await provisionAndLogin(page.request, U, P);
+  const projectId = await configureProjectModel(page.request);
+  await killAllTerminals(page.request);
+  const sessionId = await createSession(page.request, projectId);
+
+  await page.goto(`${BASE}/chat/${sessionId}`);
+  await page.getByPlaceholder(/输入消息/).waitFor();
+
+  // Start with one live terminal tab on screen, created through the picker.
+  await page.getByTestId("dock-toggle-bottom").click();
+  await page.getByTestId("dock-pick-terminal").click();
+  await expect(page.locator('[data-testid="dock-terminal-body"][data-status="ready"]')).toBeVisible(
+    { timeout: 20000 },
+  );
+  const dock = page.locator('[data-testid="dock"][data-position="bottom"][data-open="true"]');
+  const tabs = dock.locator('[data-testid="dock-tab"][data-terminal-id]');
+  await expect(tabs).toHaveCount(1);
+
+  // From here on creates fail: the "+" menu's new terminal is the surface that asked.
+  await page.route("**/api/terminals", (route) =>
+    route.request().method() === "POST" ? spawnFailure(route) : route.continue(),
+  );
+  await dock.getByTestId("dock-add").click();
+  await page.getByTestId("dock-add-terminal").click();
+
+  const sentence = page.getByTestId("dock-terminal-create-refusal");
+  await expect(sentence).toHaveText(REFUSED);
+  // The dock is exactly as it was — one tab, the running shell untouched — and the reason is
+  // not ALSO a notification that would dismiss itself.
+  await expect(tabs).toHaveCount(1);
+  const notices = page.getByRole("region", { name: "通知" });
+  await expect(notices.getByRole("button")).toHaveCount(0);
+
+  // Six seconds is how long a toast lives; this sentence has to still be there.
+  await page.waitForTimeout(7_000);
+  await expect(sentence).toHaveText(REFUSED);
+  await expect(notices.getByRole("button")).toHaveCount(0);
+
+  // The server recovers: the same "+" menu starts a second shell and the sentence goes.
+  await page.unroute("**/api/terminals");
+  await dock.getByTestId("dock-add").click();
+  await page.getByTestId("dock-add-terminal").click();
+  await expect(tabs).toHaveCount(2, { timeout: 20000 });
   await expect(sentence).toHaveCount(0);
   await killAllTerminals(page.request);
 });
