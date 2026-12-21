@@ -5508,6 +5508,18 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       运行中的终端原样不动；现在句子留在标签页上方，只归属发起请求的那个停靠栏，下一次尝试
       或创建成功时清掉。见「第五百一十轮」一节。
 
+- [x] **7.376 移除设备被拒时，原因留在确认框里**
+      （**2026-12-21 第五百一十一轮**落地，提交见「已完成的轮次」；`packages/web` 新增
+      `features/devices/forget-refusal.ts` 的 `forgetDeviceRefused`（经 `refusalText` 本地化）+
+      两本词典把 `devices.forgetFailed` 换成 `devices.forgetRefused` +
+      `features/devices/devices-page.tsx` 给移除确认框接上 `refusal` 槽
+      （`role="alert"`，问题下方、重试按钮上方；重新打开或关闭时清掉）+
+      `test/devices-forget-refusal.test.ts` 新 4 条 +
+      `e2e/devices-forget-refusal.spec.mjs` 新 2 条 + changelog 一对，**不碰接口、无新依赖**）：
+      移除设备被拒时卡片本来就留着、设备仍在列表里，原因以前写进列表上方的页面级错误条 —— 不在
+      卡片里、隔着遮罩，下一次列表轮询还会把它清掉；现在句子留在卡片里，重试就是同一个按钮。
+      见「第五百一十一轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8902,6 +8914,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-21 | 7.373 | **批量更新之后重读 Agent 列表失败时，原因留在列表上方**（不是移植：新增 `packages/web/src/lib/bulk-reload-refusal.ts` 的 `bulkReloadRefused`（经 `refusalText` 本地化）+ 两本词典补 `todo.listRefreshFailed` + `features/agents/agents-page.tsx` 与 `features/plugins/plugins-page.tsx` 把批量更新写入之后的 `reloadAgents()` 失败从 `toastError` 换成页面上方的危险色 `Notice`（`role="alert"`，下一次批量尝试与切换 Project 清掉）+ `test/bulk-reload-refusal.test.ts` 新 4 条 + 新 e2e `e2e/bulk-reload-refusal.spec.mjs`（2 条）+ changelog 一对，**不碰接口、无新依赖**）：Agent 页批量内核更新或插件页批量更新写入后重读 Agent 列表失败时原先只有一条六秒后消失的 toast，列表仍是按下之前的样子；现在句子留在列表上方，说明写入已发出而列表没能刷新 | `npx prettier --write` 7 个改动文件干净 · `npx oxlint` 5 个源码 / 测试 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **403 文件 / 4426 通过 + 2 跳过**（较上轮 402 / 4422 +1 文件 +4 条，正是本轮新单测） · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **真服务端 + 真浏览器**：一次性数据根 `/root/adelie-fork-data/r508-e2e`、端口 **9111**、`ADELIE_WEB_DIST=/root/adelie-fork/packages/web/dist`、`ADELIE_SEED_ADMIN_PASSWORD=penguin-2026`、Playwright chromium 1280×900、`locale: zh-CN`；`page.route` 把 GET Agent 列表补上 `pluginUpdates` / `kernelOutdated`，批量写入 POST 成功并让紧接着的那次 GET 答 500 `internal`：两个页面都在列表上方逐字出现「批量更新之后，Agent 列表没能刷新，页面上仍是更新前的列表：服务器内部错误，请稍后重试。」（拒绝条 515×16），通知区没有这句、6.5 秒后仍在，放开后重试清掉；`pageErrors: []`，`consoleErrors` 只有浏览器对两次刻意撞出的 500 打的 `Failed to load resource` · **新 spec 真跑**：`bulk-reload-refusal` **2 passed（18.2s）** · **相邻回归**：`bulk-update-refusal` 2 条与共 **4 passed（22.3s）** · **反证（改前组件）**：`agents-page.tsx` / `plugins-page.tsx` / 两本词典退回 `HEAD` + 重建 web → 同 spec **2 failed**；从留底拷回（sha256 4 份一致）+ 重建 → **2 passed（18.2s）** · 截图 `r508/shot/plugins-reload-refused-zh.png`、`agents-reload-refused-zh.png` 肉眼看过拒绝条落在待办提示下方、列表上方，无裁切与布局破坏 · 端口只用 9111（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r508-e2e`，探针与截图在 scratchpad 的 `r508/` 下 | 8cfbbd99d |
 | 2026-12-21 | 7.374 | **频道取消归档被拒时，原因留在频道标题栏下方**（不是移植：新增 `packages/web/src/features/company/channel-archive-refusal.ts` 的 `unarchiveRefused`（经 `refusalText` 本地化）+ 两本词典补 `company.channels.unarchiveRefused` + `features/company/channel-header.tsx` 把取消归档（`setArchived(false, false)`）失败从 `toastError` 换成标题栏下方的 `p[data-testid="channel-unarchive-refusal"][role="alert"]`（留到下一次尝试或切换频道）+ `test/channel-unarchive-refusal.test.ts` 新 4 条 + `e2e/channel-refusal.spec.mjs` 补第 4 条 + changelog 一对，**不碰接口、无新依赖**）：归档中的频道在菜单里点「取消归档」的拒绝语不再只弹六秒 toast，现在留在标题栏正下方 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型）· `oxlint` 4 个改动源码 / 测试 / spec 文件 **0 警告 0 错误** · `prettier --write` 8 个改动文件干净 · `git diff --check` 干净 · 逐包 test **`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **404 文件 / 4430 通过 + 2 跳过**（+1 文件 / +4 条即本笔；首轮与 core/ui 并行时各有一条扫描类超时，单独复跑均全绿） · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0）· **新 spec 真跑**：`channel-refusal` **4 passed（29.0s）**（真服务端 9121 + mock 9122 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r509-e2e`）· **探针**：`refusedText` 逐字「这个频道没能取消归档：channel store is locked」、拒绝行 992×25 落在标题栏正下方、通知区 0、写请求 1 次、6.5 秒后仍在、放行重试后句子清掉且服务端 `archived=false`；`pageErrors: []`，`consoleErrors` 只有正常的 `/machines` 403 与刻意撞出的 500；截图 `r509/shot/channel-unarchive-refused-zh.png` 与 `channel-unarchive-cleared-zh.png` 肉眼看过无裁切与布局破坏 · 端口只用 9121 / 9122（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r509-e2e`，探针与截图在 scratchpad 的 `r509/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | b0ce1ab39 |
 | 2026-12-21 | 7.375 | **停靠栏已有标签页时新建终端被拒，原因留在标签栏下方**（不是移植：`packages/web/src/features/dock/dock-terminal.ts` 把创建失败的句子按停靠栏记录（`position` + `surface: picker / tabs`），新增 `readTerminalCreateRefusalAt` 与 `clearTerminalPickerRefusal`，无停靠栏在屏时仍走 `toastError` 且文案改为本地化的 `createRefused`；`features/dock/dock-panel.tsx` 的已有标签页分支在内容区顶部、标签页上方画 `p[data-testid="dock-terminal-create-refusal"][role="alert"]`，并把 picker 的清除改为只清本停靠栏的 picker 句子；两本词典删掉不再使用的 `terminal.createFailed` + `test/dock-terminal-create-refusal.test.ts` 改 1 条 + 新 2 条 + `e2e/dock-terminal-create-refusal.spec.mjs` 补第 2 条 + changelog 一对，**不碰接口、无新依赖**）：停靠栏已有标签页时点「+」菜单的新建终端被拒，原先只有一条六秒后消失的 toast，标签页与运行中的终端原样不动；现在句子留在标签页上方，只归属发起请求的那个停靠栏，下一次尝试或创建成功时清掉 | `npx prettier --check` 6 个改动文件 + changelog 一对干净 · `npx oxlint` 4 个改动源码 / 测试 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **404 文件 / 4432 通过 + 2 跳过**（较上轮 404 / 4430 +2 条，正是本轮新单测；`dock-terminal-create-refusal.test.ts` **8 passed**） · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9123 + mock 9124 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r510-e2e*`，`dock-terminal-create-refusal` **2 passed（25.0s）**（含新增的已有标签页那条） · **相邻回归**：`dock.spec.mjs` 10 条 + `mobile-dock.spec.mjs` 1 条 **11 passed（44.5s）** · **反证（改前组件）**：两处源码与两本词典退回 `HEAD` + 重建 web → 新 spec **1 failed**（找不到 `dock-terminal-create-refusal`）；从留底拷回（sha256 4 份一致）+ 重建 → **2 passed（23.8s）** · **真服务端 + 真浏览器探针**：拒绝句逐字「无法打开终端：服务器没能启动 shell。若反复出现，请检查服务器上的终端依赖（node-pty 与它的 spawn-helper）是否完整可用。」、拒绝行 960×16 落在标签栏与终端之间、通知区 0、标签页 1→1（被拒时仍是那一个）→2（重试成功）、写请求 1 次、6.5 秒后仍在、重试成功后句子清掉；`pageErrors: []`，`consoleErrors` 只有空数据根上正常的 `/machines` 403、刻意撞出的 500 与代码原有的 `[terminal] create failed` 记录；截图 `r510/hot/dock-terminal-refused-zh.png` 与 `dock-terminal-cleared-zh.png` 肉眼看过，拒绝行就在标签栏下方、终端内容上方，无裁切与布局破坏 · 端口只用 9123 / 9124（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r510-*`，探针与截图在 scratchpad 的 `r510/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | 6f98dd7a6 |
+| 2026-12-21 | 7.376 | **移除设备被拒时，原因留在确认框里**（不是移植：新增 `packages/web/src/features/devices/forget-refusal.ts` 的 `forgetDeviceRefused`（经 `refusalText` 本地化）+ 两本词典把 `devices.forgetFailed` 换成 `devices.forgetRefused` + `features/devices/devices-page.tsx` 把 `confirmForget` 失败从页面级 `error` 条换成 `forgetRefusal` 状态、给 `ConfirmModal` 接上 `refusal` 槽（`role="alert"`，问题下方、重试按钮上方；关闭或重新打开时清掉）+ `test/devices-forget-refusal.test.ts` 新 4 条 + `e2e/devices-forget-refusal.spec.mjs` 新 2 条 + changelog 一对，**不碰接口、无新依赖**）：设备页的「移除设备」确认框在 DELETE 被拒时本来就留着、设备仍在列表里，但原因写进列表上方的页面级错误条 —— 不在卡片里、隔着遮罩，下一次列表轮询还会把它清掉，卡片自身看起来像按了没反应；现在拒绝语留在卡片自己的 `refusal` 槽，重试就是同一个按钮 | `npx prettier --check` 6 个改动文件 + changelog 一对干净 · `npx oxlint` 4 个改动源码 / 测试 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过**（较上轮 404 / 4432 +1 文件 +4 条，正是本轮新单测；`devices-forget-refusal.test.ts` **4 passed**） · server **242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9131 + mock 9132 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r511-e2e`，`devices-forget-refusal` **2 passed（12.6s）** · **相邻回归**：`devices.spec.mjs` **7 passed（29.5s）** · **反证（改前产物）**：三份源码退回 `HEAD` + 重建 web → 同 spec 第一条 **1 failed**（`dialog.getByRole('alert')` 找不到；第二条因串行未跑），探针改前读数 `alertCount: 0`、页面级错误条逐字「移除失败：服务器内部错误，请稍后重试。」；从留底拷回（sha256 4 份一致）+ 重建 → **2 passed（11.9s）** · **探针改后读数**：拒绝句逐字「没能移除这台设备，它仍在列表里：服务器内部错误，请稍后重试。」、拒绝框 302×50 在问题与按钮之间、对话框与设备卡片都在、6.5 秒后仍在；`pageErrors: []`，`consoleErrors` 只有刻意撞出的 500；截图 `r511/shots/forget-refusal-zh.png` 与 `before-forget-refusal-zh.png` 肉眼看过 · 端口只用 9131 / 9132（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r511-e2e`，探针与截图在 scratchpad 的 `r511/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `7150d2ea6` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -47890,4 +47903,78 @@ changelog 一对，不碰接口、无新依赖）：
   哪一处界面上还有可留句子的位置。
 
 **提交**：代码、测试、changelog 与 e2e 补充 **`6f98dd7a6`**；台账（条目 7.375、上表那一行、
+本节）随本文件另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第五百一十一轮：移除设备被拒时，原因留在确认框里（2026-12-21，条目 7.376）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `848bf4acb`（第五百一十轮台账）；
+`git fetch origin && git merge --ff-only origin/main` 报 `Already up to date`。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、本机部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、
+`packages/docs/**` 与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、
+3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节清单到 7.375 全勾。
+按 7.19「原因留在发出请求的那张卡片里」的规则扫剩下的 `ConfirmModal`：设备页的「移除设备」确认框
+在 DELETE 被拒时卡片本来就留着（只在成功时才 `setForgetTarget(null)`），但原因写进了列表上方的
+页面级 `error` 条 —— 它不在卡片里、隔着遮罩，而且下一次 15 秒一次的列表轮询 `reload(quiet = true)`
+就会 `setError(null)` 把它清掉，卡片自身看起来像按了没反应。这一处最小、自带一个现成的既有页与
+假设备桥的 e2e 基础设施，且不需要模型 key。
+
+**做了什么**（web 源码 3 个文件 + 单测与 e2e 各新增 1 个文件 + changelog 一对，不碰接口、无新依赖）：
+
+- 新增 `packages/web/src/features/devices/forget-refusal.ts` 的 `forgetDeviceRefused(error)`：
+  走 `refusalText`（服务端错误码说它自己的本地化文案，本仓库自己抛出的句子原样显示），包进
+  `S.devices.forgetRefused(reason)`。
+- `packages/web/src/lib/strings.ts` 与 `strings-en.ts`：`devices.forgetFailed`（前缀）换成
+  `devices.forgetRefused(reason)`（整句）：「没能移除这台设备，它仍在列表里：<原因>」/
+  "Could not forget this device — it is still listed: <reason>"。
+- `packages/web/src/features/devices/devices-page.tsx`：新增 `forgetRefusal` 状态；`confirmForget`
+  每次尝试先清掉上一句，失败时填 `forgetDeviceRefused(err)` 而不是 `setError(...)`；`ConfirmModal`
+  传 `refusal`（`role="alert"`，在问题下方、按钮上方），关闭时（非在飞）清空目标与句子，每次点
+  「移除设备」重新开问时也先清空（一次尝试一条原因）。
+- `packages/web/test/devices-forget-refusal.test.ts`：4 条（服务端错误码本地化且不含原话、自抛
+  句子原样、兜底通用文案、跟随当前语言）。
+- `packages/web/e2e/devices-forget-refusal.spec.mjs`：自有假设备桥报两台一次性设备；第一条把
+  DELETE 拦成 500 一次：句子逐字出现、卡片与设备都在、页顶错误条与通知区为空、6.5 秒后仍在，
+  放行同一按钮后设备被移除、卡片关闭；第二条验证取消后重新打开不带上一句。
+- changelog 一对 `changelog/unreleased/2026-12-21-devices-forget-refusal{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- `npx prettier --write` / `--check` 8 个改动文件干净；`npx oxlint` 4 个改动源码 / 测试 / spec 文件
+  **0 警告 0 错误**；`git diff --check` 干净。
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220
+  接口 / 663 类型）。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** ·
+  ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过**（较上轮 404 / 4432
+  +1 文件 +4 条，正是本轮新单测） · server **242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件
+  （exit 0）。
+- 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）。
+- **新 spec 真跑**：真服务端 9131 + mock 9132 + `/usr/bin/chromium` + 一次性数据根
+  `/root/adelie-fork-data/r511-e2e`，`devices-forget-refusal` **2 passed（12.6s）**。
+- **相邻回归**：`devices.spec.mjs` **7 passed（29.5s）**。
+- **反证（改前产物）**：`devices-page.tsx` 与两本词典退回 `HEAD` + 重建 web → 同 spec 第一条
+  **1 failed**（`dialog.getByRole('alert')` 找不到；第二条在串行模式里未跑）；改前探针读数
+  `alertCount: 0`、页面级列表上方错误条逐字「移除失败：服务器内部错误，请稍后重试。」。从留底
+  拷回（sha256 4 份一致）+ 重建 → **2 passed（11.9s）**。
+- **改后探针**：拒绝句逐字「没能移除这台设备，它仍在列表里：服务器内部错误，请稍后重试。」、
+  拒绝框 **302×50** 落在问题与按钮之间、对话框与设备卡片都在、6.5 秒后仍在、重试后清掉；
+  `pageErrors: []`，`consoleErrors` 只有刻意撞出的 500；截图 `r511/shots/forget-refusal-zh.png`
+  与 `r511/shots/before-forget-refusal-zh.png` 肉眼看过，无裁切与布局破坏。
+- 端口只用 9131 / 9132（跑完已停）；3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r511-e2e`，探针与截图在 scratchpad 的 `r511/` 下。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+- 下一轮候选：仍可继续扫剩下的 `ConfirmModal` 与 `toastError` 写入 —— 上一轮点名的
+  `chat-page.tsx` 思考等级切换后台压缩失败后的 `thinkingSwitchCompactFailed`（切换照样生效，
+  需找载体）、`plugins-page.tsx` 装模块插件成功后 load 失败的 `deploymentFailedToast`、
+  `use-update-flow.ts` 在弹窗关闭时的几处更新请求兜底（注释写明有意）；另可看
+  `components/account/user-vault-dialog.tsx` 的「覆盖已有密钥」确认框（确认时先关框再写，失败把
+  原因放回下层新增框的字段错误里）。动手前先核哪一处界面上还有可留句子的位置。
+
+**提交**：代码、测试、changelog 与 e2e 补充 **`7150d2ea6`**；台账（条目 7.376、上表那一行、
 本节）随本文件另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
