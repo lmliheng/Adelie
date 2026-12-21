@@ -44,6 +44,7 @@ import {
   ICON_SIZE,
   Input,
   Modal,
+  Notice,
   PageFrame,
   PageHeader,
   Skeleton,
@@ -52,7 +53,6 @@ import {
   Textarea,
   TodoNotice,
   UpdatePill,
-  toastError,
   toastSuccess,
 } from "@adelie/ui";
 import * as api from "../../api/endpoints";
@@ -64,6 +64,7 @@ import { useDocumentTitle } from "../../lib/use-document-title";
 import { useUpdateBadges } from "../../lib/use-update-badges";
 import { useTodoDismissal } from "../../lib/todo-dismissals";
 import { bulkFailureText, bulkOutcome, firstFailure, noticeCounts } from "../../lib/bulk-update";
+import { bulkReloadRefused } from "../../lib/bulk-reload-refusal";
 import { useAuth } from "../../state/auth";
 import { useLocale } from "../../state/locale";
 import { agentDisplayName, useProject } from "../../state/project";
@@ -172,6 +173,8 @@ export function AgentsPage() {
   const [kernelRunning, setKernelRunning] = useState(false);
   /** The batch's answer when it did not all land: drawn inside the confirmation that asked for it. */
   const [kernelRefusal, setKernelRefusal] = useState<string | null>(null);
+  /** The list re-read after a batch failed: drawn above the list until the next attempt or Project switch. */
+  const [listRefusal, setListRefusal] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   /** The "Create with AI" dialog, a separate surface from the form above: neither path is a step of the other. */
   const [aiOpen, setAiOpen] = useState(false);
@@ -280,6 +283,10 @@ export function AgentsPage() {
 
   const projectId = currentProject?.projectId;
   const todoDismissal = useTodoDismissal(projectId ?? null);
+
+  useEffect(() => {
+    setListRefusal(null);
+  }, [projectId]);
 
   // Re-read whenever the picked directory changes. A directory that carries no Skills answers with
   // an empty list, which the field states in place of its hint rather than treating as a failure.
@@ -494,6 +501,8 @@ export function AgentsPage() {
    */
   const runKernelUpdates = async (targets: readonly string[]) => {
     if (!projectId || targets.length === 0) return;
+    // One attempt, one reason: the previous batch's sentence is not about this one.
+    setListRefusal(null);
     setKernelRunning(true);
     const labels = targets.map((agentId) => {
       const agent = agents.find((a) => a.agentId === agentId);
@@ -518,16 +527,18 @@ export function AgentsPage() {
     // goes down once that list is re-read. Runs after a partial failure too — some Agent moved.
     // Guarded, because `reloadAgents` rejects on a failed list read and the busy flag disables
     // every control on this page, the dialog's Cancel included: a reload that failed after the
-    // writes landed would otherwise leave the page frozen with nothing saying why.
+    // writes landed would otherwise leave the page frozen with nothing saying why. The sentence
+    // stays above the list (not in a six-second toast) because the list it failed to refresh is
+    // still on screen, describing the state from before the press.
     try {
       await reloadAgents();
     } catch (e) {
-      toastError(apiErrorText(e));
+      setListRefusal(bulkReloadRefused(e));
     } finally {
       setKernelRunning(false);
       // Nothing but a clean batch closes the question. The reload failing afterwards closes it
-      // too: every write landed and the toast says so, and what is left is a stale dot, not a
-      // decision this card still has to take.
+      // too: every write landed (the success toast says so), and what is left is a stale dot
+      // that the notice above the list now accounts for, not a decision this card still has to take.
       if (outcome.allOk) setKernelConfirmOpen(false);
     }
   };
@@ -577,6 +588,12 @@ export function AgentsPage() {
           />
         )}
       </PageHeader>
+
+      {listRefusal !== null && (
+        <Notice tone="danger" role="alert" className="mb-4">
+          {listRefusal}
+        </Notice>
+      )}
 
       {agentsLoading ? (
         /* Same single-column row styling as the real list (space-y-3 + the card's p-4), with a

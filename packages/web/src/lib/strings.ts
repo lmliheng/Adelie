@@ -1723,6 +1723,9 @@ export const zh = {
     /** Some targets were written and some were not — the failed ones are named, never just counted. */
     bulkPartial: (ok: number, failed: string): string =>
       `已更新 ${ok} 个 Agent；以下未成功：${failed}`,
+    /** Above the list when the Agent list could not be re-read after a batch update (bulk-reload-refusal.ts). */
+    listRefreshFailed: (reason: string): string =>
+      `批量更新之后，Agent 列表没能刷新，页面上仍是更新前的列表：${reason}`,
     /** Separator between named targets in the two strings above. */
     listSeparator: "、",
   },

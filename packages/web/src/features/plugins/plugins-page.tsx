@@ -104,6 +104,7 @@ import {
   noticeCounts,
   remainingTargets,
 } from "../../lib/bulk-update";
+import { bulkReloadRefused } from "../../lib/bulk-reload-refusal";
 import { useAuth } from "../../state/auth";
 import { useLocale } from "../../state/locale";
 import { agentDisplayName, useProject } from "../../state/project";
@@ -318,6 +319,8 @@ export function PluginsPage() {
   const [bulkRunning, setBulkRunning] = useState(false);
   /** The batch's answer when it did not all land: drawn inside the confirmation that asked for it. */
   const [bulkRefusal, setBulkRefusal] = useState<string | null>(null);
+  /** The list re-read after a batch failed: drawn above the list until the next attempt or Project switch. */
+  const [listRefusal, setListRefusal] = useState<string | null>(null);
 
   const [groups, setGroups] = useState<PluginGroupItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -359,6 +362,7 @@ export function PluginsPage() {
   /** The machine the page shows and edits: null for all machines, or a machine's own id. */
   const [viewMachine, setViewMachine] = useState<string | null>(null);
   useEffect(() => setViewMachine(null), [projectId]);
+  useEffect(() => setListRefusal(null), [projectId]);
   const selfId = deployment?.machineId;
   /** What the viewed machine answered itself — or why it could not — when it is not this server. */
   const [remote, setRemote] = useState<
@@ -764,6 +768,8 @@ export function PluginsPage() {
    */
   const runBulkUpdate = async (plan: PluginUpdatePlan) => {
     if (!projectId || plan.perAgent.length === 0) return;
+    // One attempt, one reason: the previous batch's sentence is not about this one.
+    setListRefusal(null);
     setBulkRunning(true);
     const labels = plan.perAgent.map(({ agentId }) => {
       const agent = agents.find((a) => a.agentId === agentId);
@@ -792,16 +798,19 @@ export function PluginsPage() {
     // Runs after a partial failure too — some Agent moved, and the gate has to see it. Guarded,
     // because `reloadAgents` rejects on a failed list read and the busy flag disables every
     // control here, the dialog's Cancel included: a reload that failed after the writes landed
-    // would otherwise leave the page frozen with nothing saying why.
+    // would otherwise leave the page frozen with nothing saying why. The sentence stays above
+    // the list (not in a six-second toast) because the list it failed to refresh is still on
+    // screen, describing the state from before the press.
     try {
       await reloadAgents();
     } catch (e) {
-      toastError(apiErrorText(e));
+      setListRefusal(bulkReloadRefused(e));
     } finally {
       setBulkRunning(false);
       // Nothing but a clean batch closes the question: a refusal leaves it (and its retry
       // button) where the user still is. The reload failing afterwards closes it too — every
-      // write landed, and the page says so in a toast; the stale dot is the reload's problem.
+      // write landed (the success toast says so); the stale dot is the reload's problem and the
+      // notice above the list accounts for it.
       if (outcome.allOk) setPendingBulk(null);
     }
   };
@@ -1124,6 +1133,11 @@ export function PluginsPage() {
           </Notice>
         )}
       </PageHeader>
+      {listRefusal !== null && (
+        <Notice tone="danger" role="alert" className="mb-4">
+          {listRefusal}
+        </Notice>
+      )}
       <PluginConfigDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
 
       {/* The header block ends in its own bottom margin, so the content's top margin tops it

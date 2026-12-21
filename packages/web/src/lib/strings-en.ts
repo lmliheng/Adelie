@@ -1663,6 +1663,9 @@ export const en: Strings = {
     /** Some targets were written and some were not — the failed ones are named, never just counted. */
     bulkPartial: (ok: number, failed: string): string =>
       `${ok} agent${ok === 1 ? "" : "s"} updated; these did not: ${failed}`,
+    /** Above the list when the Agent list could not be re-read after a batch update (bulk-reload-refusal.ts). */
+    listRefreshFailed: (reason: string): string =>
+      `After the batch update, the Agent list could not be refreshed; the page still shows the list from before: ${reason}`,
     /** Separator between named targets in the two strings above. */
     listSeparator: ", ",
   },
