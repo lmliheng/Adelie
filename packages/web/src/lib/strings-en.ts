@@ -6710,6 +6710,9 @@ export const en: Strings = {
         `Archive "${name}"? It becomes read-only and folds away under Archived; you can unarchive it at any time.`,
       archived: "Channel archived",
       unarchived: "Channel unarchived",
+      /** An un-archive the server refused, kept under the header (see strings.ts). */
+      unarchiveRefused: (reason: string): string =>
+        `The channel could not be unarchived: ${reason}`,
       archivedNotice: "This channel is archived and read-only. Unarchive it to post again.",
       notMemberNotice: "You are not in this channel yet. Join it to post.",
       channelLoadFailed: "Could not load the channel",

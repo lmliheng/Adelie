@@ -16,7 +16,9 @@
  * Leaving and archiving are asked in a confirmation card, and the card is the answer's home: it
  * closes only once its write landed, and a refusal draws the server's words under the card's own
  * sentence (the retry is the button that was pressed). Un-archiving has no card — it is one menu
- * row — so its refusal is a toast, like every other write here without a question of its own.
+ * row that closes on the click — so its refusal stays directly under the header, where the
+ * archived channel and the same menu row are still on screen, until the next attempt or a
+ * channel switch.
  * Opening a member's desk asks nothing, but it is answered in its own panel either way: a desk
  * that could not be opened keeps the reason under the row that asked, and that row's button is
  * the retry. Inviting is answered by the picker it was asked in: a refused invite leaves the
@@ -45,7 +47,6 @@ import {
   UserAvatar,
   menuPanelClass,
   noAutofill,
-  toastError,
   toastSuccess,
   usePortalPanel,
 } from "@adelie/ui";
@@ -58,6 +59,7 @@ import { useProject } from "../../state/project";
 import { Truncated } from "../../components/ui/truncated";
 import { ChannelTextDialog } from "./channel-dialogs";
 import { channelGlyph } from "./channel-sidebar";
+import { unarchiveRefused } from "./channel-archive-refusal";
 import { channelLabel, inviteCandidates, isAllHands } from "./channel-list";
 import type { InviteCandidate } from "./channel-list";
 import { parsePrincipal } from "./principals";
@@ -357,6 +359,8 @@ export function ChannelHeader({
   // both writes are questions, so a toast would dismiss itself out of the card still on screen.
   const [leaveRefusal, setLeaveRefusal] = useState<string | null>(null);
   const [archiveRefusal, setArchiveRefusal] = useState<string | null>(null);
+  // Un-archiving has no card: its reason stays under the header, beside the menu that asked.
+  const [unarchiveRefusal, setUnarchiveRefusal] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -371,6 +375,7 @@ export function ChannelHeader({
     setQuery("");
     setLeaveRefusal(null);
     setArchiveRefusal(null);
+    setUnarchiveRefusal(null);
   }, [channelId]);
 
   if (detail === null) {
@@ -450,23 +455,26 @@ export function ChannelHeader({
 
   /**
    * Archives or un-archives the channel. Archiving is asked in a card, so its refusal belongs in
-   * that card (`inCard`); un-archiving is a single menu row with nothing to keep open.
+   * that card (`inCard`); un-archiving is a single menu row with nothing to keep open, so its
+   * refusal stays under the header until the next attempt.
    */
   const setArchived = async (archived: boolean, inCard: boolean) => {
     if (busy) return;
     setBusy(true);
+    if (!inCard) setUnarchiveRefusal(null);
     try {
       await api.patchOrgChannel(projectId, orgId, detail.channelId, { archived });
       if (inCard) {
         setArchiveOpen(false);
         setArchiveRefusal(null);
+      } else {
+        setUnarchiveRefusal(null);
       }
       toastSuccess(archived ? S.company.channels.archived : S.company.channels.unarchived);
       onChanged();
     } catch (e) {
-      const text = apiErrorText(e);
-      if (inCard) setArchiveRefusal(text);
-      else toastError(text);
+      if (inCard) setArchiveRefusal(apiErrorText(e));
+      else setUnarchiveRefusal(unarchiveRefused(e));
     } finally {
       setBusy(false);
     }
@@ -631,6 +639,21 @@ export function ChannelHeader({
           </Dropdown>
         </div>
       </div>
+
+      {/* The un-archive menu row closed on the click; the archived channel and its header are
+          still on screen, so the refusal stays directly under them until the next attempt or a
+          channel switch (channel-archive-refusal.ts). */}
+      {unarchiveRefusal !== null && (
+        <p
+          role="alert"
+          data-testid="channel-unarchive-refusal"
+          data-tooltip={unarchiveRefusal}
+          data-tooltip-content="text"
+          className={`shrink-0 border-b border-gray-200 px-3 py-1 line-clamp-2 break-words text-xs md:px-4 dark:border-gray-800 ${toneInk.danger}`}
+        >
+          {unarchiveRefusal}
+        </p>
+      )}
 
       <ChannelTextDialog
         open={renameOpen}

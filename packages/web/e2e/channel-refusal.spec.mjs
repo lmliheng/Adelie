@@ -6,8 +6,9 @@
  * into a toast that dismissed itself after a few seconds and sat over the card rather than in it.
  * They now close only once their write landed; a refusal leaves the card standing with the reason
  * drawn under its sentence (`ConfirmModal`'s `refusal` slot), so the retry is the button that was
- * pressed and cancelling decides nothing. Un-archiving has no card — one menu row — and keeps its
- * toast, which is what this spec checks it does NOT do for the two cards.
+ * pressed and cancelling decides nothing. Un-archiving has no card — one menu row that closes on
+ * the click — so its refusal stays under the header, where the archived channel and the same menu
+ * row are still on screen (the fourth test).
  *
  * The member popover's "open desk" button answers in the panel too: a desk the server could not
  * open keeps the reason under that member's row, and the same button is the retry (the third test).
@@ -33,6 +34,8 @@ const LEAVE_REFUSAL = {
   message: "the channel roster is mid-rewrite",
 };
 const ARCHIVE_REFUSAL = { code: "channel_store_locked", message: "channel store is locked" };
+/** Same store lock, for the un-archive write; its refusal stays under the header, not in a toast. */
+const UNARCHIVE_REFUSAL = { code: "channel_store_locked", message: "channel store is locked" };
 /** The desk route answers GET with a 500 of its own: the reason has to come back to the row. */
 const DESK_REFUSAL = {
   code: "desk_reserve_failed",
@@ -314,4 +317,69 @@ test("a desk that could not be opened keeps its reason under the member row", as
   await page.waitForURL(/\/chat\/[^/?#]+/);
   expect(page.url()).toContain("/chat/");
   await expect(page.getByRole("dialog", { name: "频道成员" })).toHaveCount(0);
+});
+
+test("a refused unarchive keeps its reason under the channel header", async ({ page }) => {
+  const { projectId, channelUrl, stored } = await setUp(page, "r123unarch");
+  // Archive through the API first: the page opens on an archived channel whose menu offers
+  // "取消归档" — the one write here with no card to keep open.
+  const archived = await page.request.patch(channelUrl, { data: { archived: true } });
+  expect(archived.ok(), "archive the channel").toBeTruthy();
+  expect((await stored())?.archived).toBe(true);
+
+  await openChannel(page, projectId);
+  const patches = [];
+  await page.route(
+    `**/api/projects/${projectId}/organizations/${ORG}/channels/${CHANNEL}`,
+    async (route) => {
+      if (route.request().method() !== "PATCH") return route.fallback();
+      patches.push(route.request().url());
+      await route.fulfill({
+        status: 500,
+        contentType: "application/json",
+        body: JSON.stringify({ error: UNARCHIVE_REFUSAL }),
+      });
+    },
+  );
+
+  await page.getByRole("button", { name: new RegExp(`^频道操作: ${NAME}`) }).click();
+  await page.getByRole("menuitem", { name: "取消归档" }).click();
+
+  // The sentence is under the header, and it is not a toast: the notification region never
+  // carries the server's words.
+  const line = page.getByTestId("channel-unarchive-refusal");
+  await expect(line).toHaveText(`这个频道没能取消归档：${UNARCHIVE_REFUSAL.message}`);
+  await expect(line).toHaveAttribute("role", "alert");
+  await expect(page.getByRole("region", { name: "通知" })).not.toContainText(
+    UNARCHIVE_REFUSAL.message,
+  );
+  expect(patches).toHaveLength(1);
+
+  // Directly below the header row: the line starts under the heading and stays inside the view.
+  const headingBox = await page.getByRole("heading", { name: new RegExp(NAME) }).boundingBox();
+  const lineBox = await line.boundingBox();
+  expect(headingBox).not.toBeNull();
+  expect(lineBox).not.toBeNull();
+  expect(lineBox.y).toBeGreaterThanOrEqual(headingBox.y + headingBox.height - 1);
+  expect(lineBox.x).toBeGreaterThanOrEqual(0);
+
+  // Nothing was written: the channel is still archived and still says it is read-only.
+  expect((await stored())?.archived).toBe(true);
+  await expect(page.getByText("这个频道已归档，只读")).toBeVisible();
+
+  // Six seconds is how long a notification lived: the sentence is still under the header.
+  await page.waitForTimeout(7000);
+  await expect(line).toHaveText(`这个频道没能取消归档：${UNARCHIVE_REFUSAL.message}`);
+  await expect(page.getByRole("region", { name: "通知" })).not.toContainText(
+    UNARCHIVE_REFUSAL.message,
+  );
+
+  // The retry lands: the sentence goes, the channel is no longer archived, and its composer
+  // replaces the read-only strip.
+  await page.unroute(`**/api/projects/${projectId}/organizations/${ORG}/channels/${CHANNEL}`);
+  await page.getByRole("button", { name: new RegExp(`^频道操作: ${NAME}`) }).click();
+  await page.getByRole("menuitem", { name: "取消归档" }).click();
+  await expect(line).toHaveCount(0);
+  await expect.poll(async () => (await stored())?.archived).toBe(false);
+  await expect(page.getByRole("textbox", { name: /输入消息/ })).toBeVisible();
 });

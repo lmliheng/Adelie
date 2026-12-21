@@ -6805,6 +6805,8 @@ export const zh = {
         `确认归档「${name}」？归档后频道只读，并折叠进「已归档」，随时可以取消归档。`,
       archived: "频道已归档",
       unarchived: "已取消归档",
+      /** An un-archive the server refused, kept under the header (channel-archive-refusal.ts). */
+      unarchiveRefused: (reason: string): string => `这个频道没能取消归档：${reason}`,
       archivedNotice: "这个频道已归档，只读。取消归档后才能继续发言。",
       notMemberNotice: "你还不是这个频道的成员。加入后才能发言。",
       channelLoadFailed: "频道加载失败",
