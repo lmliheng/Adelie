@@ -2114,13 +2114,17 @@ export function ChatPage() {
   // Releases the pick held behind a running compaction: applied as soon as the compaction is
   // over, whichever way it ended. A failed/aborted compaction is reported (the context was
   // not rewritten, so this switch does cost cache hits) but never swallows the switch the
-  // user asked for. A compaction that never STARTED is not here at all — the card is still
-  // open on that pick with its own reason (see compactThenThinkingSwitch). Runs on every
-  // stream version bump because the model's items are mutated in place.
+  // user asked for. That report goes above the input card, in the same slot a refused
+  // thinking-level write uses: the trigger inside the card now reads the new level, so the
+  // sentence has to stay beside it rather than live in a six-second toast over a control
+  // that already switched. A compaction that never STARTED is not here at all — the card is
+  // still open on that pick with its own reason (see compactThenThinkingSwitch). Runs on
+  // every stream version bump because the model's items are mutated in place.
   useEffect(() => {
     if (thinkingSwitch === null) return;
     const next = heldThinkingSwitch(thinkingSwitch, stream.model.items);
     if (next.act === "wait") return;
+    const sessionId = selected?.sessionId;
     setThinkingSwitch(null);
     applyTurnThinkingLevel(next.level);
     if (next.notice === "compacted") {
@@ -2129,12 +2133,14 @@ export function ChatPage() {
           thinkingLevelLabel(S.chat.thinkingLevelNames, next.level) ?? next.level,
         ),
       );
-    } else {
-      toastError(S.chat.thinkingSwitchCompactFailed);
+    } else if (sessionId !== undefined) {
+      // After applyTurnThinkingLevel cleared the previous sentence; a PATCH refusal from it
+      // lands asynchronously and replaces this one with the write's own reason.
+      setThinkingRefusal({ sessionId, text: S.chat.thinkingSwitchCompactFailed });
     }
     // The items are read from the model per run; `version` is the change signal.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stream.version, stream.model, thinkingSwitch, applyTurnThinkingLevel]);
+  }, [stream.version, stream.model, thinkingSwitch, applyTurnThinkingLevel, selected]);
 
   // Session toolbar model picker: switches THIS conversation's model (the `/model` handoff opens
   // a new conversation instead). Re-picking the current model does nothing, and neither does a

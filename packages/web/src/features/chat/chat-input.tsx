@@ -852,11 +852,13 @@ export function ChatInput({
    */
   onChangeThinkingLevel?: (level: string) => void;
   /**
-   * A picked level the write refused — the sentence drawn above the card, or null/absent. Both
-   * pickers write the level straight through and display what they read back, so a refused write
-   * changes nothing else on screen and a notification would be the only trace of it (gone after
-   * six seconds, control unchanged). The parent owns the sentence because it owns the write, and
-   * hands it over only while it still describes the Agent / Session on screen.
+   * A thinking-level outcome that belongs beside the picker — the sentence drawn above the card,
+   * or null/absent. A refused level write changes nothing else on screen and the control still
+   * reads the old level; a "compact, then switch" whose compaction ended without completing has
+   * applied the picked level but left the context as it was. Both would otherwise live only in a
+   * notification that is gone after six seconds while the control is still sitting in the card.
+   * The parent owns the sentence because it owns the write, and hands it over only while it still
+   * describes the Agent / Session on screen.
    */
   thinkingRefusal?: string | null;
   /**
@@ -2857,13 +2859,14 @@ export function ChatInput({
         </p>
       )}
 
-      {/* A thinking-level pick the write refused: drawn above the card, next to the microphone's
-          notice and for the same reason — it explains a control inside the card, and the control
-          itself still reads the level it read before, so a toast would leave a click that looks
-          like it never registered. The whole sentence hangs on hover (the line is clamped). */}
+      {/* A thinking-level pick the write refused, or a compact-then-switch whose compaction
+          failed: drawn above the card, next to the microphone's notice and for the same reason —
+          it explains a control inside the card, and a toast would live six seconds over a control
+          that still shows what happened. The whole sentence hangs on hover (the line is clamped). */}
       {thinkingRefusal != null && thinkingRefusal !== "" && (
         <p
           role="alert"
+          data-testid="thinking-refusal"
           data-tooltip={thinkingRefusal}
           data-tooltip-content="text"
           className={`anim-fade mb-1 line-clamp-2 break-words text-xs ${toneInk.danger}`}

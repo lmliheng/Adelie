@@ -284,6 +284,24 @@ const server = http.createServer((req, res) => {
       return;
     }
 
+    // "Compaction fail" test case (thinking-switch-compact-failed.spec): the compaction request
+    // is the one carrying core's default compaction prompt ("Summarize the task transcript
+    // above"); answer it 400 — a definitive rejection, never retried — so the compaction ends
+    // failed while the staged thinking-level switch still applies.
+    if (
+      flat.includes("compaction fail test") &&
+      flat.includes("Summarize the task transcript above") &&
+      !isTitle
+    ) {
+      res.writeHead(400, { "content-type": "application/json" });
+      res.end(
+        JSON.stringify({
+          error: { code: "invalid_request_error", message: "mock compaction failure" },
+        }),
+      );
+      return;
+    }
+
     // "Transient retry" test case: the first attempt opens a block, streams nothing, and ends
     // cleanly without message_delta / message_stop — AgentHub reports "Streaming response
     // yielded no events", GenerativeModel classifies it `malformed` (retryable), and the
