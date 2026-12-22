@@ -5604,6 +5604,18 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       选择器也已经清空，过去关框就让重试失去对象；现在框留在原处、原因在框里，重试就是同一
       个按钮。见「第五百一十八轮」一节。
 
+- [x] **7.384 插件页 e2e 夹具跟上安装快照接口与折叠后的已安装分组**
+      （**2026-12-23 第五百一十九轮**落地，提交见「已完成的轮次」；`packages/web/e2e` 五份
+      夹具：`skills.spec.mjs` 的已安装分组折叠断言不再数 `[inert]` —— 12-18 之后该分组是
+      「固定头部卡片 + 列表里另一张正文卡片」，折叠时正文不渲染，改借 `aria-controls` 断言
+      折叠时正文不在 DOM、展开回来且其中没有 `inert`；`plugin-card-refusal.spec.mjs`、
+      `plugin-card-verbs-en.spec.mjs`、`plugin-card-dialogs-en.spec.mjs`、
+      `plugin-card-dialogs-hold.spec.mjs` 的安装快照桩从旧的 `GET …/agents/:id/skills`
+      （与 hooks）改到 12-14 起的 `GET …/agents/:id/plugins`，响应补上 `workflows: []`，
+      `plugin-card-dialogs-hold` 按住的那条请求也换到新接口。**只改夹具，不碰产品代码、
+      接口、无新依赖、无新文案、无 changelog**）：插件页 e2e 里被 12-14 快照改道与 12-18
+      收顶布局留下的一套陈旧夹具一起复原，五份 spec 15 条全绿。见「第五百一十九轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -9006,6 +9018,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-22 | 7.381 | **插件覆盖确认框被拒时，原因留在框里**（不是移植：`packages/web/src/features/plugins/plugins-page.tsx` 与 `features/plugins/plugin-import-dialog.tsx` 把覆盖同名用户插件的确认框改成只在写入落地后才关（各新增 `overwriteRefusal` 状态，确认框接上 `ConfirmModal` 的 `refusal` 槽（`role="alert"`，沿用 `S.common.refused`；取消或重新打开前清掉旧句子）；`library-add-refusal.ts` 拆出 `libraryAddErrorText`）；第一次非覆盖请求被拒仍留原处）+ 新 `e2e/plugin-overwrite-refusal.spec.mjs`（2 条：已发布行的装入、下载弹窗）+ changelog 一对，**不碰接口、无新依赖、无新文案**）：确认覆盖之后被拒，磁盘上仍是旧插件；现在确认框留在原处、原因在框里，重试就是同一个按钮 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --check` 5 个改动文件干净 · `npx oxlint` 4 个改动源码 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9181 + mock 9182 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r516-e2e`，`plugin-overwrite-refusal` **2 passed（20.2s）**；重建后（`after2`）复跑 **2 passed（19.6s）** · **反证（改前产物）**：三个源码文件退回 `HEAD` + 重建 web → 同 spec **2 failed**（确认框里找不到 `操作被拒绝：…` alert）；从留底拷回（sha256 三份一致）+ 重建 → **2 passed** · **探针改后读数**：拒绝句逐字「操作被拒绝：the plugin store is read-only」、拒绝框 **302×34** 落在确认框 **384×188** 内（x 448–832 / y 356–544，拒绝框 y 451）、行与下载弹窗正文都不含该句（`rowHasReason: false`、`dialogHasReason: false`、`dialogAlertCount: 0`）、通知区为空、两次请求 overwrite 标记 `[false, true]`、7 秒后仍在；`pageErrors: []`，`consoleErrors` 只有刻意撞出的 409 与 500 资源错误（四条，两次流程各一条 409 + 一条 500）；截图 `r516/shots/shelf-overwrite-refusal-zh.png` 与 `dialog-overwrite-refusal-zh.png` 肉眼看过，拒绝条在确认框问句与按钮之间、无裁切与布局破坏 · **相邻回归**（数据根 `r516-reg`，9183 / 9184）：`plugin-import-refusal` 2 + `plugin-library-add-refusal` 2 **4 passed（22.5s）** · 端口只用 9181–9188（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r516-*`，探针与截图在 scratchpad 的 `r516/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `043d2ed7c` |
 | 2026-12-22 | 7.382 | **快照覆盖确认框被拒时，原因留在框里**（不是移植：`packages/web/src/features/agents/agent-settings-page.tsx` 把「版本冲突」确认框改成只在写入落地后才关（新增 `importConflictRefusal` 状态；`runImport(dataBase64, confirm)` 在 `confirm: true` 的请求被拒时不再 `setConflict(null)` 把原因写到 Agent State 区块里，而是写进它、确认框留在原处；第一次非确认请求的 409 `version_conflict` 仍打开确认框并清掉旧句子，非 409 失败仍落回 `importError`；成功落地时两者一起清；确认框接上 `ConfirmModal` 的 `refusal` 槽（`role="alert"`，沿用 `S.common.refused`），`onClose` 在 `importing` 时不动，以免提交在途被关）+ 新 `e2e/agent-import-conflict-refusal.spec.mjs`（1 条）+ changelog 一对，**不碰接口、无新依赖、无新文案**）：确认覆盖之后被拒，Agent State 仍是旧的那一份、文件选择器也已清空，过去关框就得重新选包；现在确认框留在原处、原因在框里，重试就是同一个按钮 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --check` 4 个改动文件干净 · `npx oxlint` 2 个改动源码 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3460 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9191 + mock 9192 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r517-e2e`，`agent-import-conflict-refusal` **1 passed（9.5s）**；重建后（`after2`，9195 / 9196）复跑 **1 passed（9.5s）** · **反证（改前产物）**：源码退回 `HEAD` + 重建 web（9193 / 9194）→ 同 spec **1 failed**（确认框里找不到 `操作被拒绝：…` alert）；从留底拷回（sha256 一致）+ 重建 → **1 passed** · **探针改后读数**：拒绝句逐字「操作被拒绝：the agent state is read-only」、拒绝框 **302×34** 落在确认框 **384×168** 内（x 448–832 / y 366–534，拒绝框 y 441）、Agent State 区块红色错误行 0 条、两次请求体 `[{dataBase64}, {dataBase64, confirm:true}]`、7 秒后仍在；`pageErrors: []`，`consoleErrors` 只有刻意撞出的 409 与 500 资源错误，`consoleWarnings: []`；截图 `r517/shots/shot/import-conflict-refusal-zh.png` 肉眼看过，拒绝条在确认框问句与按钮之间、无裁切与布局破坏 · **相邻回归**（数据根 `r517-reg`，9199 / 9200）：`agent-config-refusal` 2 passed（6.0s） · 端口只用 9191–9200（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r517-*`，探针与截图在 scratchpad 的 `r517/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `ee0ecef53` |
 | 2026-12-23 | 7.383 | **文件面板三个覆盖确认框被拒时，原因留在框里**（不是移植：`packages/web/src/features/chat/workspace-browser.tsx` 把上传覆盖 / 保存 / 冲突覆盖三张 `ConfirmModal` 改成只在写入落地后才关（新增 `uploadConfirmRefusal` / `saveConfirmRefusal` / `conflictRefusal` 状态；`doUpload` 返回整批是否落地并接受「由确认框发起」标记，被拒时上拉的句子写进确认框而不是列表上方；`save()` 不再在开头关框，被拒时把 `editorSaveRefusal` 写进对应确认框，`file_changed` 仍把保存问题换成冲突问题；`busy` 在途不关框，取消与重新打开清掉旧句子；编辑器标题下那行 `saveRefusal` 随框内显示一并去掉）+ 改写既有 `e2e/editor-save-refusal.spec.mjs`、`e2e/editor-save-too-large.spec.mjs` + 新 `e2e/workspace-overwrite-refusal.spec.mjs`（2 条：上传覆盖、冲突覆盖）+ changelog 一对，**不碰接口、无新依赖、无新文案**）：覆盖被拒后文件仍是旧的那一份、上传选择器也已清空，重试就在原地 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --check` 改动文件干净 · `npx oxlint` 4 个源码 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3460 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9201 + mock 9202 + 一次性数据根 `/root/adelie-fork-data/r518-e2e`，`workspace-overwrite-refusal` **2 passed（29.7s）**；改后最终产物（9211 / 9212，`r518-reg`）与新用例 + `upload-refusal` 2 + `files-action-refusal` 3 **7 passed（50.7s）**；更新的 `editor-save-refusal` 2 + `editor-save-too-large` 2 **4 passed（1.1m）** · **反证（改前产物）**：`workspace-browser.tsx` 退回 `HEAD` + 重建 web（9205 / 9206，`r518-before`）→ 新 spec **2 failed** + 更新的保存拒绝 spec **2 failed**（框里找不到 `role=alert`）；从留底拷回（sha256 `9e63db53…` 一致）+ 重建 → 复跑通过 · **探针改后读数**：上传覆盖拒绝句逐字「上传到 . 失败：没有访问该目录的权限。」、保存与冲突分别「保存失败：没有访问该目录的权限。（编辑器里的改动没有写进文件）」、三处 `alertBox` 均落在各自 `confirmBox` 内（302×34 / 302×50 / 302×50）、下层 `dockAlertCount: 0`、通知区不含该句、409 后 `saveConfirmCount: 0`（换成冲突框）、四次 PUT 体符合预期、落盘仍是 `first line\n`；`pageErrors: []`，`consoleErrors` 只有刻意撞出的 3 条 403 与 1 条 409 资源错误，`consoleWarnings: []`；截图 `r518/shots/{upload-confirm-before,upload-confirm-refused,save-confirm-refused,conflict-confirm-refused}.png` 肉眼看过，拒绝条在问句下方、无裁切 · 端口只用 9201–9212（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r518-*`，探针与截图在 scratchpad 的 `r518/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `398ac35f5` |
+| 2026-12-23 | 7.384 | **插件页 e2e 夹具跟上安装快照接口与折叠后的已安装分组**（只改 `packages/web/e2e` 五份夹具：`skills.spec.mjs` 把已安装分组的折叠断言从数 `[inert]` 改成借 `aria-controls` 断言折叠时正文不在 DOM、展开回来且其中无 `inert`（12-18 后头部与正文拆成两张卡片、折叠不渲染正文）；`plugin-card-refusal.spec.mjs`、`plugin-card-verbs-en.spec.mjs`、`plugin-card-dialogs-en.spec.mjs`、`plugin-card-dialogs-hold.spec.mjs` 的安装快照打桩从旧的 `GET …/agents/:id/skills`（及 hooks）改到 12-14 起的 `GET …/agents/:id/plugins`、响应补 `workflows: []`，hold 按住的那条请求随之换接口；**不碰产品代码、接口、无新依赖、无新文案、无 changelog**）：12-14 快照改道与 12-18 收顶布局留下的陈旧夹具一起复原 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --check` 5 个 spec 干净 · `npx oxlint` 5 个 spec **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3460 通过 + 6 跳过** · hmr 无测试文件（exit 0） · **改前复现（真服务端 + mock + `/usr/bin/chromium`）**：`skills.spec` **1 failed**（`[inert]` 期望 1 实得 0，r519-e2e 9221 / 9222）；`plugin-card-dialogs-en` **1 failed** + `plugin-card-dialogs-hold` **3 failed**（r519-reg 9225 / 9226）；`plugin-card-refusal` **2 failed** + `plugin-card-verbs-en` **2 failed**（r519-reg2 9227 / 9228） · **改后**：四份插件 spec **10 passed（17.4s）**（r519-reg3 9229 / 9230）；干净数据根 `r519-final`（9231 / 9232）复跑 skills + 四份插件 + `plugin-install-refusal` 2 + `plugin-market-labels-en` 2 **15 passed（45.9s）** · 未改产品界面，无截图项；e2e 在真浏览器里跑过 | `b61d51e0f` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -48599,3 +48612,73 @@ Agent State 快照时，第一次请求答 409 `version_conflict` 并弹出确�
 
 **提交**：代码、e2e 与 changelog 一对 **`398ac35f5`**；台账（条目 7.383、上表那一行、本节）
 随本文件另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第五百一十九轮：插件页 e2e 夹具跟上安装快照接口与折叠后的已安装分组（2026-12-23，条目 7.384）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `8b46f902d`（第五百一十八轮）；
+`git fetch origin && git merge --ff-only origin/main` 报 Already up to date。
+`docs/FORK-PROGRESS.md` 在 `docs/` 下。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、本机部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、
+`packages/docs/**` 与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、
+3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节清单到 7.383 全勾。
+上一轮末尾点名 `skills.spec.mjs` 的 `[inert]` 夹具红仍未核。复现确认它红在「已安装的插件」
+分组折叠处：12-18 的 `bbd56c260` 把分组头拆成固定卡片、正文是列表里另一张卡片，折叠时
+正文不渲染（`(installedOpen || filtering) && …`），旧的 `installedSection.locator("[inert]")`
+计数自然是 0。顺带跑相邻插件用例时发现四份夹具也红在同一类产品改版：12-14 的 `7828cb253`
+把安装快照改从 `GET /api/projects/:p/agents/:a/plugins` 一次读，四份插件卡片 spec 还在打桩
+旧的 `GET …/agents/:id/skills`（与 hooks），安装状态因此恒为空。同属「插件页 e2e 夹具跟上
+当前实现」一条，一起收。
+
+**做了什么**（只改 `packages/web/e2e` 五份 spec，不碰产品代码、接口，无新依赖、无新文案、
+无 changelog）：
+
+- `packages/web/e2e/skills.spec.mjs`：折叠断言改借分组头的 `aria-controls` 找到正文元素
+  （`[id="…"]`），折叠时断言正文不在 DOM（`toHaveCount(0)`）、展开时回来（1）且其中没有
+  `[inert]`；注释说明头部与正文拆成两张卡片后折叠不保留 inert 的零高正文。
+- `packages/web/e2e/plugin-card-refusal.spec.mjs`：`stubInstalled` 从打桩
+  `GET …/agents/*/skills` 改为 `GET …/agents/*/plugins`，响应 `{skills: PLUGIN.skills,
+  hooks: [], workflows: []}`。
+- `packages/web/e2e/plugin-card-verbs-en.spec.mjs`：`stubInstalled` 的两个 GET 桩
+  （skills / hooks）合并为一个 `/plugins` GET 桩，按 URL 里的 agentId 决定 `state.installed`。
+- `packages/web/e2e/plugin-card-dialogs-en.spec.mjs`：`stubCopies` 的 skills / hooks 两个
+  GET 桩合并进 `/plugins` 路由（GET 答快照，POST 记录写入并翻转 `state.installed`），两处
+  响应补上 `workflows: []`；头部注释的类型名改为 `AgentPluginsInstallResponse`。
+- `packages/web/e2e/plugin-card-dialogs-hold.spec.mjs`：`holdSnapshot` 按住的请求从
+  `GET …/agents/*/skills` 改为 `GET …/agents/*/plugins`，答 `{skills: PLUGIN.skills,
+  hooks: [], workflows: []}`；头部与函数注释跟上新接口。
+
+**验证（全部实测）**：
+
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220
+  接口 / 663 类型）。
+- `npx prettier --check` 5 个 spec 干净；`npx oxlint` 5 个 spec **0 警告 0 错误**；
+  `git diff --check` 干净。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过**
+  · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server
+  （`--maxWorkers=3`）**242 文件 / 3460 通过 + 6 跳过** · hmr 无测试文件（exit 0）。
+- **改前复现（真服务端 + mock + `/usr/bin/chromium`，一次一数据根）**：`skills.spec` **1 failed**
+  （`[inert]` 期望 1 实得 0；9221 / 9222，`r519-e2e`）；`plugin-card-dialogs-en` **1 failed** +
+  `plugin-card-dialogs-hold` **3 failed**（9225 / 9226，`r519-reg`，后者每条 90 s 超时在
+  `await snapshot.asked` —— 旧接口的请求根本不会发出）；`plugin-card-refusal` **2 failed** +
+  `plugin-card-verbs-en` **2 failed**（9227 / 9228，`r519-reg2`）。
+- **改后**：四份插件 spec **10 passed（17.4s）**（9229 / 9230，`r519-reg3`）；干净数据根
+  `r519-final`（9231 / 9232）复跑 `skills.spec` + 四份插件 spec + `plugin-install-refusal` 2 +
+  `plugin-market-labels-en` 2 **15 passed（45.9s）**。
+- 这轮不改产品界面（只改 e2e 夹具），没有截图项；所有用例都在真浏览器里跑过。
+- 端口只用 9221–9232（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r519-*`，脚本与日志在 scratchpad 的 `r519/` 下。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+- 整套浏览器 e2e 没跑（上一轮只跑了相关的几份）：本轮只跑了上述七份 spec。其余插件页用例
+  没在本轮重跑，但 grep 确认只有这四份还在 GET 上打桩旧的 skills / hooks 安装快照；
+  `plugin-card-refusal` 等使用真实服务端安装状态的用例不受影响。下一轮可继续核剩余确认框
+  （如 `workspace-browser.tsx` 的「退出编辑是否放弃草稿」），或把整套 e2e 再拉一次基线。
+
+**提交**：五份 spec **`b61d51e0f`**；台账（条目 7.384、上表那一行、本节）随本文件另起一笔，
+与代码一同推 `main`。推送后的 CI 由推送本身触发。
