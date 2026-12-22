@@ -379,6 +379,10 @@ function OverviewTab({
   const [importError, setImportError] = useState<string | null>(null);
   // base64 of the snapshot package pending confirmation for a version conflict (409 version_conflict); non-null shows the confirm modal.
   const [conflict, setConflict] = useState<string | null>(null);
+  // The snapshot overwrite the server refused after confirming: the confirmation stays open on
+  // the same package and draws the reason under its sentence, because the retry is that button
+  // (the file picker was cleared when the package was read, so closing would mean picking again).
+  const [importConflictRefusal, setImportConflictRefusal] = useState<string | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetting, setResetting] = useState(false);
   // A reset / kernel update the server refused keeps its card (it only ever closed on a landed
@@ -442,16 +446,25 @@ function OverviewTab({
     if (!projectId) return;
     setImporting(true);
     setImportError(null);
+    // A new attempt answers the previous refusal; the one from the first (non-confirm) request
+    // lives in the page, not in the confirmation.
+    if (confirm) setImportConflictRefusal(null);
     try {
       const res = await api.importAgent(projectId, agentId, {
         dataBase64,
         ...(confirm ? { confirm: true } : {}),
       });
       setConflict(null);
+      setImportConflictRefusal(null);
       onImported(res.version);
     } catch (e) {
-      if (e instanceof ApiError && e.status === 409 && e.code === "version_conflict") {
+      if (confirm) {
+        // Confirmed and still refused: the Agent State is untouched, so the confirmation keeps
+        // the package and the retry is the same button instead of closing over the reason.
+        setImportConflictRefusal(apiErrorText(e));
+      } else if (e instanceof ApiError && e.status === 409 && e.code === "version_conflict") {
         setConflict(dataBase64); // resend with confirm: true after confirming
+        setImportConflictRefusal(null);
       } else {
         setConflict(null);
         setImportError(apiErrorText(e));
@@ -653,17 +666,26 @@ function OverviewTab({
         )}
       </section>
 
-      {/* Version conflict confirmation: resend the same package with confirm: true after confirming. */}
+      {/* Version conflict confirmation: resend the same package with confirm: true after
+          confirming. A refused overwrite keeps the card standing with the server's words inside
+          it (the `refusal` slot), next to the button that retries the same package. */}
       <ConfirmModal
         open={conflict !== null}
         title={S.agent.importConflictTitle}
         busy={importing}
-        onClose={() => setConflict(null)}
+        onClose={() => {
+          if (importing) return;
+          setConflict(null);
+          setImportConflictRefusal(null);
+        }}
         onConfirm={() => {
           if (conflict !== null) void runImport(conflict, true);
         }}
         confirmLabel={S.common.confirm}
         cancelLabel={S.common.cancel}
+        refusal={
+          importConflictRefusal === null ? undefined : S.common.refused(importConflictRefusal)
+        }
       >
         <p className="text-sm text-gray-600 dark:text-gray-300">{S.agent.importConflictBody}</p>
       </ConfirmModal>
