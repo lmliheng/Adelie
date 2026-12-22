@@ -617,13 +617,6 @@ export function WorkspaceBrowser({
   const [editor, setEditor] = useState<EditorState | null>(null);
   const [saving, setSaving] = useState(false);
   /**
-   * The words of a save the server refused, and the file they are about: the editor stays open
-   * with the draft in it and the header's Save is the retry, so the sentence is drawn under that
-   * header (see editor-save-refusal.ts) rather than in a toast that outlives nothing. Keyed by
-   * path so a different file's editor can never show it.
-   */
-  const [saveRefusal, setSaveRefusal] = useState<{ path: string; text: string } | null>(null);
-  /**
    * The words of an Edit that could not open the editor, and the file they are about: the panel
    * looks untouched either way (same preview, same Edit button), so the sentence is drawn above
    * the preview rather than in a toast that outlives nothing (see edit-open-refusal.ts). Keyed by
@@ -640,6 +633,14 @@ export function WorkspaceBrowser({
   const [saveConfirm, setSaveConfirm] = useState(false);
   /** A save the server refused because the file had changed (non-null shows the conflict dialog). */
   const [conflict, setConflict] = useState<{ name: string } | null>(null);
+  /**
+   * The words of a save the confirmation asked for and the server refused, drawn inside that
+   * confirmation (see editor-save-refusal.ts): the card is what the reader is looking at while
+   * the draft waits behind it, and its own Save button is the retry. The conflict dialog has its
+   * own sentence — that question is a different one, asked when the file moved under the editor.
+   */
+  const [saveConfirmRefusal, setSaveConfirmRefusal] = useState<string | null>(null);
+  const [conflictRefusal, setConflictRefusal] = useState<string | null>(null);
   /**
    * The file a rename or a delete is being asked about, and the version it carried when the
    * dialog opened.
@@ -683,6 +684,12 @@ export function WorkspaceBrowser({
     /** What the pick had already skipped by name, carried to the write the confirmation starts. */
     skipped: string | null;
   } | null>(null);
+  /**
+   * The words of an overwrite upload the server refused, drawn inside the confirmation that
+   * asked for it: the picker let go of the files when they were picked, so this confirmation
+   * staying open is what lets the same button retry them.
+   */
+  const [uploadConfirmRefusal, setUploadConfirmRefusal] = useState<string | null>(null);
   const [drag, setDrag] = useState<{ active: boolean; targetDir: string }>({
     active: false,
     targetDir: "",
@@ -823,9 +830,10 @@ export function WorkspaceBrowser({
     previewScrollRef.current = null;
     pendingPreviewScroll.current = null;
     setEditor(null);
-    setSaveRefusal(null);
     setSaveConfirm(false);
+    setSaveConfirmRefusal(null);
     setConflict(null);
+    setConflictRefusal(null);
     setDiscardPrompt(null);
     // The upload and save flows finish against the Session they captured and skip their own
     // state updates once it is no longer the one on screen — so the chrome they left behind
@@ -835,6 +843,7 @@ export function WorkspaceBrowser({
     setUploading(null);
     setUploadRefusal(null);
     setPendingUpload(null);
+    setUploadConfirmRefusal(null);
     setSaving(false);
     // An open menu points at a path in the Session that just left; its actions would run
     // against this one.
@@ -1723,7 +1732,8 @@ export function WorkspaceBrowser({
     if (previewRef.current?.path !== current.path) return;
     editorOpening.current = at;
     // A fresh edit of a file starts without the words of another edit's refused save.
-    setSaveRefusal(null);
+    setSaveConfirmRefusal(null);
+    setConflictRefusal(null);
     setEditor({ path: current.path, baseline: content, draft: content, version });
   };
 
@@ -1742,9 +1752,6 @@ export function WorkspaceBrowser({
     const current = editorRef.current;
     if (current === null) return;
     setEditor({ ...current, draft });
-    // The words were about the text that was not written; a different text is a different
-    // save, and answers the old sentence.
-    setSaveRefusal(null);
     const key = draftKey(scopeKey, current.path);
     if (draft === current.baseline) unsavedDrafts.delete(key);
     else unsavedDrafts.set(key, draft);
@@ -1761,8 +1768,14 @@ export function WorkspaceBrowser({
     // overwritten" confirmation understates that, so ask the conflict question instead —
     // and sending the stale precondition first would only earn the same dialog a round
     // trip later.
-    if (current.changedOnDisk === true) setConflict({ name: baseName(current.path) });
-    else setSaveConfirm(true);
+    if (current.changedOnDisk === true) {
+      setConflictRefusal(null);
+      setConflict({ name: baseName(current.path) });
+    } else {
+      // A fresh question answers the last refusal, whatever it said.
+      setSaveConfirmRefusal(null);
+      setSaveConfirm(true);
+    }
   };
 
   /**
@@ -1770,6 +1783,11 @@ export function WorkspaceBrowser({
    * server refuses it (409) if the file has been rewritten since — the conflict dialog then
    * offers `overwrite`, which is the same write with no precondition. The draft is never
    * dropped on a refusal: the editor stays exactly as the user left it.
+   *
+   * A refused write keeps its confirmation open with the sentence inside it (7.19's rule): the
+   * confirmation is behind the mask while the question is up, and the draft is behind it too,
+   * so the same button is the retry. The one exception is `file_changed`: that answer turns the
+   * ordinary save question into the conflict question, which takes over.
    *
    * A save that lands leaves the editor open, as a code editor does: nothing remounts it, so
    * the caret, the selection and the scroll stay where they were. What was written becomes the
@@ -1779,22 +1797,20 @@ export function WorkspaceBrowser({
    * reads the file again.
    */
   const save = async (opts?: { overwrite?: boolean }): Promise<void> => {
-    setSaveConfirm(false);
-    setConflict(null);
-    // Another attempt answers the previous one, whatever it says.
-    setSaveRefusal(null);
+    const overwrite = opts?.overwrite === true;
+    if (overwrite) setConflictRefusal(null);
+    else setSaveConfirmRefusal(null);
     const current = editorRef.current;
     if (current === null) return;
     const sent = current.draft;
     const blob = new Blob([sent]);
     if (blob.size > WORKSPACE_UPLOAD_LIMIT_MB * MB_BYTES) {
       // Nothing went out: the panel measured the draft itself. The file is untouched and Save is
-      // still the retry once the text fits, so the sentence stays under the same header as a
-      // refused write's (7.19's rule) instead of in a toast the draft outlives.
-      setSaveRefusal({
-        path: current.path,
-        text: editorSaveTooLargeRefusal(WORKSPACE_UPLOAD_LIMIT_MB),
-      });
+      // still the retry once the text fits, so the sentence stays in the confirmation that asked
+      // (7.19's rule) instead of in a toast the draft outlives.
+      const text = editorSaveTooLargeRefusal(WORKSPACE_UPLOAD_LIMIT_MB);
+      if (overwrite) setConflictRefusal(text);
+      else setSaveConfirmRefusal(text);
       return;
     }
     const key = scopeKey;
@@ -1803,9 +1819,12 @@ export function WorkspaceBrowser({
       const written = await files.write(
         current.path,
         await blobToBase64(blob),
-        opts?.overwrite ? undefined : current.version,
+        overwrite ? undefined : current.version,
       );
       if (scopeKeyRef.current !== key) return;
+      // What the write answered closes the confirmation that asked for it.
+      if (overwrite) setConflict(null);
+      else setSaveConfirm(false);
       const stash = draftKey(key, current.path);
       if (written === null) {
         unsavedDrafts.delete(stash);
@@ -1843,13 +1862,23 @@ export function WorkspaceBrowser({
       // user's, and neither answer costs them their text.
       if (err instanceof ApiError && err.code === "file_changed") {
         setEditor((e) => (e === null ? e : { ...e, changedOnDisk: true }));
-        setConflict({ name: baseName(current.path) });
+        // The ordinary save question gives way to the conflict question. On the overwrite path
+        // that question is already the one on screen, so its sentence simply replaces the last.
+        if (overwrite) setConflictRefusal(editorSaveRefusal(err, sent, current.baseline));
+        else {
+          setSaveConfirm(false);
+          setSaveConfirmRefusal(null);
+          setConflictRefusal(null);
+          setConflict({ name: baseName(current.path) });
+        }
         return;
       }
-      // Nothing was written, and the editor is still holding the draft: the reason stays under
-      // the header whose Save retries it (7.19's rule), not in a toast over a panel that then
+      // Nothing was written, and the editor is still holding the draft: the reason stays in the
+      // confirmation whose button retries it (7.19's rule), not in a toast over a panel that then
       // looks exactly as it did before the press.
-      setSaveRefusal({ path: current.path, text: editorSaveRefusal(err, sent, current.baseline) });
+      const text = editorSaveRefusal(err, sent, current.baseline);
+      if (overwrite) setConflictRefusal(text);
+      else setSaveConfirmRefusal(text);
     } finally {
       if (scopeKeyRef.current === key) setSaving(false);
     }
@@ -1869,23 +1898,31 @@ export function WorkspaceBrowser({
 
   // ------------------------------------------------------------------------------ upload
 
+  /**
+   * Uploads a picked batch. `confirmed` is true when the overwrite confirmation that asked for
+   * it started this write: the picker let go of the files when they were picked, so the refusal
+   * goes into that confirmation (the same button retries) instead of above the listing. Returns
+   * whether the whole batch landed — the caller keeps the confirmation open until it did.
+   */
   const doUpload = async (
     picked: File[],
     dir: string,
     /** What the pick itself refused by name before the upload began (see pick-skip-refusal.ts). */
     skipped: string | null = null,
-  ): Promise<void> => {
+    confirmed = false,
+  ): Promise<boolean> => {
     const key = scopeKey;
     setUploading({ done: 0, total: picked.length });
     // A fresh pick answers the last refusal — except for the part of that answer this very pick
     // produced: the files it skipped are still on the reader's disk and nowhere in the tree.
     setUploadRefusal(skipped);
     const uploaded: string[] = [];
+    let landed = true;
     try {
       for (const [i, file] of picked.entries()) {
         const b64 = await blobToBase64(file);
         await files.write(joinWorkspacePath(dir, file.name), b64);
-        if (scopeKeyRef.current !== key) return;
+        if (scopeKeyRef.current !== key) return false;
         uploaded.push(file.name);
         // The row appears as each file lands; the listing is re-read afterwards for the
         // server's own size and time.
@@ -1901,30 +1938,34 @@ export function WorkspaceBrowser({
       }
       toastSuccess(S.files.uploadedCount(uploaded.length));
     } catch (err) {
-      // Nothing else on screen moved: the panel still shows a directory without these files, and
-      // picking them again is the retry — so the reason stays above the rows.
+      landed = false;
+      // Nothing else on screen moved: the panel still shows a directory without these files. A
+      // plain pick is retried by picking again, so the reason stays above the rows; a confirmed
+      // overwrite is retried with the button that asked, so the reason goes into the confirmation.
       if (scopeKeyRef.current === key) {
-        setUploadRefusal(
-          withPickSkips(
-            uploadRefusalLine(
-              err,
-              dirLabel(dir),
-              uploaded.length,
-              picked.slice(uploaded.length).map((f) => f.name),
-            ),
-            skipped,
+        const line = withPickSkips(
+          uploadRefusalLine(
+            err,
+            dirLabel(dir),
+            uploaded.length,
+            picked.slice(uploaded.length).map((f) => f.name),
           ),
+          skipped,
         );
+        if (confirmed) setUploadConfirmRefusal(line);
+        else setUploadRefusal(line);
       }
     } finally {
       if (scopeKeyRef.current === key) setUploading(null);
     }
-    if (scopeKeyRef.current !== key || uploaded.length === 0) return;
+    if (scopeKeyRef.current !== key) return false;
+    if (uploaded.length === 0) return landed;
     setExpanded((s) => withExpanded(s, dir, true));
     void loadDir(dir);
     // The first uploaded file opens, unless the editor holds typed changes — an upload is
     // no reason to ask about those.
     if (!isDirty(editorRef.current)) openFile(joinWorkspacePath(dir, uploaded[0]!));
+    return landed;
   };
 
   /**
@@ -1955,6 +1996,8 @@ export function WorkspaceBrowser({
     if (scopeKeyRef.current !== key) return;
     const existing = new Set((listingsRef.current.get(dir) ?? []).map((entry) => entry.name));
     const clashes = accepted.filter((f) => existing.has(f.name)).map((f) => f.name);
+    // A fresh pick answers the refusal of the last confirmed overwrite.
+    setUploadConfirmRefusal(null);
     if (clashes.length > 0) setPendingUpload({ files: accepted, clashes, dir, skipped });
     else void doUpload(accepted, dir, skipped);
   };
@@ -3135,20 +3178,6 @@ export function WorkspaceBrowser({
         </p>
       )}
 
-      {/* A save the server refused: the editor below still holds text the file does not, and the
-          Save in the header above is the retry — so the reason stays between the two. Drawn only
-          for the file the editor is actually on: the words are about that draft. */}
-      {editing !== null && saveRefusal !== null && saveRefusal.path === editing.path && (
-        <p
-          role="alert"
-          data-tooltip={saveRefusal.text}
-          data-tooltip-content="text"
-          className={`shrink-0 border-b border-gray-200 px-3 py-1 line-clamp-2 break-words text-xs dark:border-gray-800 ${toneInk.danger}`}
-        >
-          {saveRefusal.text}
-        </p>
-      )}
-
       <div className="relative flex min-h-0 flex-1">
         {narrow ? (
           // Narrow: one column, tree or preview.
@@ -3201,18 +3230,29 @@ export function WorkspaceBrowser({
         onChange={onMenuPick}
       />
 
-      {/* Upload-overwrite confirmation: same-name files in the target directory get replaced. */}
+      {/* Upload-overwrite confirmation: same-name files in the target directory get replaced.
+          A refused overwrite keeps this question open with the reason inside it — the picker
+          let go of the files, so the same button is the only retry that still has them. */}
       <ConfirmModal
         open={pendingUpload !== null}
         title={S.files.overwriteTitle}
         tone="primary"
         confirmLabel={S.files.upload}
         cancelLabel={S.common.cancel}
-        onClose={() => setPendingUpload(null)}
-        onConfirm={() => {
-          if (pendingUpload)
-            void doUpload(pendingUpload.files, pendingUpload.dir, pendingUpload.skipped);
+        busy={uploading !== null}
+        refusal={uploadConfirmRefusal === null ? undefined : uploadConfirmRefusal}
+        onClose={() => {
+          if (uploading !== null) return;
           setPendingUpload(null);
+          setUploadConfirmRefusal(null);
+        }}
+        onConfirm={() => {
+          const pending = pendingUpload;
+          if (pending === null || uploading !== null) return;
+          setUploadConfirmRefusal(null);
+          void doUpload(pending.files, pending.dir, pending.skipped, true).then((landed) => {
+            if (landed) setPendingUpload(null);
+          });
         }}
       >
         <div className="space-y-2">
@@ -3242,7 +3282,12 @@ export function WorkspaceBrowser({
         confirmLabel={S.common.save}
         cancelLabel={S.common.cancel}
         busy={saving}
-        onClose={() => setSaveConfirm(false)}
+        refusal={saveConfirmRefusal === null ? undefined : saveConfirmRefusal}
+        onClose={() => {
+          if (saving) return;
+          setSaveConfirm(false);
+          setSaveConfirmRefusal(null);
+        }}
         onConfirm={() => void save()}
       >
         <p className="text-sm text-gray-600 dark:text-gray-300">
@@ -3335,7 +3380,13 @@ export function WorkspaceBrowser({
         tone="primary"
         confirmLabel={S.files.overwriteAnyway}
         cancelLabel={S.common.cancel}
-        onClose={() => setConflict(null)}
+        busy={saving}
+        refusal={conflictRefusal === null ? undefined : conflictRefusal}
+        onClose={() => {
+          if (saving) return;
+          setConflict(null);
+          setConflictRefusal(null);
+        }}
         onConfirm={() => void save({ overwrite: true })}
       >
         <p className="text-sm text-gray-600 dark:text-gray-300">

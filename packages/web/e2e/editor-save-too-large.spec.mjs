@@ -1,13 +1,12 @@
 /**
  * Regression: a draft the Files panel refuses to save because it is over the write limit keeps its
- * reason under the panel's header, beside the Save button that retries it — instead of leaving only
- * a toast behind.
+ * reason in the confirmation that asked for the save, beside the Save button that retries it —
+ * instead of leaving only a toast behind, or a sentence under a card that has already closed.
  *
  * `features/chat/workspace-browser.tsx` measured the draft itself and sent nothing at all, yet the
- * words fell into a notification that dismissed itself after six seconds: afterwards the panel
- * looked exactly as it had before the press, the file on disk still held the old text, and the
- * fifteen megabytes the reader had typed were sitting in the textarea with no word about why they
- * were not in the file. Nothing was written here, so there is no server answer to read — the
+ * confirmation closed before the check and the words fell into a notification (later under the
+ * header) behind the mask. Now the confirmation stays open with the sentence in its refusal slot
+ * until the next attempt. Nothing was written here, so there is no server answer to read — the
  * sentence is the panel's own, and it belongs in the same slot as a refused write's.
  *
  * No route is stubbed: the point of this refusal is that no request leaves the browser, which the
@@ -91,7 +90,7 @@ async function pressSave(page, dock) {
   await dialog.getByRole("button", { name: "保存", exact: true }).click();
 }
 
-test("a draft over the write limit keeps its reason under the header, and nothing is sent", async ({
+test("a draft over the write limit keeps its reason in the confirmation, and nothing is sent", async ({
   page,
 }) => {
   const { dir, sessionId } = await setUp(page, "r283toolarge");
@@ -109,46 +108,52 @@ test("a draft over the write limit keeps its reason under the header, and nothin
 
   await pressSave(page, dock);
 
-  // The reason is under the header and it is not a toast: the notification region never carries it.
-  const line = dock.getByRole("alert");
+  // The reason is inside the confirmation and it is not a toast: the notification region never
+  // carries it, and the panel behind the mask has no line of its own.
+  const dialog = page.getByRole("dialog", { name: "保存文件" });
+  await expect(dialog).toBeVisible();
+  const line = dialog.getByRole("alert");
   await expect(line).toContainText("保存失败");
   await expect(line).toContainText(`内容超过 ${LIMIT_MB}MB 写入上限`);
   await expect(line).toContainText("编辑器里的改动没有写进文件");
+  await expect(dock.getByRole("alert")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "通知" })).not.toContainText("写入上限");
   expect(writes).toHaveLength(0);
 
-  // Nothing was written and nothing was lost: the file holds the old text, the editor the draft,
-  // and the Save that retried is still in the header.
+  // Nothing was written and nothing was lost: the file holds the old text and the editor the draft.
   expect(fs.readFileSync(path.join(dir, FILE), "utf8")).toBe(STORED);
   expect((await editor.inputValue()).length).toBe(BIG_DRAFT.length);
-  await expect(dock.getByRole("button", { name: "保存", exact: true })).toBeVisible();
 
   // Still there after the toast would have gone.
   await page.waitForTimeout(7000);
   await expect(line).toContainText("写入上限");
 
-  // Typing answers the question the line described: it goes with the text it was about.
+  // Cancelling keeps the draft; a shorter text makes the next confirmation's Save land.
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await expect(dialog).toHaveCount(0);
   await editor.fill("first line\n短一点，就能存了。\n");
-  await expect(dock.getByRole("alert")).toHaveCount(0);
-
-  // The retry lands: the file takes the new text and the line stays gone.
   await pressSave(page, dock);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(dock.getByRole("alert")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "通知" })).toContainText("已保存");
   expect(fs.readFileSync(path.join(dir, FILE), "utf8")).toBe("first line\n短一点，就能存了。\n");
 });
 
-test("leaving the editor takes the too-large reason with it", async ({ page }) => {
+test("a too-large save's reason goes with its confirmation and with the edit", async ({ page }) => {
   const { sessionId } = await setUp(page, "r283toolarge2");
   const dock = await openFiles(page, sessionId);
   await openEditorWithBigDraft(page, dock);
 
   await pressSave(page, dock);
-  await expect(dock.getByRole("alert")).toContainText("写入上限");
+  const dialog = page.getByRole("dialog", { name: "保存文件" });
+  await expect(dialog.getByRole("alert")).toContainText("写入上限");
 
-  // × asks first (the draft is unsaved), and answering it drops the draft and the line together.
+  // Cancelling leaves no sentence behind; × then asks first (the draft is unsaved), and answering
+  // it drops the draft and the editor together.
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(dock.getByRole("alert")).toHaveCount(0);
   await dock.getByRole("button", { name: "退出编辑", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "放弃", exact: true }).click();
-  await expect(dock.getByRole("alert")).toHaveCount(0);
   await expect(dock.getByRole("textbox", { name: `编辑 ${FILE}` })).toHaveCount(0);
 });

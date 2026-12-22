@@ -1,12 +1,13 @@
 /**
- * Regression: a save the Files panel's editor cannot land keeps its reason under the panel's
- * header, beside the Save button that retries it — instead of leaving only a toast behind.
+ * Regression: a save the Files panel's editor cannot land keeps its reason in the confirmation
+ * that asked for it, beside the Save button that retries it — instead of leaving only a toast
+ * behind, or a sentence under a card that has already closed.
  *
- * `features/chat/workspace-browser.tsx` wrote nothing and closed nobody on a refused save: the
- * editor stayed open with the draft in it, the header still carried Save, and the reason fell into
- * a notification that dismissed itself after six seconds. Afterwards the panel looked exactly as
- * it had before the press, the file on disk still held the old text, and the text the reader had
- * typed was nowhere but the textarea — with no word about why.
+ * `features/chat/workspace-browser.tsx` wrote nothing on a refused save, yet closed the
+ * confirmation before the answer came back: the reason fell into a notification that dismissed
+ * itself after six seconds (later under the header, behind the same mask), and the confirmation
+ * looked as if the press did nothing. Now the confirmation stays open with the sentence in its
+ * refusal slot until the next attempt, and the same button retries.
  *
  * The write is stubbed (the real route would need a Workspace that refuses writes, which a test
  * cannot arrange); everything else — the session, the file, the editor, the draft — is the app's
@@ -96,7 +97,7 @@ async function pressSave(page, dock) {
   await dialog.getByRole("button", { name: "保存", exact: true }).click();
 }
 
-test("a refused save keeps its reason under the header, and Save is the retry", async ({
+test("a refused save keeps its reason in the confirmation, and Save is the retry", async ({
   page,
 }) => {
   const { dir, sessionId } = await setUp(page, "r200edsave");
@@ -116,37 +117,46 @@ test("a refused save keeps its reason under the header, and Save is the retry", 
 
   await pressSave(page, dock);
 
-  // The reason is under the header and it is not a toast: the notification region never carries it.
-  const line = dock.getByRole("alert");
+  // The reason is inside the confirmation that asked, not behind its mask and not a toast.
+  const dialog = page.getByRole("dialog", { name: "保存文件" });
+  await expect(dialog).toBeVisible();
+  const line = dialog.getByRole("alert");
   await expect(line).toContainText(SENTENCE);
   await expect(line).toContainText("编辑器里的改动没有写进文件");
+  await expect(dock.getByRole("alert")).toHaveCount(0);
   await expect(page.getByRole("region", { name: "通知" })).not.toContainText(SENTENCE);
   expect(writes).toHaveLength(1);
 
-  // Nothing was written and nothing was lost: the file holds the old text, the editor the draft,
-  // and the Save that retried is still in the header.
+  // Nothing was written and nothing was lost: the file holds the old text and the editor the
+  // draft — the same Save button in the confirmation is the retry.
   expect(fs.readFileSync(path.join(dir, FILE), "utf8")).toBe(STORED);
   await expect(editor).toHaveValue(DRAFT);
-  await expect(dock.getByRole("button", { name: "保存", exact: true })).toBeVisible();
 
   // Still there after the toast would have gone.
   await page.waitForTimeout(7000);
   await expect(line).toContainText(SENTENCE);
+  await expect(dialog).toBeVisible();
 
-  // Typing answers the question the line described: it goes with the text it was about.
-  await editor.fill(`${DRAFT}再补一句。\n`);
+  // Cancelling keeps the draft; asking again is a fresh question with no old sentence.
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await expect(dialog).toHaveCount(0);
   await expect(dock.getByRole("alert")).toHaveCount(0);
+  await expect(editor).toHaveValue(DRAFT);
+  await dock.getByRole("button", { name: "保存", exact: true }).click();
+  const reopened = page.getByRole("dialog", { name: "保存文件" });
+  await expect(reopened).toBeVisible();
+  await expect(reopened.getByRole("alert")).toHaveCount(0);
 
-  // The retry lands: the file takes the new text and the line stays gone.
+  // The retry lands: the confirmation closes, the file takes the text, the notification confirms.
   await page.unroute(WRITE_ROUTE);
-  await pressSave(page, dock);
+  await reopened.getByRole("button", { name: "保存", exact: true }).click();
+  await expect(reopened).toHaveCount(0);
   await expect(dock.getByRole("alert")).toHaveCount(0);
-  // What did land is the write's own success notification — nothing left to keep on the panel.
   await expect(page.getByRole("region", { name: "通知" })).toContainText("已保存");
-  expect(fs.readFileSync(path.join(dir, FILE), "utf8")).toBe(`${DRAFT}再补一句。\n`);
+  expect(fs.readFileSync(path.join(dir, FILE), "utf8")).toBe(DRAFT);
 });
 
-test("leaving the editor takes a refused save's reason with it", async ({ page }) => {
+test("a refused save's reason goes with its confirmation and with the edit", async ({ page }) => {
   const { sessionId } = await setUp(page, "r200edsave2");
   const dock = await openFiles(page, sessionId);
   await openEditor(page, dock);
@@ -160,11 +170,15 @@ test("leaving the editor takes a refused save's reason with it", async ({ page }
     });
   });
   await pressSave(page, dock);
-  await expect(dock.getByRole("alert")).toContainText(SENTENCE);
+  const dialog = page.getByRole("dialog", { name: "保存文件" });
+  await expect(dialog.getByRole("alert")).toContainText(SENTENCE);
 
-  // × asks first (the draft is unsaved), and answering it drops the draft and the line together.
+  // Cancelling leaves the panel without a sentence; × then asks first (the draft is unsaved),
+  // and answering it drops the draft and the editor together.
+  await dialog.getByRole("button", { name: "取消" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(dock.getByRole("alert")).toHaveCount(0);
   await dock.getByRole("button", { name: "退出编辑", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "放弃", exact: true }).click();
-  await expect(dock.getByRole("alert")).toHaveCount(0);
   await expect(dock.getByRole("textbox", { name: `编辑 ${FILE}` })).toHaveCount(0);
 });
