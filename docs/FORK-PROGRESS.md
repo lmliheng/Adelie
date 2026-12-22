@@ -5578,6 +5578,18 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       被拒，磁盘上仍是旧插件，现在确认框留在原处、原因在框里，重试就是同一个按钮。见「第五百
       一十六轮」一节。
 
+- [x] **7.382 快照覆盖确认框被拒时，原因留在框里**
+      （**2026-12-22 第五百一十七轮**落地，提交见「已完成的轮次」；`packages/web` 的
+      `features/agents/agent-settings-page.tsx` 把「版本冲突」确认框改成只在写入落地后才关
+      （新增 `importConflictRefusal` 状态；确认后的请求被拒不关框、把 `apiErrorText` 写进它，
+      确认框接上 `ConfirmModal` 的 `refusal` 槽（`role="alert"`，沿用 `S.common.refused`；
+      取消或重新打开前清掉旧句子；提交在途不关）；第一次非确认请求的 409 `version_conflict`
+      仍打开确认框，非 409 失败仍落回 Agent State 区块）+ 新
+      `e2e/agent-import-conflict-refusal.spec.mjs`（1 条）+ changelog 一对，**不碰接口、
+      无新依赖、无新文案**）：确认覆盖之后被拒，Agent State 仍是旧的那一份，而且文件选择器
+      已经清空，过去关掉确认框就等于要重新选包；现在确认框留在原处、原因在框里，重试就是
+      同一个按钮。见「第五百一十七轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8978,6 +8990,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-22 | 7.379 | **技能 / 钩子的导入覆盖确认框被拒时，原因留在框里**（不是移植：`packages/web/src/features/agents/skills-tab.tsx` 与 `features/agents/hooks-tab.tsx` 把「覆盖已安装技能 / 钩子包」的确认框改成只在写入落地后才关（新增 `overwriteRefusal` 状态，确认框接上 `ConfirmModal` 的 `refusal` 槽（`role="alert"`，问题下方、按钮上方，沿用 `S.common.refused`；重新打开前清掉旧句子），不再在确认时先关框、把被拒的原因写到下层导入弹窗的 `uploadError` 里；第一次非覆盖上传被拒仍留在导入弹窗）+ 新 `e2e/skills-hooks-import-overwrite-refusal.spec.mjs`（2 条：技能、钩子）+ changelog 一对，**不碰接口、无新依赖、无新文案**）：确认覆盖之后被拒，磁盘上仍是旧包；现在确认框留在原处、原因在框里，重试就是同一个按钮 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --write` / `--check` 5 个改动文件干净 · `npx oxlint` 3 个改动源码 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9161 + mock 9162 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r514-e2e`，`skills-hooks-import-overwrite-refusal` **2 passed（20.7s）** · **反证（改前产物）**：两个源码文件退回 `HEAD` + 重建 web → 同 spec **2 failed**（确认框里找不到 `操作被拒绝：…` alert）；从留底拷回（sha256 两份一致）+ 重建 → **2 passed（20.6s）** · **探针改后读数**：拒绝句逐字「操作被拒绝：the archive store is read-only」、拒绝框 302×34 落在确认框 384×168 内（y 441，框 366–534），下层导入弹窗不含该句、通知区为空、两次请求 overwrite 标记 `[false, true]`、6.9 秒后仍在；`pageErrors: []`，`consoleErrors` 只有刻意撞出的 409 与 500 资源错误；截图 `r514/shots/overwrite-refusal-zh.png` 与 `overwrite-refusal-7s-zh.png` 肉眼看过 · **相邻回归**：`hook-uninstall-refusal` 2 + `skill-uninstall-refusal` 2 + 新 spec 2 **6 passed（44.3s）**；`skills.spec.mjs` 1 条在「已安装的插件」分组折叠处红（同数据根与单独复跑均红在同一句 `[inert]` 计数，与本品改动无关 —— 该页不引用改动的两个文件） · 端口只用 9161–9174（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r514-*`，探针与截图在 scratchpad 的 `r514/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `b673edc6a` |
 | 2026-12-22 | 7.380 | **主题的覆盖确认框被拒时，原因留在框里**（不是移植：`packages/web/src/features/settings/theme-registry-section.tsx` 与 `features/settings/theme-import-dialog.tsx` 把「覆盖已导入的主题」确认框改成只在写入落地后才关（各新增 `overwriteRefusal` 状态，确认框接上 `ConfirmModal` 的 `refusal` 槽（`role="alert"`，沿用 `S.common.refused`；取消或重新打开前清掉旧句子）；主题库卡片已标「已导入」时直接带 `overwrite` 重发的那条路用 `confirming` 区分、被拒仍留在卡片上）+ 新 `e2e/theme-overwrite-refusal.spec.mjs`（2 条：主题库卡片、导入弹窗）+ changelog 一对，**不碰接口、无新依赖、无新文案**）：确认覆盖之后被拒，磁盘上仍是旧主题；现在确认框留在原处、原因在框里，重试就是同一个按钮 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --check` 5 个改动文件干净 · `npx oxlint` 3 个改动源码 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9171 + mock 9172 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r515-e2e`，`theme-overwrite-refusal` **2 passed（20.9s）**；重建后 9179 / 9180、数据根 `r515-after` 复跑 **2 passed（21.9s）** · **反证（改前产物）**：两个源码文件退回 `HEAD` + 重建 web → 同 spec **2 failed**（确认框里找不到 `操作被拒绝：…` alert）；从留底拷回（sha256 两份一致）+ 重建 → **2 passed** · **探针改后读数**：拒绝句逐字「操作被拒绝：the theme store is read-only」、拒绝框 302×34 落在确认框 384×188 内（x 448–832 / y 356–544，拒绝框 y 451）、卡片与弹窗正文都不含该句（`cardHasReason: false`、`dialogHasReason: false`）、通知区为空、两次请求 overwrite 标记 `[false, true]`、7 秒后仍在、`pageErrors: []`，`consoleErrors` 只有刻意撞出的 409 与 500 资源错误（四条）；截图 `r515/shots/registry-overwrite-refusal-zh.png` 与 `dialog-overwrite-refusal-zh.png` 肉眼看过 · **相邻回归**：`theme-import-refusal` 4 + 新 spec 2 **6 passed（49.8s）** · 端口只用 9171–9180（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r515-*`，探针与截图在 scratchpad 的 `r515/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `175668c84` |
 | 2026-12-22 | 7.381 | **插件覆盖确认框被拒时，原因留在框里**（不是移植：`packages/web/src/features/plugins/plugins-page.tsx` 与 `features/plugins/plugin-import-dialog.tsx` 把覆盖同名用户插件的确认框改成只在写入落地后才关（各新增 `overwriteRefusal` 状态，确认框接上 `ConfirmModal` 的 `refusal` 槽（`role="alert"`，沿用 `S.common.refused`；取消或重新打开前清掉旧句子）；`library-add-refusal.ts` 拆出 `libraryAddErrorText`）；第一次非覆盖请求被拒仍留原处）+ 新 `e2e/plugin-overwrite-refusal.spec.mjs`（2 条：已发布行的装入、下载弹窗）+ changelog 一对，**不碰接口、无新依赖、无新文案**）：确认覆盖之后被拒，磁盘上仍是旧插件；现在确认框留在原处、原因在框里，重试就是同一个按钮 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --check` 5 个改动文件干净 · `npx oxlint` 4 个改动源码 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9181 + mock 9182 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r516-e2e`，`plugin-overwrite-refusal` **2 passed（20.2s）**；重建后（`after2`）复跑 **2 passed（19.6s）** · **反证（改前产物）**：三个源码文件退回 `HEAD` + 重建 web → 同 spec **2 failed**（确认框里找不到 `操作被拒绝：…` alert）；从留底拷回（sha256 三份一致）+ 重建 → **2 passed** · **探针改后读数**：拒绝句逐字「操作被拒绝：the plugin store is read-only」、拒绝框 **302×34** 落在确认框 **384×188** 内（x 448–832 / y 356–544，拒绝框 y 451）、行与下载弹窗正文都不含该句（`rowHasReason: false`、`dialogHasReason: false`、`dialogAlertCount: 0`）、通知区为空、两次请求 overwrite 标记 `[false, true]`、7 秒后仍在；`pageErrors: []`，`consoleErrors` 只有刻意撞出的 409 与 500 资源错误（四条，两次流程各一条 409 + 一条 500）；截图 `r516/shots/shelf-overwrite-refusal-zh.png` 与 `dialog-overwrite-refusal-zh.png` 肉眼看过，拒绝条在确认框问句与按钮之间、无裁切与布局破坏 · **相邻回归**（数据根 `r516-reg`，9183 / 9184）：`plugin-import-refusal` 2 + `plugin-library-add-refusal` 2 **4 passed（22.5s）** · 端口只用 9181–9188（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r516-*`，探针与截图在 scratchpad 的 `r516/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `043d2ed7c` |
+| 2026-12-22 | 7.382 | **快照覆盖确认框被拒时，原因留在框里**（不是移植：`packages/web/src/features/agents/agent-settings-page.tsx` 把「版本冲突」确认框改成只在写入落地后才关（新增 `importConflictRefusal` 状态；`runImport(dataBase64, confirm)` 在 `confirm: true` 的请求被拒时不再 `setConflict(null)` 把原因写到 Agent State 区块里，而是写进它、确认框留在原处；第一次非确认请求的 409 `version_conflict` 仍打开确认框并清掉旧句子，非 409 失败仍落回 `importError`；成功落地时两者一起清；确认框接上 `ConfirmModal` 的 `refusal` 槽（`role="alert"`，沿用 `S.common.refused`），`onClose` 在 `importing` 时不动，以免提交在途被关）+ 新 `e2e/agent-import-conflict-refusal.spec.mjs`（1 条）+ changelog 一对，**不碰接口、无新依赖、无新文案**）：确认覆盖之后被拒，Agent State 仍是旧的那一份、文件选择器也已清空，过去关框就得重新选包；现在确认框留在原处、原因在框里，重试就是同一个按钮 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --check` 4 个改动文件干净 · `npx oxlint` 2 个改动源码 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3460 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9191 + mock 9192 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r517-e2e`，`agent-import-conflict-refusal` **1 passed（9.5s）**；重建后（`after2`，9195 / 9196）复跑 **1 passed（9.5s）** · **反证（改前产物）**：源码退回 `HEAD` + 重建 web（9193 / 9194）→ 同 spec **1 failed**（确认框里找不到 `操作被拒绝：…` alert）；从留底拷回（sha256 一致）+ 重建 → **1 passed** · **探针改后读数**：拒绝句逐字「操作被拒绝：the agent state is read-only」、拒绝框 **302×34** 落在确认框 **384×168** 内（x 448–832 / y 366–534，拒绝框 y 441）、Agent State 区块红色错误行 0 条、两次请求体 `[{dataBase64}, {dataBase64, confirm:true}]`、7 秒后仍在；`pageErrors: []`，`consoleErrors` 只有刻意撞出的 409 与 500 资源错误，`consoleWarnings: []`；截图 `r517/shots/shot/import-conflict-refusal-zh.png` 肉眼看过，拒绝条在确认框问句与按钮之间、无裁切与布局破坏 · **相邻回归**（数据根 `r517-reg`，9199 / 9200）：`agent-config-refusal` 2 passed（6.0s） · 端口只用 9191–9200（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r517-*`，探针与截图在 scratchpad 的 `r517/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `ee0ecef53` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -48417,4 +48430,78 @@ mock 与真浏览器的基础设施都齐。
   先关后写，下一轮动手前先核哪一处界面上还有「被拒后原因落在遮罩后面」的形态。
 
 **提交**：代码、e2e 与 changelog 一对 **`043d2ed7c`**；台账（条目 7.381、上表那一行、本节）
+随本文件另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第五百一十七轮：快照覆盖确认框被拒时，原因留在框里（2026-12-22，条目 7.382）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `2ad9c6726`（7.381 之后另一条线的
+「用户密钥弹窗」一笔）；`git fetch origin && git merge --ff-only origin/main` 报
+`Already up to date`。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、本机部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、
+`packages/docs/**` 与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、
+3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节清单到 7.381 全勾。
+上一轮末尾点名核剩下的确认框。逐个核过 `ConfirmModal` 后，剩下的非本地写入里最像的一处是
+Agent 设置概览页的「版本冲突」确认框（`agent-settings-page.tsx`）：导入不比当前版本新的
+Agent State 快照时，第一次请求答 409 `version_conflict` 并弹出确认框；确认时 `runImport`
+带着 `confirm: true` 重发，过去只要被拒（非 409）就 `setConflict(null)` 把框关掉，原因写进
+下面的 `importError` —— 而文件选择器在选包时已把自己清空，关掉框意味着重试得重新选包。
+与 7.377–7.381 是同一条规则。
+
+**做了什么**（web 源码 1 个文件 + 新 e2e + changelog 一对，不碰接口、无新依赖、无新文案）：
+
+- `packages/web/src/features/agents/agent-settings-page.tsx`：新增 `importConflictRefusal`
+  状态；`runImport(dataBase64, confirm)` 在 `confirm` 为真且请求被拒时不再 `setConflict(null)`，
+  而是把 `apiErrorText(e)` 写进 `importConflictRefusal`、确认框留在原处；每次确认尝试先清
+  旧句子；第一次非确认请求的 409 `version_conflict` 仍打开确认框并清掉旧句子，非 409 失败
+  仍落回区块的 `importError`；成功落地时两者一起清。确认框接上 `ConfirmModal` 的 `refusal`
+  槽（`role="alert"`，问题下方、按钮上方，沿用 `S.common.refused`），`onClose` 在 `importing`
+  时不动，取消 / 关闭再打开不带旧句子。
+- `packages/web/e2e/agent-import-conflict-refusal.spec.mjs`（新，1 条）：打桩
+  `POST /api/projects/*/agents/*/import` —— 不带 `confirm` 的请求答 409 `version_conflict`
+  打开确认框，`confirm: true` 的请求在 `state.refuse` 时答 500 `{code:"probe_refused",
+  message:"the agent state is read-only"}`；断言拒绝句逐字「操作被拒绝：the agent state is
+  read-only」出现在确认框的 `role="alert"` 里、确认框还在、Agent State 区块红色错误行 0 条、
+  通知区不含该句、两次请求体为 `[{dataBase64}, {dataBase64, confirm:true}]`、7 秒后仍在、
+  取消后重新选包再问一次不带旧句子、放开后同一按钮重试成功且确认框关闭。
+- changelog 一对 `changelog/unreleased/2026-12-22-agent-import-conflict-refusal{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220
+  接口 / 663 类型）。
+- `npx prettier --check` 4 个改动文件干净；`npx oxlint` 2 个改动源码 / spec 文件 **0 警告 0
+  错误**；`git diff --check` 干净。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过**
+  · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server
+  （`--maxWorkers=3`）**242 文件 / 3460 通过 + 6 跳过** · hmr 无测试文件（exit 0）。
+- 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）。
+- **新 spec 真跑**：真服务端 9191 + mock 9192 + `/usr/bin/chromium` + 一次性数据根
+  `/root/adelie-fork-data/r517-e2e`，`agent-import-conflict-refusal` **1 passed（9.5s）**；
+  重建后（9195 / 9196，数据根 `r517-after2`）复跑 **1 passed（9.5s）**。
+- **反证（改前产物）**：`agent-settings-page.tsx` 退回 `HEAD` + 重建 web（9193 / 9194，数据根
+  `r517-before`）→ 同 spec **1 failed**（确认框里找不到 `操作被拒绝：…` alert）；从留底拷回
+  （sha256 一致）+ 重建 → **1 passed**。
+- **探针改后读数**：拒绝句逐字「操作被拒绝：the agent state is read-only」、拒绝框
+  **302×34** 落在确认框 **384×168** 内（x 448–832 / y 366–534，拒绝框 y 441）、Agent State
+  区块红色错误行 0 条、两次请求体 `[{dataBase64}, {dataBase64, confirm:true}]`、7 秒后仍在；
+  `pageErrors: []`，`consoleErrors` 只有刻意撞出的 409 与 500 资源错误，`consoleWarnings: []`；
+  截图 `r517/shots/shot/import-conflict-refusal-zh.png` 肉眼看过，拒绝条在确认框问句与按钮
+  之间、无裁切与布局破坏。
+- **相邻回归**（数据根 `r517-reg`，9199 / 9200）：`agent-config-refusal` **2 passed（6.0s）**。
+- 端口只用 9191–9200（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r517-*`，探针与截图在 scratchpad 的 `r517/` 下。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+- `skills.spec.mjs` 的 `[inert]` 夹具红仍未核；剩下的 `ConfirmModal` 里，
+  `workspace-browser.tsx` 的上传覆盖 / 保存 / 冲突覆盖三个确认框仍是先关后写、原因分别落到
+  `uploadRefusal`（列表上方）与 `saveRefusal`（编辑器标题下）—— 它们已有宿主，但是同一形状，
+  下一轮可作为一个候选；`agents-page.tsx` 的删除确认框已经自己在框内显示 `deleteError`。
+
+**提交**：代码、e2e 与 changelog 一对 **`ee0ecef53`**；台账（条目 7.382、上表那一行、本节）
 随本文件另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
