@@ -14,7 +14,9 @@
  * The one answer that is not a refusal keeps its own place: a 409 `plugin_exists` is a question
  * (overwriting replaces every file of the user plugin, local edits included), and the row raises
  * the same overwrite confirmation the import dialog does. The page decides that before asking
- * this function, so it never sees that 409.
+ * this function, so it never sees that 409. An overwrite the confirmation asked for and was
+ * refused is drawn inside that confirmation, not in the row behind its mask — the page wraps
+ * "libraryAddErrorText" with the confirmation's own sentence there.
  *
  * Whose words: the plugin routes get their own copy (`pluginImportErrorText`, which falls back to
  * the shared code table), and a value this codebase raised itself — nothing the server answered —
@@ -25,8 +27,12 @@ import { refusalText } from "../../lib/api-error";
 import { S } from "../../lib/strings";
 import { pluginImportErrorText } from "./plugin-import";
 
+/** The plugin route's own words for the failure, before any sentence of this page wraps them. */
+export function libraryAddErrorText(error: unknown): string {
+  return error instanceof ApiError ? pluginImportErrorText(error) : refusalText(error);
+}
+
 /** The line the published row keeps: the reason, wrapped in the row's own sentence. */
 export function libraryAddRefused(error: unknown): string {
-  const reason = error instanceof ApiError ? pluginImportErrorText(error) : refusalText(error);
-  return S.plugins.libraryAddRefused(reason);
+  return S.plugins.libraryAddRefused(libraryAddErrorText(error));
 }

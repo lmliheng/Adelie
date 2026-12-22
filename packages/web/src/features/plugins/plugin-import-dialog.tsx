@@ -8,7 +8,11 @@
  * overwrite confirmation, whose confirm resends THAT request with `overwrite: true` (so the
  * user never picks the file twice, nor retypes the name), and any other failure keeps its
  * sentence inside the dialog that asked, under the source field it names (see
- * ImportRefusalLine and plugin-import-refusal.ts). A pick the dialog refuses on its own — over
+ * ImportRefusalLine and plugin-import-refusal.ts). A REFUSED OVERWRITE KEEPS THE CONFIRMATION
+ * OPEN WITH ITS REASON INSIDE IT: the dialog is behind the mask while the confirmation is up
+ * and the plugin on disk is still the old one, so closing the confirmation over a refusal put
+ * the sentence where the reader could not see it. The confirmation's own `refusal` slot carries
+ * it instead, and the same button retries. A pick the dialog refuses on its own — over
  * the zip ceiling, or a file the browser cannot read — lands in that same line, under the
  * picker, because it never became a request and nothing else would say why (pluginPickRefusal).
  * The library list and the directory line are re-read on success, which is how the new card
@@ -202,6 +206,12 @@ export function PluginImportActions({
   // The 409 confirmation, and the only state both flows share.
   const [pending, setPending] = useState<PendingOverwrite | null>(null);
   /**
+   * The server's words for an overwrite this confirmation asked for and was refused. Drawn
+   * inside the confirmation (its `refusal` slot), which stays open until the next attempt: the
+   * dialog underneath still holds the file or the address, and the retry is the same button.
+   */
+  const [overwriteRefusal, setOverwriteRefusal] = useState<string | null>(null);
+  /**
    * The words of a refused import, under the source field of the dialog that asked — keyed by
    * that dialog, so a sentence can never surface under the wrong one.
    */
@@ -225,6 +235,7 @@ export function PluginImportActions({
   /** Success path, shared by both flows: close what was open, toast, re-read the library. */
   const imported = async (name: string) => {
     setPending(null);
+    setOverwriteRefusal(null);
     setRefusal(null);
     setUploadOpen(false);
     setPicked(null);
@@ -265,12 +276,19 @@ export function PluginImportActions({
    * other refusal keeps its sentence in the dialog that asked, where the source field it names
    * and the button that retries it both still are (importFailure decides which of the three).
    */
-  const failed = (e: unknown, request: ImportRequest, fallbackName: string) => {
+  const failed = (e: unknown, request: ImportRequest, fallbackName: string, overwrite: boolean) => {
     const opened = request.source === "upload" ? uploadOpenRef : downloadOpenRef;
     const outcome = importFailure(e, fallbackName, opened.current);
     if (outcome.kind === "ask") {
       setRefusal(null);
       setPending({ ...request, pluginName: outcome.pluginName });
+      return;
+    }
+    if (overwrite) {
+      // The confirmation that asked stays open with the reason inside it: the plugin on disk is
+      // still the old one, and the sentence would otherwise land in the dialog behind the mask.
+      setRefusal(null);
+      setOverwriteRefusal(outcome.text);
       return;
     }
     setPending(null);
@@ -291,6 +309,7 @@ export function PluginImportActions({
   ) => {
     // The sentence the last attempt left described the last attempt: this one replaces it.
     setRefusal(null);
+    setOverwriteRefusal(null);
     setBusy("upload");
     try {
       const res = await api.importPluginArchive({
@@ -301,7 +320,7 @@ export function PluginImportActions({
       });
       await imported(res.plugin.name);
     } catch (e) {
-      failed(e, { source: "upload", dataBase64, name }, fallbackName);
+      failed(e, { source: "upload", dataBase64, name }, fallbackName, overwrite);
     } finally {
       setBusy(null);
     }
@@ -311,6 +330,7 @@ export function PluginImportActions({
   const download = async (target: string, name: string, overwrite: boolean) => {
     // Same as the upload above: this attempt is what the dialog will be asked about.
     setRefusal(null);
+    setOverwriteRefusal(null);
     setBusy("download");
     try {
       const res = await api.importPluginFromUrl({
@@ -320,7 +340,7 @@ export function PluginImportActions({
       });
       await imported(res.plugin.name);
     } catch (e) {
-      failed(e, { source: "download", url: target, name }, pluginNameFromUrl(target));
+      failed(e, { source: "download", url: target, name }, pluginNameFromUrl(target), overwrite);
     } finally {
       setBusy(null);
     }
@@ -535,7 +555,8 @@ export function PluginImportActions({
 
       {/* Overwrite confirmation: the dialog that asked stays underneath (its Cancel returns to
           it, file and name both intact), and confirm resends the same request with
-          overwrite: true. */}
+          overwrite: true. A refused overwrite keeps this card — and the server's words inside
+          it — open, with the retry on the same button. */}
       {pending !== null && (
         <ConfirmModal
           open
@@ -544,8 +565,12 @@ export function PluginImportActions({
           confirmLabel={S.plugins.importOverwriteAction}
           cancelLabel={S.common.cancel}
           busy={busy !== null}
-          onClose={() => setPending(null)}
+          onClose={() => {
+            setPending(null);
+            setOverwriteRefusal(null);
+          }}
           onConfirm={confirmOverwrite}
+          refusal={overwriteRefusal === null ? undefined : S.common.refused(overwriteRefusal)}
         >
           <p className="text-sm text-gray-600 dark:text-gray-300">
             {S.plugins.importOverwriteBody(pending.pluginName)}

@@ -122,7 +122,7 @@ import { PluginDetailModal } from "./plugin-detail";
 import { PluginImportActions } from "./plugin-import-dialog";
 import { pluginExportRefused } from "./plugin-export-refusal";
 import { pluginImportErrorText, pluginNameFromError } from "./plugin-import";
-import { libraryAddRefused } from "./library-add-refusal";
+import { libraryAddErrorText, libraryAddRefused } from "./library-add-refusal";
 import { installRefusalFor, installRefused } from "./install-refusal";
 import type { InstallRefusal } from "./install-refusal";
 import { PluginConfigDialog } from "../settings/plugin-config-dialog";
@@ -449,6 +449,13 @@ export function PluginsPage() {
     specifier: string;
     name: string;
   } | null>(null);
+  /**
+   * The server's words for an overwrite this confirmation asked for and was refused. Drawn
+   * inside the confirmation (its `refusal` slot), which stays open until the next attempt: the
+   * row is behind the mask and the plugin on disk is still the old one, so the retry is the
+   * same button.
+   */
+  const [overwriteRefusal, setOverwriteRefusal] = useState<string | null>(null);
   /**
    * The sentence for the last install onto an Agent this page did not get, and the plugin it was
    * for: it is drawn under that plugin's card (install-refusal.ts). It lives here rather than in
@@ -918,12 +925,15 @@ export function PluginsPage() {
   const addPublishedToLibrary = async (specifier: string, overwrite = false) => {
     setPublishing(specifier);
     setLibraryRefusal(null);
+    // The confirmation's sentence belongs to the attempt before this one, whatever it says.
+    setOverwriteRefusal(null);
     try {
       const res = await api.importPluginFromUrl({
         url: specifier,
         ...(overwrite ? { overwrite: true } : {}),
       });
       setOverwriteImport(null);
+      setOverwriteRefusal(null);
       toastSuccess(S.plugins.importDoneToast(res.plugin.name));
       await reloadLibrary();
     } catch (e) {
@@ -932,6 +942,11 @@ export function PluginsPage() {
           specifier,
           name: pluginNameFromError(e, specifier.split("/").pop() ?? specifier),
         });
+      } else if (overwrite) {
+        // The confirmation that asked stays open with the reason inside it: the plugin on disk
+        // is still the old one, and the row that would otherwise carry the sentence sits behind
+        // the mask.
+        setOverwriteRefusal(libraryAddErrorText(e));
       } else {
         setOverwriteImport(null);
         setLibraryRefusal({ specifier, reason: libraryAddRefused(e) });
@@ -1340,7 +1355,8 @@ export function PluginsPage() {
       {/* Fetching a published plugin into the library, when its name is already taken: the row's
           own confirm, and the same question the header's import dialog asks — one name, one
           plugin, and the answer re-sends the request with overwrite, which is what replaces the
-          existing copy's files. */}
+          existing copy's files. A refused overwrite keeps this card — and the server's words
+          inside it — open, with the retry on the same button. */}
       {overwriteImport !== null && (
         <ConfirmModal
           open
@@ -1349,8 +1365,12 @@ export function PluginsPage() {
           confirmLabel={S.plugins.importOverwriteAction}
           cancelLabel={S.common.cancel}
           busy={publishing !== null}
-          onClose={() => setOverwriteImport(null)}
+          onClose={() => {
+            setOverwriteImport(null);
+            setOverwriteRefusal(null);
+          }}
           onConfirm={() => void addPublishedToLibrary(overwriteImport.specifier, true)}
+          refusal={overwriteRefusal === null ? undefined : S.common.refused(overwriteRefusal)}
         >
           <p className="text-sm text-gray-600 dark:text-gray-300">
             {S.plugins.importOverwriteBody(overwriteImport.name)}
