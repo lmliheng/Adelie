@@ -74,14 +74,14 @@ async function stubLibrary(page) {
 }
 
 /**
- * The plugin's copies, as the page's install snapshot reads them: the skill is installed on every
- * Agent, so the card's state, its manage-installs rows and its update reminder all describe a
- * plugin this Project holds.
+ * The plugin's copies, as the page's install snapshot reads them (`GET …/agents/:id/plugins`):
+ * the skill is installed on every Agent, so the card's state, its manage-installs rows and its
+ * update reminder all describe a plugin this Project holds.
  */
 async function stubInstalled(page) {
-  await page.route("**/api/projects/*/agents/*/skills", async (route) => {
+  await page.route("**/api/projects/*/agents/*/plugins", async (route) => {
     if (route.request().method() !== "GET") return route.fallback();
-    await answer(route, { skills: PLUGIN.skills });
+    await answer(route, { skills: PLUGIN.skills, hooks: [], workflows: [] });
   });
 }
 

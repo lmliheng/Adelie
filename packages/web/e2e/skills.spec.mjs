@@ -145,17 +145,21 @@ test("skills: library list and cards -> manage-install Modal -> quick-invoke pre
   await expect(creationCard.locator("span[aria-hidden] > svg")).toHaveCount(1);
   await expect(creationCard.locator(`svg path[d^="${BOOK_PATH_PREFIX}"]`)).toHaveCount(0);
 
-  // Clicking the section header folds it: aria-expanded flips, and the section's content
-  // becomes inert (a zero-height card can't be interacted with); clicking again unfolds it.
-  // The folded content is still in the DOM (a grid-rows 0fr height transition), so assert
-  // inert rather than visibility.
-  const installedSection = page.locator("section").filter({ has: installedHeader });
+  // Clicking the section header folds it: aria-expanded flips and the body the header
+  // controls is not rendered at all — the installed section splits its pinned head card from
+  // the body card in the scrolling list (so the head stays put while the list scrolls), and
+  // a folded body is not kept mounted as an inert zero-height region. Clicking again unfolds
+  // it and the body is back with nothing inert in it.
+  const installedBodyId = await installedHeader.getAttribute("aria-controls");
+  expect(installedBodyId).toBeTruthy();
+  const installedBody = page.locator(`[id="${installedBodyId}"]`);
   await installedHeader.click();
   await expect(installedHeader).toHaveAttribute("aria-expanded", "false");
-  await expect(installedSection.locator("[inert]")).toHaveCount(1);
+  await expect(installedBody).toHaveCount(0);
   await installedHeader.click();
   await expect(installedHeader).toHaveAttribute("aria-expanded", "true");
-  await expect(installedSection.locator("[inert]")).toHaveCount(0);
+  await expect(installedBody).toHaveCount(1);
+  await expect(installedBody.locator("[inert]")).toHaveCount(0);
 
   // —— Manage installation Modal: an Agent row + Install/Installed (clicking Installed uninstalls) ——
   await page.getByRole("button", { name: "管理安装 data-analysis" }).click();

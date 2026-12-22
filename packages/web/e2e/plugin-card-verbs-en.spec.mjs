@@ -73,19 +73,20 @@ async function stubMarket(page) {
 }
 
 /**
- * The plugin's copies on the Agents, as the page's install snapshot reads them: `state.installed`
- * decides whether the working Agent holds the skill, so one spec can show the card both ways.
+ * The plugin's copies on the Agents, as the page's install snapshot reads them
+ * (`GET …/agents/:id/plugins`): `state.installed` decides whether the working Agent holds the
+ * skill, so one spec can show the card both ways.
  */
 async function stubInstalled(page, state) {
-  await page.route("**/api/projects/*/agents/*/skills", async (route) => {
+  await page.route("**/api/projects/*/agents/*/plugins", async (route) => {
     if (route.request().method() !== "GET") return route.fallback();
     const agentId = new URL(route.request().url()).pathname.split("/").at(-2);
     const installed = agentId === AGENT && state.installed;
-    await answer(route, { skills: installed ? PLUGIN.skills : [] });
-  });
-  await page.route("**/api/projects/*/agents/*/hooks", async (route) => {
-    if (route.request().method() !== "GET") return route.fallback();
-    await answer(route, { hooks: [] });
+    await answer(route, {
+      skills: installed ? PLUGIN.skills : [],
+      hooks: [],
+      workflows: [],
+    });
   });
 }
 

@@ -2,8 +2,9 @@
  * Regression: a card's own dialog — its install list, the plugin's detail, its delete
  * confirmation — stays on screen when the install snapshot lands.
  *
- * The page enters with an empty snapshot and fills `installed` when every Agent's skills/hooks
- * read answers (plugins-page.tsx). Until that answer, every library card is filed under 「可安装」;
+ * The page enters with an empty snapshot and fills `installed` when every Agent's plugin-install
+ * read answers (plugins-page.tsx, `GET …/agents/:id/plugins`). Until that answer, every library
+ * card is filed under 「可安装」;
  * the answer refiles the ones the working Agent holds into the installed section, which is a
  * different list — so React unmounts the card and mounts a new instance in its place. A dialog
  * held in the card instance (a `useState` in it) went with the instance: a reader who opened one
@@ -59,23 +60,24 @@ async function stubLibrary(page) {
 }
 
 /**
- * Park the install snapshot: the skills read the card's state comes from is answered with this
- * plugin installed, but only once the test says so. `asked` resolves when that read arrives, so a
- * case can be sure the release is what closes the window rather than a page that never asked.
+ * Park the install snapshot: the per-Agent plugin read (`GET …/agents/:id/plugins`) the card's
+ * state comes from is answered with this plugin installed, but only once the test says so.
+ * `asked` resolves when that read arrives, so a case can be sure the release is what closes the
+ * window rather than a page that never asked.
  */
 async function holdSnapshot(page) {
   let release;
   let asked;
   const gate = new Promise((resolve) => (release = resolve));
   const askedOnce = new Promise((resolve) => (asked = resolve));
-  await page.route("**/api/projects/*/agents/*/skills", async (route) => {
+  await page.route("**/api/projects/*/agents/*/plugins", async (route) => {
     if (route.request().method() !== "GET") return route.fallback();
     asked();
     await gate;
     await route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify({ skills: PLUGIN.skills }),
+      body: JSON.stringify({ skills: PLUGIN.skills, hooks: [], workflows: [] }),
     });
   });
   return { asked: askedOnce, release };

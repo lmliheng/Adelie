@@ -19,8 +19,8 @@
  * The library, the registry index, the plugin's files and the per-Agent install snapshot are
  * stubbed at `page.route` — the real ones depend on which plugins the machine running the suite
  * ships. Their shapes are the server's own (`PluginLibraryResponse`, `PluginIndexResponse`,
- * `PluginFilesResponse`, `AgentSkillsResponse` / `AgentHooksResponse`); the page, login, Agents,
- * model and data root are real.
+ * `PluginFilesResponse`, `AgentPluginsInstallResponse`); the page, login, Agents, model and data
+ * root are real.
  */
 import { test, expect } from "@playwright/test";
 import { ADMIN_ID, ADMIN_PASSWORD, login } from "./auth.mjs";
@@ -97,29 +97,30 @@ async function ready(page) {
 }
 
 /**
- * The plugin's copies, as the page's snapshot reads them: nothing installed until `state.installed`
- * is flipped (which a case does after the install write answers), and one per-Agent skills/hooks
- * pair otherwise. The install write itself is taken over too — the real one would put a fixture
- * plugin on the data root — and its answer is the same shape the server sends.
+ * The plugin's copies, as the page's install snapshot reads them (`GET …/agents/:id/plugins`):
+ * nothing installed until `state.installed` is flipped (which a case does after the install write
+ * answers), and one copy of its skill otherwise. The install write itself is taken over too —
+ * the real one would put a fixture plugin on the data root — and its answer is the same shape
+ * the server sends.
  */
 async function stubCopies(page, state) {
   const answer = (route, body) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
-  await page.route("**/api/projects/*/agents/*/skills", async (route) => {
-    if (route.request().method() !== "GET") return route.fallback();
-    return answer(route, { skills: state.installed ? PLUGIN.skills : [] });
-  });
-  await page.route("**/api/projects/*/agents/*/hooks", async (route) => {
-    if (route.request().method() !== "GET") return route.fallback();
-    return answer(route, { hooks: [] });
-  });
   await page.route("**/api/projects/*/agents/*/plugins", async (route) => {
+    if (route.request().method() === "GET") {
+      return answer(route, {
+        skills: state.installed ? PLUGIN.skills : [],
+        hooks: [],
+        workflows: [],
+      });
+    }
     if (route.request().method() !== "POST") return route.fallback();
     state.writes.push(route.request().postDataJSON());
     state.installed = true;
     return answer(route, {
       skills: PLUGIN.skills.map((s) => ({ name: s.name, version: s.version })),
       hooks: [],
+      workflows: [],
     });
   });
   await page.route("**/api/projects/*/agents/*/skills/*", async (route) => {
