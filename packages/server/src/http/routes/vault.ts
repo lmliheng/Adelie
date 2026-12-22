@@ -44,6 +44,12 @@ export function parseVaultUpdate(body: Record<string, unknown>): VaultUpdateRequ
       }
       entry.value = e.value;
     }
+    if (e.note !== undefined) {
+      if (typeof e.note !== "string") {
+        throw badRequest(`entries[${i}].note must be a string.`);
+      }
+      entry.note = e.note;
+    }
     return entry;
   });
   return { entries };

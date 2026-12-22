@@ -1697,6 +1697,12 @@ export interface CommandPolicyDto {
 export interface VaultEntryInfo {
   key: string;
   valueMasked: string;
+  /**
+   * The owner's own note for this entry, shown in the user-level vault dialog. Present only on
+   * user-level entries that have one (the Agent-level vault has no notes); never reaches any
+   * Agent or model context.
+   */
+  note?: string;
 }
 
 export interface VaultResponse {
@@ -1709,6 +1715,11 @@ export interface VaultEntryUpdate {
   key: string;
   /** Non-empty string; omitted keeps the existing value. */
   value?: string;
+  /**
+   * User-level vault only: a free-text note for the entry (trimmed, capped at 500 chars); an
+   * empty string clears it and omitted keeps the stored one. Ignored by the Agent-level vault.
+   */
+  note?: string;
 }
 
 /** PUT full-table replace semantics (same as models): keys not present in the body are deleted. */

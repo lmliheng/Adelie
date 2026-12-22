@@ -197,6 +197,16 @@ export function userVaultPath(root: string, userId: string): string {
   return path.join(root, "users", userId, ".vault.toml");
 }
 
+/**
+ * `<root>/users/<userId>/.vault-notes.json`, the per-key notes of the user-level vault (see
+ * state/user-vault.ts). A sidecar rather than fields inside `.vault.toml`: that file is a flat
+ * key→value table of shell-legal names, so a note cannot live beside or under its key without
+ * inventing a reserved name — and a hand-edited `.vault.toml` stays readable as before.
+ */
+export function userVaultNotesPath(root: string, userId: string): string {
+  return path.join(root, "users", userId, ".vault-notes.json");
+}
+
 /** `<agentStateDir>/tools`, reserved for user-defined Tool config. */
 export function toolsDir(root: string, projectId: string, agentId: string): string {
   return path.join(agentStateDir(root, projectId, agentId), "tools");

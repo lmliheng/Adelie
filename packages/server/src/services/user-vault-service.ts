@@ -23,10 +23,13 @@
  * user vault through the UserVault mechanism either way.
  */
 import {
+  VAULT_NOTE_MAX_LENGTH,
   VAULT_VALUE_MAX_LENGTH,
   isValidVaultKey,
   loadUserVault,
+  loadUserVaultNotes,
   saveUserVault,
+  saveUserVaultNotes,
 } from "@adelie/core";
 import type { VaultResponse, VaultUpdateRequest } from "../api/types.js";
 import { badRequest } from "../http/validate.js";
@@ -36,11 +39,28 @@ import type { AgentConfig } from "../mechanisms/agents.js";
 import type { UserVault } from "../mechanisms/vault.js";
 import { maskApiKey } from "./project-config-service.js";
 
-/** The masked view every response carries: key names with their values masked (never plaintext). */
-function maskTable(vault: Record<string, string>): VaultResponse {
+/**
+ * The masked view every response carries: key names with their values masked (never plaintext),
+ * plus each entry's own note when it has one. A key with no note omits the field entirely, so a
+ * plain table's shape is unchanged.
+ */
+function maskTable(vault: Record<string, string>, notes: Record<string, string>): VaultResponse {
   return {
-    entries: Object.entries(vault).map(([key, value]) => ({ key, valueMasked: maskApiKey(value) })),
+    entries: Object.entries(vault).map(([key, value]) => ({
+      key,
+      valueMasked: maskApiKey(value),
+      ...(notes[key] !== undefined ? { note: notes[key] } : {}),
+    })),
   };
+}
+
+/** The note rules: trimmed, capped, and empty means "no note" (the response omits it then). */
+function normalizeNote(key: string, note: string): string {
+  const trimmed = note.trim();
+  if (trimmed.length > VAULT_NOTE_MAX_LENGTH) {
+    throw badRequest(`Vault note too long: ${key} (limit ${VAULT_NOTE_MAX_LENGTH} characters).`);
+  }
+  return trimmed;
 }
 
 /** The key-name rule (core's, shared with the Agent vault): a 400 that names the offending entry. */
@@ -71,9 +91,13 @@ export class UserVaultService implements UserVault {
     return this.paths.root;
   }
 
-  /** Read the user's vault: masked values only (see the module doc). */
+  /** Read the user's vault: masked values only, with each entry's note (see the module doc). */
   async getVault(userId: string): Promise<VaultResponse> {
-    return maskTable(await loadUserVault(this.root, userId));
+    const [vault, notes] = await Promise.all([
+      loadUserVault(this.root, userId),
+      loadUserVaultNotes(this.root, userId),
+    ]);
+    return maskTable(vault, notes);
   }
 
   /**
@@ -82,9 +106,13 @@ export class UserVaultService implements UserVault {
    * (services/agent-config-service.ts `updateVault`), applied to the user's own file.
    */
   async updateVault(userId: string, req: VaultUpdateRequest): Promise<VaultResponse> {
-    const prev = await loadUserVault(this.root, userId);
+    const [prev, prevNotes] = await Promise.all([
+      loadUserVault(this.root, userId),
+      loadUserVaultNotes(this.root, userId),
+    ]);
     const seen = new Set<string>();
     const next: Record<string, string> = {};
+    const nextNotes: Record<string, string> = {};
     for (const entry of req.entries) {
       assertImportKey(entry.key);
       if (seen.has(entry.key)) throw badRequest(`entries contains a duplicate key: ${entry.key}.`);
@@ -97,9 +125,19 @@ export class UserVaultService implements UserVault {
       } else {
         throw badRequest(`New key ${entry.key} must provide a value.`);
       }
+      // Notes follow the value's omitted-vs-present rule: present sets (empty clears), omitted
+      // keeps the stored note. A key absent from the body is deleted along with its note.
+      const prevNote = prevNotes[entry.key];
+      if (entry.note !== undefined) {
+        const note = normalizeNote(entry.key, entry.note);
+        if (note.length > 0) nextNotes[entry.key] = note;
+      } else if (prevNote !== undefined) {
+        nextNotes[entry.key] = prevNote;
+      }
     }
     await saveUserVault(this.root, userId, next);
-    return maskTable(next);
+    await saveUserVaultNotes(this.root, userId, nextNotes);
+    return maskTable(next, nextNotes);
   }
 
   /**
@@ -115,10 +153,14 @@ export class UserVaultService implements UserVault {
       assertImportKey(key);
       checked[key] = assertImportValue(key, value);
     }
-    const prev = await loadUserVault(this.root, userId);
+    const [prev, notes] = await Promise.all([
+      loadUserVault(this.root, userId),
+      loadUserVaultNotes(this.root, userId),
+    ]);
     const next = { ...prev, ...checked };
     await saveUserVault(this.root, userId, next);
-    return maskTable(next);
+    // Import carries values only: a same-named key keeps the note it already had.
+    return maskTable(next, notes);
   }
 
   /**

@@ -2050,12 +2050,12 @@ export const zh = {
     /**
      * The user-level vault dialog (the account menu's 用户密钥 row): this account's own
      * key-value table, stored outside every Project. The copy explains what the table is and,
-     * just as important, that it reaches no agent on its own — assigning is a separate step
-     * taken in the agent's own settings.
+     * just as important, that it reaches no agent on its own — assigning to an agent is a
+     * separate step taken from the dialog itself.
      */
     userVault: {
       title: "用户密钥",
-      desc: "你自己的全局密钥（存于数据根的 users 目录）。它们不属于任何项目，可以一条条添加，也可以整段 JSON 导入。写在这里不会自动进入任何智能体——在「智能体设置 › 密钥保险柜」里把它「分配」给某个智能体，分配是一次性拷贝。",
+      desc: "你自己的全局密钥（存于数据根的 users 目录）。它们不属于任何项目，可以一条条添加、整段 JSON 导入，还能给每条加个备注。写在这里不会自动进入任何智能体——勾选后点「分配到智能体」，把值一次性拷贝给选中的智能体（同名覆盖，之后改了这里要重新分配）。",
       add: "添加",
       addTitle: "添加全局密钥",
       import: "导入 JSON",
@@ -2071,6 +2071,29 @@ export const zh = {
       deleteConfirm: (key: string): string => `确认删除全局密钥「${key}」？值不可恢复。`,
       overwriteTitle: "覆盖已有全局密钥",
       overwriteConfirm: (key: string): string => `「${key}」已存在，保存将覆盖原值且不可恢复。`,
+      noteColumn: "备注",
+      noteEdit: "备注",
+      noteTitle: (key: string): string => `编辑备注 · ${key}`,
+      noteLabel: "备注",
+      notePlaceholder: "比如：用于翻译服务，年底到期",
+      noteHint: "备注只有你自己看得到，不会进入任何智能体或模型上下文；留空保存即清除。",
+      addNoteHint: "留空时新密钥没有备注，覆盖已有密钥则保留原备注。",
+      selectAll: "全选",
+      selected: (n: number): string => `已选 ${n} 条`,
+      assign: {
+        open: "分配到智能体",
+        title: "分配用户密钥",
+        hint: "把勾选的密钥值一次性拷贝进目标智能体：同名会覆盖智能体原有的值，其余条目不变；之后改这里的密钥，要重新分配才会同步。",
+        confirm: "分配",
+        done: (n: number): string => `已分配 ${n} 条到智能体`,
+        projectLabel: "目标项目",
+        agentLabel: "目标智能体",
+        pickProject: "请选择项目",
+        pickAgent: "请选择智能体",
+        noProject: "没有可管理的项目——只有项目所有者才能给智能体写密钥。",
+        noAgent: "该项目里还没有智能体。",
+        selectedKeys: (n: number): string => `将分配这 ${n} 条：`,
+      },
     },
     /**
      * The account menu's live block: which conversations are running at this very moment. The
@@ -3370,23 +3393,6 @@ export const zh = {
         "- 不要在回复里复述任何值，不要读取 .vault.toml。",
         `- 最后运行 \`penguin config vault list --agent-id ${agentId} --project-id ${projectId} --root <数据根目录>\` 列出键名。`,
       ].join("\n"),
-    /**
-     * Assigning the account's own global secrets into this Agent (the user-level vault dialog
-     * lives in the account menu). The copy says what the operation IS — a one-off copy into this
-     * Agent's own vault, not a link to the global entry — because that is the one thing a user
-     * cannot see from the table that results.
-     */
-    assign: {
-      open: "从用户密钥分配",
-      title: "分配用户密钥",
-      hint: "把你的全局密钥拷贝进本智能体；之后全局密钥改了，要重新分配才会同步。",
-      empty: "你的用户密钥里还没有条目——先在左下角账号菜单 ›「用户密钥」里添加。",
-      selected: (n: number): string => `已选 ${n} 条`,
-      all: "全选",
-      confirm: "分配",
-      done: (n: number): string => `已分配 ${n} 条到本智能体`,
-      overwritten: "同名密钥会覆盖本智能体原有的值",
-    },
     /** Prompt-injection controls (toggle card / template alert / prompt editor), mirroring the memory tab's set. */
     injection: {
       enable: "启用密钥保险柜",

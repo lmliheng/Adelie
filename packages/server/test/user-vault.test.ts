@@ -196,6 +196,93 @@ describe("user vault api", () => {
     expect(await fs.readFile(userVaultFile, "utf8")).not.toContain("GOOD");
   });
 
+  it("entry notes: set, kept when omitted, cleared empty, dropped with the key, and never copied on assign", async () => {
+    const notesFile = path.join(t.root, "users", "owner_a", ".vault-notes.json");
+    const withNote = (await (
+      await owner.put("/api/me/vault", {
+        entries: [
+          { key: "NOTED", value: "noted-secret-123456", note: "  used by translation  " },
+          { key: "PLAIN", value: "plain-secret-123456" },
+        ],
+      })
+    ).json()) as VaultResponse;
+    const noted = withNote.entries.find((e) => e.key === "NOTED");
+    const plain = withNote.entries.find((e) => e.key === "PLAIN");
+    expect(noted).toEqual({ key: "NOTED", valueMasked: "note…3456", note: "used by translation" });
+    expect(plain).not.toHaveProperty("note");
+    if (process.platform !== "win32") {
+      expect((await fs.stat(notesFile)).mode & 0o777).toBe(0o600);
+    }
+
+    // Omitting value AND note keeps both (the "resend only the key" whole-table replace path).
+    const kept = (await (
+      await owner.put("/api/me/vault", {
+        entries: [{ key: "NOTED" }, { key: "PLAIN" }],
+      })
+    ).json()) as VaultResponse;
+    expect(kept.entries.find((e) => e.key === "NOTED")?.note).toBe("used by translation");
+    expect(kept.entries.find((e) => e.key === "NOTED")?.valueMasked).toBe("note…3456");
+
+    // Bad notes are 400s and write nothing.
+    expect(
+      (
+        await owner.put("/api/me/vault", {
+          entries: [{ key: "NOTED", note: "x".repeat(501) }],
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await owner.put("/api/me/vault", {
+          entries: [{ key: "NOTED", note: 42 }],
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      ((await (await owner.get("/api/me/vault")).json()) as VaultResponse).entries.find(
+        (e) => e.key === "NOTED",
+      )?.note,
+    ).toBe("used by translation");
+
+    // An import carries values only: a same-named key keeps the note it already had.
+    const imported = (await (
+      await owner.post("/api/me/vault/import", {
+        json: '{"NOTED": "noted-secret-654321", "NEW_ONE": "new-secret-123456"}',
+      })
+    ).json()) as VaultResponse;
+    expect(imported.entries.find((e) => e.key === "NOTED")?.note).toBe("used by translation");
+
+    // Clearing a note with an empty string omits the field and removes the sidecar when no notes remain.
+    const cleared = (await (
+      await owner.put("/api/me/vault", {
+        entries: [{ key: "NOTED", note: "" }, { key: "PLAIN" }, { key: "NEW_ONE" }],
+      })
+    ).json()) as VaultResponse;
+    expect(cleared.entries.find((e) => e.key === "NOTED")).not.toHaveProperty("note");
+    await expect(fs.stat(notesFile)).rejects.toThrow();
+
+    // A key left out of PUT is deleted along with its note; the other key's note stays.
+    await owner.put("/api/me/vault", {
+      entries: [
+        { key: "NOTED", note: "first" },
+        { key: "PLAIN", value: "plain-secret-123456", note: "second" },
+      ],
+    });
+    const dropped = (await (
+      await owner.put("/api/me/vault", { entries: [{ key: "PLAIN" }] })
+    ).json()) as VaultResponse;
+    expect(dropped.entries).toEqual([{ key: "PLAIN", valueMasked: "plai…3456", note: "second" }]);
+    const sidecar = JSON.parse(await fs.readFile(notesFile, "utf8")) as Record<string, string>;
+    expect(sidecar).toEqual({ PLAIN: "second" });
+
+    // Assign copies values, never notes: the Agent's own vault table has no note field.
+    const assigned = (await (
+      await owner.post(`${agentVaultPath}/assign-user-vault`, { keys: ["PLAIN"] })
+    ).json()) as VaultResponse;
+    expect(assigned.entries.map((e) => e.key)).toEqual(["PLAIN"]);
+    expect(assigned.entries[0]).not.toHaveProperty("note");
+  });
+
   it("assign copies the selected entries into the Agent's vault and leaves the rest alone", async () => {
     await owner.put("/api/me/vault", {
       entries: [

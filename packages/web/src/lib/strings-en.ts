@@ -1995,12 +1995,12 @@ export const en: Strings = {
     /**
      * The user-level vault dialog (the account menu's "User secrets" row): this account's own
      * key-value table, stored outside every Project. The copy explains what the table is and,
-     * just as important, that it reaches no agent on its own — assigning is a separate step
-     * taken in the agent's own settings.
+     * just as important, that it reaches no agent on its own — assigning to an agent is a
+     * separate step taken from the dialog itself.
      */
     userVault: {
       title: "User secrets",
-      desc: "Your own global secrets (stored in the users directory of the data root). They belong to no Project, and they can be added one at a time or pasted in as one JSON object. Nothing here reaches an agent by itself — assign them to an agent under Agent settings › Vault, and note that assigning is a one-off copy.",
+      desc: 'Your own global secrets (stored in the users directory of the data root). They belong to no Project, and they can be added one at a time, pasted in as one JSON object, and each can carry a note. Nothing here reaches an agent by itself — tick the ones you want and click "Assign to agent" to copy their values to the chosen agent (a same-named key is overwritten; a later change here needs another assign).',
       add: "Add",
       addTitle: "Add global secret",
       import: "Import JSON",
@@ -2018,6 +2018,30 @@ export const en: Strings = {
       overwriteTitle: "Overwrite existing global secret",
       overwriteConfirm: (key: string): string =>
         `"${key}" already exists — saving will overwrite its value, which cannot be recovered.`,
+      noteColumn: "Note",
+      noteEdit: "Note",
+      noteTitle: (key: string): string => `Edit note · ${key}`,
+      noteLabel: "Note",
+      notePlaceholder: "e.g. translation service, expires end of year",
+      noteHint:
+        "Only you can see this note; it never enters any agent or model context. Save it empty to clear it.",
+      addNoteHint: "Left empty, a new key gets no note and an overwritten key keeps its old note.",
+      selectAll: "Select all",
+      selected: (n: number): string => `${n} selected`,
+      assign: {
+        open: "Assign to agent",
+        title: "Assign user secrets",
+        hint: "Copies the values of the ticked secrets into the target agent once: a same-named key overwrites the agent's own value and the other entries stay; a later change here needs another assign to reach it.",
+        confirm: "Assign",
+        done: (n: number): string => `Assigned ${n} to the agent`,
+        projectLabel: "Target project",
+        agentLabel: "Target agent",
+        pickProject: "Choose a project",
+        pickAgent: "Choose an agent",
+        noProject: "No project you can manage — only a project owner can write an agent's secrets.",
+        noAgent: "This project has no agents yet.",
+        selectedKeys: (n: number): string => `Assigning these ${n}:`,
+      },
     },
     /**
      * The account menu's live block: which conversations are running at this very moment. The
@@ -3291,24 +3315,6 @@ export const en: Strings = {
         "- Never repeat a value back in your reply, and never read .vault.toml.",
         `- Finish with \`penguin config vault list --agent-id ${agentId} --project-id ${projectId} --root <data root>\` to list the key names.`,
       ].join("\n"),
-    /**
-     * Assigning the account's own global secrets into this Agent (the user-level vault dialog
-     * lives in the account menu). The copy says what the operation IS — a one-off copy into this
-     * Agent's own vault, not a link to the global entry — because that is the one thing a user
-     * cannot see from the table that results.
-     */
-    assign: {
-      open: "Assign user secrets",
-      title: "Assign user secrets",
-      hint: "Copies your global secrets into this agent; a later change to a global secret needs another assign to reach it.",
-      empty:
-        "Your user secrets are empty — add some under the account menu first (bottom left) › User secrets.",
-      selected: (n: number): string => `${n} selected`,
-      all: "Select all",
-      confirm: "Assign",
-      done: (n: number): string => `Assigned ${n} to this agent`,
-      overwritten: "A same-named key overwrites the agent's own value",
-    },
     /** Prompt-injection controls (toggle card / template alert / prompt editor), mirroring the memory tab's set. */
     injection: {
       enable: "Enable vault",
