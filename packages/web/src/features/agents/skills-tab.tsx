@@ -107,6 +107,9 @@ export function SkillsTab({
   const [uploadError, setUploadError] = useState<string | null>(null);
   // Non-null shows the overwrite confirm (the archive POST answered 409 skill_exists).
   const [overwriting, setOverwriting] = useState<PendingOverwrite | null>(null);
+  // The words for an overwrite the server refused, drawn inside that same confirmation: the
+  // installed copy is still the old one, so the retry is the next thing the user does.
+  const [overwriteRefusal, setOverwriteRefusal] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!projectId || !agentId) return;
@@ -189,6 +192,7 @@ export function SkillsTab({
     setSource("");
     setUploadError(null);
     setOverwriting(null);
+    setOverwriteRefusal(null);
     setImportOpen(true);
   };
 
@@ -223,12 +227,15 @@ export function SkillsTab({
     if (!projectId) return;
     setUploading(true);
     setUploadError(null);
+    // A fresh attempt starts without the previous refusal: that sentence belonged to the last one.
+    setOverwriteRefusal(null);
     try {
       await api.installAgentSkillArchive(projectId, agentId, {
         dataBase64,
         ...(overwrite ? { overwrite: true } : {}),
       });
       setOverwriting(null);
+      setOverwriteRefusal(null);
       setImportOpen(false);
       toastSuccess(`${S.skills.importDoneToast}${S.agent.takesEffectSuffix}`);
       await load();
@@ -238,6 +245,11 @@ export function SkillsTab({
       if (e instanceof ApiError && e.status === 409 && e.code === "skill_exists") {
         const name = /:\s*([A-Za-z0-9_-]+)$/.exec(e.message)?.[1] ?? fallbackName;
         setOverwriting({ dataBase64, name });
+      } else if (overwrite) {
+        // The confirmation that asked stays open with the server's words inside it: the
+        // installed skill is still the old one, so retrying is the same button. Closing it
+        // and dropping the sentence under the import modal put the reason behind the card.
+        setOverwriteRefusal(apiErrorText(e));
       } else {
         setOverwriting(null);
         setUploadError(apiErrorText(e));
@@ -443,17 +455,21 @@ export function SkillsTab({
         </div>
       </Modal>
 
-      {/* Overwrite confirmation: the import modal stays underneath, so cancel returns to it; confirm resends the same zip with overwrite: true. */}
+      {/* Overwrite confirmation: the import modal stays underneath, so cancel returns to it; confirm resends the same zip with overwrite: true. A refused overwrite keeps this card — and the server's words inside it — open. */}
       <ConfirmModal
         open={overwriting !== null}
         title={S.skills.importOverwriteTitle}
         confirmLabel={S.skills.importOverwriteAction}
         cancelLabel={S.common.cancel}
         busy={uploading}
-        onClose={() => setOverwriting(null)}
+        onClose={() => {
+          setOverwriting(null);
+          setOverwriteRefusal(null);
+        }}
         onConfirm={() => {
           if (overwriting !== null) void upload(overwriting.dataBase64, overwriting.name, true);
         }}
+        refusal={overwriteRefusal === null ? undefined : S.common.refused(overwriteRefusal)}
       >
         <p className="text-sm text-gray-600 dark:text-gray-300">
           {overwriting !== null ? S.skills.importOverwriteBody(overwriting.name) : ""}
