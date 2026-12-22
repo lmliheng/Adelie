@@ -16,10 +16,13 @@
  * confirmation whose confirm resends THAT request with `overwrite: true` (so the user never picks
  * the file twice), while any other failure is kept in the dialog's own body — the file or the
  * address is still there, the confirm button still sends it, and the reason belongs beside them
- * rather than in a notification that dismisses itself over an open dialog. The same holds for a
- * pick that never becomes a request (past the size cap, or unreadable): the sentence says why the
- * picker took nothing, and a toast over the dialog left nothing behind it. The list is re-read on
- * success, which is how the new theme appears in the picker above.
+ * rather than in a notification that dismisses itself over an open dialog. The one exception is a
+ * refused OVERWRITE: the confirmation that asked stays open with the reason in its own `refusal`
+ * slot, because the dialog underneath is masked and the retry is the confirmation's own button —
+ * the theme on disk is still the old one. The same holds for a pick that never becomes a request
+ * (past the size cap, or unreadable): the sentence says why the picker took nothing, and a toast
+ * over the dialog left nothing behind it. The list is re-read on success, which is how the new
+ * theme appears in the picker above.
  *
  * Admin-only by the server's own rule — the themes directory is installation-level, and every
  * browser that signs in on this machine is painted by it — so the caller (the appearance section)
@@ -83,16 +86,24 @@ export function ThemeImportActions({
    * the next attempt each clear it: a sentence about the file must not sit beside a URL.
    */
   const [refusal, setRefusal] = useState<string | null>(null);
+  /**
+   * The server's words for an overwrite this confirmation asked for and was refused, drawn inside
+   * the confirmation (its `refusal` slot), which stays open until the next attempt: the dialog
+   * underneath is masked and the theme on disk is still the old one.
+   */
+  const [overwriteRefusal, setOverwriteRefusal] = useState<string | null>(null);
 
   const close = () => {
     setOpen(false);
     setPicked(null);
     setRefusal(null);
+    setOverwriteRefusal(null);
   };
 
   /** Success path, shared by both flows: close, toast, re-read the list. */
   const imported = async (name: string) => {
     setPending(null);
+    setOverwriteRefusal(null);
     setOpen(false);
     setPicked(null);
     setUrl("");
@@ -103,12 +114,16 @@ export function ThemeImportActions({
   /**
    * A 409 lands in the overwrite confirmation instead of the body — it is a question, not a failure
    * — and every other refusal (or a missing admin right) stays in the dialog, under the file or the
-   * address it was about, until the next attempt.
+   * address it was about, until the next attempt. A refused OVERWRITE is the exception: it stays in
+   * the confirmation that asked, which is the surface the reader is looking at.
    */
-  const failed = (e: unknown, request: ImportRequest) => {
+  const failed = (e: unknown, request: ImportRequest, overwrite: boolean) => {
     const text = themeImportRefusal(e);
     if (text === null) {
       setPending(request);
+      setOverwriteRefusal(null);
+    } else if (overwrite) {
+      setOverwriteRefusal(text);
     } else {
       setPending(null);
       setRefusal(text);
@@ -118,11 +133,12 @@ export function ThemeImportActions({
   const upload = async (dataBase64: string, overwrite: boolean) => {
     setBusy(true);
     setRefusal(null);
+    setOverwriteRefusal(null);
     try {
       const res = await api.importThemeArchive({ dataBase64, ...(overwrite ? { overwrite } : {}) });
       await imported(localizedText(locale, res.theme.name, res.theme.nameZh));
     } catch (e) {
-      failed(e, { source: "upload", dataBase64 });
+      failed(e, { source: "upload", dataBase64 }, overwrite);
     } finally {
       setBusy(false);
     }
@@ -131,6 +147,7 @@ export function ThemeImportActions({
   const download = async (target: string, overwrite: boolean) => {
     setBusy(true);
     setRefusal(null);
+    setOverwriteRefusal(null);
     try {
       const res = await api.importThemeFromUrl({
         url: target,
@@ -138,7 +155,7 @@ export function ThemeImportActions({
       });
       await imported(localizedText(locale, res.theme.name, res.theme.nameZh));
     } catch (e) {
-      failed(e, { source: "download", url: target });
+      failed(e, { source: "download", url: target }, overwrite);
     } finally {
       setBusy(false);
     }
@@ -311,8 +328,12 @@ export function ThemeImportActions({
           confirmLabel={S.settings.themeImportOverwriteAction}
           cancelLabel={S.common.cancel}
           busy={busy}
-          onClose={() => setPending(null)}
+          onClose={() => {
+            setPending(null);
+            setOverwriteRefusal(null);
+          }}
           onConfirm={confirmOverwrite}
+          refusal={overwriteRefusal === null ? undefined : S.common.refused(overwriteRefusal)}
         >
           <p className="text-sm text-gray-600 dark:text-gray-300">
             {S.settings.themeImportOverwriteBody}

@@ -27,6 +27,12 @@
  * the catalogue above it is where "that entry is gone" or "the file does not match the id it was
  * listed under" has to be read; a toast said it over a grid the reader could not tell apart, and
  * dismissed itself while the card that would retry sat there looking untouched.
+ *
+ * A REFUSED OVERWRITE KEEPS THE CONFIRMATION OPEN WITH ITS REASON INSIDE IT. The card is behind
+ * the mask while the confirmation is up, and the theme on disk is still the old one, so closing
+ * the card over a refusal put the sentence where the reader could not see it and left the button
+ * that retries out of reach. The confirmation's own `refusal` slot carries it instead, and the
+ * same button retries.
  */
 import { useCallback, useEffect, useState } from "react";
 import { Button, ConfirmModal, InfoPopover, toastSuccess } from "@adelie/ui";
@@ -188,6 +194,12 @@ export function ThemeRegistrySection({
   const [failed, setFailed] = useState(false);
   /** The card whose import was refused, and why — one at a time, like the import itself. */
   const [refusal, setRefusal] = useState<{ id: string; text: string } | null>(null);
+  /**
+   * The server's words for an overwrite this confirmation asked for and was refused. Drawn inside
+   * the confirmation (its `refusal` slot), which stays open until the next attempt: the card is
+   * behind the mask and still holds the old copy, so the retry is the same button.
+   */
+  const [overwriteRefusal, setOverwriteRefusal] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setReading(true);
@@ -210,16 +222,24 @@ export function ThemeRegistrySection({
     void load();
   }, [load]);
 
-  const install = async (entry: ThemeRegistryTheme, overwrite: boolean) => {
+  /**
+   * `confirming` says the request came from the overwrite confirmation (rather than a card that
+   * already knows its theme is installed and sends `overwrite` straight away): only then does a
+   * refusal belong inside that confirmation, which is the surface on screen.
+   */
+  const install = async (entry: ThemeRegistryTheme, overwrite: boolean, confirming: boolean) => {
     setBusyId(entry.id);
     // The sentence on the card belongs to the attempt before this one, whatever it says.
     setRefusal(null);
+    // Same for the confirmation's sentence: this attempt replaces whatever the last one said.
+    setOverwriteRefusal(null);
     try {
       const res = await api.importThemeFromRegistry({
         id: entry.id,
         ...(overwrite ? { overwrite } : {}),
       });
       setPending(null);
+      setOverwriteRefusal(null);
       toastSuccess(
         S.settings.themeRegistryImported(localizedText(locale, res.theme.name, res.theme.nameZh)),
       );
@@ -231,6 +251,10 @@ export function ThemeRegistrySection({
       const text = themeImportRefusal(e);
       if (text === null) {
         setPending({ id: entry.id, name: localizedText(locale, entry.name, entry.nameZh) });
+      } else if (confirming) {
+        // The confirmation stays open with the reason inside it: the theme on disk is still the
+        // old one, and the card that would otherwise carry the sentence sits behind the mask.
+        setOverwriteRefusal(text);
       } else {
         setPending(null);
         setRefusal({ id: entry.id, text });
@@ -287,7 +311,7 @@ export function ThemeRegistrySection({
               locale={locale}
               busy={busyId === entry.id}
               refusal={refusal?.id === entry.id ? refusal.text : null}
-              onInstall={() => void install(entry, entry.installed)}
+              onInstall={() => void install(entry, entry.installed, false)}
             />
           ))}
         </div>
@@ -301,11 +325,15 @@ export function ThemeRegistrySection({
           confirmLabel={S.settings.themeImportOverwriteAction}
           cancelLabel={S.common.cancel}
           busy={busyId !== null}
-          onClose={() => setPending(null)}
+          onClose={() => {
+            setPending(null);
+            setOverwriteRefusal(null);
+          }}
           onConfirm={() => {
             const entry = themes.find((candidate) => candidate.id === pending.id);
-            if (entry !== undefined) void install(entry, true);
+            if (entry !== undefined) void install(entry, true, true);
           }}
+          refusal={overwriteRefusal === null ? undefined : S.common.refused(overwriteRefusal)}
         >
           <p className="text-sm text-gray-600 dark:text-gray-300">
             {S.settings.themeImportOverwriteBody}
