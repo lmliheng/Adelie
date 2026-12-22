@@ -5590,6 +5590,20 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       已经清空，过去关掉确认框就等于要重新选包；现在确认框留在原处、原因在框里，重试就是
       同一个按钮。见「第五百一十七轮」一节。
 
+- [x] **7.383 文件面板三个覆盖确认框被拒时，原因留在框里**
+      （**2026-12-23 第五百一十八轮**落地，提交见「已完成的轮次」；`packages/web` 的
+      `features/chat/workspace-browser.tsx` 把上传覆盖 / 保存 / 冲突覆盖三张确认框改成只在
+      写入落地后才关（新增 `uploadConfirmRefusal` / `saveConfirmRefusal` / `conflictRefusal`
+      三个状态；`doUpload` 返回整批是否落地并接受「由确认框发起」标记，`save()` 不再在开头
+      关框、被拒时按路径把 `editorSaveRefusal` 写进对应确认框，`file_changed` 仍把保存问题
+      换成冲突问题；`busy` 在途不关框，取消与重新打开清掉旧句子；去掉编辑器标题下那行
+      `saveRefusal` 与 `updateDraft` 的清理）+ 改写既有
+      `e2e/editor-save-refusal.spec.mjs` / `e2e/editor-save-too-large.spec.mjs` 断言句在框里
+      + 新 `e2e/workspace-overwrite-refusal.spec.mjs`（2 条：上传覆盖、冲突覆盖）+ changelog
+      一对，**不碰接口、无新依赖、无新文案**）：确认覆盖之后被拒，磁盘上仍是旧文件，上传
+      选择器也已经清空，过去关框就让重试失去对象；现在框留在原处、原因在框里，重试就是同一
+      个按钮。见「第五百一十八轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -8991,6 +9005,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-22 | 7.380 | **主题的覆盖确认框被拒时，原因留在框里**（不是移植：`packages/web/src/features/settings/theme-registry-section.tsx` 与 `features/settings/theme-import-dialog.tsx` 把「覆盖已导入的主题」确认框改成只在写入落地后才关（各新增 `overwriteRefusal` 状态，确认框接上 `ConfirmModal` 的 `refusal` 槽（`role="alert"`，沿用 `S.common.refused`；取消或重新打开前清掉旧句子）；主题库卡片已标「已导入」时直接带 `overwrite` 重发的那条路用 `confirming` 区分、被拒仍留在卡片上）+ 新 `e2e/theme-overwrite-refusal.spec.mjs`（2 条：主题库卡片、导入弹窗）+ changelog 一对，**不碰接口、无新依赖、无新文案**）：确认覆盖之后被拒，磁盘上仍是旧主题；现在确认框留在原处、原因在框里，重试就是同一个按钮 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --check` 5 个改动文件干净 · `npx oxlint` 3 个改动源码 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9171 + mock 9172 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r515-e2e`，`theme-overwrite-refusal` **2 passed（20.9s）**；重建后 9179 / 9180、数据根 `r515-after` 复跑 **2 passed（21.9s）** · **反证（改前产物）**：两个源码文件退回 `HEAD` + 重建 web → 同 spec **2 failed**（确认框里找不到 `操作被拒绝：…` alert）；从留底拷回（sha256 两份一致）+ 重建 → **2 passed** · **探针改后读数**：拒绝句逐字「操作被拒绝：the theme store is read-only」、拒绝框 302×34 落在确认框 384×188 内（x 448–832 / y 356–544，拒绝框 y 451）、卡片与弹窗正文都不含该句（`cardHasReason: false`、`dialogHasReason: false`）、通知区为空、两次请求 overwrite 标记 `[false, true]`、7 秒后仍在、`pageErrors: []`，`consoleErrors` 只有刻意撞出的 409 与 500 资源错误（四条）；截图 `r515/shots/registry-overwrite-refusal-zh.png` 与 `dialog-overwrite-refusal-zh.png` 肉眼看过 · **相邻回归**：`theme-import-refusal` 4 + 新 spec 2 **6 passed（49.8s）** · 端口只用 9171–9180（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r515-*`，探针与截图在 scratchpad 的 `r515/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `175668c84` |
 | 2026-12-22 | 7.381 | **插件覆盖确认框被拒时，原因留在框里**（不是移植：`packages/web/src/features/plugins/plugins-page.tsx` 与 `features/plugins/plugin-import-dialog.tsx` 把覆盖同名用户插件的确认框改成只在写入落地后才关（各新增 `overwriteRefusal` 状态，确认框接上 `ConfirmModal` 的 `refusal` 槽（`role="alert"`，沿用 `S.common.refused`；取消或重新打开前清掉旧句子）；`library-add-refusal.ts` 拆出 `libraryAddErrorText`）；第一次非覆盖请求被拒仍留原处）+ 新 `e2e/plugin-overwrite-refusal.spec.mjs`（2 条：已发布行的装入、下载弹窗）+ changelog 一对，**不碰接口、无新依赖、无新文案**）：确认覆盖之后被拒，磁盘上仍是旧插件；现在确认框留在原处、原因在框里，重试就是同一个按钮 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --check` 5 个改动文件干净 · `npx oxlint` 4 个改动源码 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3459 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9181 + mock 9182 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r516-e2e`，`plugin-overwrite-refusal` **2 passed（20.2s）**；重建后（`after2`）复跑 **2 passed（19.6s）** · **反证（改前产物）**：三个源码文件退回 `HEAD` + 重建 web → 同 spec **2 failed**（确认框里找不到 `操作被拒绝：…` alert）；从留底拷回（sha256 三份一致）+ 重建 → **2 passed** · **探针改后读数**：拒绝句逐字「操作被拒绝：the plugin store is read-only」、拒绝框 **302×34** 落在确认框 **384×188** 内（x 448–832 / y 356–544，拒绝框 y 451）、行与下载弹窗正文都不含该句（`rowHasReason: false`、`dialogHasReason: false`、`dialogAlertCount: 0`）、通知区为空、两次请求 overwrite 标记 `[false, true]`、7 秒后仍在；`pageErrors: []`，`consoleErrors` 只有刻意撞出的 409 与 500 资源错误（四条，两次流程各一条 409 + 一条 500）；截图 `r516/shots/shelf-overwrite-refusal-zh.png` 与 `dialog-overwrite-refusal-zh.png` 肉眼看过，拒绝条在确认框问句与按钮之间、无裁切与布局破坏 · **相邻回归**（数据根 `r516-reg`，9183 / 9184）：`plugin-import-refusal` 2 + `plugin-library-add-refusal` 2 **4 passed（22.5s）** · 端口只用 9181–9188（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r516-*`，探针与截图在 scratchpad 的 `r516/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `043d2ed7c` |
 | 2026-12-22 | 7.382 | **快照覆盖确认框被拒时，原因留在框里**（不是移植：`packages/web/src/features/agents/agent-settings-page.tsx` 把「版本冲突」确认框改成只在写入落地后才关（新增 `importConflictRefusal` 状态；`runImport(dataBase64, confirm)` 在 `confirm: true` 的请求被拒时不再 `setConflict(null)` 把原因写到 Agent State 区块里，而是写进它、确认框留在原处；第一次非确认请求的 409 `version_conflict` 仍打开确认框并清掉旧句子，非 409 失败仍落回 `importError`；成功落地时两者一起清；确认框接上 `ConfirmModal` 的 `refusal` 槽（`role="alert"`，沿用 `S.common.refused`），`onClose` 在 `importing` 时不动，以免提交在途被关）+ 新 `e2e/agent-import-conflict-refusal.spec.mjs`（1 条）+ changelog 一对，**不碰接口、无新依赖、无新文案**）：确认覆盖之后被拒，Agent State 仍是旧的那一份、文件选择器也已清空，过去关框就得重新选包；现在确认框留在原处、原因在框里，重试就是同一个按钮 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --check` 4 个改动文件干净 · `npx oxlint` 2 个改动源码 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3460 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9191 + mock 9192 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r517-e2e`，`agent-import-conflict-refusal` **1 passed（9.5s）**；重建后（`after2`，9195 / 9196）复跑 **1 passed（9.5s）** · **反证（改前产物）**：源码退回 `HEAD` + 重建 web（9193 / 9194）→ 同 spec **1 failed**（确认框里找不到 `操作被拒绝：…` alert）；从留底拷回（sha256 一致）+ 重建 → **1 passed** · **探针改后读数**：拒绝句逐字「操作被拒绝：the agent state is read-only」、拒绝框 **302×34** 落在确认框 **384×168** 内（x 448–832 / y 366–534，拒绝框 y 441）、Agent State 区块红色错误行 0 条、两次请求体 `[{dataBase64}, {dataBase64, confirm:true}]`、7 秒后仍在；`pageErrors: []`，`consoleErrors` 只有刻意撞出的 409 与 500 资源错误，`consoleWarnings: []`；截图 `r517/shots/shot/import-conflict-refusal-zh.png` 肉眼看过，拒绝条在确认框问句与按钮之间、无裁切与布局破坏 · **相邻回归**（数据根 `r517-reg`，9199 / 9200）：`agent-config-refusal` 2 passed（6.0s） · 端口只用 9191–9200（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r517-*`，探针与截图在 scratchpad 的 `r517/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `ee0ecef53` |
+| 2026-12-23 | 7.383 | **文件面板三个覆盖确认框被拒时，原因留在框里**（不是移植：`packages/web/src/features/chat/workspace-browser.tsx` 把上传覆盖 / 保存 / 冲突覆盖三张 `ConfirmModal` 改成只在写入落地后才关（新增 `uploadConfirmRefusal` / `saveConfirmRefusal` / `conflictRefusal` 状态；`doUpload` 返回整批是否落地并接受「由确认框发起」标记，被拒时上拉的句子写进确认框而不是列表上方；`save()` 不再在开头关框，被拒时把 `editorSaveRefusal` 写进对应确认框，`file_changed` 仍把保存问题换成冲突问题；`busy` 在途不关框，取消与重新打开清掉旧句子；编辑器标题下那行 `saveRefusal` 随框内显示一并去掉）+ 改写既有 `e2e/editor-save-refusal.spec.mjs`、`e2e/editor-save-too-large.spec.mjs` + 新 `e2e/workspace-overwrite-refusal.spec.mjs`（2 条：上传覆盖、冲突覆盖）+ changelog 一对，**不碰接口、无新依赖、无新文案**）：覆盖被拒后文件仍是旧的那一份、上传选择器也已清空，重试就在原地 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --check` 改动文件干净 · `npx oxlint` 4 个源码 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3460 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9201 + mock 9202 + 一次性数据根 `/root/adelie-fork-data/r518-e2e`，`workspace-overwrite-refusal` **2 passed（29.7s）**；改后最终产物（9211 / 9212，`r518-reg`）与新用例 + `upload-refusal` 2 + `files-action-refusal` 3 **7 passed（50.7s）**；更新的 `editor-save-refusal` 2 + `editor-save-too-large` 2 **4 passed（1.1m）** · **反证（改前产物）**：`workspace-browser.tsx` 退回 `HEAD` + 重建 web（9205 / 9206，`r518-before`）→ 新 spec **2 failed** + 更新的保存拒绝 spec **2 failed**（框里找不到 `role=alert`）；从留底拷回（sha256 `9e63db53…` 一致）+ 重建 → 复跑通过 · **探针改后读数**：上传覆盖拒绝句逐字「上传到 . 失败：没有访问该目录的权限。」、保存与冲突分别「保存失败：没有访问该目录的权限。（编辑器里的改动没有写进文件）」、三处 `alertBox` 均落在各自 `confirmBox` 内（302×34 / 302×50 / 302×50）、下层 `dockAlertCount: 0`、通知区不含该句、409 后 `saveConfirmCount: 0`（换成冲突框）、四次 PUT 体符合预期、落盘仍是 `first line\n`；`pageErrors: []`，`consoleErrors` 只有刻意撞出的 3 条 403 与 1 条 409 资源错误，`consoleWarnings: []`；截图 `r518/shots/{upload-confirm-before,upload-confirm-refused,save-confirm-refused,conflict-confirm-refused}.png` 肉眼看过，拒绝条在问句下方、无裁切 · 端口只用 9201–9212（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r518-*`，探针与截图在 scratchpad 的 `r518/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `398ac35f5` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -48504,4 +48519,83 @@ Agent State 快照时，第一次请求答 409 `version_conflict` 并弹出确�
   下一轮可作为一个候选；`agents-page.tsx` 的删除确认框已经自己在框内显示 `deleteError`。
 
 **提交**：代码、e2e 与 changelog 一对 **`ee0ecef53`**；台账（条目 7.382、上表那一行、本节）
+随本文件另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第五百一十八轮：文件面板三个覆盖确认框被拒时，原因留在框里（2026-12-23，条目 7.383）
+
+**开工**：`git status --short` 干净，分支 `main`，本地与远端 `main` 都是 **`6cd5d7f21`**
+（第五百一十七轮）；`git fetch origin && git merge --ff-only origin/main` 报 Already up to date。
+`docs/FORK-PROGRESS.md` 在 `docs/` 下（定时任务提示里的根目录 `FORK-PROGRESS.md` 是旧路径）。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、本机部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、
+`packages/docs/**` 与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、
+3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节清单到 7.382 全勾。
+上一轮末尾点名 `workspace-browser.tsx` 的上传覆盖 / 保存 / 冲突覆盖三张确认框仍是先关后写、
+原因分别落到 `uploadRefusal`（列表上方）与 `saveRefusal`（编辑器标题下）—— 它们已有宿主，但
+是同一形状，且上传那张更糟：选完文件选择器就把文件放开了，框一关没有东西可以重试。
+
+**做了什么**（web 源码 1 个文件 + 2 个既有 e2e 改写 + 1 个新 e2e + changelog 一对，不碰接口、
+无新依赖、无新文案）：
+
+- `packages/web/src/features/chat/workspace-browser.tsx`：
+  - 新增 `uploadConfirmRefusal` / `saveConfirmRefusal` / `conflictRefusal` 三个状态，并接上
+    三张 `ConfirmModal` 的 `refusal` 槽（句子本身即完整一句，沿用既有 `editorSaveRefusal`
+    与 `uploadRefusalLine` 的措辞；`busy` 在途时 `onClose` 不关框）。
+  - `doUpload` 返回整批是否落地、新增 `confirmed` 标记：由确认框发起时拒绝句写进
+    `uploadConfirmRefusal`，普通选择仍写 `uploadRefusal`；确认框只在返回 `true` 时关闭，
+    同一按钮重试。
+  - `save(opts)` 不再在开头关框：普通保存被拒写 `saveConfirmRefusal`（含本地测得超限）、
+    冲突覆盖被拒写 `conflictRefusal`；成功才关对应框；`file_changed` 仍把普通保存问题换成
+    冲突问题。编辑器标题下那行 `saveRefusal` 与 `updateDraft` 里对它的清理随之去掉，切
+    Session / `startEdit` / `requestSave` 改为清对应新状态。
+- `packages/web/e2e/editor-save-refusal.spec.mjs`、`e2e/editor-save-too-large.spec.mjs`：
+  改断言拒绝句出现在确认框的 `role="alert"` 里、下层 `dock` 无 alert、取消后草稿仍在且再问
+  一次不带旧句子。
+- `packages/web/e2e/workspace-overwrite-refusal.spec.mjs`（新，2 条：上传覆盖、冲突覆盖）：
+  打桩 `PUT …/files/content` —— 覆盖请求被拒时答 403 `dir_permission_denied`，冲突测试先答
+  409 `file_changed` 把保存问题变成冲突问题；断言句子在框内、六秒后仍在、下层与通知区不含
+  该句、取消后重问不带旧句子、放开后重试成功且框关。
+- changelog 一对 `changelog/unreleased/2026-12-23-workspace-overwrite-refusal{,.zh}.md`。
+
+**验证（全部实测）**：
+
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220
+  接口 / 663 类型）。
+- `npx prettier --check` 改动文件干净；`npx oxlint` 4 个源码 / spec 文件 **0 警告 0 错误**；
+  `git diff --check` 干净。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过**
+  · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server
+  （`--maxWorkers=3`）**242 文件 / 3460 通过 + 6 跳过** · hmr 无测试文件（exit 0）。
+- 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`）。
+- **新 spec 真跑**：真服务端 9201 + mock 9202 + `/usr/bin/chromium` + 一次性数据根
+  `/root/adelie-fork-data/r518-e2e`，`workspace-overwrite-refusal` **2 passed（29.7s）**；
+  更新的 `editor-save-refusal` 2 + `editor-save-too-large` 2 **4 passed（1.1m）**；改后最终
+  产物（9211 / 9212，`r518-reg`）复跑新用例 + `upload-refusal` 2 + `files-action-refusal`
+  3 **7 passed（50.7s）**。
+- **反证（改前产物）**：`workspace-browser.tsx` 退回 `HEAD` + 重建 web（9205 / 9206，数据根
+  `r518-before`）→ 新 spec **2 failed** + 更新的保存拒绝 spec **2 failed**（确认框里找不到
+  `role="alert"`，`editor-save-too-large` 同样）；从留底拷回（sha256
+  `9e63db5366f13e43857ce9047dd844e57e5c9f624a6c5342592f0fb5ee66acf4` 一致）+ 重建 →
+  **7 passed**。
+- **探针改后读数**：上传覆盖拒绝句逐字「上传到 . 失败：没有访问该目录的权限。」、保存与
+  冲突分别「保存失败：没有访问该目录的权限。（编辑器里的改动没有写进文件）」；三处 `alertBox`
+  均落在各自 `confirmBox` 内（302×34 在 384×210 里 / 302×50 在 384×184 里 / 302×50 在
+  384×224 里）、下层 `dockAlertCount: 0`、通知区不含该句、409 后 `saveConfirmCount: 0`、
+  落盘仍是 `first line\n`；`pageErrors: []`，`consoleErrors` 只有刻意撞出的 3 条 403 与 1 条 409
+  资源错误，`consoleWarnings: []`；截图 `r518/shots/{upload-confirm-before,upload-confirm-refused,
+  save-confirm-refused,conflict-confirm-refused}.png` 肉眼看过。
+- 端口只用 9201–9212（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r518-*`，探针与截图在 scratchpad 的 `r518/` 下。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+- `skills.spec.mjs` 的 `[inert]` 夹具红仍未核；`workspace-browser.tsx` 里剩下的确认框是
+  「退出编辑是否放弃草稿」与冲突后的覆盖确认（本轮已收），其余页面（如 `workspace-finder`）
+  的确认框下一轮可再核。
+
+**提交**：代码、e2e 与 changelog 一对 **`398ac35f5`**；台账（条目 7.383、上表那一行、本节）
 随本文件另起一笔，与代码一同推 `main`。推送后的 CI 由推送本身触发。
