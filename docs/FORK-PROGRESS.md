@@ -5640,6 +5640,17 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       与其它行保留、新增键没有备注，全程只显示掩码、明文不出现在页面上，对话框只在写入落地后
       关闭。见「第五百二十一轮」一节。
 
+- [x] **7.387 登出与移除工作区两个纯本地确认框有了真浏览器用例**
+      （**2026-12-23 第五百二十二轮**落地，提交见「已完成的轮次」；1 个新文件
+      `packages/web/e2e/local-confirm-guards.spec.mjs`，两条用例，**无源码改动、无新依赖、
+      无新文案、无 changelog**）：上一轮点名继续扫剩余的写入 / 确认框，逐处核完剩下的
+      `ConfirmModal` 与 `toastError` —— 其余带服务端写入的确认框都已接上 `refusal` 槽，
+      剩下的是不写服务端、只做防误触的两个纯本地确认：账户菜单的「登出？」与侧栏工作区
+      的「删除工作区」。两条用例：① 登出确认框取消不发请求、会话仍在；确认只 POST 一次
+      `/api/auth/logout`、落到 `/login`，cookie 对 API 再查是 401，刷新仍在登录页；② 移除
+      工作区确认框取消不动；确认只把分组从侧栏隐藏，刷新后仍然不在，而 Session 还在 API
+      里、目录里的文件原样留在磁盘上。见「第五百二十二轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -9045,6 +9056,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-23 | 7.384 | **插件页 e2e 夹具跟上安装快照接口与折叠后的已安装分组**（只改 `packages/web/e2e` 五份夹具：`skills.spec.mjs` 把已安装分组的折叠断言从数 `[inert]` 改成借 `aria-controls` 断言折叠时正文不在 DOM、展开回来且其中无 `inert`（12-18 后头部与正文拆成两张卡片、折叠不渲染正文）；`plugin-card-refusal.spec.mjs`、`plugin-card-verbs-en.spec.mjs`、`plugin-card-dialogs-en.spec.mjs`、`plugin-card-dialogs-hold.spec.mjs` 的安装快照打桩从旧的 `GET …/agents/:id/skills`（及 hooks）改到 12-14 起的 `GET …/agents/:id/plugins`、响应补 `workflows: []`，hold 按住的那条请求随之换接口；**不碰产品代码、接口、无新依赖、无新文案、无 changelog**）：12-14 快照改道与 12-18 收顶布局留下的陈旧夹具一起复原 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --check` 5 个 spec 干净 · `npx oxlint` 5 个 spec **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3460 通过 + 6 跳过** · hmr 无测试文件（exit 0） · **改前复现（真服务端 + mock + `/usr/bin/chromium`）**：`skills.spec` **1 failed**（`[inert]` 期望 1 实得 0，r519-e2e 9221 / 9222）；`plugin-card-dialogs-en` **1 failed** + `plugin-card-dialogs-hold` **3 failed**（r519-reg 9225 / 9226）；`plugin-card-refusal` **2 failed** + `plugin-card-verbs-en` **2 failed**（r519-reg2 9227 / 9228） · **改后**：四份插件 spec **10 passed（17.4s）**（r519-reg3 9229 / 9230）；干净数据根 `r519-final`（9231 / 9232）复跑 skills + 四份插件 + `plugin-install-refusal` 2 + `plugin-market-labels-en` 2 **15 passed（45.9s）** · 未改产品界面，无截图项；e2e 在真浏览器里跑过 | `b61d51e0f` |
 | 2026-12-23 | 7.385 | **用户密钥弹窗的备注与弹窗内分配给智能体有了真浏览器用例**（只加 `packages/web/e2e/user-vault-notes-assign.spec.mjs` 两条用例：① 带备注添加密钥（首尾空白由服务端裁掉）、编辑备注、清空备注 —— 值只显示掩码，整表替换保住另一条密钥的值与备注，清空只删备注；② 勾选一条密钥分配给项目 + 智能体 —— 先让分配 POST 返回 500，断言原因留在分配弹窗、通知区无 toast、Agent 保险柜未写入，放开后同按钮重试成功、值拷贝进 Agent 保险柜（不带备注）、原有条目与账号表不变；**不碰产品代码、接口、无新依赖、无新文案、无 changelog**）：0.9.10 的用户密钥弹窗界面行为补上浏览器回归 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --check` 新 spec 干净 · `npx oxlint` 新 spec **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3460 通过 + 6 跳过** · hmr 无测试文件（exit 0） · **新 spec 真跑**：真服务端 9241 + mock 9242 + 一次性数据根 `/root/adelie-fork-data/r520-e2e-1`，**2 passed（11.2s）**；恢复后最终产物（9247 / 9248，`r520-final`）复跑 **2 passed（11.1s）** · **反证（改前产物）**：把 `user-vault-dialog.tsx` 的 `addNotePayload()` 临时改成丢掉备注 + 重建 web（9245 / 9246，`r520-before`）→ 第 1 条 **1 failed** 在 `row.getByText('for translation')`；从留底拷回（sha256 `d11cfd6b…` 一致）+ 重建 → 复跑通过 · **相邻回归**（`r520-reg`，9243 / 9244）：`vault-delete-refusal` 2 + `vault-overwrite-refusal` 2 + `models-assign-user-key` 3 **7 passed（20.5s）** · 未改产品界面，无截图项；两条新用例都在真浏览器里跑过 · 端口只用 9241–9248（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r520-*`，脚本与日志在 scratchpad 的 `r520/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `ca64edd11` |
 | 2026-12-23 | 7.386 | **用户密钥弹窗的导入 JSON 路径有了真浏览器用例**（只加 `packages/web/e2e/user-vault-import.spec.mjs` 两条用例：① 空粘贴在发请求前被拦下、非法 JSON 与含 `1BAD` 的条目各自把服务端原话留在导入弹窗里（无 toast、整次导入不落盘）、取消再开无残留；② 粘贴多行 JSON 合并进表，同名值覆盖而备注与其它行保留、新键无备注、明文不上页面、对话框写入落地后才关；**不碰产品代码、接口、无新依赖、无新文案、无 changelog**）：上一轮点名的导入路径补上浏览器回归 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --check` 新 spec 干净 · `npx oxlint` 新 spec **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3460 通过 + 6 跳过** · hmr 无测试文件（exit 0） · **新 spec 真跑**：真服务端 9251 + mock 9252 + 一次性数据根 `/root/adelie-fork-data/r521-e2e`，**2 passed（12.4s）**；恢复后最终产物（9255 / 9256，`r521-final`）复跑 **2 passed（10.1s）** · **反证（改前产物）**：把 `user-vault-dialog.tsx` 的 `importJson()` 失败分支临时加上 `setImporting(false)`（失败即关框）+ 重建 web（9253 / 9254，`r521-before`）→ 第 1 条 **1 failed**（在弹窗里找不到 `json is not valid JSON`）；从留底拷回 + 重建 → 复跑通过 · **相邻回归**（`r521-reg`，9257 / 9258）：`user-vault-notes-assign` 2 + `vault-overwrite-refusal` 2 + `vault-delete-refusal` 2 **6 passed（25.6s）** · 未改产品界面，无截图项；两条新用例都在真浏览器里跑过 · 端口只用 9251–9258（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r521-*`，脚本与日志在 scratchpad 的 `r521/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `7c0794f84` |
+| 2026-12-23 | 7.387 | **登出与移除工作区两个纯本地确认框有了真浏览器用例**（只加 `packages/web/e2e/local-confirm-guards.spec.mjs` 两条用例：① 登出确认框取消不发请求、会话仍在；确认只 POST 一次 `/api/auth/logout`、落到 `/login`，API `/api/me` 再查 401，刷新仍在登录页；② 移除工作区确认框取消不动；确认只把分组从侧栏隐藏，刷新后仍不在，Session 仍在 API、目录内文件原样留在磁盘；**不碰产品代码、接口、无新依赖、无新文案、无 changelog**）：上一轮点名继续扫剩下的写入 / 确认框，逐处核完 `ConfirmModal` 与 `toastError` 后，把两个没有服务端写入的纯本地确认补上浏览器回归 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --check` 新 spec 干净 · `npx oxlint` 新 spec **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3460 通过 + 6 跳过** · hmr 无测试文件（exit 0） · **新 spec 真跑**：真服务端 9261 + mock 9262 + 一次性数据根 `/root/adelie-fork-data/r522-e2e`，首跑第 1 条因断言 `/chat` 实为 `/chat/new` 失败一次，改断言后（9263 / 9264，`r522-e2e-2`）**2 passed（11.7s）** · **相邻回归**（`r522-reg`，9265 / 9266）：`draft-park` 1 + `files-folders` 5 **6 passed（23.0s）** · 未改产品界面，无截图项；两条新用例都在真浏览器里跑过 · 端口只用 9261–9266（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r522-*`，脚本与日志在 scratchpad 的 `r522/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `6369718ca` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -48832,4 +48844,65 @@ Agent State 快照时，第一次请求答 409 `version_conflict` 并弹出确�
 `r521/report.txt`，并在会话答复里汇报。
 
 **提交**：新 spec **`7c0794f84`**；台账（条目 7.386、上表那一行、本节）随本文件另起一笔，
+与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第五百二十二轮：登出与移除工作区两个纯本地确认框有了真浏览器用例（2026-12-23，条目 7.387）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `613806634`（第五百二十一轮记账）；`git fetch origin
+&& git merge --ff-only origin/main` 报 Already up to date。`docs/FORK-PROGRESS.md` 在 `docs/` 下。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、本机部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、
+`packages/docs/**` 与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、
+3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节清单到 7.386 全勾。
+上一轮末尾点名继续扫剩下的写入 / 确认框（`toastError` 与 `ConfirmModal` 两路）。这一轮逐处核完：
+带服务端写入的确认框都已接上 `refusal` 槽，`toastError` 剩下的几处都是注释写明有意的兜底
+（取消关掉的导入弹窗、没有行的折叠侧栏、弹窗关着才通知的更新流）；还剩两个**不写服务端、只做
+防误触的纯本地确认**一直没有浏览器用例 —— 账户菜单的「登出？」（`user-menu.tsx`）与侧栏工作区
+的「删除工作区」（`sidebar.tsx`）。它们失败时没有服务端拒句可钉，但界面行为（取消是否发请求、
+确认发几次、cookie 是否真清、移除是否只动侧栏不动 Session 与磁盘）只能靠真浏览器证明。
+
+**做了什么**（只加 `packages/web/e2e/local-confirm-guards.spec.mjs` 一个文件，不碰产品代码、
+接口，无新依赖、无新文案、无 changelog）：
+
+- 第一条：账户菜单点「登出」弹出「登出？」确认框，正文逐字为「将退出当前账号并回到登录页；
+  进行中的对话会在服务端继续运行。」；此时 0 个 POST、`/api/me` 200；点「取消」框关、仍在
+  `/chat/new`、仍 0 个 POST、`/api/me` 200；再打开点「登出」，只 POST 一次
+  `/api/auth/logout`、落到 `/login`、`/api/me` 401、「登录」按钮在，刷新后仍在 `/login`。
+- 第二条：用一次性目录与 API 建一个该工作区的 Session，侧栏分组可见；点「工作区选项」→
+  「删除工作区」弹出确认框，正文含「确定移除「<名>」？」与「不删任何东西：磁盘目录和已有会话
+  都原样留着」；点「取消」分组仍在；再确认后框关、分组消失，刷新后仍不在；同时 API 会话列表
+  仍含该 Session，目录里的 `keep.txt` 内容原样。
+
+**验证（全部实测）**：
+
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220
+  接口 / 663 类型）。
+- `npx prettier --check` 新 spec 干净；`npx oxlint` 新 spec **0 警告 0 错误**；`git diff --check`
+  干净。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过**
+  · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server
+  （`--maxWorkers=3`）**242 文件 / 3460 通过 + 6 跳过** · hmr 无测试文件（exit 0）。
+- **新 spec 真跑**：真服务端 9261 + mock 9262 + 一次性数据根 `/root/adelie-fork-data/r522-e2e`，
+  首跑第 1 条 **1 failed**（取消后断言 URL `/chat`，实际 `/chat/new` —— 用例自己的期望写窄了，
+  不是产品行为）；改断言后（9263 / 9264，`r522-e2e-2`）**2 passed（11.7s）**。
+- **相邻回归**（`r522-reg`，9265 / 9266）：`draft-park` 1 + `files-folders` 5
+  **6 passed（23.0s）**。
+- 这轮不改产品界面（只加 e2e 用例），没有截图项；两条新用例都在真浏览器里跑过。
+- 端口只用 9261–9266（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r522-*`，脚本与日志在 scratchpad 的 `r522/` 下。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+- 整套浏览器 e2e 没跑，本轮只跑了新 spec 与两份相邻 spec。`toastError` / `ConfirmModal`
+  这一族到此核完（剩下的都是有意的本地确认或已接 `refusal`）；下一轮可拉一次整套 e2e
+  基线，或核对 `Modal` 表单弹窗里仍有 `toastError` 兜底之外的错误落点。
+
+**汇报邮件**：按 csu-mail 技能发给 `0110230306@csu.edu.cn`（正文留在 scratchpad 的
+`r522/report.txt`，发送结果见会话答复）。
+
+**提交**：新 spec **`6369718ca`**；台账（条目 7.387、上表那一行、本节）随本文件另起一笔，
 与代码一同推 `main`。推送后的 CI 由推送本身触发。
