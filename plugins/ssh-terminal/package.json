@@ -1,6 +1,6 @@
 {
   "name": "@adelie/ssh-terminal",
-  "version": "0.9.10",
+  "version": "1.0.0",
   "description": "SSH Terminal: an App Center app that opens an interactive SSH session in the browser, streaming an OpenSSH session over SSE into an xterm.js page and reattaching when the page is rebuilt.",
   "license": "Apache-2.0",
   "repository": {
