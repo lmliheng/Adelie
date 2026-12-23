@@ -5616,6 +5616,19 @@ date，本地与远端 `main` 都是 `2e9b592c7`（第三百一十五轮那笔�
       接口、无新依赖、无新文案、无 changelog**）：插件页 e2e 里被 12-14 快照改道与 12-18
       收顶布局留下的一套陈旧夹具一起复原，五份 spec 15 条全绿。见「第五百一十九轮」一节。
 
+- [x] **7.385 用户密钥弹窗的备注与弹窗内分配给智能体有了真浏览器用例**
+      （**2026-12-23 第五百二十轮**落地，提交见「已完成的轮次」；1 个新文件
+      `packages/web/e2e/user-vault-notes-assign.spec.mjs`，两条用例，**无源码改动、无新依赖、
+      无新文案、无 changelog**）：0.9.10 的 `2ad9c6726` 把添加 / 导入挪到表格上方、给每条密钥
+      加了只有自己看得到的备注、并把「分配到智能体」搬进弹窗，服务端规则有
+      `packages/server/test/user-vault.test.ts` 钉着、模型组分配有
+      `e2e/models-assign-user-key.spec.mjs`，而这个弹窗自己的界面行为没有浏览器用例。
+      两条用例：① 带备注添加一条密钥（备注在服务端裁掉首尾空白）、再编辑、再清空 —— 值全程
+      只显示掩码、整表替换时另一条密钥的值与备注都保留、清空只删备注不删密钥；② 勾一条密钥
+      分配给选中的项目 + 智能体 —— 打桩把分配 POST 拒一次，断言原因留在分配弹窗里、通知区无
+      toast、Agent 侧什么都没写，放开后同按钮重试成功：值以拷贝进入 Agent 自己的保险柜（掩码
+      对上、不带备注），Agent 原有条目与账号侧整张表都不变。见「第五百二十轮」一节。
+
 ## 第三百一十七轮：Windows 上遍历全部接口那条用例卡在 5 秒上限（2026-11-24，条目 7.190）
 
 **开工**：`git status --short` 干净，分支 `main`，本地 `b9edad76c`。`git fetch origin` 经 https 一直不通
@@ -9019,6 +9032,7 @@ v0.2.2」——它只加台账里 v0.2.2 那一节与两行表格，**跟本轮�
 | 2026-12-22 | 7.382 | **快照覆盖确认框被拒时，原因留在框里**（不是移植：`packages/web/src/features/agents/agent-settings-page.tsx` 把「版本冲突」确认框改成只在写入落地后才关（新增 `importConflictRefusal` 状态；`runImport(dataBase64, confirm)` 在 `confirm: true` 的请求被拒时不再 `setConflict(null)` 把原因写到 Agent State 区块里，而是写进它、确认框留在原处；第一次非确认请求的 409 `version_conflict` 仍打开确认框并清掉旧句子，非 409 失败仍落回 `importError`；成功落地时两者一起清；确认框接上 `ConfirmModal` 的 `refusal` 槽（`role="alert"`，沿用 `S.common.refused`），`onClose` 在 `importing` 时不动，以免提交在途被关）+ 新 `e2e/agent-import-conflict-refusal.spec.mjs`（1 条）+ changelog 一对，**不碰接口、无新依赖、无新文案**）：确认覆盖之后被拒，Agent State 仍是旧的那一份、文件选择器也已清空，过去关框就得重新选包；现在确认框留在原处、原因在框里，重试就是同一个按钮 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --check` 4 个改动文件干净 · `npx oxlint` 2 个改动源码 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3460 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9191 + mock 9192 + `/usr/bin/chromium` + 一次性数据根 `/root/adelie-fork-data/r517-e2e`，`agent-import-conflict-refusal` **1 passed（9.5s）**；重建后（`after2`，9195 / 9196）复跑 **1 passed（9.5s）** · **反证（改前产物）**：源码退回 `HEAD` + 重建 web（9193 / 9194）→ 同 spec **1 failed**（确认框里找不到 `操作被拒绝：…` alert）；从留底拷回（sha256 一致）+ 重建 → **1 passed** · **探针改后读数**：拒绝句逐字「操作被拒绝：the agent state is read-only」、拒绝框 **302×34** 落在确认框 **384×168** 内（x 448–832 / y 366–534，拒绝框 y 441）、Agent State 区块红色错误行 0 条、两次请求体 `[{dataBase64}, {dataBase64, confirm:true}]`、7 秒后仍在；`pageErrors: []`，`consoleErrors` 只有刻意撞出的 409 与 500 资源错误，`consoleWarnings: []`；截图 `r517/shots/shot/import-conflict-refusal-zh.png` 肉眼看过，拒绝条在确认框问句与按钮之间、无裁切与布局破坏 · **相邻回归**（数据根 `r517-reg`，9199 / 9200）：`agent-config-refusal` 2 passed（6.0s） · 端口只用 9191–9200（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r517-*`，探针与截图在 scratchpad 的 `r517/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `ee0ecef53` |
 | 2026-12-23 | 7.383 | **文件面板三个覆盖确认框被拒时，原因留在框里**（不是移植：`packages/web/src/features/chat/workspace-browser.tsx` 把上传覆盖 / 保存 / 冲突覆盖三张 `ConfirmModal` 改成只在写入落地后才关（新增 `uploadConfirmRefusal` / `saveConfirmRefusal` / `conflictRefusal` 状态；`doUpload` 返回整批是否落地并接受「由确认框发起」标记，被拒时上拉的句子写进确认框而不是列表上方；`save()` 不再在开头关框，被拒时把 `editorSaveRefusal` 写进对应确认框，`file_changed` 仍把保存问题换成冲突问题；`busy` 在途不关框，取消与重新打开清掉旧句子；编辑器标题下那行 `saveRefusal` 随框内显示一并去掉）+ 改写既有 `e2e/editor-save-refusal.spec.mjs`、`e2e/editor-save-too-large.spec.mjs` + 新 `e2e/workspace-overwrite-refusal.spec.mjs`（2 条：上传覆盖、冲突覆盖）+ changelog 一对，**不碰接口、无新依赖、无新文案**）：覆盖被拒后文件仍是旧的那一份、上传选择器也已清空，重试就在原地 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --check` 改动文件干净 · `npx oxlint` 4 个源码 / spec 文件 **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3460 通过 + 6 跳过** · hmr 无测试文件（exit 0） · 构建 `@adelie/web` 成功（`packages/web/dist` 是产物，未 `git add`） · **新 spec 真跑**：真服务端 9201 + mock 9202 + 一次性数据根 `/root/adelie-fork-data/r518-e2e`，`workspace-overwrite-refusal` **2 passed（29.7s）**；改后最终产物（9211 / 9212，`r518-reg`）与新用例 + `upload-refusal` 2 + `files-action-refusal` 3 **7 passed（50.7s）**；更新的 `editor-save-refusal` 2 + `editor-save-too-large` 2 **4 passed（1.1m）** · **反证（改前产物）**：`workspace-browser.tsx` 退回 `HEAD` + 重建 web（9205 / 9206，`r518-before`）→ 新 spec **2 failed** + 更新的保存拒绝 spec **2 failed**（框里找不到 `role=alert`）；从留底拷回（sha256 `9e63db53…` 一致）+ 重建 → 复跑通过 · **探针改后读数**：上传覆盖拒绝句逐字「上传到 . 失败：没有访问该目录的权限。」、保存与冲突分别「保存失败：没有访问该目录的权限。（编辑器里的改动没有写进文件）」、三处 `alertBox` 均落在各自 `confirmBox` 内（302×34 / 302×50 / 302×50）、下层 `dockAlertCount: 0`、通知区不含该句、409 后 `saveConfirmCount: 0`（换成冲突框）、四次 PUT 体符合预期、落盘仍是 `first line\n`；`pageErrors: []`，`consoleErrors` 只有刻意撞出的 3 条 403 与 1 条 409 资源错误，`consoleWarnings: []`；截图 `r518/shots/{upload-confirm-before,upload-confirm-refused,save-confirm-refused,conflict-confirm-refused}.png` 肉眼看过，拒绝条在问句下方、无裁切 · 端口只用 9201–9212（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r518-*`，探针与截图在 scratchpad 的 `r518/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `398ac35f5` |
 | 2026-12-23 | 7.384 | **插件页 e2e 夹具跟上安装快照接口与折叠后的已安装分组**（只改 `packages/web/e2e` 五份夹具：`skills.spec.mjs` 把已安装分组的折叠断言从数 `[inert]` 改成借 `aria-controls` 断言折叠时正文不在 DOM、展开回来且其中无 `inert`（12-18 后头部与正文拆成两张卡片、折叠不渲染正文）；`plugin-card-refusal.spec.mjs`、`plugin-card-verbs-en.spec.mjs`、`plugin-card-dialogs-en.spec.mjs`、`plugin-card-dialogs-hold.spec.mjs` 的安装快照打桩从旧的 `GET …/agents/:id/skills`（及 hooks）改到 12-14 起的 `GET …/agents/:id/plugins`、响应补 `workflows: []`，hold 按住的那条请求随之换接口；**不碰产品代码、接口、无新依赖、无新文案、无 changelog**）：12-14 快照改道与 12-18 收顶布局留下的陈旧夹具一起复原 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --check` 5 个 spec 干净 · `npx oxlint` 5 个 spec **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3460 通过 + 6 跳过** · hmr 无测试文件（exit 0） · **改前复现（真服务端 + mock + `/usr/bin/chromium`）**：`skills.spec` **1 failed**（`[inert]` 期望 1 实得 0，r519-e2e 9221 / 9222）；`plugin-card-dialogs-en` **1 failed** + `plugin-card-dialogs-hold` **3 failed**（r519-reg 9225 / 9226）；`plugin-card-refusal` **2 failed** + `plugin-card-verbs-en` **2 failed**（r519-reg2 9227 / 9228） · **改后**：四份插件 spec **10 passed（17.4s）**（r519-reg3 9229 / 9230）；干净数据根 `r519-final`（9231 / 9232）复跑 skills + 四份插件 + `plugin-install-refusal` 2 + `plugin-market-labels-en` 2 **15 passed（45.9s）** · 未改产品界面，无截图项；e2e 在真浏览器里跑过 | `b61d51e0f` |
+| 2026-12-23 | 7.385 | **用户密钥弹窗的备注与弹窗内分配给智能体有了真浏览器用例**（只加 `packages/web/e2e/user-vault-notes-assign.spec.mjs` 两条用例：① 带备注添加密钥（首尾空白由服务端裁掉）、编辑备注、清空备注 —— 值只显示掩码，整表替换保住另一条密钥的值与备注，清空只删备注；② 勾选一条密钥分配给项目 + 智能体 —— 先让分配 POST 返回 500，断言原因留在分配弹窗、通知区无 toast、Agent 保险柜未写入，放开后同按钮重试成功、值拷贝进 Agent 保险柜（不带备注）、原有条目与账号表不变；**不碰产品代码、接口、无新依赖、无新文案、无 changelog**）：0.9.10 的用户密钥弹窗界面行为补上浏览器回归 | 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220 接口 / 663 类型） · `npx prettier --check` 新 spec 干净 · `npx oxlint` 新 spec **0 警告 0 错误** · `git diff --check` 干净 · 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过** · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server（`--maxWorkers=3`）**242 文件 / 3460 通过 + 6 跳过** · hmr 无测试文件（exit 0） · **新 spec 真跑**：真服务端 9241 + mock 9242 + 一次性数据根 `/root/adelie-fork-data/r520-e2e-1`，**2 passed（11.2s）**；恢复后最终产物（9247 / 9248，`r520-final`）复跑 **2 passed（11.1s）** · **反证（改前产物）**：把 `user-vault-dialog.tsx` 的 `addNotePayload()` 临时改成丢掉备注 + 重建 web（9245 / 9246，`r520-before`）→ 第 1 条 **1 failed** 在 `row.getByText('for translation')`；从留底拷回（sha256 `d11cfd6b…` 一致）+ 重建 → 复跑通过 · **相邻回归**（`r520-reg`，9243 / 9244）：`vault-delete-refusal` 2 + `vault-overwrite-refusal` 2 + `models-assign-user-key` 3 **7 passed（20.5s）** · 未改产品界面，无截图项；两条新用例都在真浏览器里跑过 · 端口只用 9241–9248（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落 `/root/adelie-fork-data/r520-*`，脚本与日志在 scratchpad 的 `r520/` 下 · 没有切版本号、没发 npm、没发安装包、没发发布汇总 | `ca64edd11` |
 > **2026-10-11 与另一条线的交汇（第三十七轮）**：定时任务触发时（07:00）`git status --short` **不干净**
 > —— 另一条线（会话 `session-2026-10-05-20-32-50-2ee69aba`）正在做**用户点单**的「回复能复制成纯文本」
 > （14 个文件），当时正跑 `pnpm -r test`。本轮**一个文件都没碰、也没硬上**，等它推完 `d03446df` /
@@ -48681,4 +48695,67 @@ Agent State 快照时，第一次请求答 409 `version_conflict` 并弹出确�
   （如 `workspace-browser.tsx` 的「退出编辑是否放弃草稿」），或把整套 e2e 再拉一次基线。
 
 **提交**：五份 spec **`b61d51e0f`**；台账（条目 7.384、上表那一行、本节）随本文件另起一笔，
+与代码一同推 `main`。推送后的 CI 由推送本身触发。
+
+## 第五百二十轮：用户密钥弹窗的备注与弹窗内分配给智能体有了真浏览器用例（2026-12-23，条目 7.385）
+
+**开工**：`git status --short` 干净，分支 `main`，本地 `c0ad738d4`（0.9.10 发版提交，第五百一十九轮
+之后另一条线发的）；`git fetch origin && git merge --ff-only origin/main` 报 Already up to date。
+`docs/FORK-PROGRESS.md` 在 `docs/` 下。
+
+**为什么是这一条**：待办里最靠前的未勾选条目仍是 2.2c，它「还差什么」四条这一轮一条都动不了
+（写侧在桌面壳、本机部署单元与安装器协议属发布动作 / 4.x、桌面壳自己的开关同前、
+`packages/docs/**` 与 `changelog/**` 按 2.5 / 2.1c 留到发布期）；3.5 要用户拍板取哪个桌面壳、
+3.6 要模型 key、4.1–4.3 明令不动、5.6 与 5.10 要拍板 / 新依赖；第 7 节清单到 7.384 全勾。
+上一轮末尾提的「整套 e2e 再拉一次基线」太长，且 0.9.10 的 `2ad9c6726` 刚把用户密钥弹窗重做
+（添加 / 导入挪到表格上方、每条密钥可加备注、弹窗内勾选分配给项目 + 智能体）——服务端规则有
+`packages/server/test/user-vault.test.ts` 钉着，模型组的分配有
+`e2e/models-assign-user-key.spec.mjs`，但这个弹窗自己的界面行为一条浏览器用例都没有，本轮的
+两条用例把它补上。
+
+**做了什么**（只加 `packages/web/e2e/user-vault-notes-assign.spec.mjs` 一个文件，不碰产品代码、
+接口，无新依赖、无新文案、无 changelog）：
+
+- 第一条：从账号菜单打开「用户密钥」弹窗，带备注添加一条新密钥（弹窗里填 `  for translation  `，
+  服务端裁成 `for translation`），断言行里的掩码与备注、明文值页面上一个都没有、另一条既有密钥
+  的掩码与备注在整表替换后原样保留；再点该行「备注」编辑为新备注（值与掩码不变），最后清空
+  备注（密钥与值还在，响应里不再有 `note` 字段）。
+- 第二条：先重置两边保险柜（账号侧两条、Agent 侧一条自有条目），在弹窗里勾选一条后点
+  「分配到智能体」；打桩截住分配 POST 第一次答 500，断言服务端原话留在分配弹窗里（`NoticeStrip`
+  在框内）、通知区无 toast、请求体只有被勾的那条键名、Agent 保险柜尚未写入；放开后同按钮重试
+  成功，断言值以拷贝进入 Agent 自己的保险柜（掩码相符、不带备注），Agent 原有条目与账号侧整张
+  表都不变。
+
+**验证（全部实测）**：
+
+- 六包 `typecheck` **`EXIT=0`**（6 个 `Done`；`gen:ifaces` 报 `src/ifaces.json unchanged`，220
+  接口 / 663 类型）。
+- `npx prettier --check` 新 spec 干净；`npx oxlint` 新 spec **0 警告 0 错误**；`git diff --check`
+  干净。
+- 逐包 test（`env -u CI`）**`EXIT=0`、0 失败**：core **73 文件 + 1 跳过 / 1487 通过 + 6 跳过**
+  · ui **133 / 1123** · cli **42 / 586** · web **405 文件 / 4436 通过 + 2 跳过** · server
+  （`--maxWorkers=3`）**242 文件 / 3460 通过 + 6 跳过** · hmr 无测试文件（exit 0）。
+- **新 spec 真跑**：真服务端 9241 + mock 9242 + 一次性数据根 `/root/adelie-fork-data/r520-e2e-1`，
+  `user-vault-notes-assign` **2 passed（11.2s）**；恢复后最终产物（9247 / 9248，`r520-final`）
+  复跑 **2 passed（11.1s）**。
+- **反证（改前产物）**：把 `user-vault-dialog.tsx` 的 `addNotePayload()` 临时改成丢掉备注 +
+  重建 web（9245 / 9246，`r520-before`）→ 第 1 条 **1 failed** 在
+  `row.getByText('for translation')`（第 2 条仍过：编辑备注走的是 `saveNote`）；从留底拷回
+  （sha256 `d11cfd6b9cd18bd6cc0377541948c85f8e3e5b3a3d9ee96ed6bddd0a6e0563aa` 一致）+ 重建 →
+  复跑通过。
+- **相邻回归**（数据根 `r520-reg`，9243 / 9244）：`vault-delete-refusal` 2 +
+  `vault-overwrite-refusal` 2 + `models-assign-user-key` 3 **7 passed（20.5s）**。
+- 这轮不改产品界面（只加 e2e 用例），没有截图项；两条新用例都在真浏览器里跑过。
+- 端口只用 9241–9248（跑完已停），3003 / 3004 / 4000 / 7364 / 7369 一个没碰；数据只落
+  `/root/adelie-fork-data/r520-*`，脚本与日志在 scratchpad 的 `r520/` 下。
+
+**没做 / 留着**：
+
+- 2.2c / 3.5 / 3.6 / 4.1–4.3 / 5.6 / 5.10 仍原样不勾，卡点与上一轮相同。
+- 桌面壳、`legacy/main`、`/root/Adelie` 的工作区、`/root/penguin-harness`、`/root/AgentCode`
+  一律没碰。
+- 整套浏览器 e2e 没跑，本轮只跑了新 spec 与三份相邻 spec；用户密钥弹窗的 `导入 JSON` 路径
+  本轮没有新用例（服务端有单测，界面仍无浏览器回归），下一轮可补或拉一次整套基线。
+
+**提交**：新 spec **`ca64edd11`**；台账（条目 7.385、上表那一行、本节）随本文件另起一笔，
 与代码一同推 `main`。推送后的 CI 由推送本身触发。
