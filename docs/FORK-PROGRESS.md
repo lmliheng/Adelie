@@ -48827,5 +48827,9 @@ Agent State 快照时，第一次请求答 409 `version_conflict` 并弹出确�
 - 整套浏览器 e2e 没跑，本轮只跑了新 spec 与三份相邻 spec。下一轮可继续核对剩余的写入 / 确认框
   （先扫 `toastError` 与 `ConfirmModal`），或把整套 e2e 拉一次基线。
 
+**汇报邮件**：按 csu-mail 技能发给 `0110230306@csu.edu.cn`，`mail.py send` 在连接 CSU 网段时
+45 秒超时（与第 22 轮以来同一处网络卡点，与凭据无关）；正文留在 scratchpad 的
+`r521/report.txt`，并在会话答复里汇报。
+
 **提交**：新 spec **`7c0794f84`**；台账（条目 7.386、上表那一行、本节）随本文件另起一笔，
 与代码一同推 `main`。推送后的 CI 由推送本身触发。
