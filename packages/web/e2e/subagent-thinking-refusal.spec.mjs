@@ -61,10 +61,12 @@ async function provisionSession(page, username) {
   return (await created.json()).session.sessionId;
 }
 
-/** Pick a level from the picker's menu (the trigger carries the plain name, the row the wire value). */
+/** Pick a level from the picker's card (the trigger carries the plain name, the stop the wire value). */
 async function pick(page, row) {
-  await picker(page).click();
-  await page.getByRole("button", { name: row, exact: true }).click();
+  const stop = page.getByRole("button", { name: row, exact: true });
+  // The card stays open after a pick, so a retry clicks the stop directly.
+  if ((await stop.count()) === 0) await picker(page).click();
+  await stop.click();
 }
 
 /** No announcement either: the sentence above the card is the whole account (7.111's rule). */

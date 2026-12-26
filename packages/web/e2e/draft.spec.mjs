@@ -112,7 +112,7 @@ test("draft: pick model/approval -> reload restores them -> send creates the ses
   await expect(thinkingBtn).toContainText("中");
   await expect(thinkingBtn).not.toContainText("medium");
   await thinkingBtn.click();
-  await expect(page.getByText("思考等级", { exact: true })).toBeVisible(); // menu title bar
+  await expect(page.getByText("思考等级", { exact: true })).toBeVisible(); // card caption
   await expect(page.getByRole("button", { name: "低 (low)", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "最高 (max)", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "无 (none)", exact: true })).toHaveCount(0);

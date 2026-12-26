@@ -54,10 +54,12 @@ async function provision(page, userId) {
   return projectId;
 }
 
-/** Pick a level from the picker's menu (the trigger carries the plain name, the row the wire value). */
+/** Pick a level from the picker's card (the trigger carries the plain name, the stop the wire value). */
 async function pick(page, row) {
-  await thinkingBtn(page).click();
-  await page.getByRole("button", { name: row, exact: true }).click();
+  const stop = page.getByRole("button", { name: row, exact: true });
+  // The card stays open after a pick, so a retry clicks the stop directly.
+  if ((await stop.count()) === 0) await thinkingBtn(page).click();
+  await stop.click();
 }
 
 /** What one refusal looks like on the page, at the moment it lands and past the six seconds. */

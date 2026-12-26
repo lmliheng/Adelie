@@ -104,6 +104,9 @@ test("a stale steer response after reload queues the follow-up instead of strand
   const notices = page.getByRole("region", { name: "通知" });
   await expect(notices).toContainText("已切换为「高」");
   await expect(notices).not.toContainText("已切换为「高」", { timeout: 5_000 });
+  // The card stays open after a pick (so the fill and thumb can glide); Escape dismisses it.
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("slider", { name: "思考等级" })).toHaveCount(0);
 
   await composer.fill("hello after reload");
   const followUpPost = page.waitForResponse((response) =>

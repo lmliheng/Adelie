@@ -24,6 +24,7 @@
 import { useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { ICON_SIZE } from "../../../icon-scale";
+import { usePrefersReducedMotion } from "../../../motion/use-reduced-motion";
 import { GlyphIcon } from "../../icons/glyph-icon/glyph-icon";
 import { ICONS } from "../../icons/icons";
 import { Dropdown } from "../../overlays/dropdown/dropdown";
@@ -91,6 +92,9 @@ export function LevelSlider<V extends string>({
   panelClass?: string;
 }) {
   const [open, setOpen] = useState(false);
+  /** True while a pointer drags the track; the thumb tracks the pointer without easing then. */
+  const [dragging, setDragging] = useState(false);
+  const reducedMotion = usePrefersReducedMotion();
   const trackRef = useRef<HTMLDivElement>(null);
   const activeIndex = value === null ? -1 : levels.findIndex((stop) => stop.value === value);
   const atMax = value !== null && max !== undefined && value === max.value;
@@ -114,11 +118,23 @@ export function LevelSlider<V extends string>({
   /** Centre of stop `index`, as a percentage of the inner track. */
   const stopLeft = (index: number): string =>
     `${levels.length <= 1 ? 50 : (index / (levels.length - 1)) * 100}%`;
+  /**
+   * Width of the fill from the track's very LEFT edge to the thumb's centre (the capsule ends
+   * are 0.5rem = 12px inside the track's own edge at either end): width = p% of the track plus
+   * the 12px shift of both ends — `calc(p% + 12px·(1−2p))`. At ∞ the whole pill fills.
+   */
+  const fillWidth = atMax
+    ? "100%"
+    : `calc(${(progress * 100).toFixed(2)}% + ${(12 * (1 - 2 * progress)).toFixed(1)}px)`;
+  /** Easing on the thumb and the fill; off while dragging, and for reduced-motion readers. */
+  const slide = (property: "width" | "left" | "opacity"): string =>
+    reducedMotion || (dragging && property !== "opacity")
+      ? "none"
+      : `${property} var(--ui-dur-base) var(--ui-ease-out)`;
 
-  /** Pick a level from a button click and close the card (menu-like, one tap done). */
+  /** Pick a level: the card stays open so the fill and thumb glide to the pick. */
   const pick = (next: V): void => {
     onChange(next);
-    setOpen(false);
   };
 
   const stopAt = (clientX: number): void => {
@@ -136,14 +152,21 @@ export function LevelSlider<V extends string>({
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
-    // A stop is its own button: let its click handler pick (and close) instead of dragging.
-    if ((e.target as Element).closest("button")) return;
+    // The track owns the whole gesture, a press on a stop or on the thumb included: it picks
+    // the stop under the pointer at once, and only a real move switches the easing off.
     e.currentTarget.setPointerCapture(e.pointerId);
     stopAt(e.clientX);
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+    if (!dragging) setDragging(true);
     stopAt(e.clientX);
+  };
+  const endDrag = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    setDragging(false);
   };
   const onTrackKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     if (levels.length === 0) return;
@@ -167,7 +190,11 @@ export function LevelSlider<V extends string>({
         type="button"
         aria-label={stop.ariaLabel}
         aria-pressed={chosen}
-        onClick={() => pick(stop.value)}
+        // A pointer press is already picked by the track's pointerdown (and may become a drag);
+        // only a keyboard / assistive click (`detail` 0) needs this handler.
+        onClick={(e) => {
+          if (e.detail === 0) pick(stop.value);
+        }}
         style={{ left: stopLeft(index) }}
         className="pointer-events-auto absolute top-1/2 flex h-8 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline-none"
       >
@@ -201,7 +228,7 @@ export function LevelSlider<V extends string>({
           <div className="flex min-w-0 flex-col items-center px-6 text-center">
             <span className="text-xs text-fg-muted">{caption}</span>
             <span
-              className="mt-0.5 text-base font-semibold"
+              className="mt-0.5 text-base font-semibold transition-colors duration-150"
               style={current ? { color: titleColor } : undefined}
             >
               {current?.label ?? "—"}
@@ -239,28 +266,33 @@ export function LevelSlider<V extends string>({
             aria-valuetext={current?.label}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
+            onPointerUp={endDrag}
+            onPointerCancel={endDrag}
+            onLostPointerCapture={() => setDragging(false)}
             onKeyDown={onTrackKeyDown}
             className="relative h-8 min-w-0 flex-1 cursor-pointer touch-none select-none rounded-full bg-fill-neutral focus-visible:outline-none"
           >
+            {/* The fill runs from the track's very left edge to the thumb's centre, and the
+                whole pill at ∞ — never a sliver of track left unfilled at either end. */}
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-y-0 left-0 overflow-hidden rounded-full"
+              style={{
+                width: fillWidth,
+                backgroundImage: `radial-gradient(circle, color-mix(in srgb, var(--ui-surface) 70%, transparent) 1.5px, transparent 2px), linear-gradient(90deg, ${fillColor}, ${fillTo})`,
+                backgroundSize: "1.5rem 100%, 100% 100%",
+                backgroundPosition: "0.75rem 50%, 0 0",
+                opacity: atMax || activeIndex >= 0 ? 1 : 0,
+                transition: slide("width"),
+              }}
+            />
             <div className="pointer-events-none absolute inset-x-3 inset-y-0">
-              {/* The fill runs from the left edge to the thumb (or the whole way at ∞). */}
-              <div
-                aria-hidden
-                className="absolute inset-y-0 left-0 overflow-hidden rounded-full"
-                style={{
-                  width: `${progress * 100}%`,
-                  backgroundImage: `radial-gradient(circle, color-mix(in srgb, var(--ui-surface) 70%, transparent) 1.5px, transparent 2px), linear-gradient(90deg, ${fillColor}, ${fillTo})`,
-                  backgroundSize: "1.5rem 100%, 100% 100%",
-                  backgroundPosition: "0.5rem 50%, 0 0",
-                  opacity: current ? 1 : 0,
-                }}
-              />
               {levels.map(stopButton)}
               {value !== null && activeIndex >= 0 && (
                 <span
                   aria-hidden
                   className="absolute top-1/2 flex h-6 w-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface text-fg shadow-sm"
-                  style={{ left: stopLeft(activeIndex) }}
+                  style={{ left: stopLeft(activeIndex), transition: slide("left") }}
                 >
                   <GlyphIcon d={ICONS.hand} size={ICON_SIZE.caretDense} />
                 </span>
