@@ -112,6 +112,7 @@ import {
   GlyphIcon,
   ICONS,
   ICON_SIZE,
+  LevelSlider,
   MenuSelect,
   NoticeStrip,
   PickerList,
@@ -126,7 +127,7 @@ import {
   noAutofill,
   toastInfo,
 } from "@adelie/ui";
-import type { MenuSelectOption, TagInputChip } from "@adelie/ui";
+import type { LevelMax, LevelStop, MenuSelectOption, TagInputChip } from "@adelie/ui";
 import { S } from "../../lib/strings";
 import { toneInk } from "../../lib/tone";
 import { formatBytes, humanizeTokens } from "../../lib/format";
@@ -265,28 +266,55 @@ function ThinkingLevelSelect({
 }) {
   const label =
     value === null ? "…" : (thinkingLevelLabel(S.chat.thinkingLevelNames, value) ?? "—");
-  // The one surface that annotates: a menu row is where the tier is CHOSEN, so it names the wire
-  // value the pick will send. The trigger stays the plain name — in zh that is
-  // 低/中/高/极高/最高, in en the annotation is a no-op. The title bar names the control; the
-  // rows are the tiers.
-  const options: MenuSelectOption<string>[] = SELECTABLE_THINKING_LEVELS.map((level) => ({
+  // The card's stops are the finite tiers; "max" is the ∞ button at the right, and "none" is not
+  // offered (many models cannot disable thinking) though a stored legacy value still displays.
+  const tint = (level: string): string =>
+    level === "max" || level === "xhigh"
+      ? "var(--ui-tone-done-fg)"
+      : level === "high"
+        ? "var(--ui-chart-1)"
+        : level === "low" || level === "medium"
+          ? "var(--ui-tone-info-fg)"
+          : "var(--ui-fg-muted)";
+  const stop = (level: string): LevelStop<string> => ({
     value: level,
-    label: S.chat.thinkingLevelMenuName(S.chat.thinkingLevelNames[level] ?? level, level),
-  }));
+    label: S.chat.thinkingLevelNames[level] ?? level,
+    description: S.chat.thinkingLevelHints[level] ?? "",
+    // The stop's own name annotates the wire value, same as the old menu rows did ("高 (high)").
+    ariaLabel: S.chat.thinkingLevelMenuName(S.chat.thinkingLevelNames[level] ?? level, level),
+    color: tint(level),
+  });
+  const levels: LevelStop<string>[] = SELECTABLE_THINKING_LEVELS.filter((l) => l !== "max").map(
+    stop,
+  );
+  const maxLevel: LevelMax<string> | undefined = SELECTABLE_THINKING_LEVELS.includes("max")
+    ? {
+        ...stop("max"),
+        colorTo: "var(--ui-chart-1)",
+      }
+    : undefined;
   return (
-    <MenuSelect<string>
+    <LevelSlider<string>
       trigger={{
-        glyph: ICONS.sparkle,
-        label,
+        glyph: ICONS.bolt,
+        label: value === null ? label : <span style={{ color: tint(value) }}>{label}</span>,
         caret: true,
         ariaLabel: S.chat.thinkingLevel,
         tooltip: `${S.chat.thinkingLevel}：${label}`,
         disabled: disabled || value === null,
       }}
-      title={S.chat.thinkingLevel}
-      options={options}
+      caption={S.chat.thinkingLevel}
+      levels={levels}
+      max={maxLevel}
       value={value}
       onChange={onChange}
+      resetTo="medium"
+      resetLabel={S.chat.thinkingLevelReset}
+      fallback={{
+        label,
+        description: S.chat.thinkingLevelHints[value ?? ""] ?? "",
+        color: "var(--ui-fg-muted)",
+      }}
       direction={direction}
       align="right"
     />

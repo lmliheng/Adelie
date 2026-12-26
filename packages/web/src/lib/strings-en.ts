@@ -3995,6 +3995,17 @@ export const en: Strings = {
     },
     /** English has no trigger/menu split to make: the name above already IS the wire value, so a menu row annotating it would only repeat itself. Taking just the name (the second parameter is dropped) is how this locale says "same text on every surface". */
     thinkingLevelMenuName: (name: string): string => name,
+    /** One line under the level card's coloured heading: what the chosen tier spends its effort on. */
+    thinkingLevelHints: {
+      none: "Answer without thinking",
+      low: "Quick answers, barely any reasoning",
+      medium: "A balance of speed and reasoning",
+      high: "Reason it through before answering",
+      xhigh: "Deeper reasoning",
+      max: "Full effort, no step limit",
+    } as Readonly<Record<string, string>>,
+    /** The level card's top-right button: back to the built-in "medium" tier. */
+    thinkingLevelReset: "Restore default",
     thinkingSwitchTitle: "Switch thinking level",
     thinkingSwitchBody: (to: string): string =>
       `Switch the thinking level to "${to}"? Switching mid-conversation lowers the prompt-cache hit rate and raises cost; compacting the context first is cheaper.`,

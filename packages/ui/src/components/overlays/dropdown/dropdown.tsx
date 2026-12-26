@@ -63,6 +63,7 @@ export function Dropdown({
   setOpen,
   children,
   menuClass,
+  panelClass: panelLook,
   menuStyle,
   className,
   portal,
@@ -78,6 +79,11 @@ export function Dropdown({
   children: ReactNode;
   /** Panel positioning and size (default: downward, left-aligned, w-64). With `portal`, only the size classes apply — placement comes from the measured trigger rect. */
   menuClass?: string;
+  /**
+   * The panel's own look in place of the shared `ui-glass menuPanelClass` — for a picker that
+   * draws a card of its own (the level slider). The layer and max-height still come from here.
+   */
+  panelClass?: string;
   /** Inline overrides for the panel, for values a static class cannot know (e.g. a max-width measured from the trigger's viewport offset). */
   menuStyle?: CSSProperties;
   /** Extra classes for the root container (e.g. flex-1 in a flex layout). */
@@ -316,9 +322,10 @@ export function Dropdown({
   // Portaled panels sit at z-[60], above a Modal's z-50 overlay (a body portal appended
   // after the overlay would otherwise paint UNDER it and be unclickable); in-flow panels
   // keep the z-40 menu tier — they stack within their host's own context.
-  const panelClass = `ui-glass ${menuPanelClass} ${portal ? "z-[60]" : "z-40"} ${
-    portal ? "" : "max-h-[70vh]"
-  } ${menuClass ?? "left-0 top-full mt-1 w-64 max-w-[calc(100vw-2rem)] origin-top-left"}`;
+  const panelBase = panelLook ?? `ui-glass ${menuPanelClass}`;
+  const panelClass = `${panelBase} ${portal ? "z-[60]" : "z-40"} ${portal ? "" : "max-h-[70vh]"} ${
+    menuClass ?? "left-0 top-full mt-1 w-64 max-w-[calc(100vw-2rem)] origin-top-left"
+  }`;
 
   return (
     <div className={`relative ${className ?? ""}`} ref={ref}>

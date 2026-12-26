@@ -4059,6 +4059,17 @@ export const zh = {
     } as Readonly<Record<string, string>>,
     /** Dropdown-row variant of the name above: choosing is where the wire value earns its place, so a menu row annotates the Chinese name with the value the pick will send. Only the composer's own dropdown uses it — a native `<select>` renders the picked option's text on the collapsed control too, which would put the annotation straight back onto a trigger. */
     thinkingLevelMenuName: (name: string, level: string): string => `${name} (${level})`,
+    /** One line under the level card's coloured heading: what the chosen tier spends its effort on. */
+    thinkingLevelHints: {
+      none: "不思考，直接回答",
+      low: "快速回答，几乎不推理",
+      medium: "速度与推理兼顾",
+      high: "先想清楚再回答",
+      xhigh: "更深入地推理",
+      max: "竭尽全力，不限步数",
+    } as Readonly<Record<string, string>>,
+    /** The level card's top-right button: back to the built-in "medium" tier. */
+    thinkingLevelReset: "恢复默认",
     /** Mid-chat switch guard (issue #310): confirm before a level change that costs prompt-cache hits over the existing history. Title is the dialog's accessible name only. */
     thinkingSwitchTitle: "切换思考等级",
     thinkingSwitchBody: (to: string): string =>

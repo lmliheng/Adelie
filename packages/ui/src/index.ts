@@ -184,6 +184,7 @@ export * from "./components/chat/subagent-chip/subagent-chip";
 export * from "./components/chat/composer/composer";
 export * from "./components/chat/composer/toolbar-trigger";
 export * from "./components/chat/menu-select/menu-select";
+export * from "./components/chat/level-slider/level-slider";
 export * from "./components/chat/context-ring/context-ring";
 export * from "./components/chat/model-select/model-select";
 export * from "./components/forms/tag-input/tag-input";
