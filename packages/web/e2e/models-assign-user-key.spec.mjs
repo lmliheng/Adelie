@@ -1,7 +1,9 @@
 /**
- * Regression: the group header's "assign a user key" copies ONE of the account's own global
- * secrets onto every model of the group, as a copy rather than a link, and a refused copy keeps
- * the dialog — its list, and the entry already picked — with the reason above them.
+ * Regression: the "assign a user key" section inside the group's Enter key dialog copies ONE of
+ * the account's own global secrets onto every model of the group, as a copy rather than a link,
+ * and a refused copy keeps the dialog — its list, and the entry already picked — with the reason
+ * above them. The section lives inside the Enter key dialog (no action of its own in the group
+ * header), so the header is checked to offer only the one button for custom as well.
  *
  * The write itself (POST …/models/assign-user-key) is the server's, not the page's: every
  * user-vault response is masked, so the browser can only name an entry and the server reads the
@@ -100,14 +102,14 @@ async function seedVault(page, entries) {
   expect(res.ok(), "seed the account vault").toBeTruthy();
 }
 
-/** The group's header action; its accessible name carries the group because every group has one. */
-const assignButton = (page, label = PROVIDER_LABEL) =>
-  page.getByRole("button", { name: `从用户密钥分配 ${label}` });
+/** The group's Enter key action; its accessible name carries the group because every group has one. */
+const groupKeyButton = (page, label = PROVIDER_LABEL) =>
+  page.getByRole("button", { name: `填写密钥 ${label}` });
 
-/** Open the group's assign dialog and pin what it was opened for. */
-async function openAssignDialog(page, label = PROVIDER_LABEL) {
-  await assignButton(page, label).click();
-  const dialog = page.getByRole("dialog", { name: `给「${label}」分配一条全局密钥` });
+/** Open the group's Enter key dialog (which carries the user-key section) and pin what it was opened for. */
+async function openKeyDialog(page, label = PROVIDER_LABEL) {
+  await groupKeyButton(page, label).click();
+  const dialog = page.getByRole("dialog", { name: `为「${label}」统一配置 API key` });
   await expect(dialog).toBeVisible();
   return dialog;
 }
@@ -124,9 +126,9 @@ test("an account with no user keys is pointed at where they are added", async ({
   // and nothing here writes to it, so a rerun over the same data root starts empty as well.
   await projectWithRows(page, "r165empty");
   await page.goto("/models");
-  const dialog = await openAssignDialog(page);
+  const dialog = await openKeyDialog(page);
   await expect(dialog.getByText("你的用户密钥里还没有条目", { exact: false })).toBeVisible();
-  // With nothing to pick there is nothing to confirm: the copy is the button's whole job.
+  // With nothing to pick (and nothing typed) there is nothing to confirm.
   await expect(dialog.getByRole("checkbox")).toHaveCount(0);
   await expect(dialog.getByRole("button", { name: "确认" })).toBeDisabled();
   await dialog.getByRole("button", { name: "取消" }).click();
@@ -142,18 +144,25 @@ test("the picked global key is copied onto every model of the group, and only th
   expect(await groupMasks(page, projectId)).toEqual([undefined, undefined]);
 
   await page.goto("/models");
-  await expect(assignButton(page)).toBeVisible();
-  // The group whose rows reach their own endpoints is not offered the action at all.
-  await expect(assignButton(page, CUSTOM_LABEL)).toHaveCount(0);
+  await expect(groupKeyButton(page)).toBeVisible();
+  // The user-key section moved into this dialog: the group header has no separate assign button,
+  // and the group whose rows reach their own endpoints is offered neither.
+  await expect(page.getByRole("button", { name: `从用户密钥分配 ${PROVIDER_LABEL}` })).toHaveCount(
+    0,
+  );
+  await expect(groupKeyButton(page, CUSTOM_LABEL)).toHaveCount(0);
 
   await seedVault(page, [
     { key: KEY_A, value: VALUE_A },
     { key: KEY_B, value: VALUE_B },
   ]);
 
-  const dialog = await openAssignDialog(page);
-  // The hint counts the models the one key lands on, i.e. the group's rows only.
-  await expect(dialog.getByText(`${ROWS.length} 个模型`, { exact: false })).toBeVisible();
+  const dialog = await openKeyDialog(page);
+  // Both hints count the models the one key lands on, i.e. the group's rows only.
+  await expect(dialog.getByText("填一条密钥，或在下面选一条用户密钥")).toBeVisible();
+  await expect(
+    dialog.getByText(`拷贝给该分组下全部 ${ROWS.length} 个模型`, { exact: false }),
+  ).toBeVisible();
   const boxA = dialog.getByRole("checkbox", { name: KEY_A });
   const boxB = dialog.getByRole("checkbox", { name: KEY_B });
   await expect(boxA).toBeVisible();
@@ -161,6 +170,17 @@ test("the picked global key is copied onto every model of the group, and only th
   // Each entry carries the mask only — the value never leaves the server.
   await expect(dialog.getByText(MASK_A, { exact: true })).toBeVisible();
   await expect(dialog.getByText(MASK_B, { exact: true })).toBeVisible();
+
+  // A model holds ONE key: typing a manual key and picking an entry are exclusive — picking
+  // clears what was typed, and typing again lets the picked entry go.
+  const input = dialog.getByLabel("API key");
+  await input.fill("sk-manual-should-be-cleared");
+  await boxA.click();
+  await expect(input).toHaveValue("");
+  await expect(boxA).toBeChecked();
+  await input.fill("sk-manual-again");
+  await expect(boxA).not.toBeChecked();
+  await input.fill("");
 
   // One key per model: picking a second replaces the first, the way a radio would.
   await boxB.click();
@@ -217,7 +237,7 @@ test("a refused copy keeps the dialog, its list and the picked entry, with the r
   });
 
   await page.goto("/models");
-  const dialog = await openAssignDialog(page);
+  const dialog = await openKeyDialog(page);
   const box = dialog.getByRole("checkbox", { name: KEY_A });
   await box.click();
   await expect(box).toBeChecked();

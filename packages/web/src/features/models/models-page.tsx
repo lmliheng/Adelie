@@ -853,8 +853,6 @@ export function ModelsPage() {
   const [groupDropHint, setGroupDropHint] = useState<{ key: string; after: boolean } | null>(null);
   /** Vendor group (provider id) currently having its API key configured in bulk. */
   const [groupKeyFor, setGroupKeyFor] = useState<string | null>(null);
-  /** Vendor group (provider id) whose API key is being copied from the account's own user keys. */
-  const [assignKeyFor, setAssignKeyFor] = useState<string | null>(null);
   /** Vendor group (provider id) whose authorization dialog is open (groups that publish a key-minting flow only). */
   const [oauthFor, setOauthFor] = useState<string | null>(null);
   /** Whether the open authorization actually wrote a key — see the dialog's `onClose`. */
@@ -1382,24 +1380,6 @@ export function ModelsPage() {
             <span className={HEADER_LABEL}>{S.models.groupApiKey}</span>
           </Button>
         );
-      case "assignUserKey":
-        // The account's own global secrets, copied onto this group as its API key. It stands
-        // beside Enter key because it writes the same field; what differs is where the value comes
-        // from — and only the server can read it, so the copy is made there (see the dialog).
-        return (
-          <Button
-            size="icon"
-            variant="ghost"
-            className={HEADER_BUTTON}
-            disabled={busy}
-            aria-label={`${S.models.assignUserKey} ${provider.label}`}
-            title={S.models.assignUserKey}
-            onClick={() => setAssignKeyFor(group.provider.id)}
-          >
-            <GlyphIcon d={ICONS.user} size={ICON_SIZE.groupHeaderAction} />
-            <span className={HEADER_LABEL}>{S.models.assignUserKey}</span>
-          </Button>
-        );
       case "speedTest": {
         // One icon for both directions: it starts a run (after the confirmation) and, while
         // its own group's run is going, stops it — the gauge turns into the registry's square in
@@ -1728,6 +1708,7 @@ export function ModelsPage() {
 
       {rows && groupKeyFor && (
         <GroupKeyDialog
+          projectId={projectId}
           // A user-defined group isn't in the catalog list: synthesize vendor info with custom semantics (label is the group name).
           provider={
             MODEL_PROVIDERS.find((p) => p.id === groupKeyFor) ?? userProviderInfo(groupKeyFor)
@@ -1735,6 +1716,11 @@ export function ModelsPage() {
           count={rows.filter((r) => r.provider === groupKeyFor).length}
           detectedEnvKeys={envKeysDetected}
           onClose={() => setGroupKeyFor(null)}
+          onAssigned={(applied) => {
+            setGroupKeyFor(null);
+            toastSuccess(S.models.groupKeyApplied(applied));
+            void load();
+          }}
           onSubmit={async (key) => {
             const target = groupKeyFor;
             const affected = rows.filter((r) => r.provider === target);
@@ -1758,25 +1744,6 @@ export function ModelsPage() {
             if (!outcome.ok) return outcome.reason;
             setGroupKeyFor(null);
             return null;
-          }}
-        />
-      )}
-
-      {/* The group's key copied from the account's own global secrets. Unlike its neighbours this
-          dialog does its own write (the value lives only on the server, so it cannot go through
-          the page's whole-table PUT): it closes on success and the page reloads the table to show
-          the masked key it now holds. */}
-      {projectId && assignKeyFor !== null && (
-        <AssignUserKeyDialog
-          projectId={projectId}
-          provider={assignKeyFor}
-          providerLabel={MODEL_PROVIDERS.find((p) => p.id === assignKeyFor)?.label ?? assignKeyFor}
-          count={rows?.filter((r) => r.provider === assignKeyFor).length ?? 0}
-          onClose={() => setAssignKeyFor(null)}
-          onAssigned={(applied) => {
-            setAssignKeyFor(null);
-            toastSuccess(S.models.groupKeyApplied(applied));
-            void load();
           }}
         />
       )}
@@ -4139,144 +4106,50 @@ function ModelDialog({
 // ---------------------------------------------------------------------------
 
 /**
- * Write the same API key to every model in a provider group (one account's key is usually valid
- * for all of that provider's models). The dialog keeps itself open on a refusal: the sentence
- * is about the key standing in this field and the button above it is the retry, so both stay
- * where the reader can see them (a toast used to carry the reason away six seconds later, with
- * the typed key already gone with the dialog).
+ * Write one API key to every model in a provider group (one account's key is usually valid for
+ * all of that provider's models). Two ways in, one dialog: type a key here, or pick one of the
+ * account's own global keys to copy — the value of a user key only lives on the server, so the
+ * request names the entry and the server writes the plaintext into the model config. The two
+ * are exclusive (a model holds ONE key): picking an entry clears the typed key and typing
+ * clears the pick.
+ *
+ * The dialog keeps itself open on a refusal — whether a typed key was refused or a copy was:
+ * the reason sits beside the choice it is about, and that choice (the field, or the list with
+ * the entry still picked) stays where the reader can act on it, with 确认 as the retry.
  */
 function GroupKeyDialog({
+  projectId,
   provider,
   count,
   detectedEnvKeys,
   onClose,
   onSubmit,
+  onAssigned,
 }: {
+  /** The Project whose models take the key; the user-key copy writes through it. */
+  projectId: string | null;
   provider: ModelProviderInfo;
   count: number;
   /** Env-fallback variables the server reported a value for (see detectedEnvKeys). */
   detectedEnvKeys: ReadonlySet<string>;
   onClose: () => void;
-  /** Writes the key onto the group: answers with the refusal to keep here, or null once written. */
+  /** Writes the typed key onto the group: answers with the refusal to keep here, or null once written. */
   onSubmit: (apiKey: string) => Promise<string | null>;
-}) {
-  const [key, setKey] = useState("");
-  const [busy, setBusy] = useState(false);
-  /** Why the last attempt was refused, kept beside the field that asked. */
-  const [refusal, setRefusal] = useState<string | null>(null);
-  const groupEnvKey = providerEnvFallbackKey(provider.id);
-  const submit = () => {
-    if (busy || !key.trim()) return;
-    setBusy(true);
-    // Any attempt makes the sentence about the last one stale, so it goes before this one can fail.
-    setRefusal(null);
-    void onSubmit(key.trim())
-      .then((reason) => {
-        // A written key closes the dialog from the page (it owns the rows); a refusal stays here.
-        if (reason !== null) setRefusal(reason);
-      })
-      .finally(() => setBusy(false));
-  };
-  return (
-    <Modal
-      open
-      title={S.models.groupApiKeyTitle(provider.label)}
-      onClose={() => (busy ? undefined : onClose())}
-      footer={
-        <>
-          <Button size="sm" onClick={onClose} disabled={busy}>
-            {S.common.cancel}
-          </Button>
-          <Button size="sm" variant="primary" disabled={busy || !key.trim()} onClick={submit}>
-            {S.common.confirm}
-          </Button>
-        </>
-      }
-    >
-      <div className="space-y-2">
-        {refusal !== null && (
-          // The form's own words: a refusal is about the key still standing in the field below.
-          <NoticeStrip tone="danger" role="alert" className="rounded-md border px-2.5 py-2 text-xs">
-            <span data-slot="body">{S.common.refused(refusal)}</span>
-          </NoticeStrip>
-        )}
-        <Input
-          size="sm"
-          label={S.models.apiKey}
-          required
-          type="password"
-          value={key}
-          onChange={(e) => setKey(e.target.value)}
-          className="font-mono"
-          autoComplete="off"
-          autoFocus
-          // Only promise the variable when this group's rows may fall back to it at all
-          // (providerEnvFallbackKey: never a gateway, custom, vLLM or user-defined group —
-          // the OpenAI key an Anthropic row proved set is not this gateway's key) AND the
-          // server reported a value for it: the group's variable name is always known,
-          // which says nothing about whether it is set.
-          placeholder={
-            groupEnvKey !== undefined && detectedEnvKeys.has(groupEnvKey)
-              ? S.models.apiKeyEnvHint(groupEnvKey)
-              : undefined
-          }
-        />
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          {S.models.groupApiKeyHint(count)}
-        </p>
-        {/* Default endpoint note (zhipu / moonshot): same wording as the single-model dialog's env fallback hint. */}
-        {S.models.providerEnvNotes[provider.id] && (
-          <p className="text-xs text-gray-400 dark:text-gray-500">
-            {S.models.providerEnvNotes[provider.id]}
-          </p>
-        )}
-        {provider.apiKeyUrl && (
-          <Link href={provider.apiKeyUrl} external variant="standalone" className="text-xs">
-            {S.models.getApiKey}
-          </Link>
-        )}
-      </div>
-    </Modal>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// Copy one of the account's global secrets onto a group as its API key
-// ---------------------------------------------------------------------------
-
-/**
- * The account's own user keys, offered one at a time (a model holds ONE key), plus the copy
- * itself. The list is a fresh read every time the dialog opens and is read-only: editing the
- * account's table is the account menu's dialog, and this one copies.
- *
- * The write is this dialog's own (POST ···/models/assign-user-key) rather than the page's
- * whole-table PUT, because the value never reaches the browser: the request names the entry and
- * the server takes the plaintext from the user vault and writes it into the model config. That is
- * also why the dialog, not the page, reports a refusal — nothing has changed when one comes back.
- */
-function AssignUserKeyDialog({
-  projectId,
-  provider,
-  providerLabel,
-  count,
-  onClose,
-  onAssigned,
-}: {
-  projectId: string;
-  /** The group's provider id — what the server writes the key onto. */
-  provider: string;
-  providerLabel: string;
-  /** How many models of the group take it (the count the copy reports). */
-  count: number;
-  onClose: () => void;
+  /** The user-key copy landed on this many models; the page closes the dialog and reloads. */
   onAssigned: (applied: number) => void;
 }) {
+  const [key, setKey] = useState("");
   const [entries, setEntries] = useState<VaultEntryInfo[] | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Why the last typed attempt was refused, kept beside the field that asked. */
+  const [refusal, setRefusal] = useState<string | null>(null);
+  /** Why the user-key read or copy failed, kept above the list it is about. */
+  const [error, setError] = useState<string | null>(null);
+  const groupEnvKey = providerEnvFallbackKey(provider.id);
 
   useEffect(() => {
+    if (projectId === null) return;
     let cancelled = false;
     void (async () => {
       try {
@@ -4289,43 +4162,60 @@ function AssignUserKeyDialog({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [projectId]);
 
   const confirm = async () => {
-    if (picked === null) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await api.assignUserKeyToModels(projectId, { provider, key: picked });
-      if (res.applied === 0) {
-        // Nothing was written, so nothing is reported as written: a group with no rows is the
-        // only way here, and it closes nothing.
-        setError(S.models.assignUserKeyMissing);
+    if (busy) return;
+    if (picked !== null) {
+      if (projectId === null) return;
+      setBusy(true);
+      setError(null);
+      try {
+        const res = await api.assignUserKeyToModels(projectId, {
+          provider: provider.id,
+          key: picked,
+        });
+        if (res.applied === 0) {
+          // Nothing was written, so nothing is reported as written: a group with no rows is the
+          // only way here, and it closes nothing.
+          setError(S.models.assignUserKeyMissing);
+          setBusy(false);
+          return;
+        }
+        onAssigned(res.applied);
+      } catch (e) {
+        setError(apiErrorText(e));
         setBusy(false);
-        return;
       }
-      onAssigned(res.applied);
-    } catch (e) {
-      setError(apiErrorText(e));
-      setBusy(false);
+      return;
     }
+    if (!key.trim()) return;
+    setBusy(true);
+    // Any attempt makes the sentence about the last one stale, so it goes before this one can fail.
+    setRefusal(null);
+    void onSubmit(key.trim())
+      .then((reason) => {
+        // A written key closes the dialog from the page (it owns the rows); a refusal stays here.
+        if (reason !== null) setRefusal(reason);
+      })
+      .finally(() => setBusy(false));
   };
 
   return (
     <Modal
       open
-      title={S.models.assignUserKeyTitle(providerLabel)}
-      onClose={onClose}
+      title={S.models.groupApiKeyTitle(provider.label)}
+      onClose={() => (busy ? undefined : onClose())}
       widthClass="sm:max-w-lg"
       footer={
         <>
-          <Button size="sm" onClick={onClose}>
+          <Button size="sm" onClick={onClose} disabled={busy}>
             {S.common.cancel}
           </Button>
           <Button
             size="sm"
             variant="primary"
-            disabled={busy || picked === null}
+            disabled={busy || (picked === null && !key.trim())}
             onClick={() => void confirm()}
           >
             {S.common.confirm}
@@ -4334,46 +4224,114 @@ function AssignUserKeyDialog({
       }
     >
       <div className="space-y-3">
-        <p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
-          {S.models.assignUserKeyHint(count)}
-        </p>
-        {/* The reason stands ABOVE what this dialog offers, never instead of it: a refused copy
-            writes nothing, leaves the entry picked and keeps 确认 as the retry, so replacing the
-            list would take away the choice that retry repeats — and every other entry one might
-            pick instead — at the very moment the person is deciding what to do about it. Only a
-            failed READ has nothing to list behind it, and that is what replaces the skeleton. */}
-        {error !== null && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
-        {entries === null ? (
-          error === null ? (
-            <SkeletonList rows={3} />
-          ) : null
-        ) : entries.length === 0 ? (
-          <EmptyState dashed title={S.models.assignUserKeyEmpty} />
-        ) : (
-          <div className="overflow-y-auto rounded-md border border-gray-200 dark:border-gray-800">
-            {entries.map((entry) => (
-              <div
-                key={entry.key}
-                className="flex items-center justify-between gap-3 border-b border-gray-100 px-3 py-2 last:border-b-0 dark:border-gray-800/60"
-              >
-                <Checkbox
-                  checked={picked === entry.key}
-                  // One key per model: picking a second replaces the first, the way a radio would.
-                  onChange={(on) => setPicked(on ? entry.key : null)}
-                  label={<span className="font-mono text-xs">{entry.key}</span>}
-                />
-                <span className="shrink-0 font-mono text-xs text-gray-500 dark:text-gray-400">
-                  {entry.valueMasked}
-                </span>
+        <div className="space-y-2">
+          {refusal !== null && (
+            // The form's own words: a refusal is about the key still standing in the field below.
+            <NoticeStrip
+              tone="danger"
+              role="alert"
+              className="rounded-md border px-2.5 py-2 text-xs"
+            >
+              <span data-slot="body">{S.common.refused(refusal)}</span>
+            </NoticeStrip>
+          )}
+          <Input
+            size="sm"
+            label={S.models.apiKey}
+            required
+            type="password"
+            value={key}
+            onChange={(e) => {
+              setKey(e.target.value);
+              // A model holds ONE key: typing starts a new value, so the picked entry lets go.
+              if (picked !== null) {
+                setPicked(null);
+                setError(null);
+              }
+            }}
+            className="font-mono"
+            autoComplete="off"
+            autoFocus
+            // Only promise the variable when this group's rows may fall back to it at all
+            // (providerEnvFallbackKey: never a gateway, custom, vLLM or user-defined group —
+            // the OpenAI key an Anthropic row proved set is not this gateway's key) AND the
+            // server reported a value for it: the group's variable name is always known,
+            // which says nothing about whether it is set.
+            placeholder={
+              groupEnvKey !== undefined && detectedEnvKeys.has(groupEnvKey)
+                ? S.models.apiKeyEnvHint(groupEnvKey)
+                : undefined
+            }
+          />
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            {S.models.groupApiKeyHint(count)}
+          </p>
+          {/* Default endpoint note (zhipu / moonshot): same wording as the single-model dialog's env fallback hint. */}
+          {S.models.providerEnvNotes[provider.id] && (
+            <p className="text-xs text-gray-400 dark:text-gray-500">
+              {S.models.providerEnvNotes[provider.id]}
+            </p>
+          )}
+          {provider.apiKeyUrl && (
+            <Link href={provider.apiKeyUrl} external variant="standalone" className="text-xs">
+              {S.models.getApiKey}
+            </Link>
+          )}
+        </div>
+        {projectId !== null && (
+          <div className="space-y-2 border-t border-gray-200 pt-3 dark:border-gray-800">
+            <p className="text-xs font-medium text-gray-700 dark:text-gray-300">
+              {S.models.assignUserKey}
+            </p>
+            <p className="text-xs leading-relaxed text-gray-500 dark:text-gray-400">
+              {S.models.assignUserKeyHint(count)}
+            </p>
+            {/* The reason stands ABOVE what this section offers, never instead of it: a refused copy
+                writes nothing, leaves the entry picked and keeps 确认 as the retry, so replacing the
+                list would take away the choice that retry repeats — and every other entry one might
+                pick instead — at the very moment the person is deciding what to do about it. Only a
+                failed READ has nothing to list behind it, and that is what replaces the skeleton. */}
+            {error !== null && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
+            {entries === null ? (
+              error === null ? (
+                <SkeletonList rows={3} />
+              ) : null
+            ) : entries.length === 0 ? (
+              <EmptyState dashed title={S.models.assignUserKeyEmpty} />
+            ) : (
+              <div className="overflow-y-auto rounded-md border border-gray-200 dark:border-gray-800">
+                {entries.map((entry) => (
+                  <div
+                    key={entry.key}
+                    className="flex items-center justify-between gap-3 border-b border-gray-100 px-3 py-2 last:border-b-0 dark:border-gray-800/60"
+                  >
+                    <Checkbox
+                      checked={picked === entry.key}
+                      // One key per model: picking a second replaces the first, the way a radio would;
+                      // picking one also clears whatever was typed, so only one source is in play.
+                      onChange={(on) => {
+                        setPicked(on ? entry.key : null);
+                        if (on) {
+                          setKey("");
+                          setRefusal(null);
+                        }
+                        setError(null);
+                      }}
+                      label={<span className="font-mono text-xs">{entry.key}</span>}
+                    />
+                    <span className="shrink-0 font-mono text-xs text-gray-500 dark:text-gray-400">
+                      {entry.valueMasked}
+                    </span>
+                  </div>
+                ))}
               </div>
-            ))}
+            )}
           </div>
         )}
       </div>
     </Modal>
   );
 }
-
 // ---------------------------------------------------------------------------
 // Authorize a new API key for a provider group
 // ---------------------------------------------------------------------------

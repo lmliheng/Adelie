@@ -6,11 +6,12 @@
  * The matrix, per group kind: the balance where the catalog declares one (TokenDance, DeepSeek)
  * and the group holds a key; Connect with its status on the three groups with a flow; the key
  * status on the hand-keyed groups — the same ones that carry Enter key, so every group but the
- * three flow groups and custom; Enter key and Assign a user key everywhere but custom (whose rows
- * each reach their own endpoint, so one key written across them is never right); the speed test
- * everywhere; Add model only where hand-added models are taken (custom, vLLM, user-defined); Delete
- * group only on a user-defined group. A member keeps the three read-only parts and nothing that
- * writes. A divider follows the balance wherever something comes after it.
+ * three flow groups and custom; Enter key everywhere but custom (whose rows each reach their own
+ * endpoint, so one key written across them is never right; the user-key copy lives inside that
+ * dialog, not beside it); the speed test everywhere; Add model only where hand-added models are
+ * taken (custom, vLLM, user-defined); Delete group only on a user-defined group. A member keeps
+ * the three read-only parts and nothing that writes. A divider follows the balance wherever
+ * something comes after it.
  */
 import { describe, expect, it } from "vitest";
 import { MODEL_PROVIDERS, providerInfo } from "@adelie/core/model-catalog";
@@ -37,38 +38,21 @@ const keyed = [{ credential: { apiKeyMasked: "sk-t…1234" } }, {}];
 const keyless = [{}, { credential: {} }];
 
 describe("the group header's actions, in order, by group kind", () => {
-  it("TokenDance: balance once a key is stored, Connect, Enter key, Assign a user key, speed test — no Add model", () => {
-    expect(owner("tokendance", true)).toEqual([
-      "balance",
-      "connect",
-      "groupKey",
-      "assignUserKey",
-      "speedTest",
-    ]);
+  it("TokenDance: balance once a key is stored, Connect, Enter key, speed test — no Add model", () => {
+    expect(owner("tokendance", true)).toEqual(["balance", "connect", "groupKey", "speedTest"]);
     // Without a key there is nothing to ask the vendor with.
-    expect(owner("tokendance", false)).toEqual([
-      "connect",
-      "groupKey",
-      "assignUserKey",
-      "speedTest",
-    ]);
+    expect(owner("tokendance", false)).toEqual(["connect", "groupKey", "speedTest"]);
   });
 
   it("Penguin Go and ModelScope connect; a connected Penguin Go also syncs its catalog", () => {
-    const tail = ["groupKey", "assignUserKey", "speedTest"];
+    const tail = ["groupKey", "speedTest"];
     expect(owner("penguin-go", false)).toEqual(["connect", ...tail]);
     expect(owner("penguin-go", true)).toEqual(["connect", "platformSync", ...tail]);
     expect(owner("modelscope", true)).toEqual(["connect", ...tail]);
   });
 
   it("DeepSeek shows its balance and connects nowhere; the other vendors and gateways read their key and test", () => {
-    expect(owner("deepseek", true)).toEqual([
-      "balance",
-      "keyStatus",
-      "groupKey",
-      "assignUserKey",
-      "speedTest",
-    ]);
+    expect(owner("deepseek", true)).toEqual(["balance", "keyStatus", "groupKey", "speedTest"]);
     for (const id of [
       "openrouter",
       "siliconflow",
@@ -77,25 +61,18 @@ describe("the group header's actions, in order, by group kind", () => {
       "openai",
       "google",
     ]) {
-      expect(owner(id, true), id).toEqual(["keyStatus", "groupKey", "assignUserKey", "speedTest"]);
+      expect(owner(id, true), id).toEqual(["keyStatus", "groupKey", "speedTest"]);
     }
   });
 
   it("vLLM, custom and user-defined groups take hand-added models; only a user-defined group deletes", () => {
-    expect(owner("vllm")).toEqual([
-      "keyStatus",
-      "groupKey",
-      "assignUserKey",
-      "speedTest",
-      "addModel",
-    ]);
-    // Custom's rows each reach their own endpoint: no key written across them, by either action,
-    // and so no group key for a status to be about.
+    expect(owner("vllm")).toEqual(["keyStatus", "groupKey", "speedTest", "addModel"]);
+    // Custom's rows each reach their own endpoint: no key written across them, and so no group
+    // key for a status to be about.
     expect(owner("custom")).toEqual(["speedTest", "addModel"]);
     expect(owner("my-own-group")).toEqual([
       "keyStatus",
       "groupKey",
-      "assignUserKey",
       "speedTest",
       "addModel",
       "deleteGroup",
@@ -123,16 +100,10 @@ describe("the group header's actions, in order, by group kind", () => {
       "balance",
       "keyStatus",
       "groupKey",
-      "assignUserKey",
       "speedTest",
     ]);
     // Only where the catalog declares a balance at all.
-    expect(owner("openrouter", false, true)).toEqual([
-      "keyStatus",
-      "groupKey",
-      "assignUserKey",
-      "speedTest",
-    ]);
+    expect(owner("openrouter", false, true)).toEqual(["keyStatus", "groupKey", "speedTest"]);
   });
 });
 
@@ -143,7 +114,6 @@ describe("a key lent by the server's environment", () => {
       "balance",
       "keyStatus",
       "groupKey",
-      "assignUserKey",
       "speedTest",
     ]);
     expect(groupHeaderActions(group("deepseek"), { ...facts, isOwner: false })).toEqual([

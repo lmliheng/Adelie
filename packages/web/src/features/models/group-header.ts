@@ -5,8 +5,8 @@
  * The actions stand in a fixed order: the balance (where the catalog declares one), then a
  * divider, Connect with its status (groups whose key comes from an authorization flow), the key
  * status (groups whose key is written by hand instead), Sync (a connected Penguin Go), Enter key,
- * Assign a user key, the speed test, Add model (groups that take hand-added models), Delete group
- * (user-defined groups). A member sees what they can read — the balance, the connection status and
+ * the speed test, Add model (groups that take hand-added models), Delete group (user-defined
+ * groups). A member sees what they can read — the balance, the connection status and
  * the key status, without their buttons; every action that writes is the owner's.
  *
  * Exactly one of the two status readings belongs to a group: a key comes through a flow or it is
@@ -38,7 +38,6 @@ export type GroupHeaderAction =
   | "keyStatus"
   | "platformSync"
   | "groupKey"
-  | "assignUserKey"
   | "speedTest"
   | "addModel"
   | "deleteGroup";
@@ -136,8 +135,6 @@ export function groupHeaderActions(
   if (provider.id === PENGUIN_GO_PROVIDER_ID && keyStored) actions.push("platformSync");
   // Custom's rows each reach their own endpoint, so one key written across them is never right.
   if (provider.id !== "custom") actions.push("groupKey");
-  // Same gate and same reason: what is copied is one key, and this group's models would share it.
-  if (provider.id !== "custom") actions.push("assignUserKey");
   actions.push("speedTest");
   if (isAddableGroup(provider.id)) actions.push("addModel");
   // A built-in group is catalog identity; a user-defined one exists only through its rows.

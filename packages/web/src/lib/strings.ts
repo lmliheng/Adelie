@@ -3066,16 +3066,16 @@ export const zh = {
       `确定删除「${name}」？该模型的配置与 API key 将一并移除。`,
     groupApiKey: "填写密钥",
     groupApiKeyTitle: (label: string): string => `为「${label}」统一配置 API key`,
-    groupApiKeyHint: (n: number): string => `将写入该分组下全部 ${n} 个模型；留空不改动。`,
+    groupApiKeyHint: (n: number): string =>
+      `将写入该分组下全部 ${n} 个模型；填一条密钥，或在下面选一条用户密钥。`,
     getApiKey: "前往密钥管理",
     /**
-     * Copying one of the account's own global secrets onto a group as its API key (the group
-     * header's action beside 填写密钥). The value never comes back from the server, so the person
+     * Copying one of the account's own global secrets onto a group as its API key — the lower
+     * section of the 填写密钥 dialog. The value never comes back from the server, so the person
      * picks an ENTRY and the server performs the copy — the copy wording matches the Agent vault's
      * own assign dialog, because it is the same kind of operation.
      */
     assignUserKey: "从用户密钥分配",
-    assignUserKeyTitle: (label: string): string => `给「${label}」分配一条全局密钥`,
     assignUserKeyHint: (n: number): string =>
       `选一条你的全局密钥，拷贝给该分组下全部 ${n} 个模型作为 API key；之后全局那条改了，要重新分配才会同步。`,
     assignUserKeyEmpty:
