@@ -1,6 +1,6 @@
 {
   "name": "@adelie/cli",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "Adelie CLI: interactive REPL and single-task runner over @adelie/core.",
   "license": "Apache-2.0",
