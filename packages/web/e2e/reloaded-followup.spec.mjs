@@ -84,36 +84,26 @@ test("a stale steer response after reload queues the follow-up instead of strand
   // follow-up auto-starts. The picker is only disabled while a send is in flight, so it is
   // editable here; the pick is per-turn and does not write through to the Agent config.
   //
-  // This conversation already has history, so the mid-chat switch guard (#310) stages the
-  // pick behind its dialog instead of applying it. Cancel first: the guard must leave the
-  // displayed level exactly where it was, never half-applied.
-  // The trigger carries the plain Chinese name ("中"); only the menu rows annotate it with the
-  // wire value ("高 (high)"), which is why the two are matched differently here.
+  // This conversation already has history, so the pick also raises the brief one-second notice
+  // about the prompt cache (#310) — the pick itself applies at once, with no dialog to confirm.
+  // The trigger carries the plain Chinese name ("中"); the stop's accessible name annotates it
+  // with the wire value ("高 (high)"), which is why the two are matched differently here.
   const thinkingBtn = page.getByRole("button", { name: "思考等级" });
   await expect(thinkingBtn).toContainText("中");
   await expect(thinkingBtn).not.toContainText("medium");
-  await thinkingBtn.click();
-  await page.getByRole("button", { name: "高 (high)", exact: true }).click();
-  // The dialog's title is its accessible name, not body text — assert on its choices.
-  await expect(page.getByRole("button", { name: "仍要切换", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "压缩后切换", exact: true })).toBeDisabled();
-  await page.getByRole("button", { name: "取消", exact: true }).click();
-  await expect(thinkingBtn).toContainText("中");
-
-  // Now switch for real: a compaction cannot start while the task runs, so "压缩后切换" is
-  // disabled here and "仍要切换" is the applying choice. The pick PINS the loaded Session
-  // (PATCH /sessions { thinkingLevel }) — the level is no longer a per-task field, so the
-  // follow-up below must not carry it and the pin is what makes it stick.
-  await thinkingBtn.click();
-  await page.getByRole("button", { name: "高 (high)", exact: true }).click();
   const pinned = page.waitForResponse(
     (r) =>
       r.request().method() === "PATCH" &&
       new URL(r.url()).pathname === `/api/sessions/${sessionId}`,
   );
-  await page.getByRole("button", { name: "仍要切换", exact: true }).click();
+  await thinkingBtn.click();
+  await page.getByRole("button", { name: "高 (high)", exact: true }).click();
   expect((await pinned).request().postDataJSON()).toMatchObject({ thinkingLevel: "high" });
   await expect(thinkingBtn).toContainText("高");
+  // A passing toast says what the switch costs; it leaves on its own after a second.
+  const notices = page.getByRole("region", { name: "通知" });
+  await expect(notices).toContainText("已切换为「高」");
+  await expect(notices).not.toContainText("已切换为「高」", { timeout: 5_000 });
 
   await composer.fill("hello after reload");
   const followUpPost = page.waitForResponse((response) =>

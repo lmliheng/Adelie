@@ -14,11 +14,9 @@
  *   display-only "none" row when the stored config holds one.
  * - The provider's prefix cache is at risk once there is history, unless the transcript ends in
  *   a successful compaction.
- * - A mid-chat pick asks for confirmation only when history exists and the pick differs from
- *   the displayed level (or that level is unknown), never right after a successful compaction.
- * - After "compact, then switch", the wait settles on the compaction started by that choice
- *   (completed, failed or still running), and the pick is applied once it settles, even when
- *   the compaction failed or never started.
+ * - A mid-chat pick applies at once and raises its brief notice only when history exists and
+ *   the pick differs from the displayed level (or that level is unknown), never right after a
+ *   successful compaction.
  * - The in-session picker follows the Agent config until a level is pinned on the Session.
  */
 import { describe, expect, it } from "vitest";
@@ -28,11 +26,8 @@ import { zh } from "../src/lib/strings";
 import {
   SELECTABLE_THINKING_LEVELS,
   THINKING_LEVELS,
-  compactionSettledSince,
-  compactionTally,
   effectiveThinkingLevel,
-  heldThinkingSwitch,
-  needsThinkingSwitchConfirm,
+  midChatThinkingNotice,
   prefixCacheAtRisk,
   sessionThinkingLevel,
   thinkingLevelLabel,
@@ -211,138 +206,28 @@ describe("prefixCacheAtRisk (issue #310 — provider prefix cache over the exist
   });
 });
 
-describe("needsThinkingSwitchConfirm (mid-chat switch guard for the session picker)", () => {
+describe("midChatThinkingNotice (brief cache notice for a mid-chat pick)", () => {
   const history = [user, reply, stats];
 
-  it("no dialog on a brand-new/empty session — the initial selection is free", () => {
-    expect(needsThinkingSwitchConfirm([], "medium", "high")).toBe(false);
-    expect(needsThinkingSwitchConfirm([], "", "high")).toBe(false);
+  it("no notice on a brand-new/empty session — the initial selection is free", () => {
+    expect(midChatThinkingNotice([], "medium", "high")).toBe(false);
+    expect(midChatThinkingNotice([], "", "high")).toBe(false);
   });
 
-  it("dialog when history exists and the pick differs from the displayed level", () => {
-    expect(needsThinkingSwitchConfirm(history, "medium", "high")).toBe(true);
+  it("a notice when history exists and the pick differs from the displayed level", () => {
+    expect(midChatThinkingNotice(history, "medium", "high")).toBe(true);
   });
 
-  it("re-picking the displayed level only pins it — never a dialog, history or not", () => {
-    expect(needsThinkingSwitchConfirm(history, "high", "high")).toBe(false);
+  it("re-picking the displayed level only pins it — never a notice, history or not", () => {
+    expect(midChatThinkingNotice(history, "high", "high")).toBe(false);
   });
 
   it("unknown displayed level ('' — config unset/still loading) with history: warn rather than silently invalidate", () => {
-    expect(needsThinkingSwitchConfirm(history, "", "medium")).toBe(true);
+    expect(midChatThinkingNotice(history, "", "medium")).toBe(true);
   });
 
-  it("no dialog right after a successful compaction (the advised flow: /compact, then switch)", () => {
-    expect(needsThinkingSwitchConfirm([...history, compactionDone], "medium", "high")).toBe(false);
-  });
-});
-
-describe("compactionSettledSince (has the compaction we started finished?)", () => {
-  const history = [user, reply, stats];
-  /** The tally taken when the user picks "compact, then switch". */
-  const at = (items: ThinkingSwitchItem[]) => compactionTally(items);
-
-  it("counts settled compactions and their completed subset (a running one is not settled yet)", () => {
-    expect(compactionTally([])).toEqual({ settled: 0, completed: 0 });
-    expect(compactionTally([user, reply])).toEqual({ settled: 0, completed: 0 });
-    expect(compactionTally([user, compactionRunning])).toEqual({ settled: 0, completed: 0 });
-    expect(compactionTally([user, compactionFailed, reply, compactionDone])).toEqual({
-      settled: 2,
-      completed: 1,
-    });
-  });
-
-  it("pending while the compaction is still running", () => {
-    const baseline = at(history);
-    expect(compactionSettledSince(history, baseline)).toBe("pending");
-    expect(compactionSettledSince([...history, compactionRunning], baseline)).toBe("pending");
-  });
-
-  it("completed once one finishes", () => {
-    const baseline = at(history);
-    expect(compactionSettledSince([...history, compactionDone], baseline)).toBe("completed");
-  });
-
-  it("failed when one ends without completing (failed / aborted)", () => {
-    const baseline = at(history);
-    expect(compactionSettledSince([...history, compactionFailed], baseline)).toBe("failed");
-    expect(
-      compactionSettledSince(
-        [...history, { kind: "compaction", running: false, status: "aborted" }],
-        baseline,
-      ),
-    ).toBe("failed");
-  });
-
-  it("compactions already on record when the choice was made don't settle the wait", () => {
-    // A failed compaction sitting in the transcript is exactly why the dialog opened
-    // (prefixCacheAtRisk stays true) — it must not be read as "our compaction failed".
-    const before = [...history, compactionFailed];
-    const baseline = at(before);
-    expect(compactionSettledSince(before, baseline)).toBe("pending");
-    expect(compactionSettledSince([...before, compactionDone], baseline)).toBe("completed");
-  });
-
-  it("a failed retry after our compaction completed still reads as completed", () => {
-    const baseline = at(history);
-    expect(compactionSettledSince([...history, compactionDone, compactionFailed], baseline)).toBe(
-      "completed",
-    );
-  });
-
-  it("items appended after the completed compaction (e.g. a queued follow-up) don't hide it", () => {
-    const baseline = at(history);
-    expect(compactionSettledSince([...history, compactionDone, user, reply], baseline)).toBe(
-      "completed",
-    );
-  });
-});
-
-describe("heldThinkingSwitch (releasing the pick behind 'compact, then switch')", () => {
-  const history = [user, reply, stats];
-  const compacting = {
-    phase: "compacting",
-    level: "high",
-    baseline: compactionTally(history),
-  } as const;
-
-  it("waits while the dialog is open", () => {
-    expect(heldThinkingSwitch({ phase: "ask", level: "high" }, history)).toEqual({ act: "wait" });
-  });
-
-  it("waits while the compaction is still running", () => {
-    expect(heldThinkingSwitch(compacting, [...history, compactionRunning])).toEqual({
-      act: "wait",
-    });
-  });
-
-  it("applies the pick after a completed compaction, announcing the cheap path", () => {
-    expect(heldThinkingSwitch(compacting, [...history, compactionDone])).toEqual({
-      act: "apply",
-      level: "high",
-      notice: "compacted",
-    });
-  });
-
-  it("STILL applies the pick when the compaction failed — the user asked to switch", () => {
-    expect(heldThinkingSwitch(compacting, [...history, compactionFailed])).toEqual({
-      act: "apply",
-      level: "high",
-      notice: "compaction-failed",
-    });
-    expect(
-      heldThinkingSwitch(compacting, [
-        ...history,
-        { kind: "compaction", running: false, status: "aborted" },
-      ]),
-    ).toEqual({ act: "apply", level: "high", notice: "compaction-failed" });
-  });
-
-  it("waits while the card still shows the reason its compaction could not start", () => {
-    // A "compact, then switch" the server refused keeps the card open on the same pick: nothing was
-    // compacted, so nothing may be released behind it either — no compaction can now settle.
-    expect(
-      heldThinkingSwitch({ phase: "ask", level: "low", refusal: "nothing to compact" }, history),
-    ).toEqual({ act: "wait" });
+  it("no notice right after a successful compaction (/compact, then switch)", () => {
+    expect(midChatThinkingNotice([...history, compactionDone], "medium", "high")).toBe(false);
   });
 });
 

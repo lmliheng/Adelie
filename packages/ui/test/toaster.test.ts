@@ -54,6 +54,16 @@ describe("the toast store", () => {
     expect(items()).toEqual([]);
   });
 
+  it("lets a caller shorten a toast's stay (the mid-chat level notice shows for 1 s)", () => {
+    toastInfo("Switched mid-chat", 1000);
+    vi.advanceTimersByTime(999);
+    expect(items()[0]?.leaving).toBeUndefined();
+    vi.advanceTimersByTime(1);
+    expect(items()[0]?.leaving).toBe(true);
+    vi.advanceTimersByTime(160);
+    expect(items()).toEqual([]);
+  });
+
   it("keeps what needs reading longer: info 4 s, an advisory and an error 6 s", () => {
     toastInfo("Already up to date");
     toastAttention("Saved, but 2 fields were truncated");

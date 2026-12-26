@@ -19,9 +19,9 @@
  * legacy config or trace that carries it still displays via the label table below.
  *
  * The name comes in two variants, split by surface: `S.chat.thinkingLevelNames` is the plain
- * tier name and belongs on anything DISPLAYING a settled level (trigger, tooltip, switch
- * dialog, toasts, the Project read-only row), while `S.chat.thinkingLevelMenuName` composes
- * the dropdown-row variant that also names the wire value being picked. Only zh actually
+ * tier name and belongs on anything DISPLAYING a settled level (trigger, tooltip, toasts,
+ * the Project read-only row), while `S.chat.thinkingLevelMenuName` composes the stop's
+ * annotated variant that also names the wire value being picked. Only zh actually
  * differs between the two — an English name already is its wire value.
  */
 
@@ -192,119 +192,20 @@ export function prefixCacheAtRisk(items: ReadonlyArray<ThinkingSwitchItem>): boo
 }
 
 /**
- * Gate for the ACTIVE-SESSION picker's pick (the draft picker never confirms — there is no
- * session, so no provider cache yet): true = stage the pick behind the confirm dialog
- * instead of applying it.
+ * Whether an ACTIVE-SESSION pick should raise the brief "this lowers the prompt cache" notice
+ * (the draft picker never warns — there is no session, so no provider cache yet). The pick
+ * itself always applies at once.
  *
  * `currentLevel` is the level the picker currently DISPLAYS (the user's session pick, else
  * the Agent config's level; "" = unknown — config unset or still loading). Re-picking the
  * displayed level changes nothing provider-visible (it merely pins the level for the
- * session), so it never confirms; an unknown current level confirms whenever history is at
- * risk — a needless dialog costs one click, a silently invalidated prefix cache costs real
- * money.
+ * session), so it never warns; an unknown current level warns whenever history is at risk.
  */
-export function needsThinkingSwitchConfirm(
+export function midChatThinkingNotice(
   items: ReadonlyArray<ThinkingSwitchItem>,
   currentLevel: string,
   nextLevel: string,
 ): boolean {
   if (currentLevel !== "" && nextLevel === currentLevel) return false;
   return prefixCacheAtRisk(items);
-}
-
-/**
- * Settled compaction attempts visible in the transcript, and how many of them completed.
- * Snapshotted when the user picks "compact, then switch" so the wait below can tell OUR
- * compaction's outcome from the ones that were already on record.
- */
-export interface CompactionTally {
-  settled: number;
-  completed: number;
-}
-
-/** Counts settled (not still running) compaction items and the completed subset. */
-export function compactionTally(items: ReadonlyArray<ThinkingSwitchItem>): CompactionTally {
-  let settled = 0;
-  let completed = 0;
-  for (const item of items) {
-    if (item.kind !== "compaction" || item.running === true) continue;
-    settled++;
-    if (item.status === "completed") completed++;
-  }
-  return { settled, completed };
-}
-
-/**
- * The dialog's "compact, then switch" choice, held while the compaction runs.
- *
- * `POST /compact` answers **202** — it only starts the compaction, whose outcome arrives
- * later over the stream — so the pick cannot be applied on the request promise. It is held
- * here until compactionSettledSince below reports the compaction over.
- *
- * The pick is applied either way once that happens (a failed compaction is reported, not
- * silently swallowed): holding it is about ORDER, not about a veto — a level applied while
- * the compaction is still running would ride on anything sent in between (a queued
- * follow-up auto-starts the moment the session goes idle) and invalidate the very cache
- * the compaction is there to shrink.
- */
-export type StagedThinkingSwitch =
-  /**
-   * The dialog is open on this pick. `refusal` is the card's answer to a "compact, then switch"
-   * press whose compaction could not be started: the card stays open on the same pick (nothing
-   * was switched), and the sentence says why under its own question.
-   */
-  | { phase: "ask"; level: string; refusal?: string }
-  /** A compaction was started; the pick lands when it settles (see compactionSettledSince). */
-  | { phase: "compacting"; level: string; baseline: CompactionTally };
-
-/**
- * Whether a compaction has finished since the tally was taken, and how it ended:
- * - `"completed"` — one completed: the provider context is now the short summary. Reported
- *   even if items were appended after it (a queued follow-up may have started), because the
- *   compaction the user asked for did happen.
- * - `"failed"` — one settled without completing (failed / aborted): the old context is still
- *   in effect, and the caller says so while still applying the pick.
- * - `"pending"` — nothing has settled yet, keep waiting.
- *
- * Counting rather than matching item ids keeps this correct across a stream reconnect
- * (history is rebuilt and ids restart); the worst case is a stalled `"pending"`.
- */
-export function compactionSettledSince(
-  items: ReadonlyArray<ThinkingSwitchItem>,
-  baseline: CompactionTally,
-): "pending" | "completed" | "failed" {
-  const now = compactionTally(items);
-  if (now.completed > baseline.completed) return "completed";
-  if (now.settled > baseline.settled) return "failed";
-  return "pending";
-}
-
-/**
- * What the page owes a staged switch right now — the whole decision, so the rule stays
- * testable instead of living in an effect:
- * - `"wait"` — the dialog is still open, or the compaction is still running.
- * - `"apply"` with a notice — release the pick. **The pick is applied whichever way the
- *   compaction ended**: a failed one only means the context was not rewritten (so the
- *   switch does cost cache hits), never that the user's choice is dropped.
- *   - `"compacted"`: the compaction completed, the cheap path worked out;
- *   - `"compaction-failed"`: it ended without completing — say so alongside the switch.
- *
- * A compaction that never STARTS is not on this path at all: the card keeps its question open
- * with the reason under it (StagedThinkingSwitch's `ask.refusal`), because nothing was done yet.
- */
-export type HeldThinkingSwitch =
-  { act: "wait" } | { act: "apply"; level: string; notice: "compacted" | "compaction-failed" };
-
-export function heldThinkingSwitch(
-  staged: StagedThinkingSwitch,
-  items: ReadonlyArray<ThinkingSwitchItem>,
-): HeldThinkingSwitch {
-  if (staged.phase === "ask") return { act: "wait" };
-  const outcome = compactionSettledSince(items, staged.baseline);
-  if (outcome === "pending") return { act: "wait" };
-  return {
-    act: "apply",
-    level: staged.level,
-    notice: outcome === "completed" ? "compacted" : "compaction-failed",
-  };
 }

@@ -4006,19 +4006,11 @@ export const en: Strings = {
     } as Readonly<Record<string, string>>,
     /** The level card's top-right button: back to the built-in "medium" tier. */
     thinkingLevelReset: "Restore default",
-    thinkingSwitchTitle: "Switch thinking level",
-    thinkingSwitchBody: (to: string): string =>
-      `Switch the thinking level to "${to}"? Switching mid-conversation lowers the prompt-cache hit rate and raises cost; compacting the context first is cheaper.`,
+    /** Shown under the model switch dialog's body when the session isn't idle. */
     thinkingSwitchBusyHint: "This conversation is still working — compaction has to wait for it.",
-    thinkingSwitchCompactFirst: "Compact, then switch",
-    thinkingSwitchConfirm: "Switch anyway",
-    thinkingSwitchCompacting: "Compacting the context — the thinking level switches when it ends.",
-    thinkingSwitchApplied: (to: string): string =>
-      `Context compacted; thinking level switched to "${to}".`,
-    thinkingSwitchCompactFailed:
-      "The compaction did not finish; the thinking level was switched anyway.",
-    thinkingSwitchCompactRefused: (still: string, reason: string): string =>
-      `Could not compact the context first — the thinking level is still "${still}": ${reason}`,
+    /** The brief notice over a mid-chat level change: it applies at once, the notice shows for a second. */
+    thinkingSwitchNotice: (to: string): string =>
+      `Switched to "${to}" — mid-chat switches lower the prompt-cache hit rate and raise cost.`,
     modelSwitchInSessionTitle: "Switch model",
     modelSwitchInSessionConfirm: "Compact and switch",
     /** Confirm label when the transcript is empty: nothing to compact, so it only switches. */

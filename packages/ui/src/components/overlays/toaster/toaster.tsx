@@ -80,17 +80,22 @@ function dismiss(id: number): void {
   }, LEAVE_MS);
 }
 
-function push(kind: ToastKind, text: string): void {
+function push(kind: ToastKind, text: string, durationMs?: number): void {
   if (!text) return;
   const id = nextId++;
   toastStore.setState((s) => ({ items: [...s.items, { id, kind, text }] }));
-  setTimeout(() => dismiss(id), DURATION[kind]);
+  setTimeout(() => dismiss(id), durationMs ?? DURATION[kind]);
 }
 
-export const toastSuccess = (text: string): void => push("success", text);
-export const toastError = (text: string): void => push("error", text);
-export const toastInfo = (text: string): void => push("info", text);
-export const toastAttention = (text: string): void => push("attention", text);
+/** `durationMs` overrides the kind's usual stay — for a notice that should pass through and go. */
+export const toastSuccess = (text: string, durationMs?: number): void =>
+  push("success", text, durationMs);
+export const toastError = (text: string, durationMs?: number): void =>
+  push("error", text, durationMs);
+export const toastInfo = (text: string, durationMs?: number): void =>
+  push("info", text, durationMs);
+export const toastAttention = (text: string, durationMs?: number): void =>
+  push("attention", text, durationMs);
 
 /** The stack as it is drawn, without the portal: what `Toaster` renders into the body. */
 export function ToastStack({

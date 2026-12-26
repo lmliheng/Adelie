@@ -129,15 +129,8 @@ import { SEEDREAM_SKILL, replyImageActionBuilder } from "../../lib/image-actions
 import { onPluginConfigSaved } from "../../lib/plugin-config-event";
 import { approvalModeChoices } from "./approval-mode";
 import type { ComposerReference } from "../../lib/workspace-tree";
-import {
-  compactionTally,
-  heldThinkingSwitch,
-  needsThinkingSwitchConfirm,
-  sessionThinkingLevel,
-  thinkingLevelLabel,
-} from "./thinking-level";
-import type { StagedThinkingSwitch } from "./thinking-level";
-import { compactBeforeSwitchRefused, thinkingLevelRefused } from "./thinking-level-refusal";
+import { midChatThinkingNotice, sessionThinkingLevel, thinkingLevelLabel } from "./thinking-level";
+import { thinkingLevelRefused } from "./thinking-level-refusal";
 import { permissionRefused } from "./permission-refusal";
 import { approvalAnswerRefused } from "./approval-refusal";
 import type { ApprovalAnswer } from "./approval-refusal";
@@ -414,14 +407,6 @@ export function ChatPage() {
     cacheWrite: number;
     output: number;
   } | null>(null);
-  // A mid-chat thinking-level pick staged behind the confirm dialog (issue #310): some
-  // providers key their prompt PREFIX on the thinking level, so switching with history in
-  // place invalidates the provider's prefix cache and the next request re-bills the whole
-  // history as uncached input. The pick is only applied on an explicit choice; null = no
-  // dialog, "ask" = dialog open, "compacting" = the user chose "compact, then switch" and
-  // the pick is held until the compaction completes. Logic in thinking-level.ts
-  // (needsThinkingSwitchConfirm / thinkingSwitchAfterCompaction).
-  const [thinkingSwitch, setThinkingSwitch] = useState<StagedThinkingSwitch | null>(null);
   // A pick in the session toolbar's model picker, waiting on its confirm dialog (null = no
   // dialog). `shape` is what the switch will do to the context — compact it first, switch an
   // empty conversation at once, or continue from a summary already held — so the dialog and
@@ -1129,17 +1114,14 @@ export function ChatPage() {
   // create the same path, so its summary must re-check instead of inheriting stale false state.
   const statCacheRef = useRef(new Map<string, true | Promise<boolean>>());
 
-  // Session switch: resets the usage-fetch marker, the file-card existence cache, any
-  // thinking-level switch staged behind its dialog (per-session UI state — a compaction
-  // that self-heals to a new session id routes through here too and drops the held pick),
-  // a model switch waiting behind its own dialog (it was asked of the conversation left),
-  // and the popover's per-session data (process list / token buckets),
-  // avoiding stale data from the previous Session (the panel jump commands reset in their
-  // own effect above, and the cost hold re-keys itself inside advanceCostStat). The thinking level itself needs no reset — it is read off the
-  // selected Session row, so it changes with the session by construction.
+  // Session switch: resets the usage-fetch marker, the file-card existence cache, a model
+  // switch waiting behind its own dialog (it was asked of the conversation left), and the
+  // popover's per-session data (process list / token buckets), avoiding stale data from the
+  // previous Session (the panel jump commands reset in their own effect above, and the cost
+  // hold re-keys itself inside advanceCostStat). The thinking level itself needs no reset —
+  // it is read off the selected Session row, so it changes with the session by construction.
   useEffect(() => {
     usageAppliedRef.current = null;
-    setThinkingSwitch(null);
     setModelSwitchAsk(null);
     statCacheRef.current = new Map();
     setProcesses([]);
@@ -1852,8 +1834,8 @@ export function ChatPage() {
 
   // Pins a picked level on the Session so it outlives this tab: PATCH, then swap the
   // returned row into the session store (the picker reads it back from there); it applies
-  // from the next LLM request (a pick mid-chat reaches here through the confirm dialog, which
-  // offers to compact first). Modeled on onChangePermission: a failed write leaves the level as
+  // from the next LLM request (a pick mid-chat applies at once and raises a one-second
+  // notice about the prompt cache). Modeled on onChangePermission: a failed write leaves the level as
   // it was and the composer keeps the sentence saying why (7.95) — the picker itself reads the
   // store, so a toast would be the only trace of a press that changed nothing.
   const [thinkingRefusal, setThinkingRefusal] = useState<{
@@ -2010,14 +1992,12 @@ export function ChatPage() {
   }, [selectedId, replace]);
 
   // Starts a context compaction — the single path to the server for it (the composer's
-  // /compact command and the thinking-switch dialog's "compact, then switch" both come
-  // through here). Returns whether the request was ACCEPTED: the endpoint answers 202 and
-  // the compaction itself runs asynchronously, so a true here means "started", not
-  // "finished" — the outcome only shows up on the stream (see the staged-switch watcher).
-  // false means the server refused it (409 while a task runs / nothing to compact / …) and
-  // the reason has been reported: `onRefused` where the caller has a slot for it — the
-  // /compact command draws it above the card (compactionRefusalLine), the switch dialog draws
-  // it inside its own card (compactBeforeSwitchRefused) — a toast otherwise.
+  // /compact command comes through here). Returns whether the request was ACCEPTED: the
+  // endpoint answers 202 and the compaction itself runs asynchronously, so a true here means
+  // "started", not "finished" — the outcome only shows up on the stream. false means the
+  // server refused it (409 while a task runs / nothing to compact / …) and the reason has been
+  // reported: `onRefused` where the caller has a slot for it — the /compact command draws it
+  // above the card (compactionRefusalLine) — a toast otherwise.
   const runCompaction = useCallback(
     async (onRefused?: (err: unknown) => void): Promise<boolean> => {
       if (!selected) return false;
@@ -2046,101 +2026,32 @@ export function ChatPage() {
     await runCompaction((e) => setSendRefusal(compactionRefusalLine(sessionId, e)));
   }, [selected, runCompaction]);
 
-  // Session picker pick: pinned directly while it cannot hurt (empty transcript, a re-pick
-  // of the displayed level, or right after a successful compaction), staged behind the
-  // confirm dialog otherwise — switching the level mid-chat costs prompt-cache hits over
-  // the whole history (issue #310), so the dialog offers compact-then-switch (recommended),
-  // switch anyway, or cancel. The transcript is always loaded when the picker is clickable
-  // (the composer only mounts once history load settles), so the live tail items are
-  // authoritative here.
+  // Session picker pick: the pick applies at once (pinned on the Session through PATCH).
+  // Switching the level mid-chat costs prompt-cache hits over the whole history (issue #310),
+  // so a pick that changes the level with history in place also raises a one-second notice —
+  // a passing word, never a dialog that blocks the pick. The transcript is always loaded when
+  // the picker is clickable (the composer only mounts once history load settles), so the
+  // live tail items are authoritative here.
   const onPickTurnThinkingLevel = useCallback(
     (level: string) => {
       if (
-        needsThinkingSwitchConfirm(
+        midChatThinkingNotice(
           stream.model.items,
           sessionThinkingLevel(turnThinkingLevel, agentThinkingLevel),
           level,
         )
       ) {
-        setThinkingSwitch({ phase: "ask", level });
-      } else {
-        applyTurnThinkingLevel(level);
+        toastInfo(
+          S.chat.thinkingSwitchNotice(
+            thinkingLevelLabel(S.chat.thinkingLevelNames, level) ?? level,
+          ),
+          1000,
+        );
       }
+      applyTurnThinkingLevel(level);
     },
     [stream.model, turnThinkingLevel, agentThinkingLevel, applyTurnThinkingLevel],
   );
-
-  // Dialog choice 1 (recommended): compact first, then switch. The compaction is only
-  // STARTED here — POST /compact answers 202 — so the pick is held with a tally of the
-  // compactions already on record, and the watcher below releases it once a new one ends
-  // (either way it ends). Compaction cannot be started (nor queued) while the session is
-  // busy, so the dialog disables this choice unless idle; the guard here is the same rule.
-  // A compaction the server refuses (nothing to compact, no compaction configured, …) did
-  // nothing at all: no compaction will ever settle, and the level is still the one on screen.
-  // The card therefore stays open on the same pick with the reason under its own question, so
-  // the reader can choose "switch anyway" knowing what it costs — the press asked for two
-  // things and only one of them failed.
-  const compactThenThinkingSwitch = useCallback(() => {
-    if (thinkingSwitch === null || stream.taskState !== "idle") return;
-    const staged: StagedThinkingSwitch = {
-      phase: "compacting",
-      level: thinkingSwitch.level,
-      baseline: compactionTally(stream.model.items),
-    };
-    // The level the card's sentence names: the one the trigger and the transcript still show —
-    // nothing was switched, and nothing will be unless the reader presses "switch anyway".
-    const displayed = sessionThinkingLevel(turnThinkingLevel, agentThinkingLevel);
-    const current = thinkingLevelLabel(S.chat.thinkingLevelNames, displayed) ?? displayed;
-    setThinkingSwitch(staged);
-    void runCompaction((e) => {
-      setThinkingSwitch((cur) =>
-        cur === staged
-          ? { phase: "ask", level: staged.level, refusal: compactBeforeSwitchRefused(current, e) }
-          : cur,
-      );
-    }).then((ok) => {
-      // Started: the switch is held until that compaction ends (the watcher below).
-      if (ok) toastInfo(S.chat.thinkingSwitchCompacting);
-    });
-  }, [
-    thinkingSwitch,
-    stream.taskState,
-    stream.model,
-    runCompaction,
-    turnThinkingLevel,
-    agentThinkingLevel,
-  ]);
-
-  // Releases the pick held behind a running compaction: applied as soon as the compaction is
-  // over, whichever way it ended. A failed/aborted compaction is reported (the context was
-  // not rewritten, so this switch does cost cache hits) but never swallows the switch the
-  // user asked for. That report goes above the input card, in the same slot a refused
-  // thinking-level write uses: the trigger inside the card now reads the new level, so the
-  // sentence has to stay beside it rather than live in a six-second toast over a control
-  // that already switched. A compaction that never STARTED is not here at all — the card is
-  // still open on that pick with its own reason (see compactThenThinkingSwitch). Runs on
-  // every stream version bump because the model's items are mutated in place.
-  useEffect(() => {
-    if (thinkingSwitch === null) return;
-    const next = heldThinkingSwitch(thinkingSwitch, stream.model.items);
-    if (next.act === "wait") return;
-    const sessionId = selected?.sessionId;
-    setThinkingSwitch(null);
-    applyTurnThinkingLevel(next.level);
-    if (next.notice === "compacted") {
-      toastSuccess(
-        S.chat.thinkingSwitchApplied(
-          thinkingLevelLabel(S.chat.thinkingLevelNames, next.level) ?? next.level,
-        ),
-      );
-    } else if (sessionId !== undefined) {
-      // After applyTurnThinkingLevel cleared the previous sentence; a PATCH refusal from it
-      // lands asynchronously and replaces this one with the write's own reason.
-      setThinkingRefusal({ sessionId, text: S.chat.thinkingSwitchCompactFailed });
-    }
-    // The items are read from the model per run; `version` is the change signal.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stream.version, stream.model, thinkingSwitch, applyTurnThinkingLevel, selected]);
 
   // Session toolbar model picker: switches THIS conversation's model (the `/model` handoff opens
   // a new conversation instead). Re-picking the current model does nothing, and neither does a
@@ -3186,47 +3097,6 @@ export function ChatPage() {
       >
         <p className="text-sm text-gray-600 dark:text-gray-300">{S.project.noCredentialBody}</p>
       </Modal>
-
-      {/* Mid-chat thinking-level switch confirmation (issue #310), three choices: compact
-          first and switch when it finishes (primary — the recommended, cheap path), switch
-          anyway (immediate, today's force path), or cancel (keeps the current level). The
-          compact choice is unavailable while the session is busy — the server only starts a
-          compaction on an idle session and does not queue it — and the body then says so.
-          After a successful compaction the guard lets a re-pick through without asking. A
-          compaction that could not be started leaves this card open on the same pick with the
-          reason inside it (the `refusal` slot), so the other two choices are still one click
-          away and neither the level nor the context moved behind the reader's back. */}
-      <ConfirmModal
-        open={thinkingSwitch?.phase === "ask"}
-        title={S.chat.thinkingSwitchTitle}
-        tone="primary"
-        confirmLabel={S.chat.thinkingSwitchCompactFirst}
-        cancelLabel={S.common.cancel}
-        confirmDisabled={stream.taskState !== "idle"}
-        onConfirm={compactThenThinkingSwitch}
-        {...(thinkingSwitch?.phase === "ask" && thinkingSwitch.refusal !== undefined
-          ? { refusal: thinkingSwitch.refusal }
-          : {})}
-        secondaryLabel={S.chat.thinkingSwitchConfirm}
-        onSecondary={() => {
-          if (thinkingSwitch !== null) applyTurnThinkingLevel(thinkingSwitch.level);
-          setThinkingSwitch(null);
-        }}
-        onClose={() => setThinkingSwitch(null)}
-      >
-        <p className="text-sm text-gray-600 dark:text-gray-300">
-          {S.chat.thinkingSwitchBody(
-            thinkingLevelLabel(S.chat.thinkingLevelNames, thinkingSwitch?.level) ??
-              thinkingSwitch?.level ??
-              "",
-          )}
-        </p>
-        {stream.taskState !== "idle" && (
-          <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-            {S.chat.thinkingSwitchBusyHint}
-          </p>
-        )}
-      </ConfirmModal>
 
       {/* In-conversation model switch confirmation (the session toolbar's model picker). The
           compacting shape offers one extra choice, off by default: drop the context when that

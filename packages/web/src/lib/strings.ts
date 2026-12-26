@@ -4070,23 +4070,18 @@ export const zh = {
     } as Readonly<Record<string, string>>,
     /** The level card's top-right button: back to the built-in "medium" tier. */
     thinkingLevelReset: "恢复默认",
-    /** Mid-chat switch guard (issue #310): confirm before a level change that costs prompt-cache hits over the existing history. Title is the dialog's accessible name only. */
-    thinkingSwitchTitle: "切换思考等级",
-    thinkingSwitchBody: (to: string): string =>
-      `将思考等级切换为「${to}」？会话中途切换会降低提示词缓存命中率、增加成本，先压缩上下文再切换更省。`,
-    /** Shown under the body when the session isn't idle — compaction can only start on an idle session. */
+    /**
+     * Shown under the model switch dialog's body when the session isn't idle — compaction can
+     * only start on an idle session.
+     */
     thinkingSwitchBusyHint: "会话正在运行，压缩要等空闲后才能开始。",
-    /** Primary (recommended) choice: compact first, then apply the switch. */
-    thinkingSwitchCompactFirst: "压缩后切换",
-    thinkingSwitchConfirm: "仍要切换",
-    /** Toast when the compaction starts: the switch is applied once it ends. */
-    thinkingSwitchCompacting: "正在压缩上下文，压缩结束后切换思考等级。",
-    thinkingSwitchApplied: (to: string): string => `上下文已压缩，思考等级已切换为「${to}」。`,
-    /** Compaction ended without completing — the switch still applies, so say both. */
-    thinkingSwitchCompactFailed: "压缩未成功完成，思考等级已照常切换。",
-    /** The card's answer when "compact, then switch" could not start its compaction: nothing was compacted, so nothing was switched either — name the level still in force, then the reason. */
-    thinkingSwitchCompactRefused: (still: string, reason: string): string =>
-      `没能先压缩上下文，思考等级仍是「${still}」：${reason}`,
+    /**
+     * The brief notice over a mid-chat level change (issue #310): the pick applies at once and
+     * this shows for a second — changing the level with history in place invalidates the
+     * provider's prompt prefix cache, so the next request re-bills the history as uncached input.
+     */
+    thinkingSwitchNotice: (to: string): string =>
+      `已切换为「${to}」：中途切换会降低提示词缓存命中率、增加成本`,
     /** In-conversation model switch (the session toolbar's model picker). Title is the confirm dialog's accessible name only. Unlike the thinking level there is no separate "switch anyway" button: a switch always compacts on the current model first, and a failed compaction keeps it — the opt-in box below is the one exception, and only where a compaction really runs. */
     modelSwitchInSessionTitle: "切换模型",
     modelSwitchInSessionConfirm: "压缩并切换",
